@@ -12,7 +12,7 @@
 // - Hydrate numberFormattingByScope defaults when persisted data is missing or invalid.
 // - Expose the state owner API consumed by main-process modules.
 // - Register settings IPC handlers and publish settings-updated to open windows.
-// - Attempt to persist a logged startup fallback language when the language picker closes without a selection.
+// - Persist a logged fallback if language remains unset when first-run resolution must continue.
 
 // =============================================================================
 // Imports / logger
@@ -168,11 +168,12 @@ function ensureNumberFormattingForScope(settings, languageId) {
 // Settings normalization
 // =============================================================================
 /**
- * Normalizes settings without overwriting existing valid values.
+ * Normalizes admitted startup data and runtime mutation candidates.
  *
  * Goals:
- * - Rebuild a safe in-memory shape when the persisted file is missing or edited externally.
- * - Convert invalid shapes to safe defaults (and log).
+ * - Rebuild a safe shape for missing or previously edited settings files and runtime candidates.
+ * - Preserve valid preferences while canonicalizing language IDs and trimming preset selections.
+ * - Diagnose invalid shapes and replace them with safe defaults.
  * - Ensure language-dependent buckets exist for the current preference scope.
  */
 function normalizeSettings(settings) {
@@ -361,8 +362,9 @@ function getStartupAdmissionError(initialLoad) {
 // =============================================================================
 /**
  * Initializes the module (called from main.js).
- * - Stores injected dependencies and settings file path.
- * - Loads, normalizes, caches, and attempts to persist settings once on startup.
+ * - Loads and admits settings, backing up an existing admitted file before normalization.
+ * - Requires the initial write to succeed before admitting the normalized cache.
+ * - Stores the persistence dependency and settings file path for later mutations.
  */
 function init({
   loadJsonWithStatus,
@@ -597,7 +599,7 @@ function sendSettingsUpdated(settingsPayload, windows) {
 }
 
 /**
- * Runs the main-process update, then decorates and sends the renderer payload.
+ * Attempts the main-process update, then decorates and sends the renderer payload.
  * A decoration failure drops the window send.
  */
 function publishSettingsUpdated(settings) {
@@ -686,7 +688,7 @@ function fallbackPreciseCountingToSimple({ source, code, stage } = {}) {
 // Fallback language
 // =============================================================================
 /**
- * If the language modal closes without selecting anything, apply a fallback language.
+ * If the first-run language window closes while language is unset, apply a fallback language.
  * Used by main.js startup flow when language resolution must continue.
  * The initial fallback must be persisted before startup can continue.
  */
@@ -759,7 +761,7 @@ function registerIpc(ipcMain, menuDependencies = {}) {
     }
   });
 
-  // get-current-language: returns only the persisted language needed by the language window
+  // get-current-language: returns the cached language, including the unset state, for the language window
   ipcMain.handle('get-current-language', async () => {
     try {
       return getSettings().language;
