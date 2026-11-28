@@ -225,6 +225,33 @@ function buildAppMenu(lang, opts) {
         onOpenLanguage,
     } = opts;
 
+    const sendProcessingLockNotice = () => {
+        const mainWindow = resolveMainWindow();
+        if (!mainWindow) {
+            log.warnOnce(
+                'menu_builder.processing_lock_notice.noWindow',
+                "Processing lock notice 'menu-click' send failed (ignored): no mainWindow"
+            );
+            return;
+        }
+        if (mainWindow.isDestroyed()) {
+            log.warnOnce(
+                'menu_builder.processing_lock_notice.destroyed',
+                "Processing lock notice 'menu-click' send failed (ignored): mainWindow destroyed"
+            );
+            return;
+        }
+        try {
+            mainWindow.webContents.send(MENU_CLICK_CHANNEL, MENU_PROCESSING_LOCK_NOTICE_ACTION);
+        } catch (error) {
+            log.warnOnce(
+                'menu_builder.processing_lock_notice.sendFailed',
+                "webContents.send('menu-click') failed for processing lock notice (ignored):",
+                error
+            );
+        }
+    };
+
     const canDispatchMenuAction = (actionId) => {
         const menuEnabled = isMenuEnabled();
         if (menuEnabled === true) return true;
@@ -258,30 +285,7 @@ function buildAppMenu(lang, opts) {
         const shouldSendProcessingLockNotice = reason === 'processing_mode' || reason === 'current_text_pending';
         if (!shouldSendProcessingLockNotice) return false;
 
-        const mainWindow = resolveMainWindow();
-        if (!mainWindow) {
-            log.warnOnce(
-                'menu_builder.processing_lock_notice.noWindow',
-                "Processing lock notice 'menu-click' send failed (ignored): no mainWindow"
-            );
-            return false;
-        }
-        if (mainWindow.isDestroyed()) {
-            log.warnOnce(
-                'menu_builder.processing_lock_notice.destroyed',
-                "Processing lock notice 'menu-click' send failed (ignored): mainWindow destroyed"
-            );
-            return false;
-        }
-        try {
-            mainWindow.webContents.send(MENU_CLICK_CHANNEL, MENU_PROCESSING_LOCK_NOTICE_ACTION);
-        } catch (error) {
-            log.warnOnce(
-                'menu_builder.processing_lock_notice.sendFailed',
-                "webContents.send('menu-click') failed for processing lock notice (ignored):",
-                error
-            );
-        }
+        sendProcessingLockNotice();
         return false;
     };
 
