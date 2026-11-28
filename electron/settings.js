@@ -301,6 +301,9 @@ function cloneSettingsForMutation(settings) {
   };
 }
 
+// =============================================================================
+// Startup admission helpers
+// =============================================================================
 function createStartupInitializationError(code, message, cause = null) {
   const error = new Error(message);
   error.code = code;
@@ -434,7 +437,7 @@ function getSettings() {
  * Normalizes settings and requires persistence before updating the in-memory cache.
  */
 function saveSettingsStrict(nextSettings) {
-  if (!nextSettings || typeof nextSettings !== 'object' || Array.isArray(nextSettings)) {
+  if (!isNonArrayObject(nextSettings)) {
     throw new Error('[settings] saveSettingsStrict requires candidate settings');
   }
   if (!saveJsonStrictDependency || !settingsFilePath) {
@@ -480,11 +483,7 @@ function decorateSettingsPayload(settings) {
 
   try {
     const decoratedSettings = decorateSettings(settings);
-    if (
-      !decoratedSettings
-      || typeof decoratedSettings !== 'object'
-      || Array.isArray(decoratedSettings)
-    ) {
+    if (!isNonArrayObject(decoratedSettings)) {
       log.error(
         'Renderer settings decorator returned an invalid payload; settings payload dropped.'
       );
@@ -519,7 +518,7 @@ function resolvePublicationWindows() {
 
   try {
     const windows = getWindows();
-    if (!windows || typeof windows !== 'object' || Array.isArray(windows)) {
+    if (!isNonArrayObject(windows)) {
       log.warn(
         'getWindows returned no windows object; window-targeted updates skipped.'
       );
@@ -556,7 +555,7 @@ function notifySettingsUpdated(settings) {
  * This may fail during shutdown/races; failures are logged and ignored.
  */
 function sendSettingsUpdated(settingsPayload, windows) {
-  if (!windows || typeof windows !== 'object' || Array.isArray(windows)) {
+  if (!isNonArrayObject(windows)) {
     log.warn(
       'settings-updated broadcast failed (ignored): windows object unavailable.'
     );
@@ -611,6 +610,9 @@ function saveAndPublishSettingsStrict(nextSettings) {
   return savedSettings;
 }
 
+// =============================================================================
+// Precise-counting failure transition
+// =============================================================================
 function sendPreciseCountingFallbackNotice({ persistenceFailed = false } = {}) {
   try {
     const windows = resolvePublicationWindows();
@@ -628,9 +630,7 @@ function sendPreciseCountingFallbackNotice({ persistenceFailed = false } = {}) {
 }
 
 function isValidPreciseCountingFailureReport(payload) {
-  return !!payload
-    && typeof payload === 'object'
-    && !Array.isArray(payload)
+  return isNonArrayObject(payload)
     && PRECISE_FAILURE_CODES.has(payload.code)
     && PRECISE_FAILURE_STAGES.has(payload.stage);
 }
@@ -778,16 +778,16 @@ function registerIpc(ipcMain, menuDependencies = {}) {
         );
       }
 
-      let settings = getSettings();
+      const settings = getSettings();
       const nextSettings = cloneSettingsForMutation(settings);
       nextSettings.language = chosen;
-      settings = saveSettingsStrict(nextSettings);
+      const savedSettings = saveSettingsStrict(nextSettings);
 
       const windows = resolvePublicationWindows();
 
       let menuRebuildFailed = false;
       if (rebuildAppMenu) {
-        const menuLang = settings.language;
+        const menuLang = savedSettings.language;
         try {
           buildAppMenu(menuLang);
         } catch (error) {
@@ -805,17 +805,17 @@ function registerIpc(ipcMain, menuDependencies = {}) {
       hideWindowMenu(taskEditorWin, 'taskEditorWin');
       hideWindowMenu(textTimeCalculatorWin, 'textTimeCalculatorWin');
 
-      publishSettingsUpdated(settings);
+      publishSettingsUpdated(savedSettings);
 
       if (menuRebuildFailed) {
         try {
-          await onMenuRebuildFailure(settings.language);
+          await onMenuRebuildFailure(savedSettings.language);
         } catch (error) {
           log.warn('Application-menu rebuild failure notification failed (ignored):', error);
         }
       }
 
-      return { ok: true, language: settings.language };
+      return { ok: true, language: savedSettings.language };
     } catch (error) {
       log.error('IPC set-language failed:', error);
       throw error;
