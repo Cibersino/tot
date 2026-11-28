@@ -120,6 +120,8 @@ function loadNumberFormatDefaults(lang) {
       const details = { languageId: descriptor.id, resourceDirectory: descriptor.resourceDirectory, filePath };
       if (descriptor.id === DEFAULT_LANG) {
         log.error('Required default numberFormat.json unavailable:', details, error);
+      } else if (error && error.code === 'ENOENT') {
+        log.warn('numberFormat.json missing; continuing through declared graph chain (NOTE: may be normal; non-default resources may be absent)', details, error);
       } else {
         log.warn('numberFormat.json unavailable; continuing through declared graph chain:', details, error);
       }
@@ -282,22 +284,29 @@ function normalizeSettings(settings) {
 // =============================================================================
 // Mutation helper
 // =============================================================================
+function cloneScopedSettingsMap(source, field) {
+  const value = source[field];
+  if (isNonArrayObject(value)) return { ...source[field] };
+  if (typeof value !== 'undefined') {
+    log.warn('Invalid language-scoped settings map; resetting to empty object:', {
+      field,
+      type: typeof value,
+      isArray: Array.isArray(value),
+      isNull: value === null,
+    });
+  }
+  return {};
+}
+
 function cloneSettingsForMutation(settings) {
   const source = isNonArrayObject(settings) ? settings : createDefaultSettings();
+  // Mutation callers normally use admitted settings, but may write maps before normalization.
   return {
     ...source,
-    presetsByScope: isNonArrayObject(source.presetsByScope)
-      ? { ...source.presetsByScope }
-      : {},
-    selectedPresetByScope: isNonArrayObject(source.selectedPresetByScope)
-      ? { ...source.selectedPresetByScope }
-      : {},
-    numberFormattingByScope: isNonArrayObject(source.numberFormattingByScope)
-      ? { ...source.numberFormattingByScope }
-      : {},
-    disabledDefaultPresetsByScope: isNonArrayObject(source.disabledDefaultPresetsByScope)
-      ? { ...source.disabledDefaultPresetsByScope }
-      : {},
+    presetsByScope: cloneScopedSettingsMap(source, 'presetsByScope'),
+    selectedPresetByScope: cloneScopedSettingsMap(source, 'selectedPresetByScope'),
+    numberFormattingByScope: cloneScopedSettingsMap(source, 'numberFormattingByScope'),
+    disabledDefaultPresetsByScope: cloneScopedSettingsMap(source, 'disabledDefaultPresetsByScope'),
   };
 }
 
