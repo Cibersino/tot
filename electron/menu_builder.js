@@ -60,8 +60,7 @@ const deepMerge = (base, overlay) => {
 
 function resolveMenuLabel(menuTexts, key) {
     if (menuTexts && typeof menuTexts[key] === 'string') return menuTexts[key];
-    log.warnOnce(
-        `menu_builder.missingKey:${key}`,
+    log.warn(
         'Missing menu translation key (using key path):',
         key
     );
@@ -98,8 +97,7 @@ function createMenuActionItem(menuTexts, labelKey, actionId, sendMenuClick) {
 function resolveAppMenuName() {
     if (typeof app.name === 'string' && app.name.trim()) return app.name;
 
-    log.warnOnce(
-        'menu_builder.appName.fallback',
+    log.warn(
         'Application name unavailable; using fallback:',
         'toT'
     );
@@ -156,9 +154,9 @@ function loadBundle(descriptor, requestedLanguageId, isRequired) {
     } catch (error) {
         const details = { requestedLanguageId, languageId: descriptor.id, resourceDirectory: descriptor.resourceDirectory, file };
         if (isRequired) {
-            log.errorOnce(`menu_builder.loadMainTranslations.requiredMissing:${descriptor.id}`, 'Required default main.json unavailable:', details, error);
+            log.error('Required default main.json unavailable:', details, error);
         } else {
-            log.warnOnce(`menu_builder.loadMainTranslations.failed:${descriptor.id}`, 'main.json unavailable; continuing through declared graph chain:', details, error);
+            log.warn('main.json unavailable; continuing through declared graph chain:', details, error);
         }
         return null;
     }
@@ -228,24 +226,17 @@ function buildAppMenu(lang, opts) {
     const sendProcessingLockNotice = () => {
         const mainWindow = resolveMainWindow();
         if (!mainWindow) {
-            log.warnOnce(
-                'menu_builder.processing_lock_notice.noWindow',
-                "Processing lock notice 'menu-click' send failed (ignored): no mainWindow"
-            );
+            log.warn("Processing lock notice 'menu-click' send failed (ignored): no mainWindow");
             return;
         }
         if (mainWindow.isDestroyed()) {
-            log.warnOnce(
-                'menu_builder.processing_lock_notice.destroyed',
-                "Processing lock notice 'menu-click' send failed (ignored): mainWindow destroyed"
-            );
+            log.warn("Processing lock notice 'menu-click' send failed (ignored): mainWindow destroyed");
             return;
         }
         try {
             mainWindow.webContents.send(MENU_CLICK_CHANNEL, MENU_PROCESSING_LOCK_NOTICE_ACTION);
         } catch (error) {
-            log.warnOnce(
-                'menu_builder.processing_lock_notice.sendFailed',
+            log.warn(
                 "webContents.send('menu-click') failed for processing lock notice (ignored):",
                 error
             );
@@ -256,8 +247,7 @@ function buildAppMenu(lang, opts) {
         const menuEnabled = isMenuEnabled();
         if (menuEnabled === true) return true;
         if (menuEnabled !== false) {
-            log.warnOnce(
-                'menu_builder.contract.isMenuEnabled.invalidResult',
+            log.warn(
                 'isMenuEnabled callback contract violation: expected boolean; menu action denied.',
                 { actionId, resultType: typeof menuEnabled }
             );
@@ -270,15 +260,13 @@ function buildAppMenu(lang, opts) {
             : '';
         const reason = normalizedBlockReason || 'interaction_locked';
         if (!normalizedBlockReason) {
-            log.warnOnce(
-                'menu_builder.contract.getMenuBlockReason.invalidResult',
+            log.warn(
                 'getMenuBlockReason callback contract violation: expected non-empty string; using interaction_locked.',
                 { actionId, resultType: typeof blockReasonResult }
             );
         }
         const reasonLabel = describeMenuBlockReason(reason);
-        log.warnOnce(
-            `menu_builder.inert.${reason}:${actionId}`,
+        log.warn(
             `Menu action ignored (${reasonLabel}):`,
             actionId
         );
@@ -318,7 +306,7 @@ function buildAppMenu(lang, opts) {
     });
 
     // Send a menu action to the renderer.
-    // If the window is missing/closing, we drop the action and log once (best-effort IPC).
+    // If the window is missing/closing, we drop the action and log the failure (best-effort IPC).
     const sendMenuClick = (payload) => {
         if (!canDispatchMenuAction(payload)) return;
 

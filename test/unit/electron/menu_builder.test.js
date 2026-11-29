@@ -510,14 +510,12 @@ test('buildAppMenu dispatches only when isMenuEnabled returns strictly true', (t
 
   assert.deepEqual(sends, []);
   assert.equal(blockReasonCalls, 0);
-  assert.deepEqual(log.warnOnceCalls, [
+  assert.deepEqual(log.warnCalls, [
     [
-      'menu_builder.contract.isMenuEnabled.invalidResult',
       'isMenuEnabled callback contract violation: expected boolean; menu action denied.',
       { actionId: 'guia_basica', resultType: 'string' },
     ],
     [
-      'menu_builder.contract.isMenuEnabled.invalidResult',
       'isMenuEnabled callback contract violation: expected boolean; menu action denied.',
       { actionId: 'guia_basica', resultType: 'undefined' },
     ],
@@ -637,32 +635,28 @@ test('buildAppMenu uses interaction_locked for invalid block-reason results', (t
   assert.deepEqual(sends, []);
   assert.equal(coercionCalls, 0);
   assert.deepEqual(
-    log.warnOnceCalls.filter(([key]) => key === 'menu_builder.contract.getMenuBlockReason.invalidResult'),
+    log.warnCalls.filter(([message]) => message.startsWith('getMenuBlockReason callback contract violation:')),
     [
       [
-        'menu_builder.contract.getMenuBlockReason.invalidResult',
         'getMenuBlockReason callback contract violation: expected non-empty string; using interaction_locked.',
         { actionId: 'guia_basica', resultType: 'string' },
       ],
       [
-        'menu_builder.contract.getMenuBlockReason.invalidResult',
         'getMenuBlockReason callback contract violation: expected non-empty string; using interaction_locked.',
         { actionId: 'guia_basica', resultType: 'string' },
       ],
       [
-        'menu_builder.contract.getMenuBlockReason.invalidResult',
         'getMenuBlockReason callback contract violation: expected non-empty string; using interaction_locked.',
         { actionId: 'guia_basica', resultType: 'object' },
       ],
       [
-        'menu_builder.contract.getMenuBlockReason.invalidResult',
         'getMenuBlockReason callback contract violation: expected non-empty string; using interaction_locked.',
         { actionId: 'guia_basica', resultType: 'object' },
       ],
     ]
   );
   assert.equal(
-    log.warnOnceCalls.filter(([key]) => key === 'menu_builder.inert.interaction_locked:guia_basica').length,
+    log.warnCalls.filter(([message]) => message === 'Menu action ignored (lock:interaction_locked):').length,
     invalidReasons.length
   );
 });
@@ -739,8 +733,7 @@ test('buildAppMenu uses the toT app-name fallback with a diagnostic on macOS', (
   menuBuilder.buildAppMenu('en', createBuildAppMenuOptions());
 
   assert.equal(capturedTemplate[0].label, 'toT');
-  assert.deepEqual(log.warnOnceCalls, [[
-    'menu_builder.appName.fallback',
+  assert.deepEqual(log.warnCalls, [[
     'Application name unavailable; using fallback:',
     'toT',
   ]]);
