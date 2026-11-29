@@ -1,0 +1,138 @@
+// electron/stopwatch_main.js
+'use strict';
+
+// Main-process stopwatch state, timing and transition rules.
+// Window coordination and IPC registration remain with the main entrypoint.
+
+const Log = require('./log');
+const log = Log.get('stopwatch-main');
+
+const CRONO_BROADCAST_MS = 1000;
+
+function createController({ formatStopwatchMs, onStateChanged }) {
+  const crono = {
+    running: false,
+    elapsed: 0,   // Accumulated milliseconds while paused/stopped.
+    startTs: null, // Timestamp used to compute the running delta.
+  };
+  let cronoInterval = null;
+
+  function getState() {
+    const elapsedNow = crono.running
+      ? (crono.elapsed + (Date.now() - crono.startTs))
+      : crono.elapsed;
+
+    return {
+      elapsed: elapsedNow,
+      running: !!crono.running,
+      display: formatStopwatchMs(elapsedNow),
+    };
+  }
+
+  function stopIntervalIfIdle() {
+    if (cronoInterval && !crono.running) {
+      clearInterval(cronoInterval);
+      cronoInterval = null;
+    }
+  }
+
+  // Broadcast periodically only while the stopwatch is running.
+  function ensureInterval() {
+    if (cronoInterval) return;
+    cronoInterval = setInterval(() => {
+      if (!crono.running) {
+        stopIntervalIfIdle();
+        return;
+      }
+      onStateChanged();
+    }, CRONO_BROADCAST_MS);
+  }
+
+  function start() {
+    if (!crono.running) {
+      crono.running = true;
+      crono.startTs = Date.now();
+      ensureInterval();
+      onStateChanged();
+    }
+  }
+
+  function stop() {
+    if (crono.running) {
+      crono.elapsed = crono.elapsed + (Date.now() - crono.startTs);
+      crono.startTs = null;
+      crono.running = false;
+      onStateChanged();
+      stopIntervalIfIdle();
+    }
+  }
+
+  function toggle() {
+    if (crono.running) stop(); else start();
+  }
+
+  function reset() {
+    crono.running = false;
+    crono.startTs = null;
+    crono.elapsed = 0;
+    onStateChanged();
+    stopIntervalIfIdle();
+  }
+
+  // Manual elapsed changes are accepted only while stopped and rounded down to seconds.
+  function setElapsed(ms) {
+    if (crono.running) {
+      log.warnOnce(
+        'crono.setElapsed.whileRunning',
+        'crono-set-elapsed ignored: crono is running (ignored).'
+      );
+      return;
+    }
+
+    const n = Number(ms);
+    if (!Number.isFinite(n)) {
+      log.warnOnce(
+        'crono.setElapsed.invalidNumber',
+        'crono-set-elapsed ignored: invalid elapsed value (ignored).'
+      );
+      return;
+    }
+
+    const msRounded = Math.max(0, Math.floor(n / 1000) * 1000);
+    if (msRounded === 0) {
+      reset();
+      return;
+    }
+
+    crono.elapsed = msRounded;
+    crono.startTs = null;
+    crono.running = false;
+    onStateChanged();
+    stopIntervalIfIdle();
+  }
+
+  function clearBroadcastInterval() {
+    if (cronoInterval) {
+      clearInterval(cronoInterval);
+      cronoInterval = null;
+    }
+  }
+
+  return {
+    getState,
+    isRunning: () => crono.running,
+    ensureInterval,
+    start,
+    stop,
+    toggle,
+    reset,
+    setElapsed,
+    clearBroadcastInterval,
+  };
+}
+
+module.exports = { createController };
+
+// =============================================================================
+// End of electron/stopwatch_main.js
+// =============================================================================

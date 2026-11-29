@@ -74,6 +74,7 @@ const readingTestSession = require('./reading_test_session');
 const readingTestPoolImport = require('./reading_test_pool_import');
 const spellcheck = require('./spellcheck');
 const updater = require('./updater');
+const stopwatchMain = require('./stopwatch_main');
 
 // Pre-ready bootstrap IPC owner
 const { registerLinkIpc } = require('./link_openers');
@@ -315,7 +316,7 @@ function getSecondaryWindowOpenStates() {
 function getPreconditionContext() {
   return {
     openSecondaryWindows: getSecondaryWindowOpenStates(),
-    stopwatchRunning: !!(crono && crono.running),
+    stopwatchRunning: !!stopwatch.isRunning(),
   };
 }
 
@@ -348,7 +349,7 @@ async function ensureFlotanteWindowOpen() {
     );
   }
 
-  if (crono.running) ensureCronoInterval();
+  if (stopwatch.isRunning()) stopwatch.ensureInterval();
   return flotanteWin;
 }
 
@@ -2174,37 +2175,17 @@ async function createFlotanteWindow(options = {}) {
 // =============================================================================
 // The stopwatch lives in the main process so it keeps working even if the UI windows are hidden/reloaded, and so the flotante window can stay consistent.
 
-let crono = {
-  running: false,
-  elapsed: 0,   // Accumulated milliseconds while paused/stopped.
-  startTs: null // Timestamp when started (used to compute running delta).
-};
-
-let cronoInterval = null;
-const CRONO_BROADCAST_MS = 1000;
-
-function formatCronoMs(ms) {
-  return formatStopwatchMs(ms);
-}
-
-function getCronoState() {
-  const elapsedNow = crono.running
-    ? (crono.elapsed + (Date.now() - crono.startTs))
-    : crono.elapsed;
-
-  return {
-    elapsed: elapsedNow,
-    running: !!crono.running,
-    display: formatCronoMs(elapsedNow),
-  };
-}
+const stopwatch = stopwatchMain.createController({
+  formatStopwatchMs,
+  onStateChanged: broadcastCronoState,
+});
 
 /**
  * Broadcast the current stopwatch state to renderer windows (main + flotante).
  * Best-effort: a window may be closing or not exist.
  */
 function broadcastCronoState() {
-  const state = getCronoState();
+  const state = stopwatch.getState();
 
   try {
     if (hasLiveWebContents(mainWin)) {
@@ -2224,92 +2205,6 @@ function broadcastCronoState() {
   } catch (error) {
     log.warnOnce('send.crono-state.flotanteWin', 'send crono-state to flotanteWin failed (ignored):', error);
   }
-}
-
-function stopCronoIntervalIfIdle() {
-  if (cronoInterval && !crono.running) {
-    clearInterval(cronoInterval);
-    cronoInterval = null;
-  }
-}
-
-// Keep a lightweight timer only while the stopwatch is running.
-function ensureCronoInterval() {
-  if (cronoInterval) return;
-  cronoInterval = setInterval(() => {
-    if (!crono.running) {
-      stopCronoIntervalIfIdle();
-      return;
-    }
-    broadcastCronoState();
-  }, CRONO_BROADCAST_MS);
-}
-
-function startCrono() {
-  if (!crono.running) {
-    crono.running = true;
-    crono.startTs = Date.now();
-    ensureCronoInterval();
-    broadcastCronoState();
-  }
-}
-
-function stopCrono() {
-  if (crono.running) {
-    crono.elapsed = crono.elapsed + (Date.now() - crono.startTs);
-    crono.startTs = null;
-    crono.running = false;
-    broadcastCronoState();
-    stopCronoIntervalIfIdle();
-  }
-}
-
-function toggleCrono() {
-  if (crono.running) stopCrono(); else startCrono();
-}
-
-function resetCrono() {
-  crono.running = false;
-  crono.startTs = null;
-  crono.elapsed = 0;
-  broadcastCronoState();
-  stopCronoIntervalIfIdle();
-}
-
-/**
- * Set elapsed time from UI (only when paused/stopped).
- * Value is rounded down to the nearest second.
- */
-function setCronoElapsed(ms) {
-  if (crono.running) {
-    log.warnOnce(
-      'crono.setElapsed.whileRunning',
-      'crono-set-elapsed ignored: crono is running (ignored).'
-    );
-    return;
-  }
-
-  const n = Number(ms);
-  if (!Number.isFinite(n)) {
-    log.warnOnce(
-      'crono.setElapsed.invalidNumber',
-      'crono-set-elapsed ignored: invalid elapsed value (ignored).'
-    );
-    return;
-  }
-
-  const msRounded = Math.max(0, Math.floor(n / 1000) * 1000);
-
-  if (msRounded === 0) {
-    resetCrono();
-    return;
-  }
-
-  crono.elapsed = msRounded;
-  crono.startTs = null;
-  crono.running = false;
-  broadcastCronoState();
-  stopCronoIntervalIfIdle();
 }
 
 // =============================================================================
@@ -2332,13 +2227,13 @@ ipcMain.handle('get-available-languages', async () => {
 
 // Stopwatch (crono) IPC handlers
 ipcMain.handle('crono-get-state', () => {
-  return getCronoState();
+  return stopwatch.getState();
 });
 
 ipcMain.on('crono-toggle', () => {
   if (!guardMainUserAction('crono-toggle', 'crono-toggle ignored (pre-READY).')) return;
   try {
-    toggleCrono();
+    stopwatch.toggle();
   } catch (error) {
     log.error('Error in crono-toggle:', error);
   }
@@ -2347,7 +2242,7 @@ ipcMain.on('crono-toggle', () => {
 ipcMain.on('crono-reset', () => {
   if (!guardMainUserAction('crono-reset', 'crono-reset ignored (pre-READY).')) return;
   try {
-    resetCrono();
+    stopwatch.reset();
   } catch (error) {
     log.error('Error in crono-reset:', error);
   }
@@ -2356,7 +2251,7 @@ ipcMain.on('crono-reset', () => {
 ipcMain.on('crono-set-elapsed', (_ev, ms) => {
   if (!guardMainUserAction('crono-set-elapsed', 'crono-set-elapsed ignored (pre-READY).')) return;
   try {
-    setCronoElapsed(ms);
+    stopwatch.setElapsed(ms);
   } catch (error) {
     log.error('Error in crono-set-elapsed:', error);
   }
@@ -2410,12 +2305,12 @@ ipcMain.on('flotante-command', (_ev, cmd) => {
     }
 
     if (cmd.cmd === 'toggle') {
-      toggleCrono();
+      stopwatch.toggle();
       return;
     }
 
     if (cmd.cmd === 'reset') {
-      resetCrono();
+      stopwatch.reset();
       return;
     }
 
@@ -2434,11 +2329,11 @@ ipcMain.on('flotante-command', (_ev, cmd) => {
           'flotante-command.set.invalidNumber',
           'flotante-command set: invalid value; coerced to 0 (ignored).'
         );
-        setCronoElapsed(0);
+        stopwatch.setElapsed(0);
         return;
       }
 
-      setCronoElapsed(n);
+      stopwatch.setElapsed(n);
       return;
     }
 
@@ -2881,10 +2776,10 @@ app.whenReady().then(() => {
       ensureFlotanteWindow: () => ensureFlotanteWindowOpen(),
       closeEditorWindow: () => requestCloseEditorWindow(),
       closeFlotanteWindow: () => requestCloseFlotanteWindow(),
-      startCrono: () => startCrono(),
-      resetCrono: () => resetCrono(),
-      stopCrono: () => stopCrono(),
-      getCronoState: () => getCronoState(),
+      startCrono: () => stopwatch.start(),
+      resetCrono: () => stopwatch.reset(),
+      stopCrono: () => stopwatch.stop(),
+      getCronoState: () => stopwatch.getState(),
       getCurrentText: () => textState.getCurrentText(),
       applyCurrentText: (text, meta) => textState.applyCurrentText(text, meta),
       openPresetWindow: (initialData) => createPresetWindow(initialData),
@@ -2973,10 +2868,7 @@ app.on('will-quit', () => {
 
   // Stop the stopwatch interval on exit (best-effort).
   try {
-    if (cronoInterval) {
-      clearInterval(cronoInterval);
-      cronoInterval = null;
-    }
+    stopwatch.clearBroadcastInterval();
   } catch (error) {
     log.error('Error clearing stopwatch in will-quit:', error);
   }

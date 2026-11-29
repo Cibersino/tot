@@ -27,6 +27,7 @@ function countFunctionCalls(source, functionName) {
 function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferences, onSend = () => undefined, onQuit = () => undefined, processingController = null, development = false }) {
   const sentEvents = [];
   const listeners = new Map();
+  const handlers = new Map();
   const shortcuts = new Map();
   let mainWindow = null;
   let publicationOptions = null;
@@ -98,7 +99,7 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
       BrowserWindow: MockBrowserWindow,
       dialog: {},
       globalShortcut: { register: (key, handler) => shortcuts.set(key, handler) },
-      ipcMain: { handle: noop, on: (channel, handler) => listeners.set(channel, handler), once: noop },
+      ipcMain: { handle: (channel, handler) => handlers.set(channel, handler), on: (channel, handler) => listeners.set(channel, handler), once: noop },
       screen: {},
       shell: {},
     }],
@@ -170,9 +171,8 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
       }),
     }],
     ['./link_openers', { registerLinkIpc: noop }],
-    ['../public/js/lib/stopwatch_time_core', {
-      createStopwatchTimeUtils: () => ({ formatStopwatchMs: noop }),
-    }],
+    ['./stopwatch_main', require('../../../electron/stopwatch_main')],
+    ['../public/js/lib/stopwatch_time_core', require('../../../public/js/lib/stopwatch_time_core')],
     ['./text_extraction_platform/ocr_google_drive_bundled_credentials', {
       materializeBundledCredentials: noop,
     }],
@@ -232,10 +232,28 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
     decorateSettings: publicationOptions.decorateSettings,
     sentEvents,
     listeners,
+    handlers,
     shortcuts,
     getMainWindow: () => mainWindow,
   };
 }
+
+test('main IPC delegates stopwatch edits and broadcasts the same authoritative state', () => {
+  const harness = createMainDecoratorHarness({
+    decorateSpellcheck: (settings) => settings,
+    getSnapshotTagPreferences: () => ({}),
+  });
+  const event = { sender: harness.getMainWindow().webContents };
+  harness.listeners.get('startup:renderer-core-ready')(event);
+  harness.listeners.get('startup:splash-removed')(event);
+
+  harness.listeners.get('crono-set-elapsed')(event, 3500);
+  const state = harness.handlers.get('crono-get-state')(event);
+  assert.deepEqual(state, { elapsed: 3000, running: false, display: '00:00:03' });
+  assert.deepEqual(harness.sentEvents.filter(([channel]) => channel === 'crono-state'), [
+    ['crono-state', state],
+  ]);
+});
 
 test('required renderer startup failure settles the initial request before managed quit', () => {
   const events = [];
