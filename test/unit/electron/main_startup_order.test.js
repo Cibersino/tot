@@ -24,7 +24,7 @@ function countFunctionCalls(source, functionName) {
   return [...source.matchAll(callPattern)].length;
 }
 
-function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferences, onSend = () => undefined, development = false }) {
+function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferences, onSend = () => undefined, onQuit = () => undefined, processingController = null, development = false }) {
   const sentEvents = [];
   const listeners = new Map();
   const shortcuts = new Map();
@@ -84,7 +84,7 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
     getAppPath: () => 'test-app-path',
     isPackaged: !development,
     on: noop,
-    quit: noop,
+    quit: onQuit,
     whenReady: () => ({
       then: (callback) => {
         callback();
@@ -207,7 +207,10 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
     './current_text_processing_state_ipc',
     './text_extraction_platform/text_extraction_processing_mode_ipc',
   ]) {
-    modules.set(request, { createController: () => ({ isActive: () => false }), registerIpc: noop });
+    modules.set(request, { createController: () => (
+      request === './current_text_processing_state_ipc' && processingController
+        ? processingController : { isActive: () => false }
+    ), registerIpc: noop });
   }
 
   vm.runInNewContext(mainSource, {
@@ -233,6 +236,25 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
     getMainWindow: () => mainWindow,
   };
 }
+
+test('required renderer startup failure settles the initial request before managed quit', () => {
+  const events = [];
+  const harness = createMainDecoratorHarness({
+    decorateSpellcheck: (settings) => settings,
+    getSnapshotTagPreferences: () => ({}),
+    processingController: {
+      isActive: () => true,
+      getState: () => ({ active: true, action: 'initial_load', requestId: 7 }),
+      resolve: ({ requestId, ok }) => { events.push(['resolve', requestId, ok]); return { ok: true }; },
+    },
+    onQuit: () => events.push(['quit']),
+  });
+  const event = { sender: harness.getMainWindow().webContents };
+  harness.listeners.get('startup:renderer-failed')(event, { kind: 'required-initialization' });
+  harness.listeners.get('startup:renderer-core-ready')(event);
+  assert.deepEqual(events, [['resolve', 7, false], ['quit']]);
+  assert.equal(harness.sentEvents.some(([channel]) => channel === 'startup:ready'), false);
+});
 
 test('development shortcuts retain DevTools without registering reload shortcuts', () => {
   const harness = createMainDecoratorHarness({

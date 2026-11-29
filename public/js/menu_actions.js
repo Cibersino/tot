@@ -9,7 +9,7 @@
 // - Register handlers keyed by menu action id.
 // - Receive menu clicks from preload (onMenuClick) and dispatch to handlers.
 // - Expose a small API on window.menuActions for registration and teardown.
-// - Report degraded paths when listener setup is not available.
+// - Establish the required preload listener during renderer bootstrap.
 
 (function () {
     // =============================================================================
@@ -63,7 +63,7 @@
         }
     }
 
-    function setupListener() {
+    function initialize() {
         // If you are already registered, do not re-register.
         if (_unsubscribeMenuClick) {
             log.debug('menuActions: listener already registered (skip)');
@@ -72,7 +72,7 @@
 
         const api = window.electronAPI;
         if (!api || typeof api.onMenuClick !== 'function') {
-            return false;
+            throw new Error('[menu-actions] electronAPI.onMenuClick unavailable');
         }
 
         try {
@@ -89,28 +89,15 @@
             }
             return true;
         } catch (error) {
-            log.error('menuActions: error registering listener in electronAPI.onMenuClick:', error);
-            return false;
+            throw new Error('[menu-actions] onMenuClick registration failed', { cause: error });
         }
-    }
-
-    // =============================================================================
-    // Bootstrapping
-    // =============================================================================
-    if (!setupListener()) {
-        log.warn('BOOTSTRAP: menuActions: onMenuClick not available yet; retrying at DOMContentLoaded');
-        // Try again when the DOM is ready (and other APIs have been injected)
-        document.addEventListener('DOMContentLoaded', () => {
-            if (!setupListener()) {
-                log.warn('BOOTSTRAP: menuActions: onMenuClick unavailable after DOMContentLoaded; menu clicks will not be handled');
-            }
-        });
     }
 
     // =============================================================================
     // Exports / module surface
     // =============================================================================
     window.menuActions = {
+        initialize,
         registerMenuAction,
         unregisterMenuAction,
         listMenuActions,

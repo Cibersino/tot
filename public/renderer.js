@@ -2422,6 +2422,16 @@ const initCronoController = () => {
 // Core listener and UI wiring must happen before runStartupOrchestrator().
 // The current-text stream is armed by runMainStartup() after its authoritative bootstrap snapshot is synchronized and before READY can unblock.
 function startRendererBootstrap() {
+  try {
+    if (!window.menuActions || typeof window.menuActions.initialize !== 'function') {
+      throw new Error('[renderer] menuActions.initialize unavailable');
+    }
+    window.menuActions.initialize();
+  } catch (error) {
+    log.error('Required menu listener initialization failed:', error);
+    reportRequiredRendererStartupFailure('required-initialization', error);
+    return;
+  }
   infoModal.init({
     getCurrentLanguage: () => (settingsCache && settingsCache.language) || idiomaActual || DEFAULT_LANG,
   });
