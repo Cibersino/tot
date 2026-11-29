@@ -1924,6 +1924,9 @@ function resolveLanguage(reason) {
 const FLOTANTE_PRELOAD = path.join(__dirname, 'flotante_preload.js');
 const FLOTANTE_HTML = path.join(__dirname, '../public/flotante.html');
 const FLOTANTE_INITIAL_DOCUMENT_LOAD_FAILED = 'FLOTANTE_INITIAL_DOCUMENT_LOAD_FAILED';
+// Margins so the window is not flush against edges (px).
+const DEFAULT_MARGIN_RIGHT = 30;
+const DEFAULT_MARGIN_BOTTOM = 20;
 
 function clampInt(n, min, max) {
   const lo = Math.min(min, max);
@@ -2063,7 +2066,7 @@ async function createFlotanteWindow(options = {}) {
   // If it already exists and wasn't destroyed, restore it (don't recreate it).
   if (isAliveWindow(flotanteWin)) {
     // Optional: apply forced position if requested.
-    if (options && (typeof options.x === 'number' || typeof options.y === 'number')) {
+    if (typeof options.x === 'number' || typeof options.y === 'number') {
       try {
         const b = flotanteWin.getBounds();
         const nx = (typeof options.x === 'number') ? options.x : b.x;
@@ -2093,10 +2096,6 @@ async function createFlotanteWindow(options = {}) {
       sandbox: true,
     },
   };
-
-  // Margins so the window is not flush against edges (px).
-  const DEFAULT_MARGIN_RIGHT = 30;
-  const DEFAULT_MARGIN_BOTTOM = 20;
 
   // Default position is bottom-right inside the primary display work area.
   let pos = {};
