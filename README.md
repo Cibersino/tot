@@ -165,7 +165,7 @@ En la consola de DevTools (de la ventana que estás mirando):
 * Volver al modo normal (default = `warn`):
   * `Log.setLevel('warn')`
 
-Importante: si quieres ver logs de inicio (arranque), cambia el nivel y luego reinicia/recarga la app/ventana.
+Importante: si quieres ver logs de inicio (arranque), cambia el nivel y luego reinicia la app.
 
 **Menú “Development” (opcional).** En modo desarrollo está oculto por defecto. Para habilitarlo, define `SHOW_DEV_MENU=1`:
 
@@ -176,7 +176,7 @@ Importante: si quieres ver logs de inicio (arranque), cambia el nivel y luego re
 * Linux/macOS (bash/zsh):
   * `SHOW_DEV_MENU=1 npm start`
 
-Esto es solo para desarrollo: en builds empaquetados no se muestra el menú “Development” y los atajos dev (DevTools/Reload) no están activos.
+Esto es solo para desarrollo: en builds empaquetados no se muestra el menú “Development” y el atajo dev de DevTools no está activo.
 
 ---
 
@@ -370,7 +370,7 @@ In the DevTools Console (of the window you are inspecting):
 * Back to normal (default = `warn`):
   * `Log.setLevel('warn')`
 
-Important: if you want to see early startup logs, change the level and then restart/reload the app/window.
+Important: if you want to see early startup logs, change the level and then restart the app.
 
 **“Development” menu (optional).** In development, the **Development** menu is hidden by default. To enable it, set `SHOW_DEV_MENU=1`:
 
@@ -381,7 +381,7 @@ Important: if you want to see early startup logs, change the level and then rest
 * Linux/macOS (bash/zsh):
   * `SHOW_DEV_MENU=1 npm start`
 
-This is development-only: in packaged builds the “Development” menu is hidden and the dev shortcuts (DevTools/Reload) are inactive.
+This is development-only: in packaged builds the “Development” menu is hidden and the DevTools shortcut is inactive.
 
 ---
 

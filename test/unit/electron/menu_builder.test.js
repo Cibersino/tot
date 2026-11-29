@@ -794,7 +794,7 @@ test('buildAppMenu keeps the shared top-level menu structure and links submenu o
   assert.equal(capturedTemplate[3].label, '?');
 });
 
-test('development menu actions preserve their target operations', (t) => {
+test('development menu exposes only Toggle DevTools and targets the focused window', (t) => {
   const originalShowDevMenu = process.env.SHOW_DEV_MENU;
   process.env.SHOW_DEV_MENU = '1';
   t.after(() => {
@@ -811,12 +811,6 @@ test('development menu actions preserve their target operations', (t) => {
       return false;
     },
     webContents: {
-      reload() {
-        operations.push('reload');
-      },
-      reloadIgnoringCache() {
-        operations.push('forceReload');
-      },
       toggleDevTools() {
         operations.push('toggleDevTools');
       },
@@ -844,13 +838,11 @@ test('development menu actions preserve their target operations', (t) => {
   assert.deepEqual(
     developmentMenu.submenu.map(({ accelerator, label }) => ({ accelerator, label })),
     [
-      { accelerator: 'CommandOrControl+R', label: 'Reload' },
-      { accelerator: 'CommandOrControl+Shift+R', label: 'Force reload' },
       { accelerator: 'Ctrl+Shift+I', label: 'Toggle DevTools' },
     ]
   );
 
   developmentMenu.submenu.forEach(({ click }) => click());
 
-  assert.deepEqual(operations, ['reload', 'forceReload', 'toggleDevTools']);
+  assert.deepEqual(operations, ['toggleDevTools']);
 });

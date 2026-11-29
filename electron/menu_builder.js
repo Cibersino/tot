@@ -450,20 +450,6 @@ function buildAppMenu(lang, opts) {
             label: resolveMenuLabel(menuTexts, 'desarrollo'),
             submenu: [
                 createDevMenuActionItem(
-                    'recargar',
-                    'dev.reload',
-                    'CommandOrControl+R',
-                    'dev reload',
-                    (target) => target.webContents.reload()
-                ),
-                createDevMenuActionItem(
-                    'forcereload',
-                    'dev.forceReload',
-                    'CommandOrControl+Shift+R',
-                    'dev force reload',
-                    (target) => target.webContents.reloadIgnoringCache()
-                ),
-                createDevMenuActionItem(
                     'toggle_devtools',
                     'dev.toggleDevTools',
                     'Ctrl+Shift+I',

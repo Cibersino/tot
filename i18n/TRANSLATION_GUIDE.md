@@ -368,14 +368,6 @@ Estados de revisión recomendados:
         "es": "Desarrollo",
         "en": "Development"
       },
-      "recargar": {
-        "es": "Recargar",
-        "en": "Reload"
-      },
-      "forcereload": {
-        "es": "Forzar recarga",
-        "en": "Force reload"
-      },
       "toggle_devtools": {
         "es": "Toggle DevTools",
         "en": "Toggle DevTools"

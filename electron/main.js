@@ -803,7 +803,7 @@ function terminateAfterStartupRegistrationFailure(error, operation, admittedLang
 
 /**
  * Developer-only global shortcuts (disabled in packaged builds).
- * Used for quick inspection and reload during development.
+ * Used for quick inspection during development.
  */
 function registerDevShortcuts() {
   if (app.isPackaged) return;
@@ -820,26 +820,6 @@ function registerDevShortcuts() {
       if (!guardMainUserAction('shortcut.devtools', 'DevTools shortcut ignored (pre-READY).')) return;
       const targetWin = resolveTargetWindow();
       if (targetWin) targetWin.webContents.toggleDevTools();
-    });
-
-    globalShortcut.register('CommandOrControl+R', () => {
-      if (!guardMainUserAction('shortcut.reload', 'Reload shortcut ignored (pre-READY).')) return;
-      const targetWin = resolveTargetWindow();
-      if (targetWin && targetWin === mainWin) {
-        rendererCoreReady = false;
-        startupReadySent = false;
-      }
-      if (targetWin) targetWin.webContents.reload();
-    });
-
-    globalShortcut.register('CommandOrControl+Shift+R', () => {
-      if (!guardMainUserAction('shortcut.forceReload', 'Force reload shortcut ignored (pre-READY).')) return;
-      const targetWin = resolveTargetWindow();
-      if (targetWin && targetWin === mainWin) {
-        rendererCoreReady = false;
-        startupReadySent = false;
-      }
-      if (targetWin) targetWin.webContents.reloadIgnoringCache();
     });
   } catch (error) {
     log.warn('Error registering development shortcuts:', error);

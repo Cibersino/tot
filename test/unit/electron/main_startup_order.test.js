@@ -24,8 +24,11 @@ function countFunctionCalls(source, functionName) {
   return [...source.matchAll(callPattern)].length;
 }
 
-function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferences, onSend = () => undefined }) {
+function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferences, onSend = () => undefined, development = false }) {
   const sentEvents = [];
+  const listeners = new Map();
+  const shortcuts = new Map();
+  let mainWindow = null;
   let publicationOptions = null;
   const noop = () => undefined;
   const logger = {
@@ -38,17 +41,24 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
 
   class MockBrowserWindow {
     constructor() {
+      mainWindow = this;
       this.webContents = {
         on: noop,
         removeListener: noop,
-        reload: noop,
-        reloadIgnoringCache: noop,
         send: (...args) => {
           onSend(...args);
           sentEvents.push(args);
         },
         toggleDevTools: noop,
       };
+    }
+
+    static fromWebContents(contents) {
+      return mainWindow && mainWindow.webContents === contents ? mainWindow : null;
+    }
+
+    static getFocusedWindow() {
+      return mainWindow;
     }
 
     isDestroyed() {
@@ -72,7 +82,7 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
   });
   const app = {
     getAppPath: () => 'test-app-path',
-    isPackaged: true,
+    isPackaged: !development,
     on: noop,
     quit: noop,
     whenReady: () => ({
@@ -87,8 +97,8 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
       app,
       BrowserWindow: MockBrowserWindow,
       dialog: {},
-      globalShortcut: {},
-      ipcMain: { handle: noop, on: noop, once: noop },
+      globalShortcut: { register: (key, handler) => shortcuts.set(key, handler) },
+      ipcMain: { handle: noop, on: (channel, handler) => listeners.set(channel, handler), once: noop },
       screen: {},
       shell: {},
     }],
@@ -193,6 +203,12 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
   ]) {
     modules.set(request, noopModule);
   }
+  for (const request of [
+    './current_text_processing_state_ipc',
+    './text_extraction_platform/text_extraction_processing_mode_ipc',
+  ]) {
+    modules.set(request, { createController: () => ({ isActive: () => false }), registerIpc: noop });
+  }
 
   vm.runInNewContext(mainSource, {
     __dirname: path.resolve(__dirname, '../../../electron'),
@@ -212,8 +228,28 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
   return {
     decorateSettings: publicationOptions.decorateSettings,
     sentEvents,
+    listeners,
+    shortcuts,
+    getMainWindow: () => mainWindow,
   };
 }
+
+test('development shortcuts retain DevTools without registering reload shortcuts', () => {
+  const harness = createMainDecoratorHarness({
+    decorateSpellcheck: (settings) => settings,
+    getSnapshotTagPreferences: () => ({}),
+    development: true,
+  });
+  const mainWindow = harness.getMainWindow();
+  assert.ok(mainWindow);
+  harness.listeners.get('startup:renderer-core-ready')({ sender: mainWindow.webContents });
+  harness.listeners.get('startup:splash-removed')({ sender: mainWindow.webContents });
+  const operations = [];
+  mainWindow.webContents.toggleDevTools = () => operations.push('toggleDevTools');
+  assert.deepEqual([...harness.shortcuts.keys()], ['CommandOrControl+Shift+I']);
+  harness.shortcuts.get('CommandOrControl+Shift+I')();
+  assert.deepEqual(operations, ['toggleDevTools']);
+});
 
 test('main startup owns one initial menu installation before main-window construction', () => {
   const createMainWindow = sourceSection(
