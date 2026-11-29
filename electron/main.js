@@ -151,6 +151,12 @@ function isPlainObject(x) {
   return Object.getPrototypeOf(x) === Object.prototype;
 }
 
+function hasUsableNativeDialogCopy(title, message, ok) {
+  return typeof title === 'string' && !!title.trim()
+    && typeof message === 'string' && !!message.trim()
+    && typeof ok === 'string' && !!ok.trim();
+}
+
 function isAliveWindow(win) {
   return editorWindowLifecycle.isAliveWindow(win);
 }
@@ -363,9 +369,7 @@ function showFlotanteInitialDocumentFailureDisclosure() {
   const title = dialogTexts && dialogTexts.window_problem_title;
   const message = dialogTexts && dialogTexts.floating_stopwatch_initial_document_failure_message;
   const ok = dialogTexts && dialogTexts.ok;
-  if (typeof title === 'string' && title.trim()
-    && typeof message === 'string' && message.trim()
-    && typeof ok === 'string' && ok.trim()) {
+  if (hasUsableNativeDialogCopy(title, message, ok)) {
     try {
       dialog.showMessageBoxSync(flotanteWin, {
         type: 'error',
@@ -687,9 +691,7 @@ function showStartupFailureDisclosure({ titleKey, messageKey, sourceWindow = nul
   const title = dialogTexts && dialogTexts[titleKey];
   const message = dialogTexts && dialogTexts[messageKey];
   const ok = dialogTexts && dialogTexts.ok;
-  if (typeof title !== 'string' || !title.trim()
-    || typeof message !== 'string' || !message.trim()
-    || typeof ok !== 'string' || !ok.trim()) {
+  if (!hasUsableNativeDialogCopy(title, message, ok)) {
     log.error('Startup failure native dialog copy unavailable:', { titleKey, messageKey });
     return;
   }
@@ -1285,9 +1287,7 @@ function createTextTimeCalculatorWindow() {
     const title = dialogTexts && dialogTexts.window_problem_title;
     const message = dialogTexts && dialogTexts.text_time_calculator_initial_document_failure_message;
     const ok = dialogTexts && dialogTexts.ok;
-    if (typeof title === 'string' && title.trim()
-      && typeof message === 'string' && message.trim()
-      && typeof ok === 'string' && ok.trim()) {
+    if (hasUsableNativeDialogCopy(title, message, ok)) {
       try {
         dialog.showMessageBoxSync(createdTextTimeCalculatorWin, {
           type: 'error',
@@ -1390,9 +1390,7 @@ function createPresetWindow(initialData) {
     const title = dialogTexts && dialogTexts.window_problem_title;
     const message = dialogTexts && dialogTexts.preset_modal_initial_document_failure_message;
     const ok = dialogTexts && dialogTexts.ok;
-    if (typeof title === 'string' && title.trim()
-      && typeof message === 'string' && message.trim()
-      && typeof ok === 'string' && ok.trim()) {
+    if (hasUsableNativeDialogCopy(title, message, ok)) {
       try {
         dialog.showMessageBoxSync(createdPresetWin, {
           type: 'error',
@@ -1511,9 +1509,7 @@ function createLanguageWindow() {
         ? dialogTexts.language_chooser_first_run_initial_document_failure_message
         : dialogTexts.language_chooser_initial_document_failure_message);
       const ok = dialogTexts && dialogTexts.ok;
-      if (typeof title === 'string' && title.trim()
-        && typeof message === 'string' && message.trim()
-        && typeof ok === 'string' && ok.trim()) {
+      if (hasUsableNativeDialogCopy(title, message, ok)) {
         try {
           const dialogOptions = {
             type: 'error',
@@ -1731,9 +1727,7 @@ function showEditorStartupFailureDisclosure(details = {}) {
     isTimeout ? 'editor_startup_timeout_message' : 'editor_startup_failed_message'
   ];
   const ok = dialogTexts && dialogTexts.ok;
-  if (typeof title !== 'string' || !title.trim()
-    || typeof message !== 'string' || !message.trim()
-    || typeof ok !== 'string' || !ok.trim()) {
+  if (!hasUsableNativeDialogCopy(title, message, ok)) {
     log.error('Text Editor startup failure native dialog copy unavailable:', { cause });
     return;
   }
@@ -1763,9 +1757,7 @@ function showEditorFindInitialDocumentFailureDisclosure(findWindow) {
   const title = dialogTexts && dialogTexts.window_problem_title;
   const message = dialogTexts && dialogTexts.editor_find_initial_document_failure_message;
   const ok = dialogTexts && dialogTexts.ok;
-  if (typeof title !== 'string' || !title.trim()
-    || typeof message !== 'string' || !message.trim()
-    || typeof ok !== 'string' || !ok.trim()) {
+  if (!hasUsableNativeDialogCopy(title, message, ok)) {
     log.error('Text Editor find initial document load native dialog copy unavailable.');
     return;
   }
@@ -1829,9 +1821,7 @@ function closeRendererAfterI18nFailure(event, payload) {
     ? dialogTexts.renderer_settings_listener_failure_message
     : dialogTexts.renderer_i18n_failure_message);
   const ok = dialogTexts && dialogTexts.ok;
-  if (typeof title === 'string' && title.trim()
-    && typeof message === 'string' && message.trim()
-    && typeof ok === 'string' && ok.trim()) {
+  if (hasUsableNativeDialogCopy(title, message, ok)) {
     try {
       dialog.showMessageBoxSync(sourceWindow, {
         type: 'error',
