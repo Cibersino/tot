@@ -6,11 +6,11 @@
 // =============================================================================
 // Main-process menu and native-dialog translation owner.
 // Responsibilities:
-// - Load main-process translations from i18n/<lang>/main.json with the repo fallback chain.
+// - Load main-process translations through the declared language graph.
 // - Expose helpers for native dialog text resolution used by other main-side modules.
 // - Build and install the native application menu from translated labels.
 // - Gate menu dispatch when main-window interaction is intentionally locked.
-// - Forward approved menu actions to the main renderer via 'menu-click'.
+// - Forward approved renderer-handled menu actions via 'menu-click'.
 
 // =============================================================================
 // Imports (external modules)
@@ -180,8 +180,8 @@ function getDialogTexts(lang) {
 
 /**
  * Builds and installs the native menu.
- * - Labels come from i18n/<lang>/main.json (with fallbacks).
- * - Clicks send an action id to the renderer via 'menu-click'.
+ * - Labels are merged from the required default main.json through the declared language graph.
+ * - Renderer-handled actions send an action id via 'menu-click'; language, development, and native macOS role actions are handled separately.
  *
  * @param {string} lang - Required language code (e.g. 'es', 'en').
  * @param {object} opts
@@ -339,7 +339,7 @@ function buildAppMenu(lang, opts) {
 
     // Menu template:
     // - Prefer translated labels when available.
-    // - Each click emits a stable action id (string).
+    // - Renderer-handled actions use stable string action ids.
     const menuTemplate = [];
     if (process.platform === 'darwin') {
         const appMenuName = resolveAppMenuName();
