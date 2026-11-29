@@ -2143,7 +2143,7 @@ async function createFlotanteWindow(options = {}) {
         log.warn('flotante-closed notification skipped (ignored): main window unavailable.');
       }
     } catch (error) {
-      log.warnOnce('mainWin.send.flotante-closed', "mainWin send('flotante-closed') failed (ignored):", error);
+      log.warn("mainWin send('flotante-closed') failed (ignored):", error);
     }
   });
 
