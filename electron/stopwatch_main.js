@@ -17,9 +17,13 @@ function createController({ formatStopwatchMs, onStateChanged }) {
   };
   let cronoInterval = null;
 
+  function getRunningElapsed() {
+    return crono.elapsed + (Date.now() - crono.startTs);
+  }
+
   function getState() {
     const elapsedNow = crono.running
-      ? (crono.elapsed + (Date.now() - crono.startTs))
+      ? getRunningElapsed()
       : crono.elapsed;
 
     return {
@@ -29,10 +33,16 @@ function createController({ formatStopwatchMs, onStateChanged }) {
     };
   }
 
-  function stopIntervalIfIdle() {
-    if (cronoInterval && !crono.running) {
+  function clearBroadcastInterval() {
+    if (cronoInterval) {
       clearInterval(cronoInterval);
       cronoInterval = null;
+    }
+  }
+
+  function stopIntervalIfIdle() {
+    if (!crono.running) {
+      clearBroadcastInterval();
     }
   }
 
@@ -59,7 +69,7 @@ function createController({ formatStopwatchMs, onStateChanged }) {
 
   function stop() {
     if (crono.running) {
-      crono.elapsed = crono.elapsed + (Date.now() - crono.startTs);
+      crono.elapsed = getRunningElapsed();
       crono.startTs = null;
       crono.running = false;
       onStateChanged();
@@ -89,8 +99,8 @@ function createController({ formatStopwatchMs, onStateChanged }) {
       return;
     }
 
-    const n = Number(ms);
-    if (!Number.isFinite(n)) {
+    const numericElapsedMs = Number(ms);
+    if (!Number.isFinite(numericElapsedMs)) {
       log.warnOnce(
         'crono.setElapsed.invalidNumber',
         'crono-set-elapsed ignored: invalid elapsed value (ignored).'
@@ -98,7 +108,7 @@ function createController({ formatStopwatchMs, onStateChanged }) {
       return;
     }
 
-    const msRounded = Math.max(0, Math.floor(n / 1000) * 1000);
+    const msRounded = Math.max(0, Math.floor(numericElapsedMs / 1000) * 1000);
     if (msRounded === 0) {
       reset();
       return;
@@ -109,13 +119,6 @@ function createController({ formatStopwatchMs, onStateChanged }) {
     crono.running = false;
     onStateChanged();
     stopIntervalIfIdle();
-  }
-
-  function clearBroadcastInterval() {
-    if (cronoInterval) {
-      clearInterval(cronoInterval);
-      cronoInterval = null;
-    }
   }
 
   return {

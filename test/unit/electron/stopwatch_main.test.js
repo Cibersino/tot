@@ -51,3 +51,55 @@ test('stopwatch state, broadcasts and timer follow the production controller lif
   assert.equal(cleared, 2);
   assert.equal(controller.isRunning(), true);
 });
+
+test('elapsed snapshots and stopping read the clock only while running', (t) => {
+  let now = 10000;
+  let clockReads = 0;
+  t.mock.method(Date, 'now', () => { clockReads += 1; return now; });
+  t.mock.method(global, 'setInterval', () => ({}));
+  t.mock.method(global, 'clearInterval', () => {});
+  const controller = createController({ formatStopwatchMs: (ms) => ms, onStateChanged() {} });
+
+  assert.equal(controller.getState().elapsed, 0);
+  assert.equal(clockReads, 0);
+  controller.start();
+  now += 1500;
+  assert.equal(controller.getState().elapsed, 1500);
+  assert.equal(clockReads, 2);
+  now += 500;
+  controller.stop();
+  assert.equal(clockReads, 3);
+  assert.equal(controller.getState().elapsed, 2000);
+  assert.equal(clockReads, 3);
+});
+
+test('interval cleanup preserves a restart during stop notification', (t) => {
+  const interval = {};
+  let intervalStarts = 0;
+  let intervalClears = 0;
+  let restartOnStop = false;
+  t.mock.method(Date, 'now', () => 10000);
+  t.mock.method(global, 'setInterval', () => { intervalStarts += 1; return interval; });
+  t.mock.method(global, 'clearInterval', (value) => {
+    assert.equal(value, interval);
+    intervalClears += 1;
+  });
+  const controller = createController({
+    formatStopwatchMs: (ms) => ms,
+    onStateChanged() {
+      if (restartOnStop && !controller.isRunning()) controller.start();
+    },
+  });
+
+  controller.reset();
+  assert.equal(intervalClears, 0);
+  controller.start();
+  restartOnStop = true;
+  controller.stop();
+  assert.equal(controller.isRunning(), true);
+  assert.equal(intervalStarts, 1);
+  assert.equal(intervalClears, 0);
+  controller.clearBroadcastInterval();
+  assert.equal(intervalClears, 1);
+  assert.equal(controller.isRunning(), true);
+});
