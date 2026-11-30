@@ -2,6 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { performance } = require('node:perf_hooks');
 const { createController } = require('../../../electron/stopwatch_main');
 const { createStopwatchTimeUtils } = require('../../../public/js/lib/stopwatch_time_core');
 
@@ -10,7 +11,7 @@ test('stopwatch state, broadcasts and timer follow the production controller lif
   let tick;
   const interval = {};
   let cleared = 0;
-  t.mock.method(Date, 'now', () => now);
+  t.mock.method(performance, 'now', () => now);
   t.mock.method(global, 'setInterval', (callback, delay) => {
     assert.equal(delay, 1000);
     tick = callback;
@@ -55,7 +56,7 @@ test('stopwatch state, broadcasts and timer follow the production controller lif
 test('elapsed snapshots and stopping read the clock only while running', (t) => {
   let now = 10000;
   let clockReads = 0;
-  t.mock.method(Date, 'now', () => { clockReads += 1; return now; });
+  t.mock.method(performance, 'now', () => { clockReads += 1; return now; });
   t.mock.method(global, 'setInterval', () => ({}));
   t.mock.method(global, 'clearInterval', () => {});
   const controller = createController({ formatStopwatchMs: (ms) => ms, onStateChanged() {} });
@@ -73,12 +74,37 @@ test('elapsed snapshots and stopping read the clock only while running', (t) => 
   assert.equal(clockReads, 3);
 });
 
+test('elapsed time uses integer monotonic readings despite wall-clock changes and delayed ticks', (t) => {
+  let monotonicNow = 100.8;
+  let wallClock = 100000;
+  t.mock.method(performance, 'now', () => monotonicNow);
+  t.mock.method(Date, 'now', () => wallClock);
+  t.mock.method(global, 'setInterval', () => ({}));
+  t.mock.method(global, 'clearInterval', () => {});
+  const controller = createController({ formatStopwatchMs: (ms) => ms, onStateChanged() {} });
+
+  controller.start();
+  wallClock -= 60000;
+  monotonicNow = 2600.2;
+  assert.equal(controller.getState().elapsed, 2500);
+  wallClock += 120000;
+  monotonicNow = 3100.9;
+  controller.stop();
+  assert.equal(controller.getState().elapsed, 3000);
+
+  monotonicNow = 9000.4;
+  controller.start();
+  monotonicNow = 10000.1;
+  controller.stop();
+  assert.equal(controller.getState().elapsed, 4000);
+});
+
 test('interval cleanup preserves a restart during stop notification', (t) => {
   const interval = {};
   let intervalStarts = 0;
   let intervalClears = 0;
   let restartOnStop = false;
-  t.mock.method(Date, 'now', () => 10000);
+  t.mock.method(performance, 'now', () => 10000);
   t.mock.method(global, 'setInterval', () => { intervalStarts += 1; return interval; });
   t.mock.method(global, 'clearInterval', (value) => {
     assert.equal(value, interval);
@@ -108,7 +134,7 @@ test('stopped transitions keep their state when notification throws and defer in
   let now = 10000;
   let tick;
   let intervalClears = 0;
-  t.mock.method(Date, 'now', () => now);
+  t.mock.method(performance, 'now', () => now);
   t.mock.method(global, 'setInterval', (callback) => { tick = callback; return {}; });
   t.mock.method(global, 'clearInterval', () => { intervalClears += 1; });
 
@@ -140,7 +166,7 @@ test('stopped transitions keep their state when notification throws and defer in
 
 test('setElapsed preserves a synchronous start during input conversion', (t) => {
   let intervalClears = 0;
-  t.mock.method(Date, 'now', () => 10000);
+  t.mock.method(performance, 'now', () => 10000);
   t.mock.method(global, 'setInterval', () => ({}));
   t.mock.method(global, 'clearInterval', () => { intervalClears += 1; });
   const states = [];

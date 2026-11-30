@@ -4,6 +4,7 @@
 // Main-process stopwatch state, timing and transition rules.
 // Window coordination and IPC registration remain with the main entrypoint.
 
+const { performance } = require('node:perf_hooks');
 const Log = require('./log');
 const log = Log.get('stopwatch-main');
 
@@ -13,12 +14,12 @@ function createController({ formatStopwatchMs, onStateChanged }) {
   const crono = {
     running: false,
     elapsed: 0,   // Accumulated milliseconds while paused/stopped.
-    startTs: null, // Timestamp used to compute the running delta.
+    startTs: null, // Monotonic timestamp used to compute the running delta.
   };
   let cronoInterval = null;
 
   function getRunningElapsed() {
-    return crono.elapsed + (Date.now() - crono.startTs);
+    return crono.elapsed + (Math.floor(performance.now()) - crono.startTs);
   }
 
   function getState() {
@@ -61,7 +62,7 @@ function createController({ formatStopwatchMs, onStateChanged }) {
   function start() {
     if (!crono.running) {
       crono.running = true;
-      crono.startTs = Date.now();
+      crono.startTs = Math.floor(performance.now());
       ensureInterval();
       onStateChanged();
     }
