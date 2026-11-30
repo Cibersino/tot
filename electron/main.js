@@ -197,8 +197,7 @@ function guardMainUserAction(actionId, message, { allowDuringProcessing = false,
     const bootstrapMessage = rawMessage.startsWith('BOOTSTRAP:')
       ? rawMessage
       : `BOOTSTRAP: ${rawMessage}`;
-    log.warnOnce(
-      `BOOTSTRAP:main.preReady.${actionId}`,
+    log.warn(
       bootstrapMessage,
       actionId
     );
@@ -206,13 +205,12 @@ function guardMainUserAction(actionId, message, { allowDuringProcessing = false,
   }
 
   if (terminationInteractionHeld) {
-    log.warnOnce(`main.termination.${actionId}`, 'Main action ignored during application termination:', actionId);
+    log.warn('Main action ignored during application termination:', actionId);
     return false;
   }
 
   if (!allowDuringProcessing && textExtractionProcessingModeController.isActive()) {
-    log.warnOnce(
-      `main.processingLock.${actionId}`,
+    log.warn(
       'Main action ignored (processing-mode lock active):',
       actionId
     );
@@ -220,8 +218,7 @@ function guardMainUserAction(actionId, message, { allowDuringProcessing = false,
   }
 
   if (!allowDuringProcessing && currentTextProcessingStateController.isActive()) {
-    log.warnOnce(
-      `main.currentTextLock.${actionId}`,
+    log.warn(
       'Main action ignored (current-text pending lock active):',
       actionId
     );
@@ -231,8 +228,7 @@ function guardMainUserAction(actionId, message, { allowDuringProcessing = false,
   if (!allowDuringReadingTest
     && readingTestSessionController
     && readingTestSessionController.isInteractionLocked()) {
-    log.warnOnce(
-      `main.readingTestLock.${actionId}`,
+    log.warn(
       'Main action ignored (reading-test session lock active):',
       actionId
     );
@@ -342,8 +338,7 @@ async function ensureFlotanteWindowOpen() {
   try {
     broadcastCronoState();
   } catch (error) {
-    log.warnOnce(
-      'broadcastCronoState.after.ensureFlotanteWindowOpen',
+    log.warn(
       'broadcastCronoState failed after ensureFlotanteWindowOpen (ignored):',
       error
     );
@@ -582,16 +577,8 @@ function decorateRendererSettings(settingsPayload) {
  * Rebuild the application menu using i18n translations.
  * The menu definition is in menu_builder.js; this function just wires it to mainWin.
  */
-function buildAppMenu(lang) {
-  const candidate = typeof lang === 'string' ? lang.trim() : '';
-  if (lang && !candidate) {
-    log.warnOnce(
-      'main.menu.language.invalid',
-      'Invalid menu language override; using settings language instead.'
-    );
-  }
-  const effectiveLang = candidate || getSelectedLanguage();
-  menuBuilder.buildAppMenu(effectiveLang, {
+function buildAppMenu() {
+  menuBuilder.buildAppMenu(getSelectedLanguage(), {
     resolveMainWindow,
     onOpenLanguage: () => createLanguageWindow(),
     isMenuEnabled: () => isMainMenuInteractive(),
@@ -819,11 +806,12 @@ function registerDevShortcuts() {
       return null;
     };
 
-    globalShortcut.register('CommandOrControl+Shift+I', () => {
+    const registered = globalShortcut.register('CommandOrControl+Shift+I', () => {
       if (!guardMainUserAction('shortcut.devtools', 'DevTools shortcut ignored (pre-READY).')) return;
       const targetWin = resolveTargetWindow();
       if (targetWin) targetWin.webContents.toggleDevTools();
     });
+    if (!registered) log.warn('Development DevTools shortcut registration failed (ignored).');
   } catch (error) {
     log.warn('Error registering development shortcuts:', error);
   }
@@ -2047,8 +2035,7 @@ function installWorkAreaGuard(win, opts = {}) {
 async function createFlotanteWindow(options = {}) {
   // Normalize options to avoid TypeError when callers pass null (or other non-object values).
   if (!options || typeof options !== 'object') {
-    log.warnOnce(
-      'flotante.options.invalid',
+    log.warn(
       'createFlotanteWindow: invalid options; using defaults (ignored).'
     );
     options = {};
@@ -2064,7 +2051,7 @@ async function createFlotanteWindow(options = {}) {
         const ny = (typeof options.y === 'number') ? options.y : b.y;
         flotanteWin.setBounds({ x: nx, y: ny });
       } catch (error) {
-        log.warnOnce('flotanteWin.setBounds', 'flotanteWin.setBounds failed (ignored):', error);
+        log.warn('flotanteWin.setBounds failed (ignored):', error);
       }
     }
     return flotanteWin;
@@ -2095,8 +2082,7 @@ async function createFlotanteWindow(options = {}) {
     const wa = display && display.workArea ? display.workArea : null;
 
     if (!wa) {
-      log.warnOnce(
-        'flotante.position.noWorkArea',
+      log.warn(
         'Flotante position: primary display workArea unavailable; using OS default position (ignored).'
       );
     } else {
@@ -2164,7 +2150,7 @@ async function createFlotanteWindow(options = {}) {
   try {
     snapWindowFullyIntoWorkArea(win);
   } catch (error) {
-    log.warnOnce('snapWindowFullyIntoWorkArea', 'snapWindowFullyIntoWorkArea failed (ignored):', error);
+    log.warn('snapWindowFullyIntoWorkArea failed (ignored):', error);
   }
 
   return win;
@@ -2197,13 +2183,13 @@ function broadcastCronoState() {
       );
     }
   } catch (error) {
-    log.warnOnce('send.crono-state.mainWin', 'send crono-state to mainWin failed (ignored):', error);
+    log.warn('send crono-state to mainWin failed (ignored):', error);
   }
 
   try {
     if (isAliveWindow(flotanteWin)) flotanteWin.webContents.send('crono-state', state);
   } catch (error) {
-    log.warnOnce('send.crono-state.flotanteWin', 'send crono-state to flotanteWin failed (ignored):', error);
+    log.warn('send crono-state to flotanteWin failed (ignored):', error);
   }
 }
 
@@ -2300,7 +2286,7 @@ ipcMain.on('flotante-command', (_ev, cmd) => {
       return;
     }
     if (!cmd || !cmd.cmd) {
-      log.warnOnce('flotante-command.invalid', 'flotante-command ignored: payload missing cmd (ignored).');
+      log.warn('flotante-command ignored: payload missing cmd (ignored).');
       return;
     }
 
@@ -2314,31 +2300,7 @@ ipcMain.on('flotante-command', (_ev, cmd) => {
       return;
     }
 
-    if (cmd.cmd === 'set') {
-      if (typeof cmd.value === 'undefined') {
-        log.warnOnce(
-          'flotante-command.set.missingValue',
-          'flotante-command set ignored: payload missing value (ignored).'
-        );
-        return;
-      }
-
-      const n = Number(cmd.value);
-      if (!Number.isFinite(n)) {
-        log.warnOnce(
-          'flotante-command.set.invalidNumber',
-          'flotante-command set: invalid value; coerced to 0 (ignored).'
-        );
-        stopwatch.setElapsed(0);
-        return;
-      }
-
-      stopwatch.setElapsed(n);
-      return;
-    }
-
-    log.warnOnce(
-      'flotante-command.unknown',
+    log.warn(
       'flotante-command ignored: unknown cmd (ignored):',
       String(cmd.cmd)
     );
@@ -2400,6 +2362,7 @@ ipcMain.handle('text-time-calculator-open', (event) => {
   }
   try {
     if (!mainWin || mainWin.isDestroyed()) {
+      log.warn('text-time-calculator-open failed (ignored): main window unavailable.');
       return { ok: false, error: 'not ready' };
     }
 
@@ -2455,15 +2418,13 @@ ipcMain.handle('open-preset-modal', (event, payload) => {
         if (sanitized.ok) {
           initialData.preset = sanitized.preset;
         } else {
-          log.warnOnce(
-            'open-preset-modal.invalidPreset',
+          log.warn(
             'open-preset-modal: invalid preset payload (ignored).'
           );
         }
       }
     } else if (typeof payload !== 'undefined') {
-      log.warnOnce(
-        'open-preset-modal.invalidPayload',
+      log.warn(
         'open-preset-modal: invalid payload; using defaults (ignored).'
       );
     }
@@ -2513,7 +2474,7 @@ ipcMain.handle('get-app-runtime-info', () => {
 ipcMain.on('startup:renderer-core-ready', (event) => {
   if (!resolveInitialStartupMainWindowSender(event, 'startup:renderer-core-ready')) return;
   if (rendererCoreReady) {
-    log.warnOnce('startup.rendererCoreReady.duplicate', 'startup:renderer-core-ready already handled (ignored).');
+    log.warn('startup:renderer-core-ready already handled (ignored).');
     return;
   }
   rendererCoreReady = true;

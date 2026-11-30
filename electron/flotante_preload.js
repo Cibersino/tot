@@ -15,7 +15,7 @@ const api = {
     return () => { try { ipcRenderer.removeListener('crono-state', wrapper); } catch (error) { console.error('removeListener error (crono-state):', error); } };
   },
 
-  // Send command to main (main will process the command: toggle/reset/set)
+  // Send a toggle or reset command to main.
   sendCommand: (cmd) => {
     ipcRenderer.send('flotante-command', cmd);
   },

@@ -800,7 +800,7 @@ function registerIpc(ipcMain, menuDependencies = {}) {
       if (rebuildAppMenu) {
         const menuLang = savedSettings.language;
         try {
-          buildAppMenu(menuLang);
+          buildAppMenu();
         } catch (error) {
           menuRebuildFailed = true;
           log.warn('menu rebuild failed (ignored):', menuLang, error);

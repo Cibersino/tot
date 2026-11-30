@@ -24,25 +24,30 @@ function countFunctionCalls(source, functionName) {
   return [...source.matchAll(callPattern)].length;
 }
 
-function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferences, onSend = () => undefined, onQuit = () => undefined, processingController = null, development = false }) {
+function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferences, onSend = () => undefined, onQuit = () => undefined, processingController = null, readingTestController = null, development = false, shortcutRegistered = true, initialLanguage = 'en' }) {
   const sentEvents = [];
   const listeners = new Map();
   const handlers = new Map();
   const shortcuts = new Map();
+  const warnings = [];
+  const menuLanguages = [];
+  const admittedSettings = { language: initialLanguage };
   let mainWindow = null;
   let publicationOptions = null;
+  let menuDependencies = null;
   const noop = () => undefined;
   const logger = {
     debug: noop,
     error: noop,
     info: noop,
-    warn: noop,
+    warn: (...args) => warnings.push(args),
     warnOnce: noop,
   };
 
   class MockBrowserWindow {
     constructor() {
       mainWindow = this;
+      this.windowListeners = new Map();
       this.webContents = {
         on: noop,
         removeListener: noop,
@@ -73,9 +78,15 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
       };
     }
 
-    on() {
+    on(channel, handler) {
+      this.windowListeners.set(channel, handler);
       return this;
     }
+
+    once(channel, handler) { return this.on(channel, handler); }
+    setMenu() {}
+    show() {}
+    close() {}
   }
 
   const noopModule = new Proxy({}, {
@@ -98,8 +109,8 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
       app,
       BrowserWindow: MockBrowserWindow,
       dialog: {},
-      globalShortcut: { register: (key, handler) => shortcuts.set(key, handler) },
-      ipcMain: { handle: (channel, handler) => handlers.set(channel, handler), on: (channel, handler) => listeners.set(channel, handler), once: noop },
+      globalShortcut: { register: (key, handler) => { shortcuts.set(key, handler); return shortcutRegistered; } },
+      ipcMain: { handle: (channel, handler) => handlers.set(channel, handler), on: (channel, handler) => listeners.set(channel, handler), once: (channel, handler) => listeners.set(channel, handler), removeListener: (channel) => listeners.delete(channel) },
       screen: {},
       shell: {},
     }],
@@ -131,16 +142,17 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
     }],
     ['./language_resources', { initialize: noop }],
     ['./menu_builder', {
-      buildAppMenu: noop,
+      buildAppMenu: (language) => menuLanguages.push(language),
       initializeDefaultMainTranslations: noop,
     }],
     ['./settings', {
       configurePublication: (options) => {
         publicationOptions = options;
       },
-      getSettings: () => ({ language: 'en' }),
-      init: () => ({ language: 'en' }),
-      registerIpc: noop,
+      getSettings: () => admittedSettings,
+      init: () => admittedSettings,
+      applyFallbackLanguageIfUnset: (language) => { if (!admittedSettings.language) admittedSettings.language = language; },
+      registerIpc: (_ipc, dependencies) => { menuDependencies = dependencies; },
     }],
     ['./snapshot_tag_settings', {
       getSnapshotTagPreferences,
@@ -159,8 +171,9 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
     }],
     ['./reading_test_pool', { synchronizeBundledPoolContent: () => ({ ok: true }) }],
     ['./reading_test_session', {
-      createController: () => ({
+      createController: () => readingTestController || ({
         isInteractionLocked: () => false,
+        handleFlotanteCommand: () => false,
         registerIpc: noop,
       }),
     }],
@@ -234,9 +247,43 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
     listeners,
     handlers,
     shortcuts,
+    warnings,
+    menuLanguages,
+    menuDependencies,
+    setAdmittedLanguage: (language) => { admittedSettings.language = language; },
     getMainWindow: () => mainWindow,
   };
 }
+
+test('menu construction reads the admitted language at startup and runtime', () => {
+  const harness = createMainDecoratorHarness({
+    decorateSpellcheck: (settings) => settings,
+    getSnapshotTagPreferences: () => ({}),
+  });
+  assert.deepEqual(harness.menuLanguages, ['en']);
+
+  harness.setAdmittedLanguage('es');
+  harness.menuDependencies.buildAppMenu();
+  assert.deepEqual(harness.menuLanguages, ['en', 'es']);
+});
+
+test('first-run menu construction waits for the selected or persisted fallback language', () => {
+  for (const resolution of ['selected', 'fallback']) {
+    const harness = createMainDecoratorHarness({
+      decorateSpellcheck: (settings) => settings,
+      getSnapshotTagPreferences: () => ({}),
+      initialLanguage: '',
+    });
+    assert.deepEqual(harness.menuLanguages, []);
+    if (resolution === 'selected') {
+      harness.setAdmittedLanguage('en');
+      harness.listeners.get('language-selected')();
+    } else {
+      harness.getMainWindow().windowListeners.get('closed')();
+    }
+    assert.deepEqual(harness.menuLanguages, [resolution === 'selected' ? 'en' : 'es']);
+  }
+});
 
 test('main IPC delegates stopwatch edits and broadcasts the same authoritative state', () => {
   const harness = createMainDecoratorHarness({
@@ -253,6 +300,62 @@ test('main IPC delegates stopwatch edits and broadcasts the same authoritative s
   assert.deepEqual(harness.sentEvents.filter(([channel]) => channel === 'crono-state'), [
     ['crono-state', state],
   ]);
+});
+
+test('unsupported floating set commands preserve the elapsed time set through main IPC', () => {
+  const harness = createMainDecoratorHarness({
+    decorateSpellcheck: (settings) => settings,
+    getSnapshotTagPreferences: () => ({}),
+  });
+  const event = { sender: harness.getMainWindow().webContents };
+  harness.listeners.get('startup:renderer-core-ready')(event);
+  harness.listeners.get('startup:splash-removed')(event);
+  harness.listeners.get('crono-set-elapsed')(event, 3500);
+  const before = harness.handlers.get('crono-get-state')(event);
+  const broadcastsBefore = harness.sentEvents.filter(([channel]) => channel === 'crono-state').length;
+
+  for (const value of [12000, 'invalid', undefined]) {
+    harness.listeners.get('flotante-command')(event, { cmd: 'set', value });
+    assert.deepEqual(harness.handlers.get('crono-get-state')(event), before);
+  }
+  assert.equal(harness.sentEvents.filter(([channel]) => channel === 'crono-state').length, broadcastsBefore);
+  assert.equal(harness.warnings.filter(([message]) => message.includes('unknown cmd')).length, 3);
+});
+
+test('unsupported floating set commands cannot alter active Reading Test or stopwatch state', () => {
+  const readingTestFlow = require('../../../electron/reading_test_session_flow');
+  const state = { active: false, stage: 'idle' };
+  const actions = [];
+  const harness = createMainDecoratorHarness({
+    decorateSpellcheck: (settings) => settings,
+    getSnapshotTagPreferences: () => ({}),
+    readingTestController: {
+      registerIpc() {},
+      isInteractionLocked: () => state.active,
+      handleFlotanteCommand: (cmd) => readingTestFlow.handleFlotanteCommand(cmd, {
+        state,
+        startArmedSession: () => actions.push('start'),
+        cancelActiveSession: () => actions.push('cancel'),
+        finishRunningSession: () => actions.push('finish'),
+        log: { warn() {} },
+      }),
+    },
+  });
+  const event = { sender: harness.getMainWindow().webContents };
+  harness.listeners.get('startup:renderer-core-ready')(event);
+  harness.listeners.get('startup:splash-removed')(event);
+  harness.listeners.get('crono-set-elapsed')(event, 3500);
+  const before = harness.handlers.get('crono-get-state')(event);
+
+  state.active = true;
+  for (const stage of ['arming', 'running']) {
+    state.stage = stage;
+    harness.listeners.get('flotante-command')(event, { cmd: 'set', value: 'invalid' });
+    assert.deepEqual(harness.handlers.get('crono-get-state')(event), before);
+    assert.equal(state.stage, stage);
+    assert.equal(state.active, true);
+  }
+  assert.deepEqual(actions, []);
 });
 
 test('required renderer startup failure settles the initial request before managed quit', () => {
@@ -289,6 +392,27 @@ test('development shortcuts retain DevTools without registering reload shortcuts
   assert.deepEqual([...harness.shortcuts.keys()], ['CommandOrControl+Shift+I']);
   harness.shortcuts.get('CommandOrControl+Shift+I')();
   assert.deepEqual(operations, ['toggleDevTools']);
+});
+
+test('failed development shortcut registration is reported without blocking startup', () => {
+  const harness = createMainDecoratorHarness({
+    decorateSpellcheck: (settings) => settings,
+    getSnapshotTagPreferences: () => ({}),
+    development: true,
+    shortcutRegistered: false,
+  });
+  assert.ok(harness.getMainWindow());
+  assert.ok(harness.warnings.some(([message]) => message === 'Development DevTools shortcut registration failed (ignored).'));
+});
+
+test('repeated blocked actions are reported each time', () => {
+  const harness = createMainDecoratorHarness({
+    decorateSpellcheck: (settings) => settings,
+    getSnapshotTagPreferences: () => ({}),
+  });
+  harness.listeners.get('crono-reset')();
+  harness.listeners.get('crono-reset')();
+  assert.equal(harness.warnings.filter(([message]) => message === 'BOOTSTRAP: crono-reset ignored (pre-READY).').length, 2);
 });
 
 test('main startup owns one initial menu installation before main-window construction', () => {

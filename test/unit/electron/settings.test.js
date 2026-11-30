@@ -716,8 +716,8 @@ test('set-language defers only first-run menu installation to startup and retain
     },
   });
   settings.registerIpc(ipcMain, {
-    buildAppMenu(language) {
-      menuBuilds.push(language);
+    buildAppMenu(...args) {
+      menuBuilds.push({ args, language: settings.getSettings().language });
     },
     shouldRebuildAppMenu() {
       return startupLanguageResolved;
@@ -746,7 +746,7 @@ test('set-language defers only first-run menu installation to startup and retain
 
   assert.deepEqual(runtimeResult, { ok: true, language: 'es' });
   assert.equal(harness.getStoredValue().language, 'es');
-  assert.deepEqual(menuBuilds, ['es']);
+  assert.deepEqual(menuBuilds, [{ args: [], language: 'es' }]);
   assert.deepEqual(publishedLanguages, ['en', 'es']);
 });
 
