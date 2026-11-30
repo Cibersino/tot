@@ -24,7 +24,7 @@ function countFunctionCalls(source, functionName) {
   return [...source.matchAll(callPattern)].length;
 }
 
-function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferences, onSend = () => undefined, onQuit = () => undefined, processingController = null, readingTestController = null, development = false, shortcutRegistered = true, initialLanguage = 'en' }) {
+function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferences, onSend = () => undefined, onQuit = () => undefined, processingController = null, readingTestController = null, development = false, shortcutRegistered = true, windowDriver = null, initialLanguage = 'en' }) {
   const sentEvents = [];
   const listeners = new Map();
   const handlers = new Map();
@@ -107,11 +107,11 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
   const modules = new Map([
     ['electron', {
       app,
-      BrowserWindow: MockBrowserWindow,
+      BrowserWindow: windowDriver ? windowDriver.BrowserWindow : MockBrowserWindow,
       dialog: {},
       globalShortcut: { register: (key, handler) => { shortcuts.set(key, handler); return shortcutRegistered; } },
       ipcMain: { handle: (channel, handler) => handlers.set(channel, handler), on: (channel, handler) => listeners.set(channel, handler), once: (channel, handler) => listeners.set(channel, handler), removeListener: (channel) => listeners.delete(channel) },
-      screen: {},
+      screen: windowDriver ? windowDriver.screen : {},
       shell: {},
     }],
     ['path', path],
@@ -251,9 +251,84 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
     menuLanguages,
     menuDependencies,
     setAdmittedLanguage: (language) => { admittedSettings.language = language; },
-    getMainWindow: () => mainWindow,
+    getMainWindow: () => (windowDriver ? windowDriver.getMainWindow() : mainWindow),
   };
 }
+
+test('ordinary floating open uses default placement and reuses the existing window', async () => {
+  for (const hasWorkArea of [true, false]) {
+    const area = { x: 100, y: 50, width: 1920, height: 1040 };
+    const display = { bounds: { x: 100, y: 50, width: 1920, height: 1080 }, workArea: area };
+    const windows = [];
+    let focusedWindow = null;
+
+    class BrowserWindow {
+      constructor(options) {
+        this.options = options;
+        this.bounds = { x: options.x ?? 0, y: options.y ?? 0, width: options.width, height: options.height };
+        this.setBoundsCalls = [];
+        this.webContents = { on() {}, removeListener() {}, send() {} };
+        windows.push(this);
+      }
+      static fromWebContents(contents) { return windows.find((win) => win.webContents === contents) || null; }
+      static getFocusedWindow() { return focusedWindow; }
+      isDestroyed() { return false; }
+      on() { return this; }
+      getBounds() { return { ...this.bounds }; }
+      setBounds(bounds) { this.setBoundsCalls.push(bounds); this.bounds = { ...this.bounds, ...bounds }; }
+      loadFile(filePath) { this.loadedFile = filePath; return Promise.resolve(); }
+      focus() { focusedWindow = this; }
+    }
+
+    const windowDriver = {
+      BrowserWindow,
+      screen: {
+        getPrimaryDisplay: () => (hasWorkArea ? display : null),
+        getAllDisplays: () => (hasWorkArea ? [display] : []),
+        getDisplayNearestPoint: () => (hasWorkArea ? display : null),
+      },
+      getMainWindow: () => windows.find((win) => path.basename(win.options.webPreferences.preload) === 'preload.js') || null,
+    };
+    const harness = createMainDecoratorHarness({
+      decorateSpellcheck: (settings) => settings,
+      getSnapshotTagPreferences: () => ({}),
+      windowDriver,
+    });
+    const mainWindow = harness.getMainWindow();
+    const event = { sender: mainWindow.webContents };
+    harness.listeners.get('startup:renderer-core-ready')(event);
+    harness.listeners.get('startup:splash-removed')(event);
+
+    assert.equal((await harness.handlers.get('flotante-open')(event)).ok, true);
+    assert.equal(windows.length, 2);
+    const floating = windows[1];
+    assert.equal(harness.getMainWindow(), mainWindow);
+    assert.equal(BrowserWindow.fromWebContents(mainWindow.webContents), mainWindow);
+    assert.equal(BrowserWindow.fromWebContents(floating.webContents), floating);
+    floating.focus();
+    assert.equal(BrowserWindow.getFocusedWindow(), floating);
+    assert.ok(floating.loadedFile.endsWith('flotante.html'));
+    assert.equal(floating.options.width, 220);
+    assert.equal(floating.options.height, 70);
+    assert.equal(floating.options.webPreferences.sandbox, true);
+    if (hasWorkArea) {
+      assert.equal(floating.options.x, 1770);
+      assert.equal(floating.options.y, 1000);
+    } else {
+      assert.equal(Object.hasOwn(floating.options, 'x'), false);
+      assert.equal(Object.hasOwn(floating.options, 'y'), false);
+      assert.ok(harness.warnings.some(([message]) => message.includes('using OS default position')));
+    }
+
+    floating.bounds.x = 300;
+    floating.bounds.y = 200;
+    assert.equal((await harness.handlers.get('flotante-open')(event)).ok, true);
+    assert.equal(windows.length, 2);
+    assert.equal(floating.bounds.x, 300);
+    assert.equal(floating.bounds.y, 200);
+    assert.equal(floating.setBoundsCalls.length, 0);
+  }
+});
 
 test('menu construction reads the admitted language at startup and runtime', () => {
   const harness = createMainDecoratorHarness({

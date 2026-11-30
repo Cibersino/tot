@@ -2032,28 +2032,9 @@ function installWorkAreaGuard(win, opts = {}) {
  * - If already open, reuse it (avoid duplicates).
  * - Default position: near bottom-right of the primary display work area.
  */
-async function createFlotanteWindow(options = {}) {
-  // Normalize options to avoid TypeError when callers pass null (or other non-object values).
-  if (!options || typeof options !== 'object') {
-    log.warn(
-      'createFlotanteWindow: invalid options; using defaults (ignored).'
-    );
-    options = {};
-  }
-
-  // If it already exists and wasn't destroyed, restore it (don't recreate it).
+async function createFlotanteWindow() {
+  // Reuse the existing window without changing its position.
   if (isAliveWindow(flotanteWin)) {
-    // Optional: apply forced position if requested.
-    if (typeof options.x === 'number' || typeof options.y === 'number') {
-      try {
-        const b = flotanteWin.getBounds();
-        const nx = (typeof options.x === 'number') ? options.x : b.x;
-        const ny = (typeof options.y === 'number') ? options.y : b.y;
-        flotanteWin.setBounds({ x: nx, y: ny });
-      } catch (error) {
-        log.warn('flotanteWin.setBounds failed (ignored):', error);
-      }
-    }
     return flotanteWin;
   }
 
@@ -2086,22 +2067,14 @@ async function createFlotanteWindow(options = {}) {
         'Flotante position: primary display workArea unavailable; using OS default position (ignored).'
       );
     } else {
-      const marginRight = typeof options.marginRight === 'number' ? options.marginRight : DEFAULT_MARGIN_RIGHT;
-      const marginBottom = typeof options.marginBottom === 'number' ? options.marginBottom : DEFAULT_MARGIN_BOTTOM;
-
-      pos.x = wa.x + wa.width - bwOpts.width - marginRight;
-      pos.y = wa.y + wa.height - bwOpts.height - marginBottom;
+      pos.x = wa.x + wa.width - bwOpts.width - DEFAULT_MARGIN_RIGHT;
+      pos.y = wa.y + wa.height - bwOpts.height - DEFAULT_MARGIN_BOTTOM;
     }
   } catch (error) {
     log.warn('Flotante position: screen.getPrimaryDisplay failed; using OS defaults.', error);
   }
 
-  // Allow explicit overrides.
-  if (typeof options.x === 'number') pos.x = options.x;
-  if (typeof options.y === 'number') pos.y = options.y;
-
-  // Merge default options with computed position and any caller overrides.
-  const createOpts = Object.assign({}, bwOpts, pos, options);
+  const createOpts = { ...bwOpts, ...pos };
 
   flotanteWin = new BrowserWindow(createOpts);
   const win = flotanteWin;
