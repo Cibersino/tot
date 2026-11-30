@@ -103,3 +103,56 @@ test('interval cleanup preserves a restart during stop notification', (t) => {
   assert.equal(intervalClears, 1);
   assert.equal(controller.isRunning(), true);
 });
+
+test('stopped transitions keep their state when notification throws and defer interval cleanup', (t) => {
+  let now = 10000;
+  let tick;
+  let intervalClears = 0;
+  t.mock.method(Date, 'now', () => now);
+  t.mock.method(global, 'setInterval', (callback) => { tick = callback; return {}; });
+  t.mock.method(global, 'clearInterval', () => { intervalClears += 1; });
+
+  for (const operation of ['stop', 'reset', 'setElapsed', 'setZero']) {
+    const failure = new Error('notification failed');
+    let rejectNotification = false;
+    const controller = createController({
+      formatStopwatchMs: (ms) => ms,
+      onStateChanged() { if (rejectNotification) throw failure; },
+    });
+    if (operation === 'setElapsed' || operation === 'setZero') controller.ensureInterval();
+    else controller.start();
+    now += 1000;
+    rejectNotification = true;
+    const clearsBefore = intervalClears;
+
+    assert.throws(() => {
+      if (operation === 'setElapsed') controller.setElapsed(2900);
+      else if (operation === 'setZero') controller.setElapsed(0);
+      else controller[operation]();
+    }, (error) => error === failure);
+    assert.equal(controller.isRunning(), false, operation);
+    assert.equal(controller.getState().elapsed, operation === 'stop' ? 1000 : operation === 'setElapsed' ? 2000 : 0);
+    assert.equal(intervalClears, clearsBefore, operation);
+    tick();
+    assert.equal(intervalClears, clearsBefore + 1, operation);
+  }
+});
+
+test('setElapsed preserves a synchronous start during input conversion', (t) => {
+  let intervalClears = 0;
+  t.mock.method(Date, 'now', () => 10000);
+  t.mock.method(global, 'setInterval', () => ({}));
+  t.mock.method(global, 'clearInterval', () => { intervalClears += 1; });
+  const states = [];
+  const controller = createController({
+    formatStopwatchMs: (ms) => ms,
+    onStateChanged: () => states.push(controller.getState()),
+  });
+  controller.setElapsed({ valueOf() { controller.start(); return 2900; } });
+
+  assert.deepEqual(states, [
+    { elapsed: 0, running: true, display: 0 },
+    { elapsed: 2000, running: false, display: 2000 },
+  ]);
+  assert.equal(intervalClears, 1);
+});

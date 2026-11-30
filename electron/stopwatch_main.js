@@ -67,13 +67,17 @@ function createController({ formatStopwatchMs, onStateChanged }) {
     }
   }
 
+  function transitionToStopped(elapsed) {
+    crono.elapsed = elapsed;
+    crono.startTs = null;
+    crono.running = false;
+    onStateChanged();
+    stopIntervalIfIdle();
+  }
+
   function stop() {
     if (crono.running) {
-      crono.elapsed = getRunningElapsed();
-      crono.startTs = null;
-      crono.running = false;
-      onStateChanged();
-      stopIntervalIfIdle();
+      transitionToStopped(getRunningElapsed());
     }
   }
 
@@ -82,11 +86,7 @@ function createController({ formatStopwatchMs, onStateChanged }) {
   }
 
   function reset() {
-    crono.running = false;
-    crono.startTs = null;
-    crono.elapsed = 0;
-    onStateChanged();
-    stopIntervalIfIdle();
+    transitionToStopped(0);
   }
 
   // Manual elapsed changes are accepted only while stopped and rounded down to seconds.
@@ -114,11 +114,7 @@ function createController({ formatStopwatchMs, onStateChanged }) {
       return;
     }
 
-    crono.elapsed = msRounded;
-    crono.startTs = null;
-    crono.running = false;
-    onStateChanged();
-    stopIntervalIfIdle();
+    transitionToStopped(msRounded);
   }
 
   return {
