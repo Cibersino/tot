@@ -1952,8 +1952,7 @@ function snapWindowFullyIntoWorkArea(win) {
   const wa = display && display.workArea ? display.workArea : null;
 
   if (!wa) {
-    log.warnOnce(
-      'snapWindowFullyIntoWorkArea.noWorkArea',
+    log.warn(
       'snapWindowFullyIntoWorkArea: display.workArea unavailable; snap skipped (ignored).'
     );
     return;
