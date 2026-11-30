@@ -120,7 +120,7 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
     ['./constants_main', {
       DEFAULT_LANG: 'es',
       MAX_IPC_CHARS: 1,
-      MAX_META_STR_CHARS: 1,
+      MAX_META_STR_CHARS: 4096,
       MAX_TEXT_CHARS: 1,
     }],
     ['./fs_storage', {
@@ -216,6 +216,12 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
   ]) {
     modules.set(request, noopModule);
   }
+  modules.set('./presets_main', {
+    registerIpc: noop,
+    sanitizePresetInput: (preset) => require('../../../electron/presets_main').sanitizePresetInput(
+      structuredClone(preset)
+    ),
+  });
   for (const request of [
     './current_text_processing_state_ipc',
     './text_extraction_platform/text_extraction_processing_mode_ipc',
@@ -226,7 +232,7 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
     ), registerIpc: noop });
   }
 
-  vm.runInNewContext(mainSource, {
+  const context = vm.createContext({
     __dirname: path.resolve(__dirname, '../../../electron'),
     __filename: path.resolve(__dirname, '../../../electron/main.js'),
     clearInterval,
@@ -238,7 +244,8 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
     },
     setInterval,
     setTimeout,
-  }, { filename: 'electron/main.js' });
+  });
+  vm.runInContext(mainSource, context, { filename: 'electron/main.js' });
 
   assert.ok(publicationOptions, 'main startup must configure settings publication');
   return {
@@ -252,8 +259,79 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
     menuDependencies,
     setAdmittedLanguage: (language) => { admittedSettings.language = language; },
     getMainWindow: () => (windowDriver ? windowDriver.getMainWindow() : mainWindow),
+    makePayload: (expression) => vm.runInContext(expression, context),
   };
 }
+
+test('preset requests reject invalid edits before opening or refreshing the modal', () => {
+  const windows = [];
+  class BrowserWindow {
+    constructor(options) {
+      this.options = options;
+      this.listeners = new Map();
+      this.sent = [];
+      this.webContents = { on() {}, removeListener() {}, send: (...args) => this.sent.push(args) };
+      windows.push(this);
+    }
+    static fromWebContents(contents) { return windows.find((win) => win.webContents === contents) || null; }
+    static getFocusedWindow() { return null; }
+    isDestroyed() { return false; }
+    on(name, callback) { this.listeners.set(name, callback); return this; }
+    once(name, callback) { return this.on(name, callback); }
+    loadFile() { return Promise.resolve(); }
+    setMenu() {}
+    show() {}
+    focus() { this.focused = true; }
+  }
+  const windowDriver = {
+    BrowserWindow,
+    screen: {},
+    getMainWindow: () => windows.find((win) => path.basename(win.options.webPreferences.preload) === 'preload.js') || null,
+  };
+  const harness = createMainDecoratorHarness({
+    decorateSpellcheck: (settings) => settings,
+    getSnapshotTagPreferences: () => ({}),
+    windowDriver,
+  });
+  const event = { sender: harness.getMainWindow().webContents };
+  harness.listeners.get('startup:renderer-core-ready')(event);
+  harness.listeners.get('startup:splash-removed')(event);
+  const open = (expression) => harness.handlers.get('open-preset-modal')(event, harness.makePayload(expression));
+  const validEdit = "({ mode: ' edit ', preset: { name: ' Original ', wpm: 250.2, description: ' Before ' } })";
+  const invalidRequests = [
+    "({ mode: 'edit' })",
+    "({ mode: 'edit', preset: { name: '', wpm: 250 } })",
+    "({ preset: null })",
+    "({ mode: 'edit', preset: undefined })",
+    "({ mode: 'edit', preset: { name: 'Existing', wpm: NaN } })",
+    "({ mode: 'edit', preset: { name: 'Existing', wpm: Infinity } })",
+  ];
+  for (const payload of invalidRequests) {
+    assert.equal(open(payload).ok, false, payload);
+    assert.equal(windows.length, 1);
+  }
+  assert.equal(open(validEdit).ok, true);
+  assert.equal(windows.length, 2);
+  const modal = windows[1];
+  modal.listeners.get('ready-to-show')();
+  assert.equal(modal.sent[0][0], 'preset-init');
+  assert.equal(modal.sent[0][1].mode, 'edit');
+  assert.equal(modal.sent[0][1].preset.name, 'Original');
+  assert.equal(modal.sent[0][1].preset.wpm, 250);
+  assert.equal(modal.sent[0][1].preset.description, 'Before');
+
+  for (const payload of invalidRequests) {
+    assert.equal(open(payload).ok, false, payload);
+    assert.equal(modal.sent.length, 1);
+    assert.equal(modal.focused, undefined);
+  }
+  assert.equal(harness.getMainWindow(), windows[0]);
+  assert.equal(open(validEdit).ok, true);
+  assert.equal(modal.sent.length, 2);
+  assert.equal(modal.focused, true);
+  assert.equal(open('300').ok, true);
+  assert.equal(modal.sent[2][1].wpm, 300);
+});
 
 test('ordinary floating open uses default placement and reuses the existing window', async () => {
   for (const hasWorkArea of [true, false]) {

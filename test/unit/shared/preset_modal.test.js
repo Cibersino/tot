@@ -350,6 +350,20 @@ test('canceling a preset proposal closes without creating a preset', async () =>
   assert.equal(harness.getCloseCalls(), 1);
 });
 
+test('Reading Test preset payload remains a creation request', async () => {
+  const created = [];
+  const harness = createHarness({ createPresetImpl(preset) { created.push(preset); return { ok: true }; } });
+  harness.subscriptions.onInit({ wpm: 300, preset: { name: 'Test 1', wpm: 300, description: 'User tested speed (Test 1).' } });
+  await harness.waitForTransitionCount(1);
+  await harness.settleSemanticWork();
+  assert.equal(harness.elements.btnSave.disabled, false);
+  assert.equal(harness.elements.presetWpm.value, 300);
+  harness.elements.btnSave.dispatch('click');
+  await harness.settleSemanticWork();
+  assert.equal(created.length, 1);
+  assert.equal(created[0].wpm, 300);
+});
+
 test('a rejected preset creation leaves the proposal open', async () => {
   const harness = createHarness({ createPresetImpl: () => ({ ok: false, code: 'SAVE_FAILED' }) });
   harness.subscriptions.onInit({ wpm: 300 });
@@ -462,6 +476,87 @@ test('preset modal fails closed on an invalid first init payload', async () => {
     entry.level === 'error'
     && entry.args[0] === 'BOOTSTRAP: invalid preset-init payload; closing modal before initial presentation.'
   )));
+});
+
+test('preset modal rejects incomplete edit initialization without enabling creation', async () => {
+  for (const preset of [
+    undefined, {}, { name: 'Existing', wpm: NaN, description: '' },
+    { name: 'Existing', wpm: 9, description: '' },
+    { name: 'Existing', wpm: 250 },
+  ]) {
+    const harness = createHarness();
+    harness.subscriptions.onInit({ mode: 'edit', preset });
+    await harness.settleSemanticWork();
+    assert.equal(harness.getCloseCalls(), 1);
+    assert.equal(harness.elements.btnSave.disabled, true);
+    assert.equal(harness.elements.presetName.disabled, true);
+    assert.equal(harness.elements.btnSave.focusCount, 0);
+    assert.deepEqual(harness.notifications, []);
+    assert.ok(harness.getLogs().some((entry) => entry.level === 'error'
+      && entry.args[0].includes('invalid preset-init edit payload')));
+  }
+});
+
+test('incomplete edit during settings acquisition aborts the pending initial presentation', async () => {
+  const harness = createHarness({ holdSettings: true });
+  harness.subscriptions.onInit({ mode: 'edit', preset: { name: 'Pending', wpm: 250, description: '' } });
+  await harness.waitForSettingsRequest();
+  harness.subscriptions.onInit({ mode: 'edit' });
+  harness.releaseSettings();
+  await harness.settleSemanticWork();
+  assert.equal(harness.getCloseCalls(), 1);
+  assert.equal(harness.elements.btnSave.disabled, true);
+  assert.equal(harness.elements.btnSave.focusCount, 0);
+  assert.deepEqual(harness.transitionLanguages, []);
+});
+
+test('incomplete edit refresh preserves the established edit and entered values', async () => {
+  const edits = [];
+  let creates = 0;
+  const harness = createHarness({
+    createPresetImpl() { creates += 1; return { ok: true }; },
+    editPresetImpl(name, preset) { edits.push({ name, preset }); return { ok: true }; },
+  });
+  harness.subscriptions.onInit({ mode: 'edit', preset: { name: 'Original', wpm: 250, description: 'Before' } });
+  await harness.waitForTransitionCount(1);
+  await harness.settleSemanticWork();
+  harness.elements.presetName.value = 'Changed';
+  harness.subscriptions.onInit({ mode: 'edit', preset: { name: '', wpm: 300, description: '' } });
+  await harness.settleSemanticWork();
+  assert.equal(harness.elements.presetName.value, 'Changed');
+  assert.equal(harness.elements.presetWpm.value, 250);
+  assert.equal(harness.getCloseCalls(), 0);
+  assert.deepEqual(harness.notifications, []);
+  assert.ok(harness.getLogs().some((entry) => entry.level === 'warn'
+    && entry.args[0].includes('preserving established modal presentation')));
+  harness.elements.btnSave.dispatch('click');
+  await harness.settleSemanticWork();
+  assert.equal(creates, 0);
+  assert.equal(edits.length, 1);
+  assert.equal(edits[0].name, 'Original');
+  assert.equal(edits[0].preset.name, 'Changed');
+});
+
+test('incomplete edit refresh preserves an established creation form', async () => {
+  const created = [];
+  let edits = 0;
+  const harness = createHarness({
+    createPresetImpl(preset) { created.push(preset); return { ok: true }; },
+    editPresetImpl() { edits += 1; return { ok: true }; },
+  });
+  harness.subscriptions.onInit({ wpm: 300 });
+  await harness.waitForTransitionCount(1);
+  await harness.settleSemanticWork();
+  harness.elements.presetName.value = 'Draft';
+  harness.subscriptions.onInit({ mode: 'edit' });
+  await harness.settleSemanticWork();
+  assert.equal(harness.elements.presetName.value, 'Draft');
+  assert.equal(harness.getCloseCalls(), 0);
+  harness.elements.btnSave.dispatch('click');
+  await harness.settleSemanticWork();
+  assert.equal(edits, 0);
+  assert.equal(created.length, 1);
+  assert.equal(created[0].name, 'Draft');
 });
 
 test('preset modal keeps its form locked when an invalid first payload arrives during init settings loading', async () => {

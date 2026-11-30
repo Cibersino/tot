@@ -132,6 +132,7 @@ const api = {
 
     // Presets
     // openPresetModal accepts an optional argument: number (wpm) or object { wpm, mode, preset }
+    // In supported object payloads, any supplied preset must be valid; edit mode requires one.
     openPresetModal: (payload) => ipcRenderer.invoke('open-preset-modal', payload),
     openDefaultPresetsFolder: () => ipcRenderer.invoke('open-default-presets-folder'),
     getDefaultPresets: () => ipcRenderer.invoke('get-default-presets'),

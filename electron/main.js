@@ -2391,10 +2391,13 @@ ipcMain.handle('open-preset-modal', (event, payload) => {
         if (sanitized.ok) {
           initialData.preset = sanitized.preset;
         } else {
-          log.warn(
-            'open-preset-modal: invalid preset payload (ignored).'
-          );
+          log.warn('open-preset-modal rejected: invalid preset payload.');
+          return { ok: false, error: 'invalid preset payload' };
         }
+      }
+      if (initialData.mode === 'edit' && !initialData.preset) {
+        log.warn('open-preset-modal rejected: edit request missing preset.');
+        return { ok: false, error: 'edit request missing preset' };
       }
     } else if (typeof payload !== 'undefined') {
       log.warn(
