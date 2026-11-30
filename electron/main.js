@@ -9,9 +9,9 @@
 // - Initialize storage-backed state used by startup, settings, and current text.
 // - Create and manage application windows (main, Text Editor, Task Editor, preset modal, language picker, flotante).
 // - Own startup gating between language resolution, renderer readiness, and menu enablement.
-// - Own main-process-only coordination such as "crono" state and processing-mode window behavior.
+// - Coordinate stopwatch broadcasts and processing-mode window behavior with their main-process owners.
 // - Register main-owned IPC handlers and wire delegated feature IPC modules to shared main-process services.
-// - Orchestrate app lifecycle paths including first run, activate, quit, and smoke-test startup.
+// - Orchestrate app lifecycle paths including first run, quit, and smoke-test startup.
 
 // =============================================================================
 // Imports
@@ -135,11 +135,8 @@ if (isSmokeTest && smokeUserDataDir) {
 }
 
 // =============================================================================
-// Constants / config (paths, defaults, limits)
+// Language Window assets
 // =============================================================================
-// Static file paths and fallback data used across startup.
-
-// Language selection modal (first launch) assets
 const LANGUAGE_WINDOW_HTML = path.join(__dirname, '../public/language_window.html');
 const LANGUAGE_PRELOAD = path.join(__dirname, 'language_preload.js');
 
@@ -927,7 +924,7 @@ function createMainWindow() {
     }
   });
 
-  // Dev-only shortcuts for inspection/reload.
+  // Dev-only shortcut for DevTools inspection.
   registerDevShortcuts();
 
   mainWindowCreated = true;
@@ -1896,9 +1893,9 @@ function resolveLanguage(reason) {
 }
 
 // =============================================================================
-// Floating Stopwatch - window placement safety
+// Floating Stopwatch - placement and window creation
 // =============================================================================
-// The Floating Stopwatch is a small always-on-top stopwatch window. We keep it fully visible by clamping its bounds to the display "work area" (the usable desktop area excluding taskbar/dock).
+// The Floating Stopwatch is a small always-on-top window. The guard attempts to clamp its position to the display "work area" (the usable desktop area excluding taskbar/dock); a window larger than the work area can still extend beyond it.
 
 const FLOTANTE_PRELOAD = path.join(__dirname, 'flotante_preload.js');
 const FLOTANTE_HTML = path.join(__dirname, '../public/flotante.html');
@@ -1931,7 +1928,7 @@ function getWindowCenter(bounds) {
 
 /**
  * Pick the display that "owns" the window center.
- * Used to decide which monitor's work area should be used for snapping.
+ * Use the nearest display if none contains the center; its work area is used for snapping.
  */
 function getDisplayByWindowCenter(bounds) {
   const center = getWindowCenter(bounds);
@@ -1941,8 +1938,8 @@ function getDisplayByWindowCenter(bounds) {
 }
 
 /**
- * Ensure the whole window is visible inside the current display work area
- * (work area excludes taskbar/dock).
+ * Clamp the window position to the current display work area (excluding taskbar/dock).
+ * Skip the snap when the work area is unavailable; oversized windows cannot fit entirely.
  */
 function snapWindowFullyIntoWorkArea(win) {
   if (!isAliveWindow(win)) return;
@@ -1971,7 +1968,7 @@ function snapWindowFullyIntoWorkArea(win) {
 
 /**
  * Work-area guard (cross-platform).
- * Goal: after a user drags the window, snap it back into the visible work area so it cannot end up partially off-screen.
+ * After a user drags the window, attempt to snap it back into the visible work area.
  */
 function installWorkAreaGuard(win, opts = {}) {
   // Snap immediately on creation.
@@ -2027,9 +2024,9 @@ function installWorkAreaGuard(win, opts = {}) {
 }
 
 /**
- * Create (or restore) Floating Stopwatch (public/flotante.html).
+ * Create or reuse Floating Stopwatch (public/flotante.html).
  * - If already open, reuse it (avoid duplicates).
- * - Default position: near bottom-right of the primary display work area.
+ * - Default position: near bottom-right of the primary display work area when available.
  */
 async function createFlotanteWindow() {
   // Reuse the existing window without changing its position.
@@ -2118,7 +2115,7 @@ async function createFlotanteWindow() {
     }
   }
 
-  // Final safety: ensure it's fully visible.
+  // Attempt a final work-area snap after the load attempt.
   try {
     snapWindowFullyIntoWorkArea(win);
   } catch (error) {
@@ -2280,7 +2277,7 @@ ipcMain.on('flotante-command', (_ev, cmd) => {
   }
 });
 
-// Editor window: open (create or focus) and push current text
+// Editor window: delegate opening or reuse; text_state.js owns current-text synchronization.
 ipcMain.handle('open-editor', () => {
   try {
     return editorWindowLifecycleController.handleOpenEditor({
@@ -2751,7 +2748,7 @@ app.whenReady().then(() => {
     return;
   }
 
-  // Initialize current-text state only after the other main-process services and IPC surfaces are ready, but before any window can be created. This module owns loading/saving current text and its IPC surface.
+  // Initialize current-text state only after the other main-process services and IPC surfaces are ready, but before any window can be created. text_state.js owns loading/saving current text and its IPC surface.
   textState.init({
     loadJson,
     saveJson,
