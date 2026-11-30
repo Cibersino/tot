@@ -2149,8 +2149,7 @@ function broadcastCronoState() {
     if (hasLiveWebContents(mainWin)) {
       mainWin.webContents.send('crono-state', state);
     } else {
-      log.warnOnce(
-        'crono-state.mainWindowUnavailable',
+      log.warn(
         'crono-state broadcast skipped (ignored): main window unavailable.'
       );
     }
