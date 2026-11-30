@@ -2372,7 +2372,7 @@ ipcMain.handle('open-preset-modal', (event, payload) => {
 
     let initialData = {};
     if (Number.isFinite(payload)) {
-      initialData = { wpm: Number(payload) };
+      initialData = { wpm: payload };
     } else if (isPlainObject(payload)) {
       if (Object.prototype.hasOwnProperty.call(payload, 'wpm')) {
         const wpmNum = Number(payload.wpm);
@@ -2400,9 +2400,8 @@ ipcMain.handle('open-preset-modal', (event, payload) => {
         return { ok: false, error: 'edit request missing preset' };
       }
     } else if (typeof payload !== 'undefined') {
-      log.warn(
-        'open-preset-modal: invalid payload; using defaults (ignored).'
-      );
+      log.warn('open-preset-modal rejected: invalid payload.');
+      return { ok: false, error: 'invalid payload' };
     }
 
     createPresetWindow(initialData);

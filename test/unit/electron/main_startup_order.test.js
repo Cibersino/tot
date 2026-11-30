@@ -263,7 +263,7 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
   };
 }
 
-test('preset requests reject invalid edits before opening or refreshing the modal', () => {
+test('preset requests reject invalid payloads before opening or refreshing the modal', () => {
   const windows = [];
   class BrowserWindow {
     constructor(options) {
@@ -298,6 +298,7 @@ test('preset requests reject invalid edits before opening or refreshing the moda
   harness.listeners.get('startup:splash-removed')(event);
   const open = (expression) => harness.handlers.get('open-preset-modal')(event, harness.makePayload(expression));
   const validEdit = "({ mode: ' edit ', preset: { name: ' Original ', wpm: 250.2, description: ' Before ' } })";
+  const malformedPayloads = ['null', 'true', "'300'", '[]', 'new Date(0)', 'NaN', 'Infinity', '-Infinity'];
   const invalidRequests = [
     "({ mode: 'edit' })",
     "({ mode: 'edit', preset: { name: '', wpm: 250 } })",
@@ -306,20 +307,33 @@ test('preset requests reject invalid edits before opening or refreshing the moda
     "({ mode: 'edit', preset: { name: 'Existing', wpm: NaN } })",
     "({ mode: 'edit', preset: { name: 'Existing', wpm: Infinity } })",
   ];
+  for (const payload of malformedPayloads) {
+    const result = open(payload);
+    assert.equal(result.ok, false, payload);
+    assert.equal(result.error, 'invalid payload', payload);
+    assert.equal(windows.length, 1);
+  }
+  assert.equal(harness.warnings.filter(([message]) => message === 'open-preset-modal rejected: invalid payload.').length, malformedPayloads.length);
   for (const payload of invalidRequests) {
     assert.equal(open(payload).ok, false, payload);
     assert.equal(windows.length, 1);
   }
-  assert.equal(open(validEdit).ok, true);
+  assert.equal(harness.handlers.get('open-preset-modal')(event).ok, true);
   assert.equal(windows.length, 2);
   const modal = windows[1];
   modal.listeners.get('ready-to-show')();
   assert.equal(modal.sent[0][0], 'preset-init');
-  assert.equal(modal.sent[0][1].mode, 'edit');
-  assert.equal(modal.sent[0][1].preset.name, 'Original');
-  assert.equal(modal.sent[0][1].preset.wpm, 250);
-  assert.equal(modal.sent[0][1].preset.description, 'Before');
+  assert.equal(Object.keys(modal.sent[0][1]).length, 0);
 
+  for (const payload of malformedPayloads) {
+    const result = open(payload);
+    assert.equal(result.ok, false, payload);
+    assert.equal(result.error, 'invalid payload', payload);
+    assert.equal(windows.length, 2);
+    assert.equal(modal.sent.length, 1);
+    assert.equal(modal.focused, undefined);
+  }
+  assert.equal(harness.warnings.filter(([message]) => message === 'open-preset-modal rejected: invalid payload.').length, malformedPayloads.length * 2);
   for (const payload of invalidRequests) {
     assert.equal(open(payload).ok, false, payload);
     assert.equal(modal.sent.length, 1);
@@ -329,8 +343,18 @@ test('preset requests reject invalid edits before opening or refreshing the moda
   assert.equal(open(validEdit).ok, true);
   assert.equal(modal.sent.length, 2);
   assert.equal(modal.focused, true);
+  assert.equal(modal.sent[1][1].mode, 'edit');
+  assert.equal(modal.sent[1][1].preset.name, 'Original');
+  assert.equal(modal.sent[1][1].preset.wpm, 250);
+  assert.equal(modal.sent[1][1].preset.description, 'Before');
   assert.equal(open('300').ok, true);
   assert.equal(modal.sent[2][1].wpm, 300);
+  assert.equal(open('0').ok, true);
+  assert.equal(modal.sent[3][1].wpm, 0);
+  assert.equal(open("({ wpm: '315' })").ok, true);
+  assert.equal(modal.sent[4][1].wpm, 315);
+  assert.equal(open('undefined').ok, true);
+  assert.equal(Object.keys(modal.sent[5][1]).length, 0);
 });
 
 test('ordinary floating open uses default placement and reuses the existing window', async () => {
