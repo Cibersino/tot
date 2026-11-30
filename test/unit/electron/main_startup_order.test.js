@@ -109,7 +109,7 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
       app,
       BrowserWindow: windowDriver ? windowDriver.BrowserWindow : MockBrowserWindow,
       dialog: {},
-      globalShortcut: { register: (key, handler) => { shortcuts.set(key, handler); return shortcutRegistered; } },
+      globalShortcut: { register: (key, handler) => { if (shortcutRegistered) shortcuts.set(key, handler); return shortcutRegistered; } },
       ipcMain: { handle: (channel, handler) => handlers.set(channel, handler), on: (channel, handler) => listeners.set(channel, handler), once: (channel, handler) => listeners.set(channel, handler), removeListener: (channel) => listeners.delete(channel) },
       screen: windowDriver ? windowDriver.screen : {},
       shell: {},
@@ -578,8 +578,16 @@ test('failed development shortcut registration is reported without blocking star
     development: true,
     shortcutRegistered: false,
   });
-  assert.ok(harness.getMainWindow());
+  const mainWindow = harness.getMainWindow();
+  assert.ok(mainWindow);
+  assert.equal(harness.shortcuts.size, 0);
   assert.ok(harness.warnings.some(([message]) => message === 'Development DevTools shortcut registration failed (ignored).'));
+  const event = { sender: mainWindow.webContents };
+  harness.listeners.get('startup:renderer-core-ready')(event);
+  assert.ok(harness.sentEvents.some(([channel]) => channel === 'startup:ready'));
+  harness.listeners.get('startup:splash-removed')(event);
+  harness.listeners.get('crono-reset')(event);
+  assert.ok(harness.sentEvents.some(([channel]) => channel === 'crono-state'));
 });
 
 test('repeated blocked actions are reported each time', () => {
