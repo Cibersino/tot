@@ -5,8 +5,8 @@
 // Overview
 // =============================================================================
 // Persist and restore Text Editor geometry and editor-specific presentation preferences.
-// - Reads/writes editor_state.json through the owner-selected fs_storage paths.
-// - Normalizes persisted state, reduced bounds, and local preferences.
+// - Loads and normalizes editor_state.json once via the selected loader and fs_storage path, then keeps session state in memory.
+// - Writes editor state through the owner-selected fs_storage path.
 // - Attaches window event handlers to persist changes.
 // - Restores reduced bounds or applies a fallback placement on unmaximize.
 // - Exposes editor state to the renderer via explicit IPC and notifications.
@@ -46,6 +46,10 @@ const DEFAULT_STATE = {
   editorFontSizePx: EDITOR_FONT_SIZE_DEFAULT_PX,
   maximizedTextWidthPx: EDITOR_MAXIMIZED_TEXT_WIDTH_DEFAULT_PX,
 };
+
+// =============================================================================
+// Shared state
+// =============================================================================
 
 let activeState = null;
 let editorStateFile = null;
@@ -237,6 +241,10 @@ function persistActiveState(context) {
   }
 }
 
+// =============================================================================
+// State reporting, notifications, and preferences
+// =============================================================================
+
 function getEditorState(editorWin) {
   const state = requireActiveState();
   const canReadMaximized = isLiveWindow(editorWin) && typeof editorWin.isMaximized === 'function';
@@ -387,7 +395,7 @@ function getTextSizeShortcutActions({ getEditorWindow } = {}) {
 }
 
 // =============================================================================
-// API (public entrypoints)
+// Initial state
 // =============================================================================
 
 function loadInitialState(customLoadJson) {
@@ -403,6 +411,10 @@ function loadInitialState(customLoadJson) {
   }
   return copyState(activeState);
 }
+
+// =============================================================================
+// Window event handlers
+// =============================================================================
 
 function attachTo(editorWin) {
   if (!editorWin) {
@@ -439,7 +451,7 @@ function attachTo(editorWin) {
   editorWin.on('resize', saveReducedState);
   editorWin.on('move', saveReducedState);
 
-  // On maximize, persist the maximized flag only.
+  // On maximize, update the flag and persist the full state.
   editorWin.on('maximize', () => {
     try {
       const state = requireActiveState();
@@ -464,7 +476,7 @@ function attachTo(editorWin) {
         log.warn(
           'unmaximize: valid reduced bounds unavailable; attempting calculated placement. (NOTE: may be normal; no reduced bounds may have been saved yet)'
         );
-        // Fallback: place at upper-right half of the current monitor work area.
+        // Place in the upper-right half of the display nearest the cursor, using a hardcoded work area if unavailable.
         const display = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
         const workArea = (display && display.workArea)
           ? display.workArea
@@ -493,7 +505,7 @@ function attachTo(editorWin) {
     }
   });
 
-  // On close, persist maximized flag and keep last reduced bounds.
+  // On close, capture the maximized flag and, when reduced, the current bounds before persisting.
   editorWin.on('close', () => {
     try {
       if (!isLiveWindow(editorWin)) return;
@@ -514,6 +526,10 @@ function attachTo(editorWin) {
     }
   });
 }
+
+// =============================================================================
+// IPC registration / handlers
+// =============================================================================
 
 function registerIpc(ipcMain, { getEditorWindow } = {}) {
   if (!ipcMain || typeof ipcMain.handle !== 'function') {
