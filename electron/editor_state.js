@@ -111,8 +111,7 @@ function normalizeEditorFontSizePx(value) {
 function normalizeState(raw) {
   const base = copyState(DEFAULT_STATE);
   if (!raw || typeof raw !== 'object') {
-    log.warnOnce(
-      'editor-state.normalize.invalid-root',
+    log.warn(
       'normalizeState: invalid state; using defaults (ignored).',
       raw
     );
@@ -124,8 +123,7 @@ function normalizeState(raw) {
   if (typeof raw.maximized === 'boolean') {
     st.maximized = raw.maximized;
   } else if ('maximized' in raw) {
-    log.warnOnce(
-      'editor-state.normalize.invalid-maximized',
+    log.warn(
       'normalizeState: invalid maximized; using default (ignored).',
       raw.maximized
     );
@@ -140,8 +138,7 @@ function normalizeState(raw) {
     };
   } else {
     if ('reduced' in raw && raw.reduced !== null) {
-      log.warnOnce(
-        'editor-state.normalize.invalid-reduced',
+      log.warn(
         'normalizeState: invalid reduced bounds; ignoring.',
         raw.reduced
       );
@@ -152,8 +149,7 @@ function normalizeState(raw) {
   if (typeof raw.spellcheckEnabled === 'undefined') {
     st.spellcheckEnabled = true;
   } else if (typeof raw.spellcheckEnabled !== 'boolean') {
-    log.warnOnce(
-      'editor-state.normalize.invalid-spellcheck-enabled',
+    log.warn(
       'normalizeState: invalid spellcheckEnabled; using default (ignored).',
       { type: typeof raw.spellcheckEnabled }
     );
@@ -167,14 +163,12 @@ function normalizeState(raw) {
   } else {
     const nextEditorFontSizePx = normalizeEditorFontSizePx(raw.editorFontSizePx);
     if (!Number.isFinite(Number(raw.editorFontSizePx))) {
-      log.warnOnce(
-        'editor-state.normalize.invalid-editor-font-size',
+      log.warn(
         'normalizeState: invalid editorFontSizePx; using default (ignored).',
         { value: raw.editorFontSizePx }
       );
     } else if (nextEditorFontSizePx !== Math.round(Number(raw.editorFontSizePx))) {
-      log.warnOnce(
-        'editor-state.normalize.out-of-range-editor-font-size',
+      log.warn(
         'normalizeState: out-of-range editorFontSizePx; clamping.',
         {
           value: raw.editorFontSizePx,
@@ -191,14 +185,12 @@ function normalizeState(raw) {
   } else {
     const nextMaximizedTextWidthPx = normalizeMaximizedTextWidthPx(raw.maximizedTextWidthPx);
     if (!Number.isFinite(Number(raw.maximizedTextWidthPx))) {
-      log.warnOnce(
-        'editor-state.normalize.invalid-maximized-text-width',
+      log.warn(
         'normalizeState: invalid maximizedTextWidthPx; using default (ignored).',
         raw.maximizedTextWidthPx
       );
     } else if (nextMaximizedTextWidthPx !== Math.round(Number(raw.maximizedTextWidthPx))) {
-      log.warnOnce(
-        'editor-state.normalize.out-of-range-maximized-text-width',
+      log.warn(
         'normalizeState: out-of-range maximizedTextWidthPx; clamping.',
         {
           value: raw.maximizedTextWidthPx,
@@ -247,9 +239,11 @@ function persistActiveState(context) {
 
 function getEditorState(editorWin) {
   const state = requireActiveState();
-  const maximized = isLiveWindow(editorWin) && typeof editorWin.isMaximized === 'function'
-    ? !!editorWin.isMaximized()
-    : false;
+  const canReadMaximized = isLiveWindow(editorWin) && typeof editorWin.isMaximized === 'function';
+  if (!canReadMaximized) {
+    log.warn('getEditorState: Text Editor window or isMaximized unavailable; reporting maximized as false.');
+  }
+  const maximized = canReadMaximized ? !!editorWin.isMaximized() : false;
 
   return {
     maximized,
@@ -290,7 +284,7 @@ function notifyEditorFontSizePersistenceFailure(
   logContext = 'editorState.notifyEditorFontSizePersistenceFailure'
 ) {
   if (!hasLiveWebContents(editorWin)) {
-    log.warn('Text Editor font-size failure notification skipped: Text Editor window unavailable.', logContext);
+    log.warn('Text Editor font-size failure notification failed (ignored): Text Editor window unavailable.', logContext);
     return false;
   }
 
@@ -305,8 +299,7 @@ function notifyEditorFontSizePersistenceFailure(
 
 function setEditorSpellcheckEnabled(enabled, { editorWin = null } = {}) {
   if (typeof enabled !== 'boolean') {
-    log.warnOnce(
-      'editor-state.set-spellcheck-enabled.invalid',
+    log.warn(
       'set-editor-spellcheck-enabled called with non-boolean value (ignored).',
       { type: typeof enabled }
     );
@@ -336,8 +329,7 @@ function setEditorSpellcheckEnabled(enabled, { editorWin = null } = {}) {
 function setEditorFontSizePx(fontSizePx, { editorWin = null } = {}) {
   const parsed = Number(fontSizePx);
   if (!Number.isFinite(parsed)) {
-    log.warnOnce(
-      'editor-state.set-editor-font-size.invalid',
+    log.warn(
       'set-editor-font-size-px called with non-finite value (ignored).',
       { value: fontSizePx }
     );
@@ -413,7 +405,10 @@ function loadInitialState(customLoadJson) {
 }
 
 function attachTo(editorWin) {
-  if (!editorWin) return;
+  if (!editorWin) {
+    log.warn('Text Editor window state listener attachment failed (ignored): window unavailable.');
+    return;
+  }
 
   requireActiveState();
 
@@ -467,8 +462,7 @@ function attachTo(editorWin) {
         reduced = { ...state.reduced };
       } else {
         log.warn(
-          'editor-state.unmaximize.fallback-reduced',
-          'unmaximize: reduced bounds missing; using fallback placement (ignored). (NOTE: may be normal; reduced bounds are first persisted when the Text Editor is resized or moved while not maximized)'
+          'unmaximize: valid reduced bounds unavailable; attempting calculated placement. (NOTE: may be normal; no reduced bounds may have been saved yet)'
         );
         // Fallback: place at upper-right half of the current monitor work area.
         const display = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
@@ -476,9 +470,8 @@ function attachTo(editorWin) {
           ? display.workArea
           : { x: 0, y: 0, width: 1200, height: 800 };
         if (!display || !display.workArea) {
-          log.warnOnce(
-            'editor-state.unmaximize.fallback-workarea',
-            'unmaximize: display workArea unavailable; using hardcoded bounds (ignored).'
+          log.warn(
+            'unmaximize: display workArea unavailable; using hardcoded work area.'
           );
         }
 
@@ -530,8 +523,7 @@ function registerIpc(ipcMain, { getEditorWindow } = {}) {
   ipcMain.handle('get-editor-state', async (event) => {
     try {
       if (typeof getEditorWindow !== 'function') {
-        log.warnOnce(
-          'editor-state.get-editor-state.getEditorWindow.unavailable',
+        log.warn(
           'getEditorWindow unavailable; Text Editor state IPC skipped.'
         );
         return createEditorStateFailure('unavailable');
@@ -558,8 +550,7 @@ function registerIpc(ipcMain, { getEditorWindow } = {}) {
   ipcMain.handle('set-editor-maximized-text-width-px', async (event, textWidthPx) => {
     try {
       if (typeof getEditorWindow !== 'function') {
-        log.warnOnce(
-          'editor-state.set-maximized-text-width.getEditorWindow.unavailable',
+        log.warn(
           'getEditorWindow unavailable; maximized text width IPC skipped.'
         );
         return { ok: false, error: 'unavailable' };
@@ -578,8 +569,7 @@ function registerIpc(ipcMain, { getEditorWindow } = {}) {
 
       const parsed = Number(textWidthPx);
       if (!Number.isFinite(parsed)) {
-        log.warnOnce(
-          'editor-state.set-maximized-text-width.invalid',
+        log.warn(
           'set-editor-maximized-text-width-px called with non-finite value (ignored).',
           { value: textWidthPx }
         );
@@ -617,8 +607,7 @@ function registerIpc(ipcMain, { getEditorWindow } = {}) {
   ipcMain.handle('set-editor-spellcheck-enabled', async (event, enabled) => {
     try {
       if (typeof getEditorWindow !== 'function') {
-        log.warnOnce(
-          'editor-state.set-spellcheck-enabled.getEditorWindow.unavailable',
+        log.warn(
           'getEditorWindow unavailable; Text Editor spellcheck preference IPC skipped.'
         );
         return { ok: false, error: 'unavailable' };
@@ -645,8 +634,7 @@ function registerIpc(ipcMain, { getEditorWindow } = {}) {
   ipcMain.handle('set-editor-font-size-px', async (event, fontSizePx) => {
     try {
       if (typeof getEditorWindow !== 'function') {
-        log.warnOnce(
-          'editor-state.set-editor-font-size.getEditorWindow.unavailable',
+        log.warn(
           'getEditorWindow unavailable; Text Editor font-size preference IPC skipped.'
         );
         return { ok: false, error: 'unavailable' };
