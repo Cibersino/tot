@@ -3,6 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { performance } = require('node:perf_hooks');
+const Log = require('../../../electron/log');
 const { createController } = require('../../../electron/stopwatch_main');
 const { createStopwatchTimeUtils } = require('../../../public/js/lib/stopwatch_time_core');
 
@@ -128,6 +129,36 @@ test('interval cleanup preserves a restart during stop notification', (t) => {
   controller.clearBroadcastInterval();
   assert.equal(intervalClears, 1);
   assert.equal(controller.isRunning(), true);
+});
+
+test('periodic notification failures are logged each time and still propagate', (t) => {
+  const originalLevel = Log.getLevel();
+  Log.setLevel('error');
+  t.after(() => Log.setLevel(originalLevel));
+  const diagnostics = [];
+  t.mock.method(console, 'error', (...args) => diagnostics.push(args));
+  t.mock.method(performance, 'now', () => 10000);
+  let tick;
+  t.mock.method(global, 'setInterval', (callback) => { tick = callback; return {}; });
+  t.mock.method(global, 'clearInterval', () => {});
+  const failure = new Error('notification failed');
+  let fail = false;
+  const controller = createController({
+    formatStopwatchMs: (ms) => ms,
+    onStateChanged() { if (fail) throw failure; },
+  });
+  controller.start();
+  fail = true;
+  assert.throws(() => tick(), (error) => error === failure);
+  assert.throws(() => tick(), (error) => error === failure);
+  assert.equal(controller.isRunning(), true);
+  assert.equal(diagnostics.length, 2);
+  for (const args of diagnostics) {
+    assert.equal(args[0], '[ERROR][stopwatch-main]');
+    assert.equal(args[1], 'Periodic stopwatch state notification failed:');
+    assert.equal(args[2], failure);
+  }
+  controller.clearBroadcastInterval();
 });
 
 test('stopped transitions keep their state when notification throws and defer interval cleanup', (t) => {

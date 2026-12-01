@@ -55,7 +55,12 @@ function createController({ formatStopwatchMs, onStateChanged }) {
         stopIntervalIfIdle();
         return;
       }
-      onStateChanged();
+      try {
+        onStateChanged();
+      } catch (error) {
+        log.error('Periodic stopwatch state notification failed:', error);
+        throw error;
+      }
     }, CRONO_BROADCAST_MS);
   }
 
