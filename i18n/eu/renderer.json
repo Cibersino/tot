@@ -86,6 +86,7 @@
         "floating_window_group": "Leiho flotatzailearen kontrolak"
       },
       "alerts": {
+        "modal_action_blocked": "Amaitu edo itxi uneko elkarrizketa-koadroa edo eragiketa, eta saiatu berriro.",
         "clipboard_too_large": "Arbeleko testua handiegia da prozesatzeko. Laburtu eta saiatu berriro.",
         "apply_too_large": "Testua aplikatzeko handiegia bihurtuko litzateke. Murriztu eta saiatu berriro.",
         "apply_truncated": "Testua aplikazioaren mugara egokitzeko moztu da.",

@@ -86,6 +86,7 @@
         "floating_window_group": "Vidhibiti vya Kipima Muda Kinachoelea"
       },
       "alerts": {
+        "modal_action_blocked": "Kamilisha au funga kisanduku cha mazungumzo au operesheni ya sasa, kisha ujaribu tena.",
         "clipboard_too_large": "Maandishi ya ubao wa kunakili ni makubwa mno kutumika. Yafupishe kisha ujaribu tena.",
         "apply_too_large": "Maandishi yangekuwa makubwa mno kutumika. Yapunguze kisha ujaribu tena.",
         "apply_truncated": "Maandishi yalikatwa ili yatoshee kikomo cha programu.",

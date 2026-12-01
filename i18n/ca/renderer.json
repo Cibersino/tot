@@ -86,6 +86,7 @@
         "floating_window_group": "Control de finestra flotant"
       },
       "alerts": {
+        "modal_action_blocked": "Acaba o tanca el diàleg o l’operació actual i torna-ho a provar.",
         "clipboard_too_large": "El text del porta-retalls és massa gran per processar-lo. Redueix-lo i torna-ho a provar.",
         "apply_too_large": "El text esdevindria massa gran per aplicar-lo. Redueix-lo i torna-ho a provar.",
         "apply_truncated": "El text s'ha truncat per ajustar-se al límit de l'aplicació.",

@@ -86,6 +86,7 @@
         "floating_window_group": "Steuerelemente für schwebendes Fenster"
       },
       "alerts": {
+        "modal_action_blocked": "Beenden oder schließen Sie den aktuellen Dialog bzw. Vorgang und versuchen Sie es erneut.",
         "clipboard_too_large": "Der Text in der Zwischenablage ist zu groß, um verarbeitet zu werden. Reduzieren Sie ihn und versuchen Sie es erneut.",
         "apply_too_large": "Der Text würde zu groß werden, um angewendet zu werden. Kürzen Sie ihn und versuchen Sie es erneut.",
         "apply_truncated": "Der Text wurde gekürzt, um das Anwendungslimit einzuhalten.",

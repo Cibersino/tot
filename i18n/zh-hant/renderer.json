@@ -86,6 +86,7 @@
         "floating_window_group": "浮動視窗控制項"
       },
       "alerts": {
+        "modal_action_blocked": "請完成或關閉目前的對話框或作業後再試一次。",
         "clipboard_too_large": "剪貼簿文字過大，無法處理。請減少內容後重試。",
         "apply_too_large": "套用後文字會變得過大。請縮短後重試。",
         "apply_truncated": "文字已被截斷以符合應用程式限制。",

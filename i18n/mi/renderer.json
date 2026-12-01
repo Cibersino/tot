@@ -86,6 +86,7 @@
         "floating_window_group": "Ngā mana matapihi mānu"
       },
       "alerts": {
+        "modal_action_blocked": "Whakaotia, katia rānei te pouaka kōrero, te mahi rānei e haere ana, kātahi ka ngana anō.",
         "clipboard_too_large": "He nui rawa te kuputuhi o te papatopenga hei tukatuka. Whakaitia ka ngana anō.",
         "apply_too_large": "He nui rawa te tuhinga mēnā ka whakamahia. Whakaitihia, kātahi ka ngana anō.",
         "apply_truncated": "I poroa te tuhinga kia uru ki te tepe o te taupānga.",

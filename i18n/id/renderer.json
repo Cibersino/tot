@@ -86,6 +86,7 @@
         "floating_window_group": "Kontrol jendela mengambang"
       },
       "alerts": {
+        "modal_action_blocked": "Selesaikan atau tutup dialog atau operasi yang sedang berlangsung, lalu coba lagi.",
         "clipboard_too_large": "Teks clipboard terlalu besar untuk diproses. Kurangi dan coba lagi.",
         "apply_too_large": "Teks akan menjadi terlalu besar untuk diterapkan. Kurangi lalu coba lagi.",
         "apply_truncated": "Teks dipotong agar sesuai dengan batas aplikasi.",

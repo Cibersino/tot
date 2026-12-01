@@ -86,6 +86,7 @@
         "floating_window_group": "Ventana ovevýiva controles"
       },
       "alerts": {
+        "modal_action_blocked": "Emohu’ã térã emboty pe diálogo térã tembiapo ko’ág̃agua, ha eha’ã jey.",
         "clipboard_too_large": "Portapapeles jehai tuichaiterei oñeprocesa hag̃ua. Emomichĩ ha eha’ã jey.",
         "apply_too_large": "Ko jehaipyre tuichaitereíta oñemoĩ hag̃ua. Momichĩ ha eha'ã jey.",
         "apply_truncated": "Ko jehaipyre oñekytĩ oike hag̃ua app límite-pe.",

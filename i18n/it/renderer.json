@@ -86,6 +86,7 @@
         "floating_window_group": "Controlli della finestra fluttuante"
       },
       "alerts": {
+        "modal_action_blocked": "Completa o chiudi la finestra di dialogo o l’operazione in corso, poi riprova.",
         "clipboard_too_large": "Il testo degli appunti è troppo grande per essere elaborato. Riducilo e riprova.",
         "apply_too_large": "Il testo diventerebbe troppo grande per essere applicato. Riducilo e riprova.",
         "apply_truncated": "Il testo è stato troncato per rientrare nel limite dell'applicazione.",

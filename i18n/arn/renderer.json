@@ -86,6 +86,7 @@
         "floating_window_group": "Ventana weñyefe küzawtuwe"
       },
       "alerts": {
+        "modal_action_blocked": "Afelnge kam nürüfünge tüfachi diálogo kam küdaw, feymew wiño fementunge.",
         "clipboard_too_large": "Portapapeles wirin rume fütra. Pichikünunge ka wiño pültrünnge.",
         "apply_too_large": "Tüfachi texto fütra rume amuleay, apply no pepi. Pichiñma ka wiño küdaw.",
         "apply_truncated": "Texto trunkael aplicación limite mew konal.",

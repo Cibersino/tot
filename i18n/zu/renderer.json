@@ -86,6 +86,7 @@
         "floating_window_group": "Izilawuli zewindi elintantayo"
       },
       "alerts": {
+        "modal_action_blocked": "Qedela noma uvale ibhokisi lengxoxo noma umsebenzi wamanje, bese uzama futhi.",
         "clipboard_too_large": "Umbhalo osebhodini lokunamathisela mkhulu kakhulu ukuthi ucutshungulwe. Wunciphise bese uzama futhi.",
         "apply_too_large": "Umbhalo uzoba mkhulu kakhulu ukuthi usetshenziswe. Wunciphise bese uzama futhi.",
         "apply_truncated": "Umbhalo ufushanisiwe ukuze ulingane nomkhawulo wohlelo lokusebenza.",

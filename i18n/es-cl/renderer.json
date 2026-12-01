@@ -86,6 +86,7 @@
         "floating_window_group": "Grupo de controles del Cronómetro Porfiado"
       },
       "alerts": {
+        "modal_action_blocked": "Termina o cierra el diálogo o la operación actual y prueba otra vez.",
         "clipboard_too_large": "Chaaa, el texto del portapapeles es demasiado grande pa' procesarlo. Achícalo y prueba otra vez.",
         "apply_too_large": "El texto quedaría demasiado guatón pa aplicarlo. Achícalo y prueba de nuevo.",
         "apply_truncated": "El texto fue mochao pa que cupiera en el límite de la app.",

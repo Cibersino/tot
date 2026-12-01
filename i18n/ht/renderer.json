@@ -86,6 +86,7 @@
         "floating_window_group": "Kontwòl fenèt flòtan"
       },
       "alerts": {
+        "modal_action_blocked": "Fini oswa fèmen bwat dyalòg la oswa operasyon k ap fèt la, epi eseye ankò.",
         "clipboard_too_large": "Tèks clipboard la twò gwo pou trete. Redui li epi eseye ankò.",
         "apply_too_large": "Tèks la ta vin twò gwo pou aplike. Diminye l epi eseye ankò.",
         "apply_truncated": "Tèks la te koupe pou l antre nan limit aplikasyon an.",

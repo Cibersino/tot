@@ -86,6 +86,7 @@
         "floating_window_group": "悬浮窗口控件"
       },
       "alerts": {
+        "modal_action_blocked": "请完成或关闭当前对话框或操作后重试。",
         "clipboard_too_large": "剪贴板文本过大，无法处理。请减少内容后重试。",
         "apply_too_large": "应用后文本会变得过大。请缩短后重试。",
         "apply_truncated": "文本已被截断以符合应用程序限制。",

@@ -86,6 +86,7 @@
         "floating_window_group": "Kontroller för flytande fönster"
       },
       "alerts": {
+        "modal_action_blocked": "Slutför eller stäng den aktuella dialogrutan eller åtgärden och försök sedan igen.",
         "clipboard_too_large": "Urklippstexten är för stor för att bearbeta. Minska den och försök igen.",
         "apply_too_large": "Texten skulle bli för stor för att tillämpas. Korta den och försök igen.",
         "apply_truncated": "Texten trunkerades för att rymmas inom programmets gräns.",

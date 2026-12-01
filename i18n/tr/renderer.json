@@ -86,6 +86,7 @@
         "floating_window_group": "Yüzen pencere kontrolleri"
       },
       "alerts": {
+        "modal_action_blocked": "Mevcut iletişim kutusunu veya işlemi tamamlayın ya da kapatın, ardından yeniden deneyin.",
         "clipboard_too_large": "Pano metni işlenemeyecek kadar büyük. Kısaltın ve yeniden deneyin.",
         "apply_too_large": "Metin uygulanamayacak kadar büyük hale gelecek. Kısaltıp tekrar deneyin.",
         "apply_truncated": "Metin, uygulama sınırına sığması için kısaltıldı.",

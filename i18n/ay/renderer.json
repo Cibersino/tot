@@ -86,6 +86,7 @@
         "floating_window_group": "Tuyuri pachayupiri apnaqañanaka"
       },
       "alerts": {
+        "modal_action_blocked": "Jichha diálogo jan ukax lurawi tukuyam jan ukax jist’antam, ukat wasitat yant’am.",
         "clipboard_too_large": "Portapapeles qillqatax sinti jach’awa procesañatak. Jisk’acham ukat wasitat yant’am.",
         "apply_too_large": "Qillqatax apnaqañatakix sinti jach'äniwa. Jisk'acham ukat wasitat yant'am.",
         "apply_truncated": "Qillqatax appan límite ukar phuqhañatakix khuchhuqatawa.",

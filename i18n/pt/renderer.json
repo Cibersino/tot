@@ -86,6 +86,7 @@
         "floating_window_group": "Controles do Cronômetro Flutuante"
       },
       "alerts": {
+        "modal_action_blocked": "Conclua ou feche a caixa de diálogo ou a operação atual e tente novamente.",
         "clipboard_too_large": "O texto da área de transferência é muito grande para processar. Reduza-o e tente novamente.",
         "apply_too_large": "O texto ficaria grande demais para aplicar. Reduza-o e tente novamente.",
         "apply_truncated": "O texto foi truncado para caber no limite do app.",

@@ -86,6 +86,7 @@
         "floating_window_group": "Điều khiển cửa sổ nổi"
       },
       "alerts": {
+        "modal_action_blocked": "Hãy hoàn tất hoặc đóng hộp thoại hoặc thao tác hiện tại, rồi thử lại.",
         "clipboard_too_large": "Văn bản trong clipboard quá lớn để xử lý. Hãy rút gọn và thử lại.",
         "apply_too_large": "Văn bản sẽ trở nên quá lớn để áp dụng. Hãy rút gọn rồi thử lại.",
         "apply_truncated": "Văn bản đã bị cắt bớt để phù hợp với giới hạn của ứng dụng.",
