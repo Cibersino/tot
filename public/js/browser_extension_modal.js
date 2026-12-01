@@ -57,7 +57,7 @@
   let interactionLocked = false;
   let initialized = false;
   let electronApiRef = null;
-  let hasBlockingModalOpen = () => false;
+  let hasBlockingModalOpen = null;
 
   // =============================================================================
   // Helpers
@@ -180,10 +180,11 @@
   }
 
   function configure({ electronAPI, hasBlockingModalOpen: nextHasBlockingModalOpen } = {}) {
+    if (typeof nextHasBlockingModalOpen !== 'function') {
+      throw new Error('[browser-extension-modal] configure requires hasBlockingModalOpen');
+    }
     electronApiRef = electronAPI || window.electronAPI || null;
-    hasBlockingModalOpen = typeof nextHasBlockingModalOpen === 'function'
-      ? nextHasBlockingModalOpen
-      : () => false;
+    hasBlockingModalOpen = nextHasBlockingModalOpen;
     chromeStoreLink.href = CHROME_WEB_STORE_URL;
 
     if (!initialized) {

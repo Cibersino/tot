@@ -1876,6 +1876,55 @@ test('main renderer keeps the optional Browser Extension capability unavailable 
   assert.equal(harness.errors.length, 0);
 });
 
+for (const failure of ['throws', 'missing']) {
+  test(`Browser Extension ${failure} configuration stays disabled across Main interaction-lock changes`, async () => {
+    const interactionLocks = [];
+    let processing = false;
+    const configure = failure === 'throws' ? () => { throw new Error('configuration failed'); } : undefined;
+    const harness = await createRendererHarness({
+      browserExtensionModalOverrides: {
+        configure,
+        setInteractionLocked(value) { interactionLocks.push(value); },
+      },
+      statusUiOverrides: {
+        isProcessingModeActive: () => processing,
+        applyProcessingModeState(state) { processing = state.active; },
+      },
+    });
+    assert.equal(interactionLocks.at(-1), true);
+    assert.ok(harness.warnings.some((args) => String(args[0]).includes(
+      failure === 'throws' ? 'BrowserExtensionModal.configure failed' : 'BrowserExtensionModal.configure unavailable'
+    )));
+
+    harness.subscriptions.textExtractionProcessingModeChanged({ active: true });
+    assert.equal(interactionLocks.at(-1), true);
+    harness.subscriptions.textExtractionProcessingModeChanged({ active: false });
+    assert.equal(interactionLocks.at(-1), true);
+    assert.ok(interactionLocks.every(Boolean));
+    assert.equal(harness.errors.length, 0);
+  });
+}
+
+test('configuration failure keeps the extension trigger disabled when its lock method is unavailable', async () => {
+  let processing = false;
+  const harness = await createRendererHarness({
+    browserExtensionModalOverrides: {
+      configure() { throw new Error('configuration failed'); },
+      setInteractionLocked: undefined,
+    },
+    statusUiOverrides: {
+      isProcessingModeActive: () => processing,
+      applyProcessingModeState(state) { processing = state.active; },
+    },
+  });
+  const trigger = harness.getElement('browserExtensionLogoLink');
+  assert.equal(trigger.disabled, true);
+  harness.subscriptions.textExtractionProcessingModeChanged({ active: true });
+  harness.subscriptions.textExtractionProcessingModeChanged({ active: false });
+  assert.equal(trigger.disabled, true);
+  assert.equal(harness.errors.length, 0);
+});
+
 test('open Info Modal refresh uses the effective document language and preserves modal state safely', async () => {
   const documentRequests = [];
   const harness = await createRendererHarness({

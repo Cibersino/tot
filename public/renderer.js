@@ -1890,12 +1890,18 @@ function initializeDelegatedIntegrations() {
   configureTextExtractionModules();
 
   if (browserExtensionModal && typeof browserExtensionModal.configure === 'function') {
-    browserExtensionModal.configure({
-      electronAPI: window.electronAPI,
-      hasBlockingModalOpen: isIndependentModalAdmissionBlocked,
-    });
+    try {
+      browserExtensionModal.configure({
+        electronAPI: window.electronAPI,
+        hasBlockingModalOpen: isIndependentModalAdmissionBlocked,
+      });
+    } catch (error) {
+      log.warn('BrowserExtensionModal.configure failed; browser extension entry disabled.', error);
+      disableBrowserExtensionCapability();
+    }
   } else {
     log.warn('BrowserExtensionModal.configure unavailable; browser extension entry disabled.');
+    disableBrowserExtensionCapability();
   }
 
   if (mainLogoLinksCapabilityAvailable

@@ -245,6 +245,45 @@ test('browser-extension modal focuses Close and restores its per-open trigger', 
   assert.equal(env.document.activeElement, env.elements.browserExtensionLogoLink);
 });
 
+test('browser-extension configuration rejects invalid admission without installing listeners or replacing valid state', async () => {
+  const env = createEnvironment([
+    'browserExtensionLogoLink', 'browserExtensionModal', 'browserExtensionModalBackdrop',
+    'browserExtensionModalClose', 'browserExtensionModalTitle', 'browserExtensionModalSubtitle',
+    'browserExtensionChromeStoreLink', 'browserExtensionModalAvailability',
+  ]);
+  const notices = [];
+  const opened = [];
+  env.elements.browserExtensionModal.setAttribute('aria-hidden', 'true');
+  env.window.Notify.notifyMain = (key) => notices.push(key);
+  env.run('../../../public/js/browser_extension_modal.js');
+  const extension = env.window.BrowserExtensionModal;
+  for (const hasBlockingModalOpen of [undefined, null, false, 'invalid']) {
+    assert.throws(() => extension.configure({ hasBlockingModalOpen }), /configure requires hasBlockingModalOpen/);
+  }
+  env.elements.browserExtensionLogoLink.dispatch('click');
+  assert.equal(env.elements.browserExtensionModal.getAttribute('aria-hidden'), 'true');
+  assert.equal(env.elements.browserExtensionChromeStoreLink.href, '');
+
+  let blocked = true;
+  extension.configure({
+    electronAPI: { openExternalUrl: (url) => { opened.push(url); return { ok: true }; } },
+    hasBlockingModalOpen: () => blocked,
+  });
+  assert.throws(() => extension.configure({
+    electronAPI: { openExternalUrl: () => { throw new Error('rejected configuration was committed'); } },
+  }), /configure requires hasBlockingModalOpen/);
+  env.elements.browserExtensionLogoLink.dispatch('click');
+  assert.equal(env.elements.browserExtensionModal.getAttribute('aria-hidden'), 'true');
+  assert.deepEqual(notices, ['renderer.browser_extension.alerts.modal_open_blocked']);
+
+  blocked = false;
+  env.elements.browserExtensionLogoLink.dispatch('click');
+  env.elements.browserExtensionChromeStoreLink.dispatch('click');
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(opened.length, 1);
+  assert.equal(env.elements.browserExtensionModal.getAttribute('aria-hidden'), 'false');
+});
+
 test('opening the store leaves the modal open and independent close actions still work', async () => {
   const pending = [];
   const urls = [];
