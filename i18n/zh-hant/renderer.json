@@ -100,6 +100,8 @@
         "preset_selection_persistence_failed": "無法儲存所選預設。",
         "preview_spoiler_persistence_failed": "無法儲存隱藏預覽末尾部分的偏好設定。將繼續使用先前的值。",
         "spellcheck_availability_failed": "無法判定拼字檢查功能是否可用。",
+        "crono_edit_rejected": "碼錶時間未變更。請在碼錶停止且目前作業完成後再試一次。",
+        "crono_edit_indeterminate": "無法確認碼錶時間是否已變更。顯示的時間反映碼錶最後一次已知的狀態。",
         "current_text_recount_locked": "目前文字結果仍在重新計算。在最新重新計數穩定之前，主視窗互動會被鎖定。",
         "wip": {
           "design_skins": "WIP：介面主題選擇器將在未來版本中開啟。",

@@ -100,6 +100,8 @@
         "preset_selection_persistence_failed": "Yo pa t kapab sove preset ou te chwazi a.",
         "preview_spoiler_persistence_failed": "Yo pa t kapab sove preferans pou kache dènye pati aperçu a. Ansyen valè a rete an sèvis.",
         "spellcheck_availability_failed": "Yo pa t kapab detèmine si korektè òtograf la disponib.",
+        "crono_edit_rejected": "Tan kwonomèt la pa t chanje. Eseye ankò lè kwonomèt la kanpe epi operasyon k ap fèt la fini.",
+        "crono_edit_indeterminate": "Yo pa t kapab konfime chanjman tan kwonomèt la. Tan ki afiche a koresponn ak dènye eta kwonomèt la nou konnen.",
         "current_text_recount_locked": "Rezilta tèks aktyèl la toujou ap rekalkile. Entèraksyon fenèt prensipal la bloke jiskaske dènye rekalkil la estabilize.",
         "wip": {
           "design_skins": "WIP: selektè skins la ap louvri isit nan yon vèsyon pi devan.",

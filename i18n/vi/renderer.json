@@ -100,6 +100,8 @@
         "preset_selection_persistence_failed": "Không thể lưu preset đã chọn.",
         "preview_spoiler_persistence_failed": "Không thể lưu tùy chọn ẩn phần cuối của bản xem trước. Giá trị trước đó vẫn được sử dụng.",
         "spellcheck_availability_failed": "Không thể xác định tính khả dụng của trình kiểm tra chính tả.",
+        "crono_edit_rejected": "Thời gian của đồng hồ bấm giờ chưa được thay đổi. Hãy thử lại khi đồng hồ bấm giờ đã dừng và thao tác hiện tại đã hoàn tất.",
+        "crono_edit_indeterminate": "Không thể xác nhận việc thay đổi thời gian của đồng hồ bấm giờ. Thời gian hiển thị phản ánh trạng thái cuối cùng đã biết của đồng hồ bấm giờ.",
         "current_text_recount_locked": "Kết quả của văn bản hiện tại vẫn đang được tính lại. Tương tác với cửa sổ chính bị khóa cho đến khi lần tính lại mới nhất ổn định.",
         "wip": {
           "design_skins": "WIP: Bộ chọn giao diện sẽ mở tại đây trong phiên bản tương lai.",

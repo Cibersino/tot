@@ -100,6 +100,8 @@
         "preset_selection_persistence_failed": "Preseti iliyochaguliwa haikuweza kuhifadhiwa.",
         "preview_spoiler_persistence_failed": "Mapendeleo ya kuficha sehemu ya mwisho ya onyesho la awali hayakuweza kuhifadhiwa. Thamani ya awali inaendelea kutumika.",
         "spellcheck_availability_failed": "Haikuwezekana kubaini ikiwa kikagua tahajia kinapatikana.",
+        "crono_edit_rejected": "Muda wa kipima muda haujabadilishwa. Jaribu tena kipima muda kikiwa kimesimamishwa na operesheni ya sasa ikiwa imekamilika.",
+        "crono_edit_indeterminate": "Haikuwezekana kuthibitisha mabadiliko ya muda wa kipima muda. Muda unaoonyeshwa unaakisi hali ya mwisho inayojulikana ya kipima muda.",
         "current_text_recount_locked": "Matokeo ya maandishi ya sasa bado yanakokotolewa upya. Matendo katika dirisha kuu yamezuiwa hadi hesabu ya hivi karibuni ikamilike.",
         "wip": {
           "design_skins": "WIP: Kiteuzi cha mionekano kitafunguka hapa katika toleo la baadaye.",

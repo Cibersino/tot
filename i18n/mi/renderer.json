@@ -100,6 +100,8 @@
         "preset_selection_persistence_failed": "Kāore i taea te tiaki i te preset kua kōwhiria.",
         "preview_spoiler_persistence_failed": "Kāore i taea te tiaki i te manakohanga ki te huna i te wāhanga whakamutunga o te arokite. Ka mau tonu te uara o mua.",
         "spellcheck_availability_failed": "Kāore i taea te whakatau mēnā e wātea ana te kaitaki takikupu.",
+        "crono_edit_rejected": "Kāore te wā o te matawā i panonitia. Ngana anō ina tū te matawā, ā, kua mutu te mahi o nāianei.",
+        "crono_edit_indeterminate": "Kāore i taea te whakaū i te panonitanga o te wā o te matawā. E hāngai ana te wā e whakaaturia ana ki te āhua whakamutunga e mōhiotia ana o te matawā.",
         "current_text_recount_locked": "Kei te tātai anō tonu ngā hua o te kuputuhi onāianei. Ka maukati ngā pāhekoheko o te matapihi matua kia whakatau rā anō te tātaitanga hou.",
         "wip": {
           "design_skins": "WIP: Ka whakatuwhera te kaikōwhiri skins ki konei i tētahi putanga ā muri ake.",

@@ -100,6 +100,8 @@
         "preset_selection_persistence_failed": "Le preset sélectionné n’a pas pu être enregistré.",
         "preview_spoiler_persistence_failed": "La préférence de masquage de la partie finale de l’aperçu n’a pas pu être enregistrée. La valeur précédente reste active.",
         "spellcheck_availability_failed": "La disponibilité du correcteur orthographique n’a pas pu être déterminée.",
+        "crono_edit_rejected": "Le temps du chronomètre n’a pas été modifié. Réessayez lorsque le chronomètre sera à l’arrêt et que l’opération en cours sera terminée.",
+        "crono_edit_indeterminate": "La modification du temps du chronomètre n’a pas pu être confirmée. Le temps affiché correspond au dernier état connu du chronomètre.",
         "current_text_recount_locked": "Les résultats du texte actuel sont encore en cours de recalcul. Les interactions de la fenêtre principale restent verrouillées jusqu’à la stabilisation du dernier recalcul.",
         "wip": {
           "design_skins": "WIP : Le sélecteur de skins s'ouvrira ici dans une version future.",

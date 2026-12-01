@@ -100,6 +100,8 @@
         "preset_selection_persistence_failed": "選択したプリセットを保存できませんでした。",
         "preview_spoiler_persistence_failed": "プレビューの末尾部分を非表示にする設定を保存できませんでした。以前の設定値が引き続き使用されます。",
         "spellcheck_availability_failed": "スペルチェックが利用可能かどうかを確認できませんでした。",
+        "crono_edit_rejected": "ストップウォッチの時間は変更されませんでした。ストップウォッチが停止し、現在の処理が完了してから再試行してください。",
+        "crono_edit_indeterminate": "ストップウォッチの時間の変更を確認できませんでした。表示されている時間は、ストップウォッチの最後に確認された状態に基づいています。",
         "current_text_recount_locked": "現在のテキストの結果はまだ再計算中です。最新の再計算が安定するまでメインウィンドウの操作はロックされます。",
         "wip": {
           "design_skins": "WIP: スキンセレクターは将来のバージョンでここから開きます。",

@@ -100,6 +100,8 @@
         "preset_selection_persistence_failed": "Iphrezethi ekhethiwe ayikwazanga ukulondolozwa.",
         "preview_spoiler_persistence_failed": "Okuthandwayo kokufihla ingxenye yokugcina yokubuka kuqala akukwazanga ukulondolozwa. Inani langaphambili lisasetshenziswa.",
         "spellcheck_availability_failed": "Akukwazekanga ukuthola ukuthi isihloli sesipelingi siyatholakala yini.",
+        "crono_edit_rejected": "Isikhathi sesibali-sikhathi asishintshwanga. Zama futhi lapho isibali-sikhathi simisiwe futhi umsebenzi wamanje usuphelile.",
+        "crono_edit_indeterminate": "Akukwazekanga ukuqinisekisa ukushintshwa kwesikhathi sesibali-sikhathi. Isikhathi esiboniswayo sihambisana nesimo sokugcina esaziwayo sesibali-sikhathi.",
         "current_text_recount_locked": "Imiphumela yombhalo wamanje isabalwa kabusha. Ukusebenzisana kwewindi elikhulu kukhiyiwe kuze kuzinze ukubalwa kabusha kwakamuva.",
         "wip": {
           "design_skins": "WIP: Isikhethi sezindikimba sizovuleka lapha enguqulweni yesikhathi esizayo.",

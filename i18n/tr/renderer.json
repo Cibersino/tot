@@ -100,6 +100,8 @@
         "preset_selection_persistence_failed": "Seçilen ön ayar kaydedilemedi.",
         "preview_spoiler_persistence_failed": "Önizlemenin son bölümünü gizleme tercihi kaydedilemedi. Önceki değer kullanılmaya devam ediyor.",
         "spellcheck_availability_failed": "Yazım denetiminin kullanılabilirliği belirlenemedi.",
+        "crono_edit_rejected": "Kronometre süresi değiştirilmedi. Kronometre durduğunda ve mevcut işlem tamamlandığında tekrar deneyin.",
+        "crono_edit_indeterminate": "Kronometre süresindeki değişiklik doğrulanamadı. Gösterilen süre, kronometrenin bilinen son durumunu yansıtıyor.",
         "current_text_recount_locked": "Geçerli metin sonuçları hâlâ yeniden hesaplanıyor. En son yeniden hesaplama sabitlenene kadar ana pencere etkileşimleri kilitli kalır.",
         "wip": {
           "design_skins": "WIP: Tema seçici gelecek bir sürümde burada açılacak.",
