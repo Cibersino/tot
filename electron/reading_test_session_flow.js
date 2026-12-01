@@ -534,18 +534,10 @@ function handleFlotanteCommand(cmd, options = {}) {
       cancelActiveSession('renderer.reading_test.alerts.cancelled', { type: 'warn' });
       return true;
     }
-    if (cmd.cmd === 'set') {
-      log.warnOnce(
-        'reading_test_session.flotante_set_blocked',
-        'Reading-test floating set command ignored while session is active.'
-      );
-    }
-    if (cmd.cmd !== 'set') {
-      log.warn(
-        'Reading-test floating command ignored during arming: unknown cmd (ignored):',
-        cmd.cmd
-      );
-    }
+    log.warn(
+      'Reading-test floating command ignored during arming: unknown cmd (ignored):',
+      cmd.cmd
+    );
     return true;
   }
 
@@ -556,14 +548,6 @@ function handleFlotanteCommand(cmd, options = {}) {
 
   if (cmd.cmd === 'reset') {
     cancelActiveSession('renderer.reading_test.alerts.cancelled', { type: 'warn' });
-    return true;
-  }
-
-  if (cmd.cmd === 'set') {
-    log.warnOnce(
-      'reading_test_session.flotante_set_blocked',
-      'Reading-test floating set command ignored while session is active.'
-    );
     return true;
   }
 

@@ -9,9 +9,9 @@
 // - Initialize storage-backed state used by startup, settings, and current text.
 // - Create and manage application windows (main, Text Editor, Task Editor, preset modal, language picker, flotante).
 // - Own startup gating between language resolution, renderer readiness, and menu enablement.
-// - Own main-process-only coordination such as "crono" state and processing-mode window behavior.
+// - Coordinate stopwatch broadcasts and processing-mode window behavior with their main-process owners.
 // - Register main-owned IPC handlers and wire delegated feature IPC modules to shared main-process services.
-// - Orchestrate app lifecycle paths including first run, activate, quit, and smoke-test startup.
+// - Orchestrate app lifecycle paths including first run, quit, and smoke-test startup.
 
 // =============================================================================
 // Imports
@@ -74,6 +74,7 @@ const readingTestSession = require('./reading_test_session');
 const readingTestPoolImport = require('./reading_test_pool_import');
 const spellcheck = require('./spellcheck');
 const updater = require('./updater');
+const stopwatchMain = require('./stopwatch_main');
 
 // Pre-ready bootstrap IPC owner
 const { registerLinkIpc } = require('./link_openers');
@@ -134,11 +135,8 @@ if (isSmokeTest && smokeUserDataDir) {
 }
 
 // =============================================================================
-// Constants / config (paths, defaults, limits)
+// Language Window assets
 // =============================================================================
-// Static file paths and fallback data used across startup.
-
-// Language selection modal (first launch) assets
 const LANGUAGE_WINDOW_HTML = path.join(__dirname, '../public/language_window.html');
 const LANGUAGE_PRELOAD = path.join(__dirname, 'language_preload.js');
 
@@ -149,6 +147,12 @@ const LANGUAGE_PRELOAD = path.join(__dirname, 'language_preload.js');
 function isPlainObject(x) {
   if (!x || typeof x !== 'object') return false;
   return Object.getPrototypeOf(x) === Object.prototype;
+}
+
+function hasUsableNativeDialogCopy(title, message, ok) {
+  return typeof title === 'string' && !!title.trim()
+    && typeof message === 'string' && !!message.trim()
+    && typeof ok === 'string' && !!ok.trim();
 }
 
 function isAliveWindow(win) {
@@ -190,8 +194,7 @@ function guardMainUserAction(actionId, message, { allowDuringProcessing = false,
     const bootstrapMessage = rawMessage.startsWith('BOOTSTRAP:')
       ? rawMessage
       : `BOOTSTRAP: ${rawMessage}`;
-    log.warnOnce(
-      `BOOTSTRAP:main.preReady.${actionId}`,
+    log.warn(
       bootstrapMessage,
       actionId
     );
@@ -199,13 +202,12 @@ function guardMainUserAction(actionId, message, { allowDuringProcessing = false,
   }
 
   if (terminationInteractionHeld) {
-    log.warnOnce(`main.termination.${actionId}`, 'Main action ignored during application termination:', actionId);
+    log.warn('Main action ignored during application termination:', actionId);
     return false;
   }
 
   if (!allowDuringProcessing && textExtractionProcessingModeController.isActive()) {
-    log.warnOnce(
-      `main.processingLock.${actionId}`,
+    log.warn(
       'Main action ignored (processing-mode lock active):',
       actionId
     );
@@ -213,8 +215,7 @@ function guardMainUserAction(actionId, message, { allowDuringProcessing = false,
   }
 
   if (!allowDuringProcessing && currentTextProcessingStateController.isActive()) {
-    log.warnOnce(
-      `main.currentTextLock.${actionId}`,
+    log.warn(
       'Main action ignored (current-text pending lock active):',
       actionId
     );
@@ -224,8 +225,7 @@ function guardMainUserAction(actionId, message, { allowDuringProcessing = false,
   if (!allowDuringReadingTest
     && readingTestSessionController
     && readingTestSessionController.isInteractionLocked()) {
-    log.warnOnce(
-      `main.readingTestLock.${actionId}`,
+    log.warn(
       'Main action ignored (reading-test session lock active):',
       actionId
     );
@@ -309,7 +309,7 @@ function getSecondaryWindowOpenStates() {
 function getPreconditionContext() {
   return {
     openSecondaryWindows: getSecondaryWindowOpenStates(),
-    stopwatchRunning: !!(crono && crono.running),
+    stopwatchRunning: !!stopwatch.isRunning(),
   };
 }
 
@@ -335,14 +335,13 @@ async function ensureFlotanteWindowOpen() {
   try {
     broadcastCronoState();
   } catch (error) {
-    log.warnOnce(
-      'broadcastCronoState.after.ensureFlotanteWindowOpen',
+    log.warn(
       'broadcastCronoState failed after ensureFlotanteWindowOpen (ignored):',
       error
     );
   }
 
-  if (crono.running) ensureCronoInterval();
+  if (stopwatch.isRunning()) stopwatch.ensureInterval();
   return flotanteWin;
 }
 
@@ -363,9 +362,7 @@ function showFlotanteInitialDocumentFailureDisclosure() {
   const title = dialogTexts && dialogTexts.window_problem_title;
   const message = dialogTexts && dialogTexts.floating_stopwatch_initial_document_failure_message;
   const ok = dialogTexts && dialogTexts.ok;
-  if (typeof title === 'string' && title.trim()
-    && typeof message === 'string' && message.trim()
-    && typeof ok === 'string' && ok.trim()) {
+  if (hasUsableNativeDialogCopy(title, message, ok)) {
     try {
       dialog.showMessageBoxSync(flotanteWin, {
         type: 'error',
@@ -577,16 +574,8 @@ function decorateRendererSettings(settingsPayload) {
  * Rebuild the application menu using i18n translations.
  * The menu definition is in menu_builder.js; this function just wires it to mainWin.
  */
-function buildAppMenu(lang) {
-  const candidate = typeof lang === 'string' ? lang.trim() : '';
-  if (lang && !candidate) {
-    log.warnOnce(
-      'main.menu.language.invalid',
-      'Invalid menu language override; using settings language instead.'
-    );
-  }
-  const effectiveLang = candidate || getSelectedLanguage();
-  menuBuilder.buildAppMenu(effectiveLang, {
+function buildAppMenu() {
+  menuBuilder.buildAppMenu(getSelectedLanguage(), {
     resolveMainWindow,
     onOpenLanguage: () => createLanguageWindow(),
     isMenuEnabled: () => isMainMenuInteractive(),
@@ -687,9 +676,7 @@ function showStartupFailureDisclosure({ titleKey, messageKey, sourceWindow = nul
   const title = dialogTexts && dialogTexts[titleKey];
   const message = dialogTexts && dialogTexts[messageKey];
   const ok = dialogTexts && dialogTexts.ok;
-  if (typeof title !== 'string' || !title.trim()
-    || typeof message !== 'string' || !message.trim()
-    || typeof ok !== 'string' || !ok.trim()) {
+  if (!hasUsableNativeDialogCopy(title, message, ok)) {
     log.error('Startup failure native dialog copy unavailable:', { titleKey, messageKey });
     return;
   }
@@ -803,7 +790,7 @@ function terminateAfterStartupRegistrationFailure(error, operation, admittedLang
 
 /**
  * Developer-only global shortcuts (disabled in packaged builds).
- * Used for quick inspection and reload during development.
+ * Used for quick inspection during development.
  */
 function registerDevShortcuts() {
   if (app.isPackaged) return;
@@ -816,31 +803,12 @@ function registerDevShortcuts() {
       return null;
     };
 
-    globalShortcut.register('CommandOrControl+Shift+I', () => {
+    const registered = globalShortcut.register('CommandOrControl+Shift+I', () => {
       if (!guardMainUserAction('shortcut.devtools', 'DevTools shortcut ignored (pre-READY).')) return;
       const targetWin = resolveTargetWindow();
       if (targetWin) targetWin.webContents.toggleDevTools();
     });
-
-    globalShortcut.register('CommandOrControl+R', () => {
-      if (!guardMainUserAction('shortcut.reload', 'Reload shortcut ignored (pre-READY).')) return;
-      const targetWin = resolveTargetWindow();
-      if (targetWin && targetWin === mainWin) {
-        rendererCoreReady = false;
-        startupReadySent = false;
-      }
-      if (targetWin) targetWin.webContents.reload();
-    });
-
-    globalShortcut.register('CommandOrControl+Shift+R', () => {
-      if (!guardMainUserAction('shortcut.forceReload', 'Force reload shortcut ignored (pre-READY).')) return;
-      const targetWin = resolveTargetWindow();
-      if (targetWin && targetWin === mainWin) {
-        rendererCoreReady = false;
-        startupReadySent = false;
-      }
-      if (targetWin) targetWin.webContents.reloadIgnoringCache();
-    });
+    if (!registered) log.warn('Development DevTools shortcut registration failed (ignored).');
   } catch (error) {
     log.warn('Error registering development shortcuts:', error);
   }
@@ -956,7 +924,7 @@ function createMainWindow() {
     }
   });
 
-  // Dev-only shortcuts for inspection/reload.
+  // Dev-only shortcut for DevTools inspection.
   registerDevShortcuts();
 
   mainWindowCreated = true;
@@ -1305,9 +1273,7 @@ function createTextTimeCalculatorWindow() {
     const title = dialogTexts && dialogTexts.window_problem_title;
     const message = dialogTexts && dialogTexts.text_time_calculator_initial_document_failure_message;
     const ok = dialogTexts && dialogTexts.ok;
-    if (typeof title === 'string' && title.trim()
-      && typeof message === 'string' && message.trim()
-      && typeof ok === 'string' && ok.trim()) {
+    if (hasUsableNativeDialogCopy(title, message, ok)) {
       try {
         dialog.showMessageBoxSync(createdTextTimeCalculatorWin, {
           type: 'error',
@@ -1410,9 +1376,7 @@ function createPresetWindow(initialData) {
     const title = dialogTexts && dialogTexts.window_problem_title;
     const message = dialogTexts && dialogTexts.preset_modal_initial_document_failure_message;
     const ok = dialogTexts && dialogTexts.ok;
-    if (typeof title === 'string' && title.trim()
-      && typeof message === 'string' && message.trim()
-      && typeof ok === 'string' && ok.trim()) {
+    if (hasUsableNativeDialogCopy(title, message, ok)) {
       try {
         dialog.showMessageBoxSync(createdPresetWin, {
           type: 'error',
@@ -1531,9 +1495,7 @@ function createLanguageWindow() {
         ? dialogTexts.language_chooser_first_run_initial_document_failure_message
         : dialogTexts.language_chooser_initial_document_failure_message);
       const ok = dialogTexts && dialogTexts.ok;
-      if (typeof title === 'string' && title.trim()
-        && typeof message === 'string' && message.trim()
-        && typeof ok === 'string' && ok.trim()) {
+      if (hasUsableNativeDialogCopy(title, message, ok)) {
         try {
           const dialogOptions = {
             type: 'error',
@@ -1751,9 +1713,7 @@ function showEditorStartupFailureDisclosure(details = {}) {
     isTimeout ? 'editor_startup_timeout_message' : 'editor_startup_failed_message'
   ];
   const ok = dialogTexts && dialogTexts.ok;
-  if (typeof title !== 'string' || !title.trim()
-    || typeof message !== 'string' || !message.trim()
-    || typeof ok !== 'string' || !ok.trim()) {
+  if (!hasUsableNativeDialogCopy(title, message, ok)) {
     log.error('Text Editor startup failure native dialog copy unavailable:', { cause });
     return;
   }
@@ -1783,9 +1743,7 @@ function showEditorFindInitialDocumentFailureDisclosure(findWindow) {
   const title = dialogTexts && dialogTexts.window_problem_title;
   const message = dialogTexts && dialogTexts.editor_find_initial_document_failure_message;
   const ok = dialogTexts && dialogTexts.ok;
-  if (typeof title !== 'string' || !title.trim()
-    || typeof message !== 'string' || !message.trim()
-    || typeof ok !== 'string' || !ok.trim()) {
+  if (!hasUsableNativeDialogCopy(title, message, ok)) {
     log.error('Text Editor find initial document load native dialog copy unavailable.');
     return;
   }
@@ -1849,9 +1807,7 @@ function closeRendererAfterI18nFailure(event, payload) {
     ? dialogTexts.renderer_settings_listener_failure_message
     : dialogTexts.renderer_i18n_failure_message);
   const ok = dialogTexts && dialogTexts.ok;
-  if (typeof title === 'string' && title.trim()
-    && typeof message === 'string' && message.trim()
-    && typeof ok === 'string' && ok.trim()) {
+  if (hasUsableNativeDialogCopy(title, message, ok)) {
     try {
       dialog.showMessageBoxSync(sourceWindow, {
         type: 'error',
@@ -1937,13 +1893,16 @@ function resolveLanguage(reason) {
 }
 
 // =============================================================================
-// Floating Stopwatch - window placement safety
+// Floating Stopwatch - placement and window creation
 // =============================================================================
-// The Floating Stopwatch is a small always-on-top stopwatch window. We keep it fully visible by clamping its bounds to the display "work area" (the usable desktop area excluding taskbar/dock).
+// The Floating Stopwatch is a small always-on-top window. The guard attempts to clamp its position to the display "work area" (the usable desktop area excluding taskbar/dock); a window larger than the work area can still extend beyond it.
 
 const FLOTANTE_PRELOAD = path.join(__dirname, 'flotante_preload.js');
 const FLOTANTE_HTML = path.join(__dirname, '../public/flotante.html');
 const FLOTANTE_INITIAL_DOCUMENT_LOAD_FAILED = 'FLOTANTE_INITIAL_DOCUMENT_LOAD_FAILED';
+// Margins so the window is not flush against edges (px).
+const DEFAULT_MARGIN_RIGHT = 30;
+const DEFAULT_MARGIN_BOTTOM = 20;
 
 function clampInt(n, min, max) {
   const lo = Math.min(min, max);
@@ -1969,7 +1928,7 @@ function getWindowCenter(bounds) {
 
 /**
  * Pick the display that "owns" the window center.
- * Used to decide which monitor's work area should be used for snapping.
+ * Use the nearest display if none contains the center; its work area is used for snapping.
  */
 function getDisplayByWindowCenter(bounds) {
   const center = getWindowCenter(bounds);
@@ -1979,8 +1938,8 @@ function getDisplayByWindowCenter(bounds) {
 }
 
 /**
- * Ensure the whole window is visible inside the current display work area
- * (work area excludes taskbar/dock).
+ * Clamp the window position to the current display work area (excluding taskbar/dock).
+ * Skip the snap when the work area is unavailable; oversized windows cannot fit entirely.
  */
 function snapWindowFullyIntoWorkArea(win) {
   if (!isAliveWindow(win)) return;
@@ -1990,8 +1949,7 @@ function snapWindowFullyIntoWorkArea(win) {
   const wa = display && display.workArea ? display.workArea : null;
 
   if (!wa) {
-    log.warnOnce(
-      'snapWindowFullyIntoWorkArea.noWorkArea',
+    log.warn(
       'snapWindowFullyIntoWorkArea: display.workArea unavailable; snap skipped (ignored).'
     );
     return;
@@ -2010,7 +1968,7 @@ function snapWindowFullyIntoWorkArea(win) {
 
 /**
  * Work-area guard (cross-platform).
- * Goal: after a user drags the window, snap it back into the visible work area so it cannot end up partially off-screen.
+ * After a user drags the window, attempt to snap it back into the visible work area.
  */
 function installWorkAreaGuard(win, opts = {}) {
   // Snap immediately on creation.
@@ -2066,33 +2024,13 @@ function installWorkAreaGuard(win, opts = {}) {
 }
 
 /**
- * Create (or restore) Floating Stopwatch (public/flotante.html).
+ * Create or reuse Floating Stopwatch (public/flotante.html).
  * - If already open, reuse it (avoid duplicates).
- * - Default position: near bottom-right of the primary display work area.
+ * - Default position: near bottom-right of the primary display work area when available.
  */
-async function createFlotanteWindow(options = {}) {
-  // Normalize options to avoid TypeError when callers pass null (or other non-object values).
-  if (!options || typeof options !== 'object') {
-    log.warnOnce(
-      'flotante.options.invalid',
-      'createFlotanteWindow: invalid options; using defaults (ignored).'
-    );
-    options = {};
-  }
-
-  // If it already exists and wasn't destroyed, restore it (don't recreate it).
+async function createFlotanteWindow() {
+  // Reuse the existing window without changing its position.
   if (isAliveWindow(flotanteWin)) {
-    // Optional: apply forced position if requested.
-    if (options && (typeof options.x === 'number' || typeof options.y === 'number')) {
-      try {
-        const b = flotanteWin.getBounds();
-        const nx = (typeof options.x === 'number') ? options.x : b.x;
-        const ny = (typeof options.y === 'number') ? options.y : b.y;
-        flotanteWin.setBounds({ x: nx, y: ny });
-      } catch (error) {
-        log.warnOnce('flotanteWin.setBounds', 'flotanteWin.setBounds failed (ignored):', error);
-      }
-    }
     return flotanteWin;
   }
 
@@ -2114,10 +2052,6 @@ async function createFlotanteWindow(options = {}) {
     },
   };
 
-  // Margins so the window is not flush against edges (px).
-  const DEFAULT_MARGIN_RIGHT = 30;
-  const DEFAULT_MARGIN_BOTTOM = 20;
-
   // Default position is bottom-right inside the primary display work area.
   let pos = {};
   try {
@@ -2125,27 +2059,18 @@ async function createFlotanteWindow(options = {}) {
     const wa = display && display.workArea ? display.workArea : null;
 
     if (!wa) {
-      log.warnOnce(
-        'flotante.position.noWorkArea',
+      log.warn(
         'Flotante position: primary display workArea unavailable; using OS default position (ignored).'
       );
     } else {
-      const marginRight = typeof options.marginRight === 'number' ? options.marginRight : DEFAULT_MARGIN_RIGHT;
-      const marginBottom = typeof options.marginBottom === 'number' ? options.marginBottom : DEFAULT_MARGIN_BOTTOM;
-
-      pos.x = wa.x + wa.width - bwOpts.width - marginRight;
-      pos.y = wa.y + wa.height - bwOpts.height - marginBottom;
+      pos.x = wa.x + wa.width - bwOpts.width - DEFAULT_MARGIN_RIGHT;
+      pos.y = wa.y + wa.height - bwOpts.height - DEFAULT_MARGIN_BOTTOM;
     }
   } catch (error) {
     log.warn('Flotante position: screen.getPrimaryDisplay failed; using OS defaults.', error);
   }
 
-  // Allow explicit overrides.
-  if (typeof options.x === 'number') pos.x = options.x;
-  if (typeof options.y === 'number') pos.y = options.y;
-
-  // Merge default options with computed position and any caller overrides.
-  const createOpts = Object.assign({}, bwOpts, pos, options);
+  const createOpts = { ...bwOpts, ...pos };
 
   flotanteWin = new BrowserWindow(createOpts);
   const win = flotanteWin;
@@ -2174,7 +2099,7 @@ async function createFlotanteWindow(options = {}) {
         log.warn('flotante-closed notification skipped (ignored): main window unavailable.');
       }
     } catch (error) {
-      log.warnOnce('mainWin.send.flotante-closed', "mainWin send('flotante-closed') failed (ignored):", error);
+      log.warn("mainWin send('flotante-closed') failed (ignored):", error);
     }
   });
 
@@ -2190,11 +2115,11 @@ async function createFlotanteWindow(options = {}) {
     }
   }
 
-  // Final safety: ensure it's fully visible.
+  // Attempt a final work-area snap after the load attempt.
   try {
     snapWindowFullyIntoWorkArea(win);
   } catch (error) {
-    log.warnOnce('snapWindowFullyIntoWorkArea', 'snapWindowFullyIntoWorkArea failed (ignored):', error);
+    log.warn('snapWindowFullyIntoWorkArea failed (ignored):', error);
   }
 
   return win;
@@ -2205,142 +2130,35 @@ async function createFlotanteWindow(options = {}) {
 // =============================================================================
 // The stopwatch lives in the main process so it keeps working even if the UI windows are hidden/reloaded, and so the flotante window can stay consistent.
 
-let crono = {
-  running: false,
-  elapsed: 0,   // Accumulated milliseconds while paused/stopped.
-  startTs: null // Timestamp when started (used to compute running delta).
-};
-
-let cronoInterval = null;
-const CRONO_BROADCAST_MS = 1000;
-
-function formatCronoMs(ms) {
-  return formatStopwatchMs(ms);
-}
-
-function getCronoState() {
-  const elapsedNow = crono.running
-    ? (crono.elapsed + (Date.now() - crono.startTs))
-    : crono.elapsed;
-
-  return {
-    elapsed: elapsedNow,
-    running: !!crono.running,
-    display: formatCronoMs(elapsedNow),
-  };
-}
+const stopwatch = stopwatchMain.createController({
+  formatStopwatchMs,
+  onStateChanged: broadcastCronoState,
+});
 
 /**
  * Broadcast the current stopwatch state to renderer windows (main + flotante).
  * Best-effort: a window may be closing or not exist.
  */
 function broadcastCronoState() {
-  const state = getCronoState();
+  const state = stopwatch.getState();
 
   try {
     if (hasLiveWebContents(mainWin)) {
       mainWin.webContents.send('crono-state', state);
     } else {
-      log.warnOnce(
-        'crono-state.mainWindowUnavailable',
+      log.warn(
         'crono-state broadcast skipped (ignored): main window unavailable.'
       );
     }
   } catch (error) {
-    log.warnOnce('send.crono-state.mainWin', 'send crono-state to mainWin failed (ignored):', error);
+    log.warn('send crono-state to mainWin failed (ignored):', error);
   }
 
   try {
     if (isAliveWindow(flotanteWin)) flotanteWin.webContents.send('crono-state', state);
   } catch (error) {
-    log.warnOnce('send.crono-state.flotanteWin', 'send crono-state to flotanteWin failed (ignored):', error);
+    log.warn('send crono-state to flotanteWin failed (ignored):', error);
   }
-}
-
-function stopCronoIntervalIfIdle() {
-  if (cronoInterval && !crono.running) {
-    clearInterval(cronoInterval);
-    cronoInterval = null;
-  }
-}
-
-// Keep a lightweight timer only while the stopwatch is running.
-function ensureCronoInterval() {
-  if (cronoInterval) return;
-  cronoInterval = setInterval(() => {
-    if (!crono.running) {
-      stopCronoIntervalIfIdle();
-      return;
-    }
-    broadcastCronoState();
-  }, CRONO_BROADCAST_MS);
-}
-
-function startCrono() {
-  if (!crono.running) {
-    crono.running = true;
-    crono.startTs = Date.now();
-    ensureCronoInterval();
-    broadcastCronoState();
-  }
-}
-
-function stopCrono() {
-  if (crono.running) {
-    crono.elapsed = crono.elapsed + (Date.now() - crono.startTs);
-    crono.startTs = null;
-    crono.running = false;
-    broadcastCronoState();
-    stopCronoIntervalIfIdle();
-  }
-}
-
-function toggleCrono() {
-  if (crono.running) stopCrono(); else startCrono();
-}
-
-function resetCrono() {
-  crono.running = false;
-  crono.startTs = null;
-  crono.elapsed = 0;
-  broadcastCronoState();
-  stopCronoIntervalIfIdle();
-}
-
-/**
- * Set elapsed time from UI (only when paused/stopped).
- * Value is rounded down to the nearest second.
- */
-function setCronoElapsed(ms) {
-  if (crono.running) {
-    log.warnOnce(
-      'crono.setElapsed.whileRunning',
-      'crono-set-elapsed ignored: crono is running (ignored).'
-    );
-    return;
-  }
-
-  const n = Number(ms);
-  if (!Number.isFinite(n)) {
-    log.warnOnce(
-      'crono.setElapsed.invalidNumber',
-      'crono-set-elapsed ignored: invalid elapsed value (ignored).'
-    );
-    return;
-  }
-
-  const msRounded = Math.max(0, Math.floor(n / 1000) * 1000);
-
-  if (msRounded === 0) {
-    resetCrono();
-    return;
-  }
-
-  crono.elapsed = msRounded;
-  crono.startTs = null;
-  crono.running = false;
-  broadcastCronoState();
-  stopCronoIntervalIfIdle();
 }
 
 // =============================================================================
@@ -2363,13 +2181,13 @@ ipcMain.handle('get-available-languages', async () => {
 
 // Stopwatch (crono) IPC handlers
 ipcMain.handle('crono-get-state', () => {
-  return getCronoState();
+  return stopwatch.getState();
 });
 
 ipcMain.on('crono-toggle', () => {
   if (!guardMainUserAction('crono-toggle', 'crono-toggle ignored (pre-READY).')) return;
   try {
-    toggleCrono();
+    stopwatch.toggle();
   } catch (error) {
     log.error('Error in crono-toggle:', error);
   }
@@ -2378,18 +2196,19 @@ ipcMain.on('crono-toggle', () => {
 ipcMain.on('crono-reset', () => {
   if (!guardMainUserAction('crono-reset', 'crono-reset ignored (pre-READY).')) return;
   try {
-    resetCrono();
+    stopwatch.reset();
   } catch (error) {
     log.error('Error in crono-reset:', error);
   }
 });
 
-ipcMain.on('crono-set-elapsed', (_ev, ms) => {
-  if (!guardMainUserAction('crono-set-elapsed', 'crono-set-elapsed ignored (pre-READY).')) return;
+ipcMain.handle('crono-set-elapsed', (_ev, ms) => {
+  if (!guardMainUserAction('crono-set-elapsed', 'crono-set-elapsed ignored (pre-READY).')) return { status: 'rejected' };
   try {
-    setCronoElapsed(ms);
+    return { status: stopwatch.setElapsed(ms) ? 'accepted' : 'rejected' };
   } catch (error) {
     log.error('Error in crono-set-elapsed:', error);
+    return { status: 'indeterminate' };
   }
 });
 
@@ -2436,45 +2255,21 @@ ipcMain.on('flotante-command', (_ev, cmd) => {
       return;
     }
     if (!cmd || !cmd.cmd) {
-      log.warnOnce('flotante-command.invalid', 'flotante-command ignored: payload missing cmd (ignored).');
+      log.warn('flotante-command ignored: payload missing cmd (ignored).');
       return;
     }
 
     if (cmd.cmd === 'toggle') {
-      toggleCrono();
+      stopwatch.toggle();
       return;
     }
 
     if (cmd.cmd === 'reset') {
-      resetCrono();
+      stopwatch.reset();
       return;
     }
 
-    if (cmd.cmd === 'set') {
-      if (typeof cmd.value === 'undefined') {
-        log.warnOnce(
-          'flotante-command.set.missingValue',
-          'flotante-command set ignored: payload missing value (ignored).'
-        );
-        return;
-      }
-
-      const n = Number(cmd.value);
-      if (!Number.isFinite(n)) {
-        log.warnOnce(
-          'flotante-command.set.invalidNumber',
-          'flotante-command set: invalid value; coerced to 0 (ignored).'
-        );
-        setCronoElapsed(0);
-        return;
-      }
-
-      setCronoElapsed(n);
-      return;
-    }
-
-    log.warnOnce(
-      'flotante-command.unknown',
+    log.warn(
       'flotante-command ignored: unknown cmd (ignored):',
       String(cmd.cmd)
     );
@@ -2483,7 +2278,7 @@ ipcMain.on('flotante-command', (_ev, cmd) => {
   }
 });
 
-// Editor window: open (create or focus) and push current text
+// Editor window: delegate opening or reuse; text_state.js owns current-text synchronization.
 ipcMain.handle('open-editor', () => {
   try {
     return editorWindowLifecycleController.handleOpenEditor({
@@ -2536,6 +2331,7 @@ ipcMain.handle('text-time-calculator-open', (event) => {
   }
   try {
     if (!mainWin || mainWin.isDestroyed()) {
+      log.warn('text-time-calculator-open failed (ignored): main window unavailable.');
       return { ok: false, error: 'not ready' };
     }
 
@@ -2572,7 +2368,7 @@ ipcMain.handle('open-preset-modal', (event, payload) => {
 
     let initialData = {};
     if (Number.isFinite(payload)) {
-      initialData = { wpm: Number(payload) };
+      initialData = { wpm: payload };
     } else if (isPlainObject(payload)) {
       if (Object.prototype.hasOwnProperty.call(payload, 'wpm')) {
         const wpmNum = Number(payload.wpm);
@@ -2591,17 +2387,17 @@ ipcMain.handle('open-preset-modal', (event, payload) => {
         if (sanitized.ok) {
           initialData.preset = sanitized.preset;
         } else {
-          log.warnOnce(
-            'open-preset-modal.invalidPreset',
-            'open-preset-modal: invalid preset payload (ignored).'
-          );
+          log.warn('open-preset-modal rejected: invalid preset payload.');
+          return { ok: false, error: 'invalid preset payload' };
         }
       }
+      if (initialData.mode === 'edit' && !initialData.preset) {
+        log.warn('open-preset-modal rejected: edit request missing preset.');
+        return { ok: false, error: 'edit request missing preset' };
+      }
     } else if (typeof payload !== 'undefined') {
-      log.warnOnce(
-        'open-preset-modal.invalidPayload',
-        'open-preset-modal: invalid payload; using defaults (ignored).'
-      );
+      log.warn('open-preset-modal rejected: invalid payload.');
+      return { ok: false, error: 'invalid payload' };
     }
 
     createPresetWindow(initialData);
@@ -2649,7 +2445,7 @@ ipcMain.handle('get-app-runtime-info', () => {
 ipcMain.on('startup:renderer-core-ready', (event) => {
   if (!resolveInitialStartupMainWindowSender(event, 'startup:renderer-core-ready')) return;
   if (rendererCoreReady) {
-    log.warnOnce('startup.rendererCoreReady.duplicate', 'startup:renderer-core-ready already handled (ignored).');
+    log.warn('startup:renderer-core-ready already handled (ignored).');
     return;
   }
   rendererCoreReady = true;
@@ -2912,10 +2708,10 @@ app.whenReady().then(() => {
       ensureFlotanteWindow: () => ensureFlotanteWindowOpen(),
       closeEditorWindow: () => requestCloseEditorWindow(),
       closeFlotanteWindow: () => requestCloseFlotanteWindow(),
-      startCrono: () => startCrono(),
-      resetCrono: () => resetCrono(),
-      stopCrono: () => stopCrono(),
-      getCronoState: () => getCronoState(),
+      startCrono: () => stopwatch.start(),
+      resetCrono: () => stopwatch.reset(),
+      stopCrono: () => stopwatch.stop(),
+      getCronoState: () => stopwatch.getState(),
       getCurrentText: () => textState.getCurrentText(),
       applyCurrentText: (text, meta) => textState.applyCurrentText(text, meta),
       openPresetWindow: (initialData) => createPresetWindow(initialData),
@@ -2953,7 +2749,7 @@ app.whenReady().then(() => {
     return;
   }
 
-  // Initialize current-text state only after the other main-process services and IPC surfaces are ready, but before any window can be created. This module owns loading/saving current text and its IPC surface.
+  // Initialize current-text state only after the other main-process services and IPC surfaces are ready, but before any window can be created. text_state.js owns loading/saving current text and its IPC surface.
   textState.init({
     loadJson,
     saveJson,
@@ -3004,10 +2800,7 @@ app.on('will-quit', () => {
 
   // Stop the stopwatch interval on exit (best-effort).
   try {
-    if (cronoInterval) {
-      clearInterval(cronoInterval);
-      cronoInterval = null;
-    }
+    stopwatch.clearBroadcastInterval();
   } catch (error) {
     log.error('Error clearing stopwatch in will-quit:', error);
   }

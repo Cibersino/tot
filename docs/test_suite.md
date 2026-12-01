@@ -90,6 +90,9 @@ Current automated coverage maps back to this manual suite roughly as follows:
   * supports parts of `REG-CALCULATOR-02`
   * supports parts of `REG-CALCULATOR-03`
   * supports parts of `REG-CRONO-01`
+* `test/unit/electron/stopwatch_main.test.js` and `test/unit/electron/main_startup_order.test.js`
+  * exercise stopwatch state transitions, interval cleanup and main IPC wiring with controlled timers and simulated windows
+  * support parts of `REG-CRONO-01`; they do not verify native window delivery or Reading Test timing
 * `test/unit/shared/text_time_calculator_core.test.js`
   * supports parts of `SM-07A`
   * supports parts of `REG-CALCULATOR-02`

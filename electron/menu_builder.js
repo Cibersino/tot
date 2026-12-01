@@ -6,11 +6,11 @@
 // =============================================================================
 // Main-process menu and native-dialog translation owner.
 // Responsibilities:
-// - Load main-process translations from i18n/<lang>/main.json with the repo fallback chain.
+// - Load main-process translations through the declared language graph.
 // - Expose helpers for native dialog text resolution used by other main-side modules.
 // - Build and install the native application menu from translated labels.
 // - Gate menu dispatch when main-window interaction is intentionally locked.
-// - Forward approved menu actions to the main renderer via 'menu-click'.
+// - Forward approved renderer-handled menu actions via 'menu-click'.
 
 // =============================================================================
 // Imports (external modules)
@@ -60,8 +60,7 @@ const deepMerge = (base, overlay) => {
 
 function resolveMenuLabel(menuTexts, key) {
     if (menuTexts && typeof menuTexts[key] === 'string') return menuTexts[key];
-    log.warnOnce(
-        `menu_builder.missingKey:${key}`,
+    log.warn(
         'Missing menu translation key (using key path):',
         key
     );
@@ -98,8 +97,7 @@ function createMenuActionItem(menuTexts, labelKey, actionId, sendMenuClick) {
 function resolveAppMenuName() {
     if (typeof app.name === 'string' && app.name.trim()) return app.name;
 
-    log.warnOnce(
-        'menu_builder.appName.fallback',
+    log.warn(
         'Application name unavailable; using fallback:',
         'toT'
     );
@@ -156,9 +154,9 @@ function loadBundle(descriptor, requestedLanguageId, isRequired) {
     } catch (error) {
         const details = { requestedLanguageId, languageId: descriptor.id, resourceDirectory: descriptor.resourceDirectory, file };
         if (isRequired) {
-            log.errorOnce(`menu_builder.loadMainTranslations.requiredMissing:${descriptor.id}`, 'Required default main.json unavailable:', details, error);
+            log.error('Required default main.json unavailable:', details, error);
         } else {
-            log.warnOnce(`menu_builder.loadMainTranslations.failed:${descriptor.id}`, 'main.json unavailable; continuing through declared graph chain:', details, error);
+            log.warn('main.json unavailable; continuing through declared graph chain:', details, error);
         }
         return null;
     }
@@ -182,8 +180,8 @@ function getDialogTexts(lang) {
 
 /**
  * Builds and installs the native menu.
- * - Labels come from i18n/<lang>/main.json (with fallbacks).
- * - Clicks send an action id to the renderer via 'menu-click'.
+ * - Labels are merged from the required default main.json through the declared language graph.
+ * - Renderer-handled actions send an action id via 'menu-click'; language, development, and native macOS role actions are handled separately.
  *
  * @param {string} lang - Required language code (e.g. 'es', 'en').
  * @param {object} opts
@@ -225,12 +223,31 @@ function buildAppMenu(lang, opts) {
         onOpenLanguage,
     } = opts;
 
+    const sendProcessingLockNotice = () => {
+        const mainWindow = resolveMainWindow();
+        if (!mainWindow) {
+            log.warn("Processing lock notice 'menu-click' send failed (ignored): no mainWindow");
+            return;
+        }
+        if (mainWindow.isDestroyed()) {
+            log.warn("Processing lock notice 'menu-click' send failed (ignored): mainWindow destroyed");
+            return;
+        }
+        try {
+            mainWindow.webContents.send(MENU_CLICK_CHANNEL, MENU_PROCESSING_LOCK_NOTICE_ACTION);
+        } catch (error) {
+            log.warn(
+                "webContents.send('menu-click') failed for processing lock notice (ignored):",
+                error
+            );
+        }
+    };
+
     const canDispatchMenuAction = (actionId) => {
         const menuEnabled = isMenuEnabled();
         if (menuEnabled === true) return true;
         if (menuEnabled !== false) {
-            log.warnOnce(
-                'menu_builder.contract.isMenuEnabled.invalidResult',
+            log.warn(
                 'isMenuEnabled callback contract violation: expected boolean; menu action denied.',
                 { actionId, resultType: typeof menuEnabled }
             );
@@ -243,45 +260,20 @@ function buildAppMenu(lang, opts) {
             : '';
         const reason = normalizedBlockReason || 'interaction_locked';
         if (!normalizedBlockReason) {
-            log.warnOnce(
-                'menu_builder.contract.getMenuBlockReason.invalidResult',
+            log.warn(
                 'getMenuBlockReason callback contract violation: expected non-empty string; using interaction_locked.',
                 { actionId, resultType: typeof blockReasonResult }
             );
         }
         const reasonLabel = describeMenuBlockReason(reason);
-        log.warnOnce(
-            `menu_builder.inert.${reason}:${actionId}`,
+        log.warn(
             `Menu action ignored (${reasonLabel}):`,
             actionId
         );
         const shouldSendProcessingLockNotice = reason === 'processing_mode' || reason === 'current_text_pending';
         if (!shouldSendProcessingLockNotice) return false;
 
-        const mainWindow = resolveMainWindow();
-        if (!mainWindow) {
-            log.warnOnce(
-                'menu_builder.processing_lock_notice.noWindow',
-                "Processing lock notice 'menu-click' send failed (ignored): no mainWindow"
-            );
-            return false;
-        }
-        if (mainWindow.isDestroyed()) {
-            log.warnOnce(
-                'menu_builder.processing_lock_notice.destroyed',
-                "Processing lock notice 'menu-click' send failed (ignored): mainWindow destroyed"
-            );
-            return false;
-        }
-        try {
-            mainWindow.webContents.send(MENU_CLICK_CHANNEL, MENU_PROCESSING_LOCK_NOTICE_ACTION);
-        } catch (error) {
-            log.warnOnce(
-                'menu_builder.processing_lock_notice.sendFailed',
-                "webContents.send('menu-click') failed for processing lock notice (ignored):",
-                error
-            );
-        }
+        sendProcessingLockNotice();
         return false;
     };
 
@@ -314,7 +306,7 @@ function buildAppMenu(lang, opts) {
     });
 
     // Send a menu action to the renderer.
-    // If the window is missing/closing, we drop the action and log once (best-effort IPC).
+    // If the window is missing/closing, we drop the action and log the failure (best-effort IPC).
     const sendMenuClick = (payload) => {
         if (!canDispatchMenuAction(payload)) return;
 
@@ -347,7 +339,7 @@ function buildAppMenu(lang, opts) {
 
     // Menu template:
     // - Prefer translated labels when available.
-    // - Each click emits a stable action id (string).
+    // - Renderer-handled actions use stable string action ids.
     const menuTemplate = [];
     if (process.platform === 'darwin') {
         const appMenuName = resolveAppMenuName();
@@ -445,20 +437,6 @@ function buildAppMenu(lang, opts) {
         menuTemplate.push({
             label: resolveMenuLabel(menuTexts, 'desarrollo'),
             submenu: [
-                createDevMenuActionItem(
-                    'recargar',
-                    'dev.reload',
-                    'CommandOrControl+R',
-                    'dev reload',
-                    (target) => target.webContents.reload()
-                ),
-                createDevMenuActionItem(
-                    'forcereload',
-                    'dev.forceReload',
-                    'CommandOrControl+Shift+R',
-                    'dev force reload',
-                    (target) => target.webContents.reloadIgnoringCache()
-                ),
                 createDevMenuActionItem(
                     'toggle_devtools',
                     'dev.toggleDevTools',

@@ -100,6 +100,8 @@
         "preset_selection_persistence_failed": "The selected preset could not be saved.",
         "preview_spoiler_persistence_failed": "The preference to hide the final segment of the preview could not be saved. The previous value remains in use.",
         "spellcheck_availability_failed": "Spellcheck availability could not be determined.",
+        "crono_edit_rejected": "The stopwatch time was not changed. Try again when the stopwatch is stopped and the current operation has finished.",
+        "crono_edit_indeterminate": "The stopwatch time change could not be confirmed. The displayed time reflects the last known stopwatch state.",
         "current_text_recount_locked": "Current text results are still being recalculated. Main-window interactions are locked until the latest recount settles.",
         "wip": {
           "design_skins": "WIP: The skins selector will open here in a future version.",

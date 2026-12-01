@@ -22,8 +22,6 @@
       "actualizar_version": "Обновить до последней версии",
       "acerca_de": "О программе",
       "desarrollo": "Разработка",
-      "recargar": "Перезагрузить",
-      "forcereload": "Принудительная перезагрузка",
       "toggle_devtools": "Переключить DevTools",
       "language": {
         "empty": "Нет доступных языков",

@@ -246,25 +246,16 @@
     // =============================================================================
 
     function applyIncomingPresetPayload(payload) {
-      if (!payload) return;
-
-      const incomingMode = (payload.mode === 'edit') ? 'edit' : 'new';
-
-      if (incomingMode === 'edit' && payload.preset) {
+      if (payload.mode === 'edit') {
         mode = 'edit';
         originalName = payload.preset.name;
-        nameEl.value = payload.preset.name || '';
-        descEl.value = payload.preset.description || '';
-        if (typeof payload.preset.wpm === 'number') wpmEl.value = Math.round(payload.preset.wpm);
+        nameEl.value = payload.preset.name;
+        descEl.value = payload.preset.description;
+        wpmEl.value = Math.round(payload.preset.wpm);
         return;
       }
 
-      if (incomingMode === 'edit') {
-        mode = 'new';
-        log.warn('preset-init edit payload missing preset; falling back to new mode.');
-      } else {
-        mode = 'new';
-      }
+      mode = 'new';
 
       if (typeof payload.wpm === 'number') {
         wpmEl.value = Math.round(payload.wpm);
@@ -328,15 +319,29 @@
       try {
         presetApi.onInit((payload) => {
           if (presetI18nTerminal || presetInitializationAborted) return;
-          if (!payload) {
+          const invalidEdit = payload && payload.mode === 'edit' && (
+            !payload.preset
+            || typeof payload.preset.name !== 'string'
+            || !payload.preset.name.trim()
+            || typeof payload.preset.wpm !== 'number'
+            || !Number.isFinite(payload.preset.wpm)
+            || payload.preset.wpm < WPM_MIN
+            || payload.preset.wpm > WPM_MAX
+            || typeof payload.preset.description !== 'string'
+          );
+          if (!payload || invalidEdit) {
             if (!presetInitialPayloadPresentationEstablished) {
               presetInitializationAborted = true;
               setPresetFormInteractionLocked(true);
-              log.error('BOOTSTRAP: invalid preset-init payload; closing modal before initial presentation.');
+              log.error(invalidEdit
+                ? 'BOOTSTRAP: invalid preset-init edit payload; closing modal before initial presentation.'
+                : 'BOOTSTRAP: invalid preset-init payload; closing modal before initial presentation.');
               if (typeof window.close === 'function') window.close();
               return;
             }
-            log.warn('Invalid preset-init payload ignored; preserving established modal presentation.');
+            log.warn(invalidEdit
+              ? 'Invalid preset-init edit payload ignored; preserving established modal presentation.'
+              : 'Invalid preset-init payload ignored; preserving established modal presentation.');
             return;
           }
           enqueuePresetSemanticWork(async () => {

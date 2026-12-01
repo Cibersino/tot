@@ -2,123 +2,120 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-
 const { loadRendererCrono } = require('../../helpers/renderer_crono_test_harness');
 
-function createManualTimeArgs(overrides = {}) {
-  const cronoDisplay = { value: '00:00:30' };
-  const realWpmDisplay = { innerHTML: 'existing WPM' };
-  const elapsedWrites = [];
-  const lastComputedWrites = [];
-
+function createDisplay() {
+  const listeners = new Map();
   return {
-    args: {
-      value: '00:01:00',
-      cronoDisplay,
-      currentText: '',
-      contarTexto: () => ({ palabras: 0 }),
-      obtenerSeparadoresDeNumeros: async () => ({ separadorMiles: '.', separadorDecimal: ',' }),
-      formatearNumero: (value) => String(value),
-      realWpmDisplay,
-      setElapsed: (value) => {
-        elapsedWrites.push(value);
-        return value;
-      },
-      setLastComputedElapsed: (value) => { lastComputedWrites.push(value); },
-      baselineElapsed: 30000,
-      baselineDisplay: '00:00:30',
-      ...overrides,
-    },
-    cronoDisplay,
-    realWpmDisplay,
-    elapsedWrites,
-    lastComputedWrites,
+    value: '00:00:00',
+    classList: { toggle() {} },
+    setAttribute() {},
+    addEventListener(type, handler) { listeners.set(type, handler); },
+    dispatch(type) { listeners.get(type)(); },
   };
 }
 
-test('manual elapsed edit stays at its canonical baseline when setCronoElapsed is unavailable', async (t) => {
-  const { crono, logs } = loadRendererCrono(t);
-  const harness = createManualTimeArgs();
+function createHarness(t, setCronoElapsed) {
+  const { crono, notifications } = loadRendererCrono(t);
+  const display = createDisplay();
+  const wpm = { textContent: '', innerHTML: '' };
+  let counts = 0;
+  const controller = crono.createController({
+    elements: { cronoDisplay: display, realWpmDisplay: wpm },
+    electronAPI: setCronoElapsed ? { setCronoElapsed } : {},
+    getCurrentText: () => 'text',
+    contarTexto: () => { counts += 1; return { palabras: 60 }; },
+    obtenerSeparadoresDeNumeros: async () => ({ separadorMiles: ',', separadorDecimal: '.' }),
+    formatearNumero: String,
+  });
+  controller.bind();
+  return { controller, display, wpm, notifications, getCounts: () => counts };
+}
 
-  const result = await crono.applyManualTime(harness.args);
+async function settle() { await new Promise((resolve) => setImmediate(resolve)); }
 
-  assert.equal(result, null);
-  assert.equal(harness.cronoDisplay.value, '00:00:30');
-  assert.equal(harness.realWpmDisplay.innerHTML, 'existing WPM');
-  assert.deepEqual(harness.elapsedWrites, []);
-  assert.deepEqual(harness.lastComputedWrites, []);
-  assert.equal(logs.some(({ level, args }) => (
-    level === 'warn' && args[0].includes('manual elapsed edit ignored')
-  )), true);
+test('submitted time waits for authoritative publication before changing display and WPM', async (t) => {
+  let resolveRequest;
+  const requests = [];
+  const harness = createHarness(t, (ms) => {
+    requests.push(ms);
+    return new Promise((resolve) => { resolveRequest = resolve; });
+  });
+  harness.controller.handleState({ elapsed: 30000, running: false, display: '00:00:30' });
+  await settle();
+  const beforeCounts = harness.getCounts();
+  const beforeWpm = harness.wpm.textContent;
+  harness.display.dispatch('focus');
+  harness.display.value = '00:01:00';
+  harness.display.dispatch('blur');
+  assert.deepEqual(requests, [60000]);
+  assert.equal(harness.display.value, '00:00:30');
+  assert.equal(harness.wpm.textContent, beforeWpm);
+  assert.equal(harness.getCounts(), beforeCounts);
+  resolveRequest({ status: 'accepted' });
+  await settle();
+  assert.equal(harness.display.value, '00:00:30');
+  harness.controller.handleState({ elapsed: 60000, running: false, display: '00:01:00' });
+  await settle();
+  assert.equal(harness.display.value, '00:01:00');
+  assert.equal(harness.wpm.textContent, '60 WPM');
 });
 
-test('manual elapsed edit stays at its canonical baseline when setCronoElapsed throws', async (t) => {
-  const { crono, logs } = loadRendererCrono(t);
-  const harness = createManualTimeArgs({
-    electronAPI: {
-      setCronoElapsed() {
-        throw new Error('bridge unavailable');
-      },
-    },
-  });
-
-  const result = await crono.applyManualTime(harness.args);
-
-  assert.equal(result, null);
-  assert.equal(harness.cronoDisplay.value, '00:00:30');
-  assert.equal(harness.realWpmDisplay.innerHTML, 'existing WPM');
-  assert.deepEqual(harness.elapsedWrites, []);
-  assert.deepEqual(harness.lastComputedWrites, []);
-  assert.equal(logs.some(({ level, args }) => (
-    level === 'warn' && args[0].includes('manual elapsed edit ignored')
-  )), true);
+test('unchanged edit preserves the latest state received during editing', async (t) => {
+  let requests = 0;
+  const harness = createHarness(t, () => { requests += 1; });
+  harness.controller.handleState({ elapsed: 30500, running: false, display: '00:00:30' });
+  harness.display.dispatch('focus');
+  harness.controller.handleState({ elapsed: 45500, running: false, display: '00:00:45' });
+  assert.equal(harness.display.value, '00:00:30');
+  harness.display.dispatch('blur');
+  assert.equal(harness.display.value, '00:00:45');
+  assert.equal(harness.controller.getState().elapsed, 45500);
+  assert.equal(requests, 0);
+  await settle();
 });
 
-test('manual elapsed edit rejects unrepresentable stopwatch input before bridge dispatch', async (t) => {
-  const { crono } = loadRendererCrono(t);
-  const elapsedRequests = [];
-  const harness = createManualTimeArgs({
-    electronAPI: {
-      setCronoElapsed(milliseconds) {
-        elapsedRequests.push(milliseconds);
-      },
-    },
-  });
+test('a late rejection does not overwrite a subsequent edit in progress', async (t) => {
+  let resolveRequest;
+  const harness = createHarness(t, () => new Promise((resolve) => { resolveRequest = resolve; }));
+  harness.controller.handleState({ elapsed: 30000, running: false, display: '00:00:30' });
+  harness.display.dispatch('focus');
+  harness.display.value = '00:01:00';
+  harness.display.dispatch('blur');
+  harness.display.dispatch('focus');
+  harness.display.value = '00:02:00';
+  resolveRequest({ status: 'rejected' });
+  await settle();
+  assert.equal(harness.display.value, '00:02:00');
+  assert.match(harness.notifications[0][0], /crono_edit_rejected/);
+});
 
-  for (const value of [
-    '2501922841124:19:55',
-    `${'1'.repeat(309)}:00:00`,
+test('rejected and indeterminate requests disclose distinct outcomes without changing the displayed state', async (t) => {
+  for (const [request, key] of [
+    [() => Promise.resolve({ status: 'rejected' }), 'crono_edit_rejected'],
+    [() => Promise.resolve({ status: 'indeterminate' }), 'crono_edit_indeterminate'],
+    [() => Promise.reject(new Error('IPC failed')), 'crono_edit_indeterminate'],
+    [null, 'crono_edit_rejected'],
   ]) {
-    const result = await crono.applyManualTime({ ...harness.args, value });
-
-    assert.equal(result, null);
-    assert.equal(harness.cronoDisplay.value, '00:00:30');
+    const harness = createHarness(t, request);
+    harness.controller.handleState({ elapsed: 30000, running: false, display: '00:00:30' });
+    harness.display.dispatch('focus');
+    harness.display.value = '00:01:00';
+    harness.display.dispatch('blur');
+    await settle();
+    assert.equal(harness.display.value, '00:00:30');
+    assert.match(harness.notifications[0][0], new RegExp(key));
   }
-
-  assert.deepEqual(elapsedRequests, []);
-  assert.equal(harness.realWpmDisplay.innerHTML, 'existing WPM');
-  assert.deepEqual(harness.elapsedWrites, []);
-  assert.deepEqual(harness.lastComputedWrites, []);
 });
 
-test('manual elapsed UI synchronization failures do not re-enter bridge-failure handling', async (t) => {
-  const { crono, logs } = loadRendererCrono(t);
-  const harness = createManualTimeArgs({
-    electronAPI: {
-      setCronoElapsed() {},
-    },
-    setLastComputedElapsed() {
-      throw new Error('UI bookkeeping failed');
-    },
-  });
-
-  const result = await crono.applyManualTime(harness.args);
-
-  assert.equal(result, 60000);
-  assert.equal(harness.cronoDisplay.value, '00:01:00');
-  assert.deepEqual(harness.elapsedWrites, []);
-  assert.equal(logs.some(({ level, args }) => (
-    level === 'error' && args[0].includes('UI synchronization failed')
-  )), true);
-  assert.equal(logs.some(({ args }) => String(args[0]).includes('manual elapsed edit ignored')), false);
+test('invalid manual input is restored without dispatch', (t) => {
+  let requests = 0;
+  const harness = createHarness(t, () => { requests += 1; });
+  for (const value of ['2501922841124:19:55', `${'1'.repeat(309)}:00:00`]) {
+    harness.display.dispatch('focus');
+    harness.display.value = value;
+    harness.display.dispatch('blur');
+    assert.equal(harness.display.value, '00:00:00');
+  }
+  assert.equal(requests, 0);
 });

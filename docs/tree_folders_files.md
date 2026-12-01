@@ -138,6 +138,7 @@ tot/
 │ ├── reading_test_session_windows.js
 │ ├── settings.js
 │ ├── spellcheck.js
+│ ├── stopwatch_main.js
 │ ├── task_editor_preload.js
 │ ├── task_editor_state.js
 │ ├── task_editor_window_lifecycle.js
@@ -323,6 +324,7 @@ tot/
 - `electron/language_resources.js` — Owner main del catálogo `i18n/languages.json`: lo carga y valida una vez, y expone descriptores y opciones seleccionables a los consumidores main.
 - `electron/settings.js`: estado de settings globales: valida IDs declarados, persiste preferencias por `preferenceScopeId` (`presetsByScope`, `selectedPresetByScope`, `disabledDefaultPresetsByScope`, `numberFormattingByScope`) y resuelve defaults numéricos completos mediante la cadena declarada de recursos; registra IPC de settings y difunde `settings-updated`.
 - `electron/spellcheck.js` — Política/controlador del spellcheck de Electron: recibe el `localeTag` declarado del idioma activo, resuelve el diccionario compatible y configura la capacidad/diccionario de `session.defaultSession`; la preferencia de habilitación pertenece al Editor de Texto y se aplica localmente en su renderer.
+- `electron/stopwatch_main.js` — Controlador main del estado, transiciones y temporizador de difusión del cronómetro; `main.js` coordina las ventanas y las superficies IPC que lo consumen.
 - `electron/text_state.js` — Estado del texto actual: carga/guardado, límites (texto + payload IPC), lectura de portapapeles en main, y broadcast best-effort hacia ventanas (main/editor).
 - `electron/current_text_snapshot_schema.js` — Owner compartido del schema canónico de snapshots del texto actual: valida `type`, `meta`, `text` y `tags`, permite únicamente el campo opcional `readingTest` y normaliza tags/preguntas antes de que los consumers apliquen el documento.
 - `electron/current_text_snapshots_main.js` — Snapshots del texto actual (save/load): valida payloads del flujo save, abre diálogos nativos o resuelve paths determinísticos no interactivos para callers gestionados, persiste/lee JSON canónico bajo `config/saved_current_texts/` (incluye subcarpetas), expone además la apertura de la carpeta de snapshots, confirma overwrite al cargar y mantiene chequeo de contención (realpath/relative) para evitar escapes fuera del árbol; la carga normal sigue aplicando solo `text` al current text.

@@ -131,7 +131,8 @@ const api = {
     },
 
     // Presets
-    // openPresetModal accepts an optional argument: number (wpm) or object { wpm, mode, preset }
+    // openPresetModal accepts an optional finite number (wpm) or plain object { wpm, mode, preset }.
+    // In supported object payloads, any supplied preset must be valid; edit mode requires one.
     openPresetModal: (payload) => ipcRenderer.invoke('open-preset-modal', payload),
     openDefaultPresetsFolder: () => ipcRenderer.invoke('open-default-presets-folder'),
     getDefaultPresets: () => ipcRenderer.invoke('get-default-presets'),
@@ -163,7 +164,7 @@ const api = {
     // Crono
     sendCronoToggle: () => ipcRenderer.send('crono-toggle'),
     sendCronoReset: () => ipcRenderer.send('crono-reset'),
-    setCronoElapsed: (ms) => ipcRenderer.send('crono-set-elapsed', ms),
+    setCronoElapsed: (ms) => ipcRenderer.invoke('crono-set-elapsed', ms),
     getCronoState: () => ipcRenderer.invoke('crono-get-state'),
     onCronoState: (cb) => {
         const wrapper = (_e, state) => { try { cb(state); } catch (error) { console.error('onCronoState callback error:', error); } };

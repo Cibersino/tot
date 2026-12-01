@@ -109,6 +109,7 @@ async function createRendererHarness({
   deferStartupReady = false,
   electronMethodOverrides = {},
   expectStartupError = false,
+  expectEarlyStartupFailure = false,
   focusCalls = null,
   loadLocalizedDocument = null,
   browserExtensionModalOverrides = {},
@@ -123,6 +124,7 @@ async function createRendererHarness({
   transitionFailure = null,
   transitionWait = null,
   useReadingSpeedTestUi = false,
+  useRealMenuActions = false,
   wpmControlsOverrides = {},
 } = {}) {
   const absentElectronMethodSet = new Set(absentElectronMethods);
@@ -366,6 +368,7 @@ async function createRendererHarness({
     onPreciseCountingFallback(callback) { subscriptions.preciseCountingFallback = callback; },
     onSpellcheckAvailabilityFailed(callback) { subscriptions.spellcheckAvailabilityFailed = callback; },
     onStartupReady(callback) { subscriptions.startupReady = callback; },
+    onMenuClick(callback) { subscriptions.menuClick = callback; return () => {}; },
     async openEditor() { return { ok: true, launchDisposition: 'first-show-pending' }; },
     resolveCurrentTextProcessing() {},
     reportRendererStartupFailure() {},
@@ -510,6 +513,7 @@ async function createRendererHarness({
     electronAPI,
     getLogger() { return logger; },
     menuActions: {
+      initialize() {},
       registerMenuAction(actionId, handler) {
         menuActionHandlers.set(actionId, handler);
       },
@@ -536,6 +540,12 @@ async function createRendererHarness({
     window,
   };
   vm.createContext(sandbox);
+  if (useRealMenuActions) {
+    const menuActionsSource = fs.readFileSync(
+      path.resolve(__dirname, '../../../public/js/menu_actions.js'), 'utf8'
+    );
+    vm.runInContext(menuActionsSource, sandbox, { filename: 'public/js/menu_actions.js' });
+  }
   if (useRealTextExtractionEntry) {
     const entrySource = fs.readFileSync(
       path.resolve(__dirname, '../../../public/js/text_extraction_entry.js'), 'utf8'
@@ -572,13 +582,13 @@ async function createRendererHarness({
   );
   vm.runInContext(source, sandbox, { filename: 'public/renderer.js' });
 
-  assert.equal(typeof subscriptions.startupReady, 'function');
+  if (!expectEarlyStartupFailure) assert.equal(typeof subscriptions.startupReady, 'function');
   const completeStartupReady = async () => {
     subscriptions.startupReady();
     for (let index = 0; index < 4; index += 1) await flushAsyncWork();
   };
 
-  if (!deferStartupReady) {
+  if (!deferStartupReady && !expectEarlyStartupFailure) {
     await completeStartupReady();
   }
 
@@ -819,6 +829,53 @@ test('main renderer logs initial listener, core-ready, and READY acknowledgment 
       'Main Window renderer startup: READY received; splash-removal acknowledgment sent to Main.',
     ]
   );
+});
+
+test('main renderer establishes the real menu listener before reaching READY', async () => {
+  const harness = await createRendererHarness({ useRealMenuActions: true });
+  assert.equal(typeof harness.subscriptions.menuClick, 'function');
+  assert.equal(harness.getElement('startupSplash').removed, true);
+  harness.subscriptions.menuClick('diseno_skins');
+  assert.deepEqual(harness.notifications, ['renderer.main.alerts.wip.design_skins']);
+});
+
+for (const failure of ['missing', 'throws']) {
+  test(`main renderer reports ${failure} menu listener registration and does not enter READY`, async () => {
+    const reports = [];
+    const signals = [];
+    const harness = await createRendererHarness({
+      useRealMenuActions: true,
+      expectEarlyStartupFailure: true,
+      expectStartupError: true,
+      absentElectronMethods: failure === 'missing' ? ['onMenuClick'] : [],
+      electronMethodOverrides: {
+        ...(failure === 'throws' ? { onMenuClick() { throw new Error('registration failed'); } } : {}),
+        reportRendererStartupFailure(payload) { reports.push(payload.kind); },
+        sendStartupRendererCoreReady() { signals.push('core-ready'); },
+        sendStartupSplashRemoved() { signals.push('splash-removed'); },
+      },
+    });
+    assert.deepEqual(reports, ['required-initialization']);
+    assert.deepEqual(signals, []);
+    assert.equal(harness.subscriptions.startupReady, undefined);
+    assert.equal(harness.getElement('startupSplash').removed, false);
+  });
+}
+
+test('menu listener failure blocks admission even if the startup reporter is unavailable', async () => {
+  const signals = [];
+  const harness = await createRendererHarness({
+    useRealMenuActions: true,
+    expectEarlyStartupFailure: true,
+    expectStartupError: true,
+    absentElectronMethods: ['onMenuClick', 'reportRendererStartupFailure'],
+    electronMethodOverrides: {
+      sendStartupRendererCoreReady() { signals.push('core-ready'); },
+    },
+  });
+  assert.deepEqual(signals, []);
+  assert.equal(harness.getElement('startupSplash').removed, false);
+  assert.ok(harness.errors.some(([message]) => message.includes('reporter unavailable')));
 });
 
 test('main startup reports an unavailable required settings aggregate before READY', async () => {

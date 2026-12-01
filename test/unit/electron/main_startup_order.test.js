@@ -24,31 +24,47 @@ function countFunctionCalls(source, functionName) {
   return [...source.matchAll(callPattern)].length;
 }
 
-function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferences, onSend = () => undefined }) {
+function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferences, onSend = () => undefined, onQuit = () => undefined, processingController = null, readingTestController = null, development = false, shortcutRegistered = true, windowDriver = null, initialLanguage = 'en' }) {
   const sentEvents = [];
+  const listeners = new Map();
+  const handlers = new Map();
+  const shortcuts = new Map();
+  const warnings = [];
+  const menuLanguages = [];
+  const admittedSettings = { language: initialLanguage };
+  let mainWindow = null;
   let publicationOptions = null;
+  let menuDependencies = null;
   const noop = () => undefined;
   const logger = {
     debug: noop,
     error: noop,
     info: noop,
-    warn: noop,
+    warn: (...args) => warnings.push(args),
     warnOnce: noop,
   };
 
   class MockBrowserWindow {
     constructor() {
+      mainWindow = this;
+      this.windowListeners = new Map();
       this.webContents = {
         on: noop,
         removeListener: noop,
-        reload: noop,
-        reloadIgnoringCache: noop,
         send: (...args) => {
           onSend(...args);
           sentEvents.push(args);
         },
         toggleDevTools: noop,
       };
+    }
+
+    static fromWebContents(contents) {
+      return mainWindow && mainWindow.webContents === contents ? mainWindow : null;
+    }
+
+    static getFocusedWindow() {
+      return mainWindow;
     }
 
     isDestroyed() {
@@ -62,9 +78,15 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
       };
     }
 
-    on() {
+    on(channel, handler) {
+      this.windowListeners.set(channel, handler);
       return this;
     }
+
+    once(channel, handler) { return this.on(channel, handler); }
+    setMenu() {}
+    show() {}
+    close() {}
   }
 
   const noopModule = new Proxy({}, {
@@ -72,9 +94,9 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
   });
   const app = {
     getAppPath: () => 'test-app-path',
-    isPackaged: true,
+    isPackaged: !development,
     on: noop,
-    quit: noop,
+    quit: onQuit,
     whenReady: () => ({
       then: (callback) => {
         callback();
@@ -85,11 +107,11 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
   const modules = new Map([
     ['electron', {
       app,
-      BrowserWindow: MockBrowserWindow,
+      BrowserWindow: windowDriver ? windowDriver.BrowserWindow : MockBrowserWindow,
       dialog: {},
-      globalShortcut: {},
-      ipcMain: { handle: noop, on: noop, once: noop },
-      screen: {},
+      globalShortcut: { register: (key, handler) => { if (shortcutRegistered) shortcuts.set(key, handler); return shortcutRegistered; } },
+      ipcMain: { handle: (channel, handler) => handlers.set(channel, handler), on: (channel, handler) => listeners.set(channel, handler), once: (channel, handler) => listeners.set(channel, handler), removeListener: (channel) => listeners.delete(channel) },
+      screen: windowDriver ? windowDriver.screen : {},
       shell: {},
     }],
     ['path', path],
@@ -98,7 +120,7 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
     ['./constants_main', {
       DEFAULT_LANG: 'es',
       MAX_IPC_CHARS: 1,
-      MAX_META_STR_CHARS: 1,
+      MAX_META_STR_CHARS: 4096,
       MAX_TEXT_CHARS: 1,
     }],
     ['./fs_storage', {
@@ -120,16 +142,17 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
     }],
     ['./language_resources', { initialize: noop }],
     ['./menu_builder', {
-      buildAppMenu: noop,
+      buildAppMenu: (language) => menuLanguages.push(language),
       initializeDefaultMainTranslations: noop,
     }],
     ['./settings', {
       configurePublication: (options) => {
         publicationOptions = options;
       },
-      getSettings: () => ({ language: 'en' }),
-      init: () => ({ language: 'en' }),
-      registerIpc: noop,
+      getSettings: () => admittedSettings,
+      init: () => admittedSettings,
+      applyFallbackLanguageIfUnset: (language) => { if (!admittedSettings.language) admittedSettings.language = language; },
+      registerIpc: (_ipc, dependencies) => { menuDependencies = dependencies; },
     }],
     ['./snapshot_tag_settings', {
       getSnapshotTagPreferences,
@@ -148,8 +171,9 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
     }],
     ['./reading_test_pool', { synchronizeBundledPoolContent: () => ({ ok: true }) }],
     ['./reading_test_session', {
-      createController: () => ({
+      createController: () => readingTestController || ({
         isInteractionLocked: () => false,
+        handleFlotanteCommand: () => false,
         registerIpc: noop,
       }),
     }],
@@ -160,9 +184,8 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
       }),
     }],
     ['./link_openers', { registerLinkIpc: noop }],
-    ['../public/js/lib/stopwatch_time_core', {
-      createStopwatchTimeUtils: () => ({ formatStopwatchMs: noop }),
-    }],
+    ['./stopwatch_main', require('../../../electron/stopwatch_main')],
+    ['../public/js/lib/stopwatch_time_core', require('../../../public/js/lib/stopwatch_time_core')],
     ['./text_extraction_platform/ocr_google_drive_bundled_credentials', {
       materializeBundledCredentials: noop,
     }],
@@ -193,8 +216,23 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
   ]) {
     modules.set(request, noopModule);
   }
+  modules.set('./presets_main', {
+    registerIpc: noop,
+    sanitizePresetInput: (preset) => require('../../../electron/presets_main').sanitizePresetInput(
+      structuredClone(preset)
+    ),
+  });
+  for (const request of [
+    './current_text_processing_state_ipc',
+    './text_extraction_platform/text_extraction_processing_mode_ipc',
+  ]) {
+    modules.set(request, { createController: () => (
+      request === './current_text_processing_state_ipc' && processingController
+        ? processingController : { isActive: () => false }
+    ), registerIpc: noop });
+  }
 
-  vm.runInNewContext(mainSource, {
+  const context = vm.createContext({
     __dirname: path.resolve(__dirname, '../../../electron'),
     __filename: path.resolve(__dirname, '../../../electron/main.js'),
     clearInterval,
@@ -206,14 +244,413 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
     },
     setInterval,
     setTimeout,
-  }, { filename: 'electron/main.js' });
+  });
+  vm.runInContext(mainSource, context, { filename: 'electron/main.js' });
 
   assert.ok(publicationOptions, 'main startup must configure settings publication');
   return {
     decorateSettings: publicationOptions.decorateSettings,
     sentEvents,
+    listeners,
+    handlers,
+    shortcuts,
+    warnings,
+    menuLanguages,
+    menuDependencies,
+    setAdmittedLanguage: (language) => { admittedSettings.language = language; },
+    getMainWindow: () => (windowDriver ? windowDriver.getMainWindow() : mainWindow),
+    makePayload: (expression) => vm.runInContext(expression, context),
   };
 }
+
+test('preset requests reject invalid payloads before opening or refreshing the modal', () => {
+  const windows = [];
+  class BrowserWindow {
+    constructor(options) {
+      this.options = options;
+      this.listeners = new Map();
+      this.sent = [];
+      this.webContents = { on() {}, removeListener() {}, send: (...args) => this.sent.push(args) };
+      windows.push(this);
+    }
+    static fromWebContents(contents) { return windows.find((win) => win.webContents === contents) || null; }
+    static getFocusedWindow() { return null; }
+    isDestroyed() { return false; }
+    on(name, callback) { this.listeners.set(name, callback); return this; }
+    once(name, callback) { return this.on(name, callback); }
+    loadFile() { return Promise.resolve(); }
+    setMenu() {}
+    show() {}
+    focus() { this.focused = true; }
+  }
+  const windowDriver = {
+    BrowserWindow,
+    screen: {},
+    getMainWindow: () => windows.find((win) => path.basename(win.options.webPreferences.preload) === 'preload.js') || null,
+  };
+  const harness = createMainDecoratorHarness({
+    decorateSpellcheck: (settings) => settings,
+    getSnapshotTagPreferences: () => ({}),
+    windowDriver,
+  });
+  const event = { sender: harness.getMainWindow().webContents };
+  harness.listeners.get('startup:renderer-core-ready')(event);
+  harness.listeners.get('startup:splash-removed')(event);
+  const open = (expression) => harness.handlers.get('open-preset-modal')(event, harness.makePayload(expression));
+  const validEdit = "({ mode: ' edit ', preset: { name: ' Original ', wpm: 250.2, description: ' Before ' } })";
+  const malformedPayloads = ['null', 'true', "'300'", '[]', 'new Date(0)', 'NaN', 'Infinity', '-Infinity'];
+  const invalidRequests = [
+    "({ mode: 'edit' })",
+    "({ mode: 'edit', preset: { name: '', wpm: 250 } })",
+    "({ preset: null })",
+    "({ mode: 'edit', preset: undefined })",
+    "({ mode: 'edit', preset: { name: 'Existing', wpm: NaN } })",
+    "({ mode: 'edit', preset: { name: 'Existing', wpm: Infinity } })",
+  ];
+  for (const payload of malformedPayloads) {
+    const result = open(payload);
+    assert.equal(result.ok, false, payload);
+    assert.equal(result.error, 'invalid payload', payload);
+    assert.equal(windows.length, 1);
+  }
+  assert.equal(harness.warnings.filter(([message]) => message === 'open-preset-modal rejected: invalid payload.').length, malformedPayloads.length);
+  for (const payload of invalidRequests) {
+    assert.equal(open(payload).ok, false, payload);
+    assert.equal(windows.length, 1);
+  }
+  assert.equal(harness.handlers.get('open-preset-modal')(event).ok, true);
+  assert.equal(windows.length, 2);
+  const modal = windows[1];
+  modal.listeners.get('ready-to-show')();
+  assert.equal(modal.sent[0][0], 'preset-init');
+  assert.equal(Object.keys(modal.sent[0][1]).length, 0);
+
+  for (const payload of malformedPayloads) {
+    const result = open(payload);
+    assert.equal(result.ok, false, payload);
+    assert.equal(result.error, 'invalid payload', payload);
+    assert.equal(windows.length, 2);
+    assert.equal(modal.sent.length, 1);
+    assert.equal(modal.focused, undefined);
+  }
+  assert.equal(harness.warnings.filter(([message]) => message === 'open-preset-modal rejected: invalid payload.').length, malformedPayloads.length * 2);
+  for (const payload of invalidRequests) {
+    assert.equal(open(payload).ok, false, payload);
+    assert.equal(modal.sent.length, 1);
+    assert.equal(modal.focused, undefined);
+  }
+  assert.equal(harness.getMainWindow(), windows[0]);
+  assert.equal(open(validEdit).ok, true);
+  assert.equal(modal.sent.length, 2);
+  assert.equal(modal.focused, true);
+  assert.equal(modal.sent[1][1].mode, 'edit');
+  assert.equal(modal.sent[1][1].preset.name, 'Original');
+  assert.equal(modal.sent[1][1].preset.wpm, 250);
+  assert.equal(modal.sent[1][1].preset.description, 'Before');
+  assert.equal(open('300').ok, true);
+  assert.equal(modal.sent[2][1].wpm, 300);
+  assert.equal(open('0').ok, true);
+  assert.equal(modal.sent[3][1].wpm, 0);
+  assert.equal(open("({ wpm: '315' })").ok, true);
+  assert.equal(modal.sent[4][1].wpm, 315);
+  assert.equal(open('undefined').ok, true);
+  assert.equal(Object.keys(modal.sent[5][1]).length, 0);
+});
+
+test('ordinary floating open uses default placement and reuses the existing window', async () => {
+  for (const hasWorkArea of [true, false]) {
+    const area = { x: 100, y: 50, width: 1920, height: 1040 };
+    const display = { bounds: { x: 100, y: 50, width: 1920, height: 1080 }, workArea: area };
+    const windows = [];
+    let focusedWindow = null;
+
+    class BrowserWindow {
+      constructor(options) {
+        this.options = options;
+        this.bounds = { x: options.x ?? 0, y: options.y ?? 0, width: options.width, height: options.height };
+        this.setBoundsCalls = [];
+        this.webContents = { on() {}, removeListener() {}, send() {} };
+        windows.push(this);
+      }
+      static fromWebContents(contents) { return windows.find((win) => win.webContents === contents) || null; }
+      static getFocusedWindow() { return focusedWindow; }
+      isDestroyed() { return false; }
+      on() { return this; }
+      getBounds() { return { ...this.bounds }; }
+      setBounds(bounds) { this.setBoundsCalls.push(bounds); this.bounds = { ...this.bounds, ...bounds }; }
+      loadFile(filePath) { this.loadedFile = filePath; return Promise.resolve(); }
+      focus() { focusedWindow = this; }
+    }
+
+    const windowDriver = {
+      BrowserWindow,
+      screen: {
+        getPrimaryDisplay: () => (hasWorkArea ? display : null),
+        getAllDisplays: () => (hasWorkArea ? [display] : []),
+        getDisplayNearestPoint: () => (hasWorkArea ? display : null),
+      },
+      getMainWindow: () => windows.find((win) => path.basename(win.options.webPreferences.preload) === 'preload.js') || null,
+    };
+    const harness = createMainDecoratorHarness({
+      decorateSpellcheck: (settings) => settings,
+      getSnapshotTagPreferences: () => ({}),
+      windowDriver,
+    });
+    const mainWindow = harness.getMainWindow();
+    const event = { sender: mainWindow.webContents };
+    harness.listeners.get('startup:renderer-core-ready')(event);
+    harness.listeners.get('startup:splash-removed')(event);
+
+    assert.equal((await harness.handlers.get('flotante-open')(event)).ok, true);
+    assert.equal(windows.length, 2);
+    const floating = windows[1];
+    assert.equal(harness.getMainWindow(), mainWindow);
+    assert.equal(BrowserWindow.fromWebContents(mainWindow.webContents), mainWindow);
+    assert.equal(BrowserWindow.fromWebContents(floating.webContents), floating);
+    floating.focus();
+    assert.equal(BrowserWindow.getFocusedWindow(), floating);
+    assert.ok(floating.loadedFile.endsWith('flotante.html'));
+    assert.equal(floating.options.width, 220);
+    assert.equal(floating.options.height, 70);
+    assert.equal(floating.options.webPreferences.sandbox, true);
+    if (hasWorkArea) {
+      assert.equal(floating.options.x, 1770);
+      assert.equal(floating.options.y, 1000);
+    } else {
+      assert.equal(Object.hasOwn(floating.options, 'x'), false);
+      assert.equal(Object.hasOwn(floating.options, 'y'), false);
+      assert.ok(harness.warnings.some(([message]) => message.includes('using OS default position')));
+    }
+
+    floating.bounds.x = 300;
+    floating.bounds.y = 200;
+    assert.equal((await harness.handlers.get('flotante-open')(event)).ok, true);
+    assert.equal(windows.length, 2);
+    assert.equal(floating.bounds.x, 300);
+    assert.equal(floating.bounds.y, 200);
+    assert.equal(floating.setBoundsCalls.length, 0);
+  }
+});
+
+test('menu construction reads the admitted language at startup and runtime', () => {
+  const harness = createMainDecoratorHarness({
+    decorateSpellcheck: (settings) => settings,
+    getSnapshotTagPreferences: () => ({}),
+  });
+  assert.deepEqual(harness.menuLanguages, ['en']);
+
+  harness.setAdmittedLanguage('es');
+  harness.menuDependencies.buildAppMenu();
+  assert.deepEqual(harness.menuLanguages, ['en', 'es']);
+});
+
+test('first-run menu construction waits for the selected or persisted fallback language', () => {
+  for (const resolution of ['selected', 'fallback']) {
+    const harness = createMainDecoratorHarness({
+      decorateSpellcheck: (settings) => settings,
+      getSnapshotTagPreferences: () => ({}),
+      initialLanguage: '',
+    });
+    assert.deepEqual(harness.menuLanguages, []);
+    if (resolution === 'selected') {
+      harness.setAdmittedLanguage('en');
+      harness.listeners.get('language-selected')();
+    } else {
+      harness.getMainWindow().windowListeners.get('closed')();
+    }
+    assert.deepEqual(harness.menuLanguages, [resolution === 'selected' ? 'en' : 'es']);
+  }
+});
+
+test('main IPC delegates stopwatch edits and broadcasts the same authoritative state', () => {
+  const harness = createMainDecoratorHarness({
+    decorateSpellcheck: (settings) => settings,
+    getSnapshotTagPreferences: () => ({}),
+  });
+  const event = { sender: harness.getMainWindow().webContents };
+  harness.listeners.get('startup:renderer-core-ready')(event);
+  harness.listeners.get('startup:splash-removed')(event);
+
+  assert.equal(harness.handlers.get('crono-set-elapsed')(event, 3500).status, 'accepted');
+  const state = harness.handlers.get('crono-get-state')(event);
+  assert.deepEqual(state, { elapsed: 3000, running: false, display: '00:00:03' });
+  assert.deepEqual(harness.sentEvents.filter(([channel]) => channel === 'crono-state'), [
+    ['crono-state', state],
+  ]);
+});
+
+test('main rejects blocked or running stopwatch edits without publishing a refresh', (t) => {
+  const { performance } = require('node:perf_hooks');
+  t.mock.method(performance, 'now', () => 10000);
+  t.mock.method(global, 'setInterval', () => ({}));
+  t.mock.method(global, 'clearInterval', () => {});
+  let processing = false;
+  const harness = createMainDecoratorHarness({
+    decorateSpellcheck: (settings) => settings,
+    getSnapshotTagPreferences: () => ({}),
+    processingController: { isActive: () => processing },
+  });
+  const event = { sender: harness.getMainWindow().webContents };
+  harness.listeners.get('startup:renderer-core-ready')(event);
+  harness.listeners.get('startup:splash-removed')(event);
+  const edit = harness.handlers.get('crono-set-elapsed');
+  processing = true;
+  const before = harness.sentEvents.filter(([channel]) => channel === 'crono-state').length;
+  assert.equal(edit(event, 3500).status, 'rejected');
+  assert.equal(harness.sentEvents.filter(([channel]) => channel === 'crono-state').length, before);
+  processing = false;
+  harness.listeners.get('crono-toggle')(event);
+  const runningEvents = harness.sentEvents.filter(([channel]) => channel === 'crono-state').length;
+  assert.equal(edit(event, 3500).status, 'rejected');
+  assert.equal(harness.handlers.get('crono-get-state')(event).running, true);
+  assert.equal(harness.sentEvents.filter(([channel]) => channel === 'crono-state').length, runningEvents);
+  harness.listeners.get('crono-toggle')(event);
+});
+
+test('main reports an indeterminate edit if publication throws after the state changes', (t) => {
+  const timeCore = require('../../../public/js/lib/stopwatch_time_core');
+  const originalFactory = timeCore.createStopwatchTimeUtils;
+  let failFormatting = false;
+  t.mock.method(timeCore, 'createStopwatchTimeUtils', () => {
+    const utils = originalFactory();
+    return { ...utils, formatStopwatchMs(ms) {
+      if (failFormatting) throw new Error('format failed');
+      return utils.formatStopwatchMs(ms);
+    } };
+  });
+  const harness = createMainDecoratorHarness({
+    decorateSpellcheck: (settings) => settings,
+    getSnapshotTagPreferences: () => ({}),
+  });
+  const event = { sender: harness.getMainWindow().webContents };
+  harness.listeners.get('startup:renderer-core-ready')(event);
+  harness.listeners.get('startup:splash-removed')(event);
+  failFormatting = true;
+  assert.equal(harness.handlers.get('crono-set-elapsed')(event, 3500).status, 'indeterminate');
+  failFormatting = false;
+  assert.equal(harness.handlers.get('crono-get-state')(event).elapsed, 3000);
+});
+
+test('unsupported floating set commands preserve the elapsed time set through main IPC', () => {
+  const harness = createMainDecoratorHarness({
+    decorateSpellcheck: (settings) => settings,
+    getSnapshotTagPreferences: () => ({}),
+  });
+  const event = { sender: harness.getMainWindow().webContents };
+  harness.listeners.get('startup:renderer-core-ready')(event);
+  harness.listeners.get('startup:splash-removed')(event);
+  harness.handlers.get('crono-set-elapsed')(event, 3500);
+  const before = harness.handlers.get('crono-get-state')(event);
+  const broadcastsBefore = harness.sentEvents.filter(([channel]) => channel === 'crono-state').length;
+
+  for (const value of [12000, 'invalid', undefined]) {
+    harness.listeners.get('flotante-command')(event, { cmd: 'set', value });
+    assert.deepEqual(harness.handlers.get('crono-get-state')(event), before);
+  }
+  assert.equal(harness.sentEvents.filter(([channel]) => channel === 'crono-state').length, broadcastsBefore);
+  assert.equal(harness.warnings.filter(([message]) => message.includes('unknown cmd')).length, 3);
+});
+
+test('unsupported floating set commands cannot alter active Reading Test or stopwatch state', () => {
+  const readingTestFlow = require('../../../electron/reading_test_session_flow');
+  const state = { active: false, stage: 'idle' };
+  const actions = [];
+  const harness = createMainDecoratorHarness({
+    decorateSpellcheck: (settings) => settings,
+    getSnapshotTagPreferences: () => ({}),
+    readingTestController: {
+      registerIpc() {},
+      isInteractionLocked: () => state.active,
+      handleFlotanteCommand: (cmd) => readingTestFlow.handleFlotanteCommand(cmd, {
+        state,
+        startArmedSession: () => actions.push('start'),
+        cancelActiveSession: () => actions.push('cancel'),
+        finishRunningSession: () => actions.push('finish'),
+        log: { warn() {} },
+      }),
+    },
+  });
+  const event = { sender: harness.getMainWindow().webContents };
+  harness.listeners.get('startup:renderer-core-ready')(event);
+  harness.listeners.get('startup:splash-removed')(event);
+  harness.handlers.get('crono-set-elapsed')(event, 3500);
+  const before = harness.handlers.get('crono-get-state')(event);
+
+  state.active = true;
+  for (const stage of ['arming', 'running']) {
+    state.stage = stage;
+    harness.listeners.get('flotante-command')(event, { cmd: 'set', value: 'invalid' });
+    assert.deepEqual(harness.handlers.get('crono-get-state')(event), before);
+    assert.equal(state.stage, stage);
+    assert.equal(state.active, true);
+  }
+  assert.deepEqual(actions, []);
+});
+
+test('required renderer startup failure settles the initial request before managed quit', () => {
+  const events = [];
+  const harness = createMainDecoratorHarness({
+    decorateSpellcheck: (settings) => settings,
+    getSnapshotTagPreferences: () => ({}),
+    processingController: {
+      isActive: () => true,
+      getState: () => ({ active: true, action: 'initial_load', requestId: 7 }),
+      resolve: ({ requestId, ok }) => { events.push(['resolve', requestId, ok]); return { ok: true }; },
+    },
+    onQuit: () => events.push(['quit']),
+  });
+  const event = { sender: harness.getMainWindow().webContents };
+  harness.listeners.get('startup:renderer-failed')(event, { kind: 'required-initialization' });
+  harness.listeners.get('startup:renderer-core-ready')(event);
+  assert.deepEqual(events, [['resolve', 7, false], ['quit']]);
+  assert.equal(harness.sentEvents.some(([channel]) => channel === 'startup:ready'), false);
+});
+
+test('development shortcuts retain DevTools without registering reload shortcuts', () => {
+  const harness = createMainDecoratorHarness({
+    decorateSpellcheck: (settings) => settings,
+    getSnapshotTagPreferences: () => ({}),
+    development: true,
+  });
+  const mainWindow = harness.getMainWindow();
+  assert.ok(mainWindow);
+  harness.listeners.get('startup:renderer-core-ready')({ sender: mainWindow.webContents });
+  harness.listeners.get('startup:splash-removed')({ sender: mainWindow.webContents });
+  const operations = [];
+  mainWindow.webContents.toggleDevTools = () => operations.push('toggleDevTools');
+  assert.deepEqual([...harness.shortcuts.keys()], ['CommandOrControl+Shift+I']);
+  harness.shortcuts.get('CommandOrControl+Shift+I')();
+  assert.deepEqual(operations, ['toggleDevTools']);
+});
+
+test('failed development shortcut registration is reported without blocking startup', () => {
+  const harness = createMainDecoratorHarness({
+    decorateSpellcheck: (settings) => settings,
+    getSnapshotTagPreferences: () => ({}),
+    development: true,
+    shortcutRegistered: false,
+  });
+  const mainWindow = harness.getMainWindow();
+  assert.ok(mainWindow);
+  assert.equal(harness.shortcuts.size, 0);
+  assert.ok(harness.warnings.some(([message]) => message === 'Development DevTools shortcut registration failed (ignored).'));
+  const event = { sender: mainWindow.webContents };
+  harness.listeners.get('startup:renderer-core-ready')(event);
+  assert.ok(harness.sentEvents.some(([channel]) => channel === 'startup:ready'));
+  harness.listeners.get('startup:splash-removed')(event);
+  harness.listeners.get('crono-reset')(event);
+  assert.ok(harness.sentEvents.some(([channel]) => channel === 'crono-state'));
+});
+
+test('repeated blocked actions are reported each time', () => {
+  const harness = createMainDecoratorHarness({
+    decorateSpellcheck: (settings) => settings,
+    getSnapshotTagPreferences: () => ({}),
+  });
+  harness.listeners.get('crono-reset')();
+  harness.listeners.get('crono-reset')();
+  assert.equal(harness.warnings.filter(([message]) => message === 'BOOTSTRAP: crono-reset ignored (pre-READY).').length, 2);
+});
 
 test('main startup owns one initial menu installation before main-window construction', () => {
   const createMainWindow = sourceSection(

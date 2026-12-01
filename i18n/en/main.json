@@ -22,8 +22,6 @@
       "actualizar_version": "Update to the latest version",
       "acerca_de": "About",
       "desarrollo": "Development",
-      "recargar": "Reload",
-      "forcereload": "Force reload",
       "toggle_devtools": "Toggle DevTools",
       "language": {
         "empty": "No languages available",

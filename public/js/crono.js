@@ -209,38 +209,24 @@
     cronoDisplay,
     cronoModule = null,
     electronAPI = null,
-    currentText,
-    contarTexto,
-    obtenerSeparadoresDeNumeros,
-    formatearNumero,
-    languageId,
-    settingsCache,
-    realWpmDisplay,
-    setElapsed,
-    setLastComputedElapsed,
+    elapsed = 0,
     running = false,
-    baselineElapsed = null,
     baselineDisplay = null
   }) {
-    const effectiveBaselineElapsed = (typeof baselineElapsed === 'number')
-      ? baselineElapsed
-      : (typeof setElapsed === 'function' ? setElapsed() : 0);
-    const effectiveBaselineDisplay = baselineDisplay || formatCrono(effectiveBaselineElapsed || 0);
+    const currentDisplay = formatCrono(elapsed);
+    const effectiveBaselineDisplay = baselineDisplay || currentDisplay;
     const inputValue = String(value || '').trim();
 
     // If the stopwatch is running, ignore manual edits and restore the current display
     if (running) {
-      restoreDisplayValue(cronoDisplay, effectiveBaselineDisplay);
+      restoreDisplayValue(cronoDisplay, currentDisplay);
       return null;
     }
 
-    // No change: keep baseline (including fractional ms) untouched
+    // An unchanged edit does not replace the latest state or discard fractional milliseconds.
     if (inputValue === effectiveBaselineDisplay) {
-      restoreDisplayValue(cronoDisplay, effectiveBaselineDisplay);
-      if (typeof setElapsed === 'function' && typeof effectiveBaselineElapsed === 'number') {
-        setElapsed(effectiveBaselineElapsed);
-      }
-      return effectiveBaselineElapsed;
+      restoreDisplayValue(cronoDisplay, currentDisplay);
+      return elapsed;
     }
 
     const parsed = (cronoModule && cronoModule.parseCronoInput)
@@ -248,52 +234,39 @@
       : parseCronoInput(value);
 
     if (parsed === null) {
-      restoreDisplayValue(cronoDisplay, effectiveBaselineDisplay);
+      restoreDisplayValue(cronoDisplay, currentDisplay);
       return null;
     }
 
     const msRounded = Math.floor(parsed / 1000) * 1000;
     if (msRounded < 0) {
-      restoreDisplayValue(cronoDisplay, effectiveBaselineDisplay);
+      restoreDisplayValue(cronoDisplay, currentDisplay);
       return null;
     }
 
-    const syncRoundedElapsedUi = async () => {
-      restoreDisplayValue(cronoDisplay, formatCrono(msRounded));
-      await safeRecomputeRealWpm({
-        ms: msRounded,
-        currentText,
-        contarTexto,
-        obtenerSeparadoresDeNumeros,
-        formatearNumero,
-        languageId,
-        settingsCache,
-        realWpmDisplay
-      });
-      if (typeof setLastComputedElapsed === 'function') setLastComputedElapsed(msRounded);
-    };
+    restoreDisplayValue(cronoDisplay, currentDisplay);
 
     if (electronAPI && typeof electronAPI.setCronoElapsed === 'function') {
+      let result;
       try {
-        // This IPC send does not acknowledge whether main accepted the elapsed value.
-        // The following UI update is optimistic; main remains the stopwatch state owner.
-        await electronAPI.setCronoElapsed(msRounded);
+        result = await electronAPI.setCronoElapsed(msRounded);
       } catch (error) {
-        log.warn('setCronoElapsed failed; manual elapsed edit ignored:', error);
-        restoreDisplayValue(cronoDisplay, effectiveBaselineDisplay);
+        log.warn('Manual elapsed edit outcome could not be confirmed:', error);
+        window.Notify.toastMain('renderer.main.alerts.crono_edit_indeterminate', { type: 'warn' });
         return null;
       }
-
-      try {
-        await syncRoundedElapsedUi();
-      } catch (error) {
-        log.error('Manual elapsed UI synchronization failed after setCronoElapsed dispatch (ignored):', error);
+      if (result && result.status === 'accepted') return msRounded;
+      if (result && result.status === 'rejected') {
+        window.Notify.toastMain('renderer.main.alerts.crono_edit_rejected', { type: 'warn' });
+        return null;
       }
-      return msRounded;
+      log.warn('Manual elapsed edit outcome could not be confirmed:', result);
+      window.Notify.toastMain('renderer.main.alerts.crono_edit_indeterminate', { type: 'warn' });
+      return null;
     }
 
     log.warn('[crono] setCronoElapsed unavailable; manual elapsed edit ignored');
-    restoreDisplayValue(cronoDisplay, effectiveBaselineDisplay);
+    window.Notify.toastMain('renderer.main.alerts.crono_edit_rejected', { type: 'warn' });
     return null;
   }
 
@@ -386,7 +359,6 @@
     let prevRunning = false;
     let lastComputedElapsedForWpm = null;
     let cronoEditing = false;
-    let baselineElapsed = null;
     let baselineDisplay = null;
     let bound = false;
 
@@ -552,7 +524,6 @@
       if (elements.cronoDisplay) {
         elements.cronoDisplay.addEventListener('focus', () => {
           cronoEditing = true;
-          baselineElapsed = elapsed;
           baselineDisplay = elements.cronoDisplay.value;
         });
 
@@ -570,22 +541,11 @@
             cronoDisplay: elements.cronoDisplay,
             cronoModule: window.RendererCrono,
             electronAPI,
-            currentText: deps.getCurrentText(),
-            ...getWpmDependencies(),
-            realWpmDisplay: elements.realWpmDisplay,
-            setElapsed: (msVal) => {
-              if (typeof msVal === 'number') {
-                elapsed = msVal;
-              }
-              return elapsed;
-            },
-            setLastComputedElapsed: (msVal) => { lastComputedElapsedForWpm = msVal; },
+            elapsed,
             running,
-            baselineElapsed,
             baselineDisplay
           });
           setCronoDisplayInvalidState(elements.cronoDisplay, false);
-          baselineElapsed = null;
           baselineDisplay = null;
         });
 

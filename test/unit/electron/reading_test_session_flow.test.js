@@ -582,3 +582,22 @@ test('handleFlotanteCommand logs ignored invalid active-session commands', () =>
     'pause',
   ]]);
 });
+
+test('unsupported floating set commands do not advance or cancel a Reading Test', () => {
+  for (const stage of ['arming', 'running']) {
+    const calls = [];
+    const state = { active: true, stage, selectedEntry: { sourceMode: 'current_text' } };
+    const handled = readingTestSessionFlow.handleFlotanteCommand({ cmd: 'set', value: 12000 }, {
+      state,
+      startArmedSession: () => calls.push('start'),
+      cancelActiveSession: () => calls.push('cancel'),
+      finishRunningSession: () => calls.push('finish'),
+      log: createLoggerDouble(),
+    });
+
+    assert.equal(handled, stage === 'arming');
+    assert.deepEqual(calls, []);
+    assert.equal(state.stage, stage);
+    assert.equal(state.active, true);
+  }
+});

@@ -432,6 +432,35 @@ test('normalization keeps absent language-scoped preferences quiet and diagnoses
   ]);
   assert.deepEqual(invalidResult.result.presetsByScope.en, []);
   assert.equal(Object.prototype.hasOwnProperty.call(invalidResult.result.selectedPresetByScope, 'en'), false);
+
+  const missingCandidate = { ...invalidResult.result };
+  delete missingCandidate.presetsByScope;
+  delete missingCandidate.selectedPresetByScope;
+  delete missingCandidate.numberFormattingByScope;
+  delete missingCandidate.disabledDefaultPresetsByScope;
+  const missingSave = captureWarnings(() => settings.saveSettingsStrict(missingCandidate));
+  assert.deepEqual(missingSave.warnings, []);
+
+  const invalidCandidate = {
+    ...missingSave.result,
+    presetsByScope: null,
+    selectedPresetByScope: [],
+    numberFormattingByScope: false,
+    disabledDefaultPresetsByScope: 'invalid',
+  };
+  const invalidSave = captureWarnings(() => settings.saveSettingsStrict(invalidCandidate));
+  assert.deepEqual(invalidSave.warnings.map(([, message, details]) => [message, details]), [
+    ['Invalid language-scoped settings map; resetting to empty object:', { field: 'presetsByScope', type: 'object', isArray: false, isNull: true }],
+    ['Invalid language-scoped settings map; resetting to empty object:', { field: 'selectedPresetByScope', type: 'object', isArray: true, isNull: false }],
+    ['Invalid language-scoped settings map; resetting to empty object:', { field: 'numberFormattingByScope', type: 'boolean', isArray: false, isNull: false }],
+    ['Invalid language-scoped settings map; resetting to empty object:', { field: 'disabledDefaultPresetsByScope', type: 'string', isArray: false, isNull: false }],
+  ]);
+  assert.deepEqual(invalidSave.result.presetsByScope.en, []);
+  assert.deepEqual(invalidSave.result.selectedPresetByScope, {});
+  assert.deepEqual(invalidSave.result.disabledDefaultPresetsByScope, {});
+  assert.deepEqual(invalidSave.result.numberFormattingByScope.en, missingSave.result.numberFormattingByScope.en);
+  assert.equal(invalidCandidate.presetsByScope, null);
+  assert.deepEqual(invalidCandidate.selectedPresetByScope, []);
 });
 
 test('a missing non-default root number format persists the default resource through the graph chain', (t) => {
@@ -687,8 +716,8 @@ test('set-language defers only first-run menu installation to startup and retain
     },
   });
   settings.registerIpc(ipcMain, {
-    buildAppMenu(language) {
-      menuBuilds.push(language);
+    buildAppMenu(...args) {
+      menuBuilds.push({ args, language: settings.getSettings().language });
     },
     shouldRebuildAppMenu() {
       return startupLanguageResolved;
@@ -717,7 +746,7 @@ test('set-language defers only first-run menu installation to startup and retain
 
   assert.deepEqual(runtimeResult, { ok: true, language: 'es' });
   assert.equal(harness.getStoredValue().language, 'es');
-  assert.deepEqual(menuBuilds, ['es']);
+  assert.deepEqual(menuBuilds, [{ args: [], language: 'es' }]);
   assert.deepEqual(publishedLanguages, ['en', 'es']);
 });
 

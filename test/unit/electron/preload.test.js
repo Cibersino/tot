@@ -75,6 +75,13 @@ test('main preload exposes editor first-show listener and removes the old editor
   assert.equal(Object.prototype.hasOwnProperty.call(exposedApi.api, 'onEditorReady'), false);
 });
 
+test('main preload sends manual stopwatch edits through the acknowledged IPC request', () => {
+  const { exposedApi, invoked, sent } = loadMainPreload();
+  exposedApi.api.setCronoElapsed(3500);
+  assert.deepEqual(invoked, [{ channel: 'crono-set-elapsed', payload: 3500 }]);
+  assert.deepEqual(sent, []);
+});
+
 test('main preload keeps editor-first-show-state as an unsubscribe-based listener', () => {
   const { exposedApi, subscriptions, removed } = loadMainPreload();
   let payloadSeen = null;

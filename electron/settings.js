@@ -12,7 +12,7 @@
 // - Hydrate numberFormattingByScope defaults when persisted data is missing or invalid.
 // - Expose the state owner API consumed by main-process modules.
 // - Register settings IPC handlers and publish settings-updated to open windows.
-// - Attempt to persist a logged startup fallback language when the language picker closes without a selection.
+// - Persist a logged fallback if language remains unset when first-run resolution must continue.
 
 // =============================================================================
 // Imports / logger
@@ -120,6 +120,8 @@ function loadNumberFormatDefaults(lang) {
       const details = { languageId: descriptor.id, resourceDirectory: descriptor.resourceDirectory, filePath };
       if (descriptor.id === DEFAULT_LANG) {
         log.error('Required default numberFormat.json unavailable:', details, error);
+      } else if (error && error.code === 'ENOENT') {
+        log.warn('numberFormat.json missing; continuing through declared graph chain (NOTE: may be normal; non-default resources may be absent)', details, error);
       } else {
         log.warn('numberFormat.json unavailable; continuing through declared graph chain:', details, error);
       }
@@ -166,11 +168,12 @@ function ensureNumberFormattingForScope(settings, languageId) {
 // Settings normalization
 // =============================================================================
 /**
- * Normalizes settings without overwriting existing valid values.
+ * Normalizes admitted startup data and runtime mutation candidates.
  *
  * Goals:
- * - Rebuild a safe in-memory shape when the persisted file is missing or edited externally.
- * - Convert invalid shapes to safe defaults (and log).
+ * - Rebuild a safe shape for missing or previously edited settings files and runtime candidates.
+ * - Preserve valid preferences while canonicalizing language IDs and trimming preset selections.
+ * - Diagnose invalid shapes and replace them with safe defaults.
  * - Ensure language-dependent buckets exist for the current preference scope.
  */
 function normalizeSettings(settings) {
@@ -282,25 +285,35 @@ function normalizeSettings(settings) {
 // =============================================================================
 // Mutation helper
 // =============================================================================
+function cloneScopedSettingsMap(source, field) {
+  const value = source[field];
+  if (isNonArrayObject(value)) return { ...source[field] };
+  if (typeof value !== 'undefined') {
+    log.warn('Invalid language-scoped settings map; resetting to empty object:', {
+      field,
+      type: typeof value,
+      isArray: Array.isArray(value),
+      isNull: value === null,
+    });
+  }
+  return {};
+}
+
 function cloneSettingsForMutation(settings) {
   const source = isNonArrayObject(settings) ? settings : createDefaultSettings();
+  // Mutation callers normally use admitted settings, but may write maps before normalization.
   return {
     ...source,
-    presetsByScope: isNonArrayObject(source.presetsByScope)
-      ? { ...source.presetsByScope }
-      : {},
-    selectedPresetByScope: isNonArrayObject(source.selectedPresetByScope)
-      ? { ...source.selectedPresetByScope }
-      : {},
-    numberFormattingByScope: isNonArrayObject(source.numberFormattingByScope)
-      ? { ...source.numberFormattingByScope }
-      : {},
-    disabledDefaultPresetsByScope: isNonArrayObject(source.disabledDefaultPresetsByScope)
-      ? { ...source.disabledDefaultPresetsByScope }
-      : {},
+    presetsByScope: cloneScopedSettingsMap(source, 'presetsByScope'),
+    selectedPresetByScope: cloneScopedSettingsMap(source, 'selectedPresetByScope'),
+    numberFormattingByScope: cloneScopedSettingsMap(source, 'numberFormattingByScope'),
+    disabledDefaultPresetsByScope: cloneScopedSettingsMap(source, 'disabledDefaultPresetsByScope'),
   };
 }
 
+// =============================================================================
+// Startup admission helpers
+// =============================================================================
 function createStartupInitializationError(code, message, cause = null) {
   const error = new Error(message);
   error.code = code;
@@ -349,8 +362,9 @@ function getStartupAdmissionError(initialLoad) {
 // =============================================================================
 /**
  * Initializes the module (called from main.js).
- * - Stores injected dependencies and settings file path.
- * - Loads, normalizes, caches, and attempts to persist settings once on startup.
+ * - Loads and admits settings, backing up an existing admitted file before normalization.
+ * - Requires the initial write to succeed before admitting the normalized cache.
+ * - Stores the persistence dependency and settings file path for later mutations.
  */
 function init({
   loadJsonWithStatus,
@@ -434,7 +448,7 @@ function getSettings() {
  * Normalizes settings and requires persistence before updating the in-memory cache.
  */
 function saveSettingsStrict(nextSettings) {
-  if (!nextSettings || typeof nextSettings !== 'object' || Array.isArray(nextSettings)) {
+  if (!isNonArrayObject(nextSettings)) {
     throw new Error('[settings] saveSettingsStrict requires candidate settings');
   }
   if (!saveJsonStrictDependency || !settingsFilePath) {
@@ -480,11 +494,7 @@ function decorateSettingsPayload(settings) {
 
   try {
     const decoratedSettings = decorateSettings(settings);
-    if (
-      !decoratedSettings
-      || typeof decoratedSettings !== 'object'
-      || Array.isArray(decoratedSettings)
-    ) {
+    if (!isNonArrayObject(decoratedSettings)) {
       log.error(
         'Renderer settings decorator returned an invalid payload; settings payload dropped.'
       );
@@ -519,7 +529,7 @@ function resolvePublicationWindows() {
 
   try {
     const windows = getWindows();
-    if (!windows || typeof windows !== 'object' || Array.isArray(windows)) {
+    if (!isNonArrayObject(windows)) {
       log.warn(
         'getWindows returned no windows object; window-targeted updates skipped.'
       );
@@ -556,7 +566,7 @@ function notifySettingsUpdated(settings) {
  * This may fail during shutdown/races; failures are logged and ignored.
  */
 function sendSettingsUpdated(settingsPayload, windows) {
-  if (!windows || typeof windows !== 'object' || Array.isArray(windows)) {
+  if (!isNonArrayObject(windows)) {
     log.warn(
       'settings-updated broadcast failed (ignored): windows object unavailable.'
     );
@@ -589,7 +599,7 @@ function sendSettingsUpdated(settingsPayload, windows) {
 }
 
 /**
- * Runs the main-process update, then decorates and sends the renderer payload.
+ * Attempts the main-process update, then decorates and sends the renderer payload.
  * A decoration failure drops the window send.
  */
 function publishSettingsUpdated(settings) {
@@ -611,6 +621,9 @@ function saveAndPublishSettingsStrict(nextSettings) {
   return savedSettings;
 }
 
+// =============================================================================
+// Precise-counting failure transition
+// =============================================================================
 function sendPreciseCountingFallbackNotice({ persistenceFailed = false } = {}) {
   try {
     const windows = resolvePublicationWindows();
@@ -628,9 +641,7 @@ function sendPreciseCountingFallbackNotice({ persistenceFailed = false } = {}) {
 }
 
 function isValidPreciseCountingFailureReport(payload) {
-  return !!payload
-    && typeof payload === 'object'
-    && !Array.isArray(payload)
+  return isNonArrayObject(payload)
     && PRECISE_FAILURE_CODES.has(payload.code)
     && PRECISE_FAILURE_STAGES.has(payload.stage);
 }
@@ -677,7 +688,7 @@ function fallbackPreciseCountingToSimple({ source, code, stage } = {}) {
 // Fallback language
 // =============================================================================
 /**
- * If the language modal closes without selecting anything, apply a fallback language.
+ * If the first-run language window closes while language is unset, apply a fallback language.
  * Used by main.js startup flow when language resolution must continue.
  * The initial fallback must be persisted before startup can continue.
  */
@@ -750,7 +761,7 @@ function registerIpc(ipcMain, menuDependencies = {}) {
     }
   });
 
-  // get-current-language: returns only the persisted language needed by the language window
+  // get-current-language: returns the cached language, including the unset state, for the language window
   ipcMain.handle('get-current-language', async () => {
     try {
       return getSettings().language;
@@ -778,18 +789,18 @@ function registerIpc(ipcMain, menuDependencies = {}) {
         );
       }
 
-      let settings = getSettings();
+      const settings = getSettings();
       const nextSettings = cloneSettingsForMutation(settings);
       nextSettings.language = chosen;
-      settings = saveSettingsStrict(nextSettings);
+      const savedSettings = saveSettingsStrict(nextSettings);
 
       const windows = resolvePublicationWindows();
 
       let menuRebuildFailed = false;
       if (rebuildAppMenu) {
-        const menuLang = settings.language;
+        const menuLang = savedSettings.language;
         try {
-          buildAppMenu(menuLang);
+          buildAppMenu();
         } catch (error) {
           menuRebuildFailed = true;
           log.warn('menu rebuild failed (ignored):', menuLang, error);
@@ -805,17 +816,17 @@ function registerIpc(ipcMain, menuDependencies = {}) {
       hideWindowMenu(taskEditorWin, 'taskEditorWin');
       hideWindowMenu(textTimeCalculatorWin, 'textTimeCalculatorWin');
 
-      publishSettingsUpdated(settings);
+      publishSettingsUpdated(savedSettings);
 
       if (menuRebuildFailed) {
         try {
-          await onMenuRebuildFailure(settings.language);
+          await onMenuRebuildFailure(savedSettings.language);
         } catch (error) {
           log.warn('Application-menu rebuild failure notification failed (ignored):', error);
         }
       }
 
-      return { ok: true, language: settings.language };
+      return { ok: true, language: savedSettings.language };
     } catch (error) {
       log.error('IPC set-language failed:', error);
       throw error;
