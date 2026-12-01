@@ -99,8 +99,7 @@ function clampReduced(reduced) {
 function intersectsWorkArea(bounds, display) {
   const workArea = display && display.workArea ? display.workArea : null;
   if (!workArea) {
-    log.warnOnce(
-      'task-editor-state.normalize.work-area-unavailable',
+    log.warn(
       'intersectsWorkArea: display.workArea unavailable; treating display as non-intersecting (ignored).'
     );
     return false;
@@ -121,18 +120,16 @@ function normalizeReduced(rawReduced) {
   try {
     const displays = screen.getAllDisplays() || [];
     if (!displays.length) {
-      log.warnOnce(
-        'task-editor-state.normalize.no-displays',
-        'normalizeReduced: no displays available; using stored bounds (ignored).'
+      log.warn(
+        'normalizeReduced: no displays available; using bounds without display validation (ignored).'
       );
       return reduced;
     }
     const intersectsAnyDisplay = displays.some((display) => intersectsWorkArea(reduced, display));
     return intersectsAnyDisplay ? reduced : null;
   } catch (error) {
-    log.warnOnce(
-      'task-editor-state.normalize.displays',
-      'normalizeReduced: failed to check displays; using stored bounds (ignored).',
+    log.warn(
+      'normalizeReduced: failed to check displays; using bounds without display validation (ignored).',
       error
     );
     return reduced;
@@ -166,8 +163,7 @@ function normalizeColumnWidths(rawWidths) {
 function normalizeState(raw) {
   const state = createDefaultState();
   if (!isPlainObject(raw)) {
-    log.warnOnce(
-      'task-editor-state.normalize.invalid-root',
+    log.warn(
       'normalizeState: invalid state; using defaults (ignored).',
       raw
     );
@@ -177,8 +173,7 @@ function normalizeState(raw) {
   if (typeof raw.maximized === 'boolean') {
     state.maximized = raw.maximized;
   } else {
-    log.warnOnce(
-      'task-editor-state.normalize.invalid-maximized',
+    log.warn(
       'normalizeState: invalid maximized; using default (ignored).',
       raw.maximized
     );
@@ -191,9 +186,8 @@ function normalizeState(raw) {
     if (normalizedReduced) {
       state.reduced = normalizedReduced;
     } else {
-      log.warnOnce(
-        'task-editor-state.normalize.invalid-reduced',
-        'normalizeState: invalid reduced bounds; using default (ignored).',
+      log.warn(
+        'normalizeState: reduced bounds failed validation; using default (ignored).',
         raw.reduced
       );
     }
@@ -203,8 +197,7 @@ function normalizeState(raw) {
   if (widths) {
     state.columnWidths = widths;
   } else {
-    log.warnOnce(
-      'task-editor-state.normalize.invalid-column-widths',
+    log.warn(
       'normalizeState: invalid column widths; using defaults (ignored).',
       raw.columnWidths
     );
@@ -234,8 +227,7 @@ function isLiveWindow(taskEditorWin) {
     || typeof taskEditorWin.isDestroyed !== 'function'
     || taskEditorWin.isDestroyed() !== false
   ) {
-    log.warnOnce(
-      'task-editor-state.window.unavailable',
+    log.warn(
       'isLiveWindow: Task Editor window unavailable; state persistence skipped (ignored).'
     );
     return false;
@@ -245,8 +237,7 @@ function isLiveWindow(taskEditorWin) {
 
 function isWindowMaximized(taskEditorWin) {
   if (typeof taskEditorWin.isMaximized !== 'function') {
-    log.warnOnce(
-      'task-editor-state.window.is-maximized-unavailable',
+    log.warn(
       'isWindowMaximized: Task Editor window isMaximized unavailable; treating it as not maximized (ignored).'
     );
     return false;
@@ -316,9 +307,8 @@ function attachTo(taskEditorWin) {
       if (!isLiveWindow(taskEditorWin) || isWindowMaximized(taskEditorWin)) return;
       const reduced = getReducedBounds(taskEditorWin);
       if (!reduced) {
-        log.warnOnce(
-          'task-editor-state.save.invalid-reduced',
-          'saveReducedState: current Task Editor bounds unavailable or invalid; save skipped (ignored).'
+        log.warn(
+          'saveReducedState: current Task Editor bounds unavailable or failed validation; save skipped (ignored).'
         );
         return;
       }
