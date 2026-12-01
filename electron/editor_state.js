@@ -259,6 +259,17 @@ function getEditorState(editorWin) {
   };
 }
 
+function createEditorStateFailure(error) {
+  return {
+    ok: false,
+    error,
+    maximized: false,
+    spellcheckEnabled: true,
+    editorFontSizePx: EDITOR_FONT_SIZE_DEFAULT_PX,
+    maximizedTextWidthPx: EDITOR_MAXIMIZED_TEXT_WIDTH_DEFAULT_PX,
+  };
+}
+
 function notifyEditorState(editorWin, logContext = 'editorState.notifyEditorState') {
   if (!hasLiveWebContents(editorWin)) {
     log.warn('editor-state notification failed (ignored): Text Editor window unavailable.', logContext);
@@ -523,51 +534,23 @@ function registerIpc(ipcMain, { getEditorWindow } = {}) {
           'editor-state.get-editor-state.getEditorWindow.unavailable',
           'getEditorWindow unavailable; Text Editor state IPC skipped.'
         );
-        return {
-          ok: false,
-          error: 'unavailable',
-          maximized: false,
-          spellcheckEnabled: true,
-          editorFontSizePx: EDITOR_FONT_SIZE_DEFAULT_PX,
-          maximizedTextWidthPx: EDITOR_MAXIMIZED_TEXT_WIDTH_DEFAULT_PX,
-        };
+        return createEditorStateFailure('unavailable');
       }
 
       const editorWin = getEditorWindow();
       if (!hasLiveWebContents(editorWin)) {
-        return {
-          ok: false,
-          error: 'editor-window-unavailable',
-          maximized: false,
-          spellcheckEnabled: true,
-          editorFontSizePx: EDITOR_FONT_SIZE_DEFAULT_PX,
-          maximizedTextWidthPx: EDITOR_MAXIMIZED_TEXT_WIDTH_DEFAULT_PX,
-        };
+        return createEditorStateFailure('editor-window-unavailable');
       }
 
       if (!event || event.sender !== editorWin.webContents) {
         log.warn('get-editor-state unauthorized (ignored).');
-        return {
-          ok: false,
-          error: 'unauthorized',
-          maximized: false,
-          spellcheckEnabled: true,
-          editorFontSizePx: EDITOR_FONT_SIZE_DEFAULT_PX,
-          maximizedTextWidthPx: EDITOR_MAXIMIZED_TEXT_WIDTH_DEFAULT_PX,
-        };
+        return createEditorStateFailure('unauthorized');
       }
 
       return { ok: true, ...getEditorState(editorWin) };
     } catch (error) {
       log.error('Error processing get-editor-state:', error);
-      return {
-        ok: false,
-        error: String(error),
-        maximized: false,
-        spellcheckEnabled: true,
-        editorFontSizePx: EDITOR_FONT_SIZE_DEFAULT_PX,
-        maximizedTextWidthPx: EDITOR_MAXIMIZED_TEXT_WIDTH_DEFAULT_PX,
-      };
+      return createEditorStateFailure(String(error));
     }
   });
 
