@@ -127,8 +127,8 @@ function normalizeReduced(rawReduced) {
       );
       return reduced;
     }
-    const ok = displays.some((display) => intersectsWorkArea(reduced, display));
-    return ok ? reduced : null;
+    const intersectsAnyDisplay = displays.some((display) => intersectsWorkArea(reduced, display));
+    return intersectsAnyDisplay ? reduced : null;
   } catch (error) {
     log.warnOnce(
       'task-editor-state.normalize.displays',
