@@ -136,7 +136,6 @@
             return;
           }
           if (result.ok === true) {
-            closeModal();
             return;
           }
           window.Notify.notifyMain(mapExternalFailureReasonToKey(result.reason));

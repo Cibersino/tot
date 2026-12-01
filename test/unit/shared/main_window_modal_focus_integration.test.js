@@ -172,7 +172,36 @@ function createEnvironment(ids) {
     vm.runInContext(source, sandbox, { filename: relativePath });
   }
 
-  return { document, elements, run, window };
+  function dispatchWindow(type, event) {
+    (windowListeners.get(type) || []).forEach((handler) => handler(event));
+  }
+
+  return { document, elements, run, window, dispatchWindow };
+}
+
+function createBrowserExtensionEnvironment(openExternalUrl) {
+  const env = createEnvironment([
+    'browserExtensionLogoLink', 'browserExtensionModal', 'browserExtensionModalBackdrop',
+    'browserExtensionModalClose', 'browserExtensionModalTitle', 'browserExtensionModalSubtitle',
+    'browserExtensionChromeStoreLink', 'browserExtensionModalAvailability',
+  ]);
+  const notifications = [];
+  const logs = [];
+  env.elements.browserExtensionModal.setAttribute('aria-hidden', 'true');
+  env.window.Notify.notifyMain = (key) => notifications.push(key);
+  env.window.Notify.claimModalEscape = (event) => event.key === 'Escape';
+  env.window.getLogger = () => ({
+    warn(...args) { logs.push({ level: 'warn', args }); },
+    error(...args) { logs.push({ level: 'error', args }); },
+  });
+  env.run('../../../public/js/browser_extension_modal.js');
+  env.window.BrowserExtensionModal.configure({
+    electronAPI: openExternalUrl ? { openExternalUrl } : {},
+    hasBlockingModalOpen: () => false,
+  });
+  env.elements.browserExtensionLogoLink.focus();
+  env.elements.browserExtensionLogoLink.dispatch('click');
+  return { ...env, notifications, logs };
 }
 
 test('browser-extension modal focuses Close and restores its per-open trigger', () => {
@@ -214,6 +243,68 @@ test('browser-extension modal focuses Close and restores its per-open trigger', 
 
   env.elements.browserExtensionModalClose.dispatch('click');
   assert.equal(env.document.activeElement, env.elements.browserExtensionLogoLink);
+});
+
+test('opening the store leaves the modal open and independent close actions still work', async () => {
+  const pending = [];
+  const urls = [];
+  const env = createBrowserExtensionEnvironment((url) => {
+    urls.push(url);
+    return new Promise((resolve) => pending.push(resolve));
+  });
+  const { browserExtensionLogoLink: trigger, browserExtensionModal: modal,
+    browserExtensionChromeStoreLink: link, browserExtensionModalClose: close,
+    browserExtensionModalBackdrop: backdrop } = env.elements;
+  link.focus();
+  let defaultPrevented = false;
+  link.dispatch('click', { preventDefault() { defaultPrevented = true; } });
+  assert.equal(defaultPrevented, true);
+  assert.equal(urls[0], 'https://chromewebstore.google.com/detail/aaadjdlieimolidjdkbimjcdojologld');
+  pending[0]({ ok: true });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(modal.getAttribute('aria-hidden'), 'false');
+  assert.equal(env.document.activeElement, link);
+  assert.deepEqual(env.notifications, []);
+
+  link.dispatch('click');
+  close.dispatch('click');
+  assert.equal(modal.getAttribute('aria-hidden'), 'true');
+  assert.equal(env.document.activeElement, trigger);
+  trigger.dispatch('click');
+  link.focus();
+  pending[1]({ ok: true });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(modal.getAttribute('aria-hidden'), 'false');
+  assert.equal(env.document.activeElement, link);
+
+  backdrop.dispatch('click');
+  assert.equal(modal.getAttribute('aria-hidden'), 'true');
+  trigger.dispatch('click');
+  env.dispatchWindow('keydown', { key: 'Escape' });
+  assert.equal(modal.getAttribute('aria-hidden'), 'true');
+  trigger.dispatch('click');
+  env.window.BrowserExtensionModal.setInteractionLocked(true);
+  assert.equal(modal.getAttribute('aria-hidden'), 'true');
+  assert.equal(trigger.disabled, true);
+});
+
+test('store-link failure paths retain their feedback and leave the modal open', async () => {
+  const cases = [
+    { open: null, key: 'renderer.info.external.blocked', level: 'warn' },
+    { open: () => ({ ok: false, reason: 'blocked' }), key: 'renderer.info.external.blocked', level: 'warn' },
+    { open: () => ({ ok: false, reason: 'error' }), key: 'renderer.info.external.error', level: 'warn' },
+    { open: () => ({}), key: 'renderer.info.external.error', level: 'error' },
+    { open: () => Promise.reject(new Error('request failed')), key: 'renderer.info.external.error', level: 'error' },
+    { open: () => { throw new Error('request failed'); }, key: 'renderer.info.external.error', level: 'error' },
+  ];
+  for (const { open, key, level } of cases) {
+    const env = createBrowserExtensionEnvironment(open);
+    env.elements.browserExtensionChromeStoreLink.dispatch('click');
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(env.elements.browserExtensionModal.getAttribute('aria-hidden'), 'false');
+    assert.deepEqual(env.notifications, [key]);
+    assert.equal(env.logs.at(-1).level, level);
+  }
 });
 
 test('reading-test entry modal focuses Show instructions and restores its opener', async () => {
