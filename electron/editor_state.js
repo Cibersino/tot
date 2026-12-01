@@ -539,6 +539,7 @@ function registerIpc(ipcMain, { getEditorWindow } = {}) {
 
       const editorWin = getEditorWindow();
       if (!hasLiveWebContents(editorWin)) {
+        log.warn('get-editor-state rejected: Text Editor window unavailable.');
         return createEditorStateFailure('editor-window-unavailable');
       }
 
@@ -566,6 +567,7 @@ function registerIpc(ipcMain, { getEditorWindow } = {}) {
 
       const editorWin = getEditorWindow();
       if (!hasLiveWebContents(editorWin)) {
+        log.warn('set-editor-maximized-text-width-px rejected: Text Editor window unavailable.');
         return { ok: false, error: 'editor-window-unavailable' };
       }
 
@@ -624,6 +626,7 @@ function registerIpc(ipcMain, { getEditorWindow } = {}) {
 
       const editorWin = getEditorWindow();
       if (!hasLiveWebContents(editorWin)) {
+        log.warn('set-editor-spellcheck-enabled rejected: Text Editor window unavailable.');
         return { ok: false, error: 'editor-window-unavailable' };
       }
 
@@ -651,6 +654,7 @@ function registerIpc(ipcMain, { getEditorWindow } = {}) {
 
       const editorWin = getEditorWindow();
       if (!hasLiveWebContents(editorWin)) {
+        log.warn('set-editor-font-size-px rejected: Text Editor window unavailable.');
         return { ok: false, error: 'editor-window-unavailable' };
       }
 
