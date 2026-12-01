@@ -247,17 +247,12 @@ function persistActiveState(context) {
 
 function getEditorState(editorWin) {
   const state = requireActiveState();
-  if (!isLiveWindow(editorWin) || typeof editorWin.isMaximized !== 'function') {
-    return {
-      maximized: false,
-      spellcheckEnabled: state.spellcheckEnabled,
-      editorFontSizePx: state.editorFontSizePx,
-      maximizedTextWidthPx: state.maximizedTextWidthPx,
-    };
-  }
+  const maximized = isLiveWindow(editorWin) && typeof editorWin.isMaximized === 'function'
+    ? !!editorWin.isMaximized()
+    : false;
 
   return {
-    maximized: !!editorWin.isMaximized(),
+    maximized,
     spellcheckEnabled: state.spellcheckEnabled,
     editorFontSizePx: state.editorFontSizePx,
     maximizedTextWidthPx: state.maximizedTextWidthPx,
