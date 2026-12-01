@@ -270,8 +270,8 @@ function persistActiveState() {
 }
 
 function requireActiveState() {
-  if (activeState) return activeState;
-  return loadInitialState();
+  if (!activeState) loadInitialState();
+  return activeState;
 }
 
 // =============================================================================
