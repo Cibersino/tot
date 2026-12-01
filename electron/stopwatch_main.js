@@ -1,15 +1,32 @@
 // electron/stopwatch_main.js
 'use strict';
 
-// Main-process stopwatch state, timing and transition rules.
-// Window coordination and IPC registration remain with the main entrypoint.
+// =============================================================================
+// Overview
+// =============================================================================
+// Main-process stopwatch controller. Window coordination and IPC registration remain with the main entrypoint.
+// Responsibilities:
+// - Maintain stopwatch state and calculate elapsed time from monotonic readings.
+// - Manage periodic state notifications while the stopwatch is running.
+// - Apply start, stop, reset, and manual elapsed-time transition rules.
+// - Expose stopwatch state and operations to the main entrypoint.
+
+// =============================================================================
+// Imports and logger
+// =============================================================================
 
 const { performance } = require('node:perf_hooks');
 const Log = require('./log');
 const log = Log.get('stopwatch-main');
 
+// =============================================================================
+// Configuration
+// =============================================================================
 const CRONO_BROADCAST_MS = 1000;
 
+// =============================================================================
+// Stopwatch controller
+// =============================================================================
 function createController({ formatStopwatchMs, onStateChanged }) {
   const crono = {
     running: false,
@@ -19,6 +36,7 @@ function createController({ formatStopwatchMs, onStateChanged }) {
   let cronoInterval = null;
 
   function getRunningElapsed() {
+    // Clock differences measure elapsed time independently of delayed interval ticks.
     return crono.elapsed + (Math.floor(performance.now()) - crono.startTs);
   }
 
@@ -77,6 +95,7 @@ function createController({ formatStopwatchMs, onStateChanged }) {
     crono.elapsed = elapsed;
     crono.startTs = null;
     crono.running = false;
+    // The callback may restart the stopwatch before idle interval cleanup.
     onStateChanged();
     stopIntervalIfIdle();
   }
@@ -135,6 +154,9 @@ function createController({ formatStopwatchMs, onStateChanged }) {
   };
 }
 
+// =============================================================================
+// Module surface
+// =============================================================================
 module.exports = { createController };
 
 // =============================================================================
