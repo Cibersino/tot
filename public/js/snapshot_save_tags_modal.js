@@ -762,15 +762,41 @@
 
     return await new Promise((resolve) => {
       let settled = false;
-      const refreshManagerTranslations = () => {
+      let pendingChanges = 0;
+      let closeRequested = false;
+      let changeChain = Promise.resolve();
+      const draftInputsByCategory = new Map();
+      const draftSubmitButtonsByCategory = new Map();
+      const refreshManagerContentPreservingFocus = ({ validationCategory = '', validationFromSubmit = false } = {}) => {
         const focusedNode = document.activeElement;
         const focusedNodeWillBeReplaced = !!(
           focusedNode
           && typeof managerContent.contains === 'function'
           && managerContent.contains(focusedNode)
         );
+        const focusedDraft = Array.from(draftInputsByCategory.entries())
+          .find(([, input]) => input === focusedNode);
+        const focusedSubmit = Array.from(draftSubmitButtonsByCategory.entries())
+          .find(([, button]) => button === focusedNode);
+        const selectionStart = focusedDraft && focusedNode.selectionStart;
+        const selectionEnd = focusedDraft && focusedNode.selectionEnd;
+        const selectionDirection = focusedDraft && focusedNode.selectionDirection;
+        const focusValidationInput = validationFromSubmit && focusedSubmit && focusedSubmit[0] === validationCategory;
         renderManagerContent({ focusNewDraft: false });
-        if (focusedNodeWillBeReplaced) {
+        const restoredInput = draftInputsByCategory.get(focusedDraft ? focusedDraft[0] : validationCategory);
+        if (restoredInput && (focusedDraft || focusValidationInput)) {
+          focusElementWithoutScroll(restoredInput);
+          if (focusedDraft && typeof restoredInput.setSelectionRange === 'function'
+            && typeof selectionStart === 'number' && typeof selectionEnd === 'number') {
+            try {
+              restoredInput.setSelectionRange(selectionStart, selectionEnd, selectionDirection);
+            } catch (error) {
+              log.warn('Snapshot tag manager draft selection restoration failed (ignored):', error);
+            }
+          }
+        } else if (focusedSubmit && draftSubmitButtonsByCategory.has(focusedSubmit[0])) {
+          focusElementWithoutScroll(draftSubmitButtonsByCategory.get(focusedSubmit[0]));
+        } else if (focusedNodeWillBeReplaced) {
           focusElementWithoutScroll(managerCloseButton);
         }
       };
@@ -829,16 +855,32 @@
         return true;
       }
 
-      async function applyManagerPreferencesChange(actionName, changeInfo) {
-        if (!changeInfo.ok) {
-          log.warn('Snapshot tag manager action rejected:', actionName, changeInfo);
-          return false;
-        }
-        if (!await commitManagerPreferences(changeInfo.preferences)) {
-          return false;
-        }
-        renderManagerContent();
-        return true;
+      function enqueueManagerChange(action) {
+        if (settled || closeRequested) return;
+        pendingChanges += 1;
+        const run = async () => {
+          try {
+            await action();
+          } catch (error) {
+            log.error('Snapshot tag manager action failed:', error);
+          } finally {
+            pendingChanges -= 1;
+            if (closeRequested && pendingChanges === 0) finish();
+          }
+        };
+        changeChain = changeChain.then(run, run);
+      }
+
+      function applyManagerPreferencesChange(actionName, createChange) {
+        enqueueManagerChange(async () => {
+          const changeInfo = createChange();
+          if (!changeInfo.ok) {
+            log.warn('Snapshot tag manager action rejected:', actionName, changeInfo);
+            return;
+          }
+          if (!await commitManagerPreferences(changeInfo.preferences)) return;
+          if (!closeRequested) refreshManagerContentPreservingFocus();
+        });
       }
 
       function resetDraftState(draftState) {
@@ -853,6 +895,8 @@
         managerDoneButton.textContent = tRenderer('renderer.snapshots.manager.done');
         managerCloseButton.setAttribute('aria-label', tRenderer('renderer.snapshots.manager.close_aria'));
         managerContent.innerHTML = '';
+        draftInputsByCategory.clear();
+        draftSubmitButtonsByCategory.clear();
 
         snapshotTagCatalog.TAG_KEYS.forEach((category) => {
           const categoryInfo = snapshotTagCatalog.resolveCategoryCatalog(category, managerPreferences, {
@@ -881,13 +925,12 @@
           ));
           categoryActions.appendChild(createManagerActionButton(
             'renderer.snapshots.manager.sort_alphabetically',
-            async () => {
-              const sortInfo = snapshotTagCatalog.sortVisibleTagValuesAlphabetically(
+            () => {
+              applyManagerPreferencesChange('sort_alphabetically', () => snapshotTagCatalog.sortVisibleTagValuesAlphabetically(
                 managerPreferences,
                 category,
                 { getDefaultLabel }
-              );
-              await applyManagerPreferencesChange('sort_alphabetically', sortInfo);
+              ));
             },
             { disabled: categoryInfo.visibleOptions.length < 2 }
           ));
@@ -897,13 +940,12 @@
             className: 'btn-standard snapshot-tag-manager-restore-button',
             labelParams: { count: categoryInfo.hiddenDefaultValues.length },
             count: categoryInfo.hiddenDefaultValues.length,
-            onClick: async () => {
-              const restoreInfo = snapshotTagCatalog.restoreHiddenDefaultTags(
+            onClick: () => {
+              applyManagerPreferencesChange('restore_hidden_defaults', () => snapshotTagCatalog.restoreHiddenDefaultTags(
                 managerPreferences,
                 category,
                 { getDefaultLabel }
-              );
-              await applyManagerPreferencesChange('restore_hidden_defaults', restoreInfo);
+              ));
             },
             disabled: categoryInfo.hiddenDefaultValues.length < 1,
           }));
@@ -917,6 +959,7 @@
             draftInput.className = 'snapshot-tag-manager-draft-input';
             draftInput.type = 'text';
             draftInput.value = draftState.value;
+            draftInputsByCategory.set(category, draftInput);
             draftInput.maxLength = SNAPSHOT_TAG_LABEL_MAX_CHARS;
             draftInput.placeholder = tRenderer('renderer.snapshots.manager.new_tag_placeholder');
             draftInput.setAttribute(
@@ -943,12 +986,14 @@
 
             const draftActions = document.createElement('div');
             draftActions.className = 'snapshot-tag-manager-draft-actions';
-            draftActions.appendChild(createManagerActionButton(
+            const addDraftButton = createManagerActionButton(
               'renderer.snapshots.manager.add_tag',
               () => {
                 void attemptCreateDraftTag(category);
               }
-            ));
+            );
+            draftSubmitButtonsByCategory.set(category, addDraftButton);
+            draftActions.appendChild(addDraftButton);
             draftActions.appendChild(createManagerActionButton(
               'renderer.snapshots.manager.cancel_draft',
               () => {
@@ -1002,15 +1047,14 @@
                 iconName: 'arrow-up',
                 className: 'btn-standard btn-standard--half-width',
                 disabled: index < 1,
-                onClick: async () => {
-                  const moveInfo = snapshotTagCatalog.moveVisibleTagValue(
+                onClick: () => {
+                  applyManagerPreferencesChange('move_up', () => snapshotTagCatalog.moveVisibleTagValue(
                     managerPreferences,
                     category,
                     option.value,
                     'up',
                     { getDefaultLabel }
-                  );
-                  await applyManagerPreferencesChange('move_up', moveInfo);
+                  ));
                 },
               }));
               actions.appendChild(createManagerIconButton({
@@ -1019,15 +1063,14 @@
                 iconName: 'arrow-down',
                 className: 'btn-standard btn-standard--half-width',
                 disabled: index >= categoryInfo.visibleOptions.length - 1,
-                onClick: async () => {
-                  const moveInfo = snapshotTagCatalog.moveVisibleTagValue(
+                onClick: () => {
+                  applyManagerPreferencesChange('move_down', () => snapshotTagCatalog.moveVisibleTagValue(
                     managerPreferences,
                     category,
                     option.value,
                     'down',
                     { getDefaultLabel }
-                  );
-                  await applyManagerPreferencesChange('move_down', moveInfo);
+                  ));
                 },
               }));
               actions.appendChild(createManagerIconButton({
@@ -1036,20 +1079,19 @@
                   : 'renderer.snapshots.manager.delete_custom',
                 labelParams: { label: option.label },
                 iconName: 'trash',
-                onClick: async () => {
+                onClick: () => {
                   if (option.origin === 'default') {
                     const confirmed = window.Notify.confirmMain(
                       'renderer.snapshots.manager.confirm_hide_default',
                       { label: option.label }
                     );
                     if (!confirmed) return;
-                    const hideInfo = snapshotTagCatalog.hideDefaultTag(
+                    applyManagerPreferencesChange('hide_default', () => snapshotTagCatalog.hideDefaultTag(
                       managerPreferences,
                       category,
                       option.value,
                       { getDefaultLabel }
-                    );
-                    await applyManagerPreferencesChange('hide_default', hideInfo);
+                    ));
                     return;
                   }
 
@@ -1058,13 +1100,12 @@
                     { label: option.label }
                   );
                   if (!confirmed) return;
-                  const deleteInfo = snapshotTagCatalog.deleteCustomTag(
+                  applyManagerPreferencesChange('delete_custom', () => snapshotTagCatalog.deleteCustomTag(
                     managerPreferences,
                     category,
                     option.value,
                     { getDefaultLabel }
-                  );
-                  await applyManagerPreferencesChange('delete_custom', deleteInfo);
+                  ));
                 },
               }));
               row.appendChild(actions);
@@ -1077,38 +1118,42 @@
         });
       }
 
-      async function attemptCreateDraftTag(category) {
+      function attemptCreateDraftTag(category) {
         const draftState = getDraftState(category);
-        const createInfo = snapshotTagCatalog.createCustomTag(
-          managerPreferences,
-          category,
-          draftState.value,
-          { getDefaultLabel }
-        );
-        if (!createInfo.ok) {
-          if (createInfo.code === 'duplicate') {
-            draftState.errorKey = 'renderer.snapshots.manager.validation.duplicate';
-          } else if (createInfo.code === 'control_characters') {
-            draftState.errorKey = 'renderer.snapshots.manager.validation.control_characters';
-          } else if (createInfo.code === 'too_long') {
-            draftState.errorKey = 'renderer.snapshots.manager.validation.too_long';
-          } else {
-            draftState.errorKey = 'renderer.snapshots.manager.validation.empty';
+        const draftValue = draftState.value;
+        const validationFromSubmit = document.activeElement === draftSubmitButtonsByCategory.get(category);
+        enqueueManagerChange(async () => {
+          const createInfo = snapshotTagCatalog.createCustomTag(
+            managerPreferences,
+            category,
+            draftValue,
+            { getDefaultLabel }
+          );
+          if (!createInfo.ok) {
+            if (draftState.value === draftValue) {
+              if (createInfo.code === 'duplicate') {
+                draftState.errorKey = 'renderer.snapshots.manager.validation.duplicate';
+              } else if (createInfo.code === 'control_characters') {
+                draftState.errorKey = 'renderer.snapshots.manager.validation.control_characters';
+              } else if (createInfo.code === 'too_long') {
+                draftState.errorKey = 'renderer.snapshots.manager.validation.too_long';
+              } else {
+                draftState.errorKey = 'renderer.snapshots.manager.validation.empty';
+              }
+              if (!closeRequested) refreshManagerContentPreservingFocus({ validationCategory: category, validationFromSubmit });
+            }
+            return;
           }
-          renderManagerContent();
-          return;
-        }
 
-        if (!await commitManagerPreferences(createInfo.preferences)) {
-          return;
-        }
-
-        resetDraftState(draftState);
-        renderManagerContent();
+          if (!await commitManagerPreferences(createInfo.preferences)) return;
+          if (draftState.value === draftValue) resetDraftState(draftState);
+          if (!closeRequested) refreshManagerContentPreservingFocus();
+        });
       }
 
       function cleanup() {
-        activePromptTranslationRefreshers.delete(refreshManagerTranslations);
+        managerContent.inert = false;
+        activePromptTranslationRefreshers.delete(refreshManagerContentPreservingFocus);
         managerDoneButton.removeEventListener('click', onDone);
         managerCloseButton.removeEventListener('click', onCancel);
         managerBackdrop.removeEventListener('click', onCancel);
@@ -1118,19 +1163,26 @@
         window.Notify.deactivateModalFocus(managerModal);
       }
 
-      function finish(result) {
+      function finish() {
         if (settled) return;
+        if (pendingChanges > 0) {
+          closeRequested = true;
+          const focusInsideContent = managerContent.contains(document.activeElement);
+          managerContent.inert = true;
+          if (focusInsideContent) focusElementWithoutScroll(managerCloseButton);
+          return;
+        }
         settled = true;
         cleanup();
-        resolve(result);
+        resolve(managerPreferences);
       }
 
       function onDone() {
-        finish(managerPreferences);
+        finish();
       }
 
       function onCancel() {
-        finish(managerPreferences);
+        finish();
       }
 
       function onTermination() {
@@ -1140,7 +1192,7 @@
       function onWindowKeyDown(event) {
         if (!isManagerModalOpen()) return;
         if (!window.Notify.claimModalEscape(event, managerModal)) return;
-        finish(managerPreferences);
+        finish();
       }
 
       managerDoneButton.addEventListener('click', onDone);
@@ -1150,7 +1202,7 @@
       window.addEventListener('text-extraction-termination-attempt', onTermination);
 
       renderManagerContent();
-      activePromptTranslationRefreshers.add(refreshManagerTranslations);
+      activePromptTranslationRefreshers.add(refreshManagerContentPreservingFocus);
       managerModal.setAttribute('aria-hidden', 'false');
       window.Notify.activateModalFocus(managerModal, {
         initialFocus: managerCloseButton,
@@ -1195,6 +1247,7 @@
         deferredAction: '',
         deferredConfirmSaveFailed: false,
         pendingCatalogSaves: 0,
+        managerPending: false,
         processDeferredAction: null,
       };
       activePromptState = promptState;
@@ -1246,19 +1299,26 @@
       }
 
       async function completeManage() {
+        if (promptState.managerPending) return;
+        promptState.managerPending = true;
         closeAllFields();
         const currentTags = collectTags();
-        const nextPreferences = await promptSnapshotTagManager({
-          initialPreferences: currentSnapshotTagPreferences,
-          cancelOnExtractionTermination: options.cancelOnExtractionTermination === true,
-        });
-        if (settled || !nextPreferences) return;
-        currentSnapshotTagPreferences = snapshotTagCatalog.normalizeSnapshotTagPreferences(nextPreferences);
-        resetFields(currentTags);
+        try {
+          const nextPreferences = await promptSnapshotTagManager({
+            initialPreferences: currentSnapshotTagPreferences,
+            cancelOnExtractionTermination: options.cancelOnExtractionTermination === true,
+          });
+          if (settled || !nextPreferences) return;
+          currentSnapshotTagPreferences = snapshotTagCatalog.normalizeSnapshotTagPreferences(nextPreferences);
+          resetFields(currentTags);
+        } finally {
+          promptState.managerPending = false;
+          processDeferredAction();
+        }
       }
 
       function processDeferredAction() {
-        if (settled || promptState.pendingCatalogSaves > 0 || !promptState.deferredAction) return;
+        if (settled || promptState.pendingCatalogSaves > 0 || promptState.managerPending || !promptState.deferredAction) return;
         const action = promptState.deferredAction;
         promptState.deferredAction = '';
         if (action === 'confirm' && promptState.deferredConfirmSaveFailed) {
@@ -1300,7 +1360,12 @@
       }
 
       function onTermination() {
-        if (options.cancelOnExtractionTermination === true) onCancel();
+        if (options.cancelOnExtractionTermination !== true) return;
+        if (promptState.managerPending) {
+          promptState.deferredAction = 'cancel';
+          return;
+        }
+        onCancel();
       }
 
       function onManageClick() {
