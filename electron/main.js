@@ -2202,12 +2202,13 @@ ipcMain.on('crono-reset', () => {
   }
 });
 
-ipcMain.on('crono-set-elapsed', (_ev, ms) => {
-  if (!guardMainUserAction('crono-set-elapsed', 'crono-set-elapsed ignored (pre-READY).')) return;
+ipcMain.handle('crono-set-elapsed', (_ev, ms) => {
+  if (!guardMainUserAction('crono-set-elapsed', 'crono-set-elapsed ignored (pre-READY).')) return { status: 'rejected' };
   try {
-    stopwatch.setElapsed(ms);
+    return { status: stopwatch.setElapsed(ms) ? 'accepted' : 'rejected' };
   } catch (error) {
     log.error('Error in crono-set-elapsed:', error);
+    return { status: 'indeterminate' };
   }
 });
 

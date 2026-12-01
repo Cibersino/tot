@@ -8,6 +8,7 @@ const { createStopwatchTimeUtils } = require('../../public/js/lib/stopwatch_time
 
 function loadRendererCrono(t) {
   const logs = [];
+  const notifications = [];
   const sandbox = {
     window: {
       getLogger() {
@@ -21,6 +22,7 @@ function loadRendererCrono(t) {
       RendererIcons: {
         applyIconToElement() {},
       },
+      Notify: { toastMain: (...args) => notifications.push(args) },
       StopwatchTimeCore: {
         createStopwatchTimeUtils,
       },
@@ -35,7 +37,7 @@ function loadRendererCrono(t) {
     sandbox.window = null;
   });
 
-  return { crono: sandbox.window.RendererCrono, logs };
+  return { crono: sandbox.window.RendererCrono, logs, notifications };
 }
 
 module.exports = {

@@ -1284,6 +1284,16 @@ Estados de revisión recomendados:
           // [PROPÓSITO] Informa que el cambio voluntario de ocultar el segmento final de la vista previa del texto actual fue revertido al no poder persistirse; el resto de la vista previa no se oculta por esta preferencia.
           // [CONCEPTO_APP] vista previa del texto actual; segmento final de la vista previa; spoiler
         },
+        "crono_edit_rejected": {
+          "es": "No se cambió el tiempo del cronómetro. Inténtalo de nuevo cuando el cronómetro esté detenido y termine la operación actual.",
+          "en": "The stopwatch time was not changed. Try again when the stopwatch is stopped and the current operation has finished."
+          // [PROPÓSITO] Informa que Main rechazó una edición manual del tiempo del cronómetro.
+        },
+        "crono_edit_indeterminate": {
+          "es": "No se pudo confirmar el cambio del tiempo del cronómetro. El tiempo mostrado corresponde al último estado conocido.",
+          "en": "The stopwatch time change could not be confirmed. The displayed time reflects the last known stopwatch state."
+          // [PROPÓSITO] Informa que no se conoce el resultado de una edición manual; no afirma que se haya rechazado.
+        },
         "spellcheck_availability_failed": {
           "es": "No se pudo determinar la disponibilidad del corrector ortográfico.",
           "en": "Spellcheck availability could not be determined."

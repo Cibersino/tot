@@ -164,7 +164,7 @@ const api = {
     // Crono
     sendCronoToggle: () => ipcRenderer.send('crono-toggle'),
     sendCronoReset: () => ipcRenderer.send('crono-reset'),
-    setCronoElapsed: (ms) => ipcRenderer.send('crono-set-elapsed', ms),
+    setCronoElapsed: (ms) => ipcRenderer.invoke('crono-set-elapsed', ms),
     getCronoState: () => ipcRenderer.invoke('crono-get-state'),
     onCronoState: (cb) => {
         const wrapper = (_e, state) => { try { cb(state); } catch (error) { console.error('onCronoState callback error:', error); } };

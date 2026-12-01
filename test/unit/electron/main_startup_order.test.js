@@ -471,12 +471,64 @@ test('main IPC delegates stopwatch edits and broadcasts the same authoritative s
   harness.listeners.get('startup:renderer-core-ready')(event);
   harness.listeners.get('startup:splash-removed')(event);
 
-  harness.listeners.get('crono-set-elapsed')(event, 3500);
+  assert.equal(harness.handlers.get('crono-set-elapsed')(event, 3500).status, 'accepted');
   const state = harness.handlers.get('crono-get-state')(event);
   assert.deepEqual(state, { elapsed: 3000, running: false, display: '00:00:03' });
   assert.deepEqual(harness.sentEvents.filter(([channel]) => channel === 'crono-state'), [
     ['crono-state', state],
   ]);
+});
+
+test('main rejects blocked or running stopwatch edits without publishing a refresh', (t) => {
+  const { performance } = require('node:perf_hooks');
+  t.mock.method(performance, 'now', () => 10000);
+  t.mock.method(global, 'setInterval', () => ({}));
+  t.mock.method(global, 'clearInterval', () => {});
+  let processing = false;
+  const harness = createMainDecoratorHarness({
+    decorateSpellcheck: (settings) => settings,
+    getSnapshotTagPreferences: () => ({}),
+    processingController: { isActive: () => processing },
+  });
+  const event = { sender: harness.getMainWindow().webContents };
+  harness.listeners.get('startup:renderer-core-ready')(event);
+  harness.listeners.get('startup:splash-removed')(event);
+  const edit = harness.handlers.get('crono-set-elapsed');
+  processing = true;
+  const before = harness.sentEvents.filter(([channel]) => channel === 'crono-state').length;
+  assert.equal(edit(event, 3500).status, 'rejected');
+  assert.equal(harness.sentEvents.filter(([channel]) => channel === 'crono-state').length, before);
+  processing = false;
+  harness.listeners.get('crono-toggle')(event);
+  const runningEvents = harness.sentEvents.filter(([channel]) => channel === 'crono-state').length;
+  assert.equal(edit(event, 3500).status, 'rejected');
+  assert.equal(harness.handlers.get('crono-get-state')(event).running, true);
+  assert.equal(harness.sentEvents.filter(([channel]) => channel === 'crono-state').length, runningEvents);
+  harness.listeners.get('crono-toggle')(event);
+});
+
+test('main reports an indeterminate edit if publication throws after the state changes', (t) => {
+  const timeCore = require('../../../public/js/lib/stopwatch_time_core');
+  const originalFactory = timeCore.createStopwatchTimeUtils;
+  let failFormatting = false;
+  t.mock.method(timeCore, 'createStopwatchTimeUtils', () => {
+    const utils = originalFactory();
+    return { ...utils, formatStopwatchMs(ms) {
+      if (failFormatting) throw new Error('format failed');
+      return utils.formatStopwatchMs(ms);
+    } };
+  });
+  const harness = createMainDecoratorHarness({
+    decorateSpellcheck: (settings) => settings,
+    getSnapshotTagPreferences: () => ({}),
+  });
+  const event = { sender: harness.getMainWindow().webContents };
+  harness.listeners.get('startup:renderer-core-ready')(event);
+  harness.listeners.get('startup:splash-removed')(event);
+  failFormatting = true;
+  assert.equal(harness.handlers.get('crono-set-elapsed')(event, 3500).status, 'indeterminate');
+  failFormatting = false;
+  assert.equal(harness.handlers.get('crono-get-state')(event).elapsed, 3000);
 });
 
 test('unsupported floating set commands preserve the elapsed time set through main IPC', () => {
@@ -487,7 +539,7 @@ test('unsupported floating set commands preserve the elapsed time set through ma
   const event = { sender: harness.getMainWindow().webContents };
   harness.listeners.get('startup:renderer-core-ready')(event);
   harness.listeners.get('startup:splash-removed')(event);
-  harness.listeners.get('crono-set-elapsed')(event, 3500);
+  harness.handlers.get('crono-set-elapsed')(event, 3500);
   const before = harness.handlers.get('crono-get-state')(event);
   const broadcastsBefore = harness.sentEvents.filter(([channel]) => channel === 'crono-state').length;
 
@@ -521,7 +573,7 @@ test('unsupported floating set commands cannot alter active Reading Test or stop
   const event = { sender: harness.getMainWindow().webContents };
   harness.listeners.get('startup:renderer-core-ready')(event);
   harness.listeners.get('startup:splash-removed')(event);
-  harness.listeners.get('crono-set-elapsed')(event, 3500);
+  harness.handlers.get('crono-set-elapsed')(event, 3500);
   const before = harness.handlers.get('crono-get-state')(event);
 
   state.active = true;

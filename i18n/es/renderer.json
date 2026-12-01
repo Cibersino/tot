@@ -100,6 +100,8 @@
         "preset_selection_persistence_failed": "No se pudo guardar el preset seleccionado.",
         "preview_spoiler_persistence_failed": "No se pudo guardar la preferencia de ocultar el segmento final de la vista previa. Se mantiene el valor anterior.",
         "spellcheck_availability_failed": "No se pudo determinar la disponibilidad del corrector ortográfico.",
+        "crono_edit_rejected": "No se cambió el tiempo del cronómetro. Inténtalo de nuevo cuando el cronómetro esté detenido y termine la operación actual.",
+        "crono_edit_indeterminate": "No se pudo confirmar el cambio del tiempo del cronómetro. El tiempo mostrado corresponde al último estado conocido.",
         "current_text_recount_locked": "Los resultados del texto actual todavía se están recalculando. Las interacciones de la ventana principal quedan bloqueadas hasta que se asiente el último reconteo.",
         "wip": {
           "design_skins": "WIP: Aquí se abrirá el selector de skins en una futura versión.",

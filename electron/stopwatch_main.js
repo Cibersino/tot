@@ -93,29 +93,28 @@ function createController({ formatStopwatchMs, onStateChanged }) {
   // Manual elapsed changes are accepted only while stopped and rounded down to seconds.
   function setElapsed(ms) {
     if (crono.running) {
-      log.warnOnce(
-        'crono.setElapsed.whileRunning',
+      log.warn(
         'crono-set-elapsed ignored: crono is running (ignored).'
       );
-      return;
+      return false;
     }
 
     const numericElapsedMs = Number(ms);
     if (!Number.isFinite(numericElapsedMs)) {
-      log.warnOnce(
-        'crono.setElapsed.invalidNumber',
+      log.warn(
         'crono-set-elapsed ignored: invalid elapsed value (ignored).'
       );
-      return;
+      return false;
     }
 
     const msRounded = Math.max(0, Math.floor(numericElapsedMs / 1000) * 1000);
     if (msRounded === 0) {
       reset();
-      return;
+      return true;
     }
 
     transitionToStopped(msRounded);
+    return true;
   }
 
   return {
