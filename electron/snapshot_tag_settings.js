@@ -128,10 +128,9 @@ function assertStrictInitialized(apiName) {
   }
 }
 
-function saveSnapshotTagPreferencesStrict(nextSnapshotTags) {
+function saveSnapshotTagPreferencesStrict(normalizedSnapshotTags) {
   assertStrictInitialized('saveSnapshotTagPreferencesStrict');
 
-  const normalizedSnapshotTags = normalizeSnapshotTagPreferences(nextSnapshotTags);
   _saveJsonStrict(_snapshotTagsFile, normalizedSnapshotTags);
   _currentSnapshotTagPreferences = normalizedSnapshotTags;
   return _currentSnapshotTagPreferences;
