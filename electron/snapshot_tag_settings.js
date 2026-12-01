@@ -137,6 +137,10 @@ function saveSnapshotTagPreferencesStrict(nextSnapshotTags) {
   return _currentSnapshotTagPreferences;
 }
 
+// =============================================================================
+// Public API
+// =============================================================================
+
 function init({ loadJsonWithStatus, saveJsonStrict, snapshotTagsFile }) {
   if (
     typeof loadJsonWithStatus !== 'function'
@@ -173,10 +177,6 @@ function init({ loadJsonWithStatus, saveJsonStrict, snapshotTagsFile }) {
   _currentSnapshotTagPreferences = normalizedSnapshotTags;
   return _currentSnapshotTagPreferences;
 }
-
-// =============================================================================
-// Public API
-// =============================================================================
 
 function getSnapshotTagPreferences() {
   assertInitialized('getSnapshotTagPreferences');
