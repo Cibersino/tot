@@ -4,12 +4,11 @@
 // =============================================================================
 // Overview
 // =============================================================================
-// Own the recoverable Task Editor presentation preferences:
-// - window geometry and maximized state;
-// - the six user-resizable utility column widths.
-//
-// A single in-memory snapshot is authoritative from its first initialization until process termination, including after Task Editor windows close and later reopen.
-// Every accepted change updates that snapshot before attempting a best-effort write of the complete document. This avoids independent writers accidentally discarding another presentation preference.
+// Responsibilities:
+// - Own recoverable Task Editor geometry, maximized state, and six user-resizable utility column widths.
+// - Keep one authoritative in-memory snapshot from first initialization until process termination, including across window close and reopen.
+// - Update the snapshot for every accepted change before a best-effort write of the complete document, preventing independent writers from discarding other preferences.
+// - Return defensive state copies and attach window listeners that capture presentation changes.
 
 // =============================================================================
 // Imports / logger
@@ -46,6 +45,9 @@ const DEFAULT_STATE = Object.freeze({
   columnWidths: DEFAULT_COLUMN_WIDTHS,
 });
 
+// =============================================================================
+// Shared state
+// =============================================================================
 let activeState = null;
 
 // =============================================================================
