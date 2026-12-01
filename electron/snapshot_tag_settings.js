@@ -6,12 +6,11 @@
 // =============================================================================
 // Snapshot-tag preference owner for config/snapshot_tags.json.
 // Responsibilities:
-// - Load and normalize persisted snapshot-tag preferences.
-// - Admit preferences at startup and serve the authoritative cache for the process lifetime.
-// - Admit and strictly persist normal bootstrap preferences before publication.
-// - Persist user-triggered mutations through verified saveJsonStrict(...).
-// - Own direct snapshot-tag IPC operations that require usable storage before reporting success or saving.
-// - Request a follow-up settings publish after confirmed writes.
+// - Load, admit, and normalize preferences during startup.
+// - Strictly persist every admitted startup state before establishing the process-lifetime cache.
+// - Serve the cache through direct IPC and settings aggregation without rereading the file.
+// - Strictly persist changed preferences before updating the cache; unchanged requests do not write.
+// - Request a settings update after confirmed writes.
 
 // =============================================================================
 // Imports / logger
@@ -92,6 +91,7 @@ function getStructuralAdmissionError(rawSnapshotTags) {
   return null;
 }
 
+// Admission distinguishes a missing file from failed, empty, or structurally unrecoverable input before writing.
 function getStartupAdmissionError(loadResult) {
   if (!loadResult || loadResult.status === 'empty' || loadResult.status === 'failed') {
     return createStartupInitializationError(
@@ -128,6 +128,7 @@ function assertStrictInitialized(apiName) {
   }
 }
 
+// The caller normalizes the candidate for comparison; a failed strict write leaves the cache unchanged.
 function saveSnapshotTagPreferencesStrict(normalizedSnapshotTags) {
   assertStrictInitialized('saveSnapshotTagPreferencesStrict');
 
