@@ -262,7 +262,7 @@ test('reading-test entry modal focuses Show instructions and restores its opener
     },
   };
   env.run('../../../public/js/reading_speed_test.js');
-  env.window.ReadingSpeedTestUi.configure();
+  env.window.ReadingSpeedTestUi.configure({ canOpenEntry: () => true });
 
   env.elements.readingTestOpener.focus();
   await env.window.ReadingSpeedTestUi.openEntryFlow();
@@ -332,7 +332,7 @@ test('reading-test setup and early session state do not resolve translated copy'
   };
   env.run('../../../public/js/reading_speed_test.js');
 
-  assert.doesNotThrow(() => env.window.ReadingSpeedTestUi.configure());
+  assert.doesNotThrow(() => env.window.ReadingSpeedTestUi.configure({ canOpenEntry: () => true }));
   assert.equal(translationCalls, 0);
   assert.equal(typeof stateChangedHandler, 'function');
 
@@ -423,6 +423,26 @@ async function flushReadingTestWork() {
   await new Promise((resolve) => setImmediate(resolve));
 }
 
+test('a late reading test entry request leaves the current modal in control', async () => {
+  const env = createReadingTestEnvironment();
+  let resolveEntry;
+  let allowed = true;
+  const notices = [];
+  env.window.Notify.toastMain = (key) => notices.push(key);
+  env.window.electronAPI.getReadingTestEntryData = () => new Promise((resolve) => { resolveEntry = resolve; });
+  env.window.ReadingSpeedTestUi.configure({ canOpenEntry: () => allowed });
+  await flushReadingTestWork();
+  const opening = env.window.ReadingSpeedTestUi.openEntryFlow();
+  allowed = false;
+  resolveEntry({
+    ok: true, canOpen: true, entries: [], poolExhausted: false,
+    currentTextAvailable: false, showBundledEntries: true, entryEmptyState: 'none',
+  });
+  await opening;
+  assert.equal(env.elements.readingTestEntryModal.getAttribute('aria-hidden'), 'true');
+  assert.deepEqual(notices, ['renderer.main.alerts.modal_action_blocked']);
+});
+
 test('reading-test registration preserves both start paths and live session locking', async () => {
   for (const [button, mode] of [
     ['readingTestEntryModalStart', 'pool'],
@@ -430,7 +450,7 @@ test('reading-test registration preserves both start paths and live session lock
   ]) {
     const env = createReadingTestEnvironment();
     const ui = env.window.ReadingSpeedTestUi;
-    ui.configure();
+    ui.configure({ canOpenEntry: () => true });
     await flushReadingTestWork();
     await ui.openEntryFlow();
     assert.equal(env.elements.readingTestEntryModal.getAttribute('aria-hidden'), 'false');
@@ -449,7 +469,7 @@ test('reading-test registration preserves both start paths and live session lock
 test('invalid reading-test state events preserve an active session lock and report the anomaly', async () => {
   const env = createReadingTestEnvironment();
   const ui = env.window.ReadingSpeedTestUi;
-  ui.configure();
+  ui.configure({ canOpenEntry: () => true });
   await flushReadingTestWork();
   ui.applyTranslations();
   env.emitState({ active: true });
@@ -471,7 +491,7 @@ test('invalid reading-test state events preserve an active session lock and repo
 test('invalid truthy reading-test state does not close an inactive entry modal', async () => {
   const env = createReadingTestEnvironment();
   const ui = env.window.ReadingSpeedTestUi;
-  ui.configure();
+  ui.configure({ canOpenEntry: () => true });
   await flushReadingTestWork();
   await ui.openEntryFlow();
   assert.equal(env.elements.readingTestEntryModal.getAttribute('aria-hidden'), 'false');
@@ -493,7 +513,7 @@ test('invalid initial reading-test state preserves an observed active session an
       getState: () => new Promise((resolve) => { resolveState = resolve; }),
     });
     const ui = env.window.ReadingSpeedTestUi;
-    ui.configure();
+    ui.configure({ canOpenEntry: () => true });
     env.emitState({ active: true });
     resolveState(invalidState);
     await flushReadingTestWork();
@@ -511,7 +531,7 @@ test('invalid initial truthy state preserves inactivity and valid snapshots rema
   ]) {
     const env = createReadingTestEnvironment({ getState: async () => initialState });
     const ui = env.window.ReadingSpeedTestUi;
-    ui.configure();
+    ui.configure({ canOpenEntry: () => true });
     await flushReadingTestWork();
     assert.equal(ui.isSessionActive(), expectedActive);
     assert.equal(ui.isInteractionLocked(), expectedActive);
@@ -523,7 +543,7 @@ for (const registration of ['missing', 'throws']) {
   test(`reading-test ${registration} subscription prevents entry and both start actions`, async () => {
     const env = createReadingTestEnvironment({ registration });
     const ui = env.window.ReadingSpeedTestUi;
-    ui.configure();
+    ui.configure({ canOpenEntry: () => true });
     assert.equal(ui.isInteractionLocked(), false);
     await flushReadingTestWork();
     assert.equal(ui.isInteractionLocked(), false);
@@ -541,7 +561,7 @@ for (const noticeRegistration of ['missing', 'throws']) {
   test(`reading-test ${noticeRegistration} notice subscription prevents entry and both start actions`, async () => {
     const env = createReadingTestEnvironment({ noticeRegistration });
     const ui = env.window.ReadingSpeedTestUi;
-    ui.configure();
+    ui.configure({ canOpenEntry: () => true });
     await flushReadingTestWork();
     assert.equal(ui.isInteractionLocked(), false);
     await ui.openEntryFlow();
@@ -557,7 +577,7 @@ for (const noticeRegistration of ['missing', 'throws']) {
   test(`reading-test ${noticeRegistration} notice subscription preserves live and initial session locking`, async () => {
     const env = createReadingTestEnvironment({ noticeRegistration, getState: async () => ({ active: true }) });
     const ui = env.window.ReadingSpeedTestUi;
-    ui.configure();
+    ui.configure({ canOpenEntry: () => true });
     await flushReadingTestWork();
     assert.equal(ui.isInteractionLocked(), true);
     env.emitState({ active: false });
@@ -580,7 +600,7 @@ test('failed subscription leaves Main unlocked when the initial session state is
   ]) {
     const env = createReadingTestEnvironment({ registration: 'missing', getState });
     const ui = env.window.ReadingSpeedTestUi;
-    ui.configure();
+    ui.configure({ canOpenEntry: () => true });
     await flushReadingTestWork();
     assert.equal(ui.isSessionActive(), false);
     assert.equal(ui.isInteractionLocked(), false);
@@ -592,7 +612,7 @@ test('failed subscription leaves Main unlocked when the initial session state is
   }
   const missingQuery = createReadingTestEnvironment({ registration: 'missing' });
   delete missingQuery.window.electronAPI.getReadingTestState;
-  missingQuery.window.ReadingSpeedTestUi.configure();
+  missingQuery.window.ReadingSpeedTestUi.configure({ canOpenEntry: () => true });
   await flushReadingTestWork();
   assert.equal(missingQuery.window.ReadingSpeedTestUi.isInteractionLocked(), false);
 });
@@ -603,7 +623,7 @@ test('failed subscription locks Main when an active initial session is observed'
     getState: async () => ({ active: true }),
   });
   const ui = env.window.ReadingSpeedTestUi;
-  ui.configure();
+  ui.configure({ canOpenEntry: () => true });
   await flushReadingTestWork();
   assert.equal(ui.isSessionActive(), true);
   assert.equal(ui.isInteractionLocked(), true);
@@ -620,7 +640,7 @@ test('a failed partial registration cannot release an observed active session us
     getState: () => new Promise((resolve) => { resolveState = resolve; }),
   });
   const ui = env.window.ReadingSpeedTestUi;
-  ui.configure();
+  ui.configure({ canOpenEntry: () => true });
   assert.equal(ui.isInteractionLocked(), false);
   env.emitState({ active: true });
   assert.equal(ui.isInteractionLocked(), true);

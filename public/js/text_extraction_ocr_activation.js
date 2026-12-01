@@ -25,10 +25,15 @@
   function configure({
     ocrConnectionFlow = null,
     isTerminationAttempt = () => false,
+    canPresentDisclosure = null,
   } = {}) {
+    if (typeof canPresentDisclosure !== 'function') {
+      throw new Error('[text-extraction-ocr-activation] configure requires canPresentDisclosure');
+    }
     deps = {
       ocrConnectionFlow,
       isTerminationAttempt,
+      canPresentDisclosure,
     };
   }
 
@@ -104,6 +109,7 @@
     try {
       activationResult = await activationFlow.startActivationFlow({
         source: 'preferences_menu',
+        canPresentDisclosure: requireConfiguredDeps().canPresentDisclosure,
       });
     } catch (error) {
       log.error('OCR activation flow failed for Preferences menu:', error);
@@ -117,6 +123,11 @@
 
     if (!activationResult || typeof activationResult !== 'object') {
       log.warn('OCR activation flow returned no result object; using generic failure fallback:', activationResult);
+    }
+
+    if (activationResult && activationResult.code === 'modal_busy') {
+      if (!(deps && deps.isTerminationAttempt())) window.Notify.toastMain('renderer.main.alerts.modal_action_blocked', { type: 'info' });
+      return activationResult;
     }
 
     if (activationResult && activationResult.ok === true) {

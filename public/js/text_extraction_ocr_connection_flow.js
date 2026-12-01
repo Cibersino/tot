@@ -126,8 +126,9 @@
 
   async function startActivationFlow({
     source = 'unknown',
+    canPresentDisclosure = () => true,
   } = {}) {
-    const result = await runAdmittedOperation(() => runActivationFlow(source));
+    const result = await runAdmittedOperation(() => runActivationFlow(source, canPresentDisclosure));
     if (result && result.code === 'ocr_operation_in_progress' && !result.stage) {
       return buildResult({
         stage: 'admission',
@@ -138,7 +139,7 @@
     return result;
   }
 
-  async function runActivationFlow(source) {
+  async function runActivationFlow(source, canPresentDisclosure) {
     let prepareTextExtractionOcrActivation = null;
     let launchTextExtractionOcrActivation = null;
 
@@ -220,6 +221,9 @@
 
     if (requireConfiguredDeps().isTerminationAttempt()) {
       return buildResult({ state: 'cancelled', stage: 'disclosure', code: 'ocr_activation_disclosure_declined' });
+    }
+    if (!canPresentDisclosure()) {
+      return buildResult({ state: 'unavailable', stage: 'disclosure', code: 'modal_busy' });
     }
     let disclosureAccepted = false;
     try {

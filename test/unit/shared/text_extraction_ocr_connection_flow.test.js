@@ -95,6 +95,26 @@ function createHarness({
   };
 }
 
+test('a blocked OCR disclosure does not launch or claim the user declined', async () => {
+  let resolvePreparation;
+  let canPresent = true;
+  const harness = createHarness({
+    prepareResult: new Promise((resolve) => { resolvePreparation = resolve; }),
+  });
+  const pending = harness.flow.startActivationFlow({
+    source: 'preferences_menu',
+    canPresentDisclosure: () => canPresent,
+  });
+  canPresent = false;
+  resolvePreparation({ ok: true, ready: true });
+  const result = await pending;
+  assert.equal(result.code, 'modal_busy');
+  assert.equal(result.state, 'unavailable');
+  assert.equal(harness.getPrepareCallCount(), 1);
+  assert.equal(harness.getDisclosurePromptCount(), 0);
+  assert.equal(harness.getLaunchCallCount(), 0);
+});
+
 test('OCR connection flow returns activation success without notifying directly', async () => {
   const harness = createHarness();
 

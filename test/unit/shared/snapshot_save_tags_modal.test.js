@@ -484,8 +484,14 @@ function createHarness({
       ['Difficulty', elements.snapshotSaveTagsDifficultyPicker],
     ];
     mappings.forEach(([name, control]) => {
-      elements[`snapshotSaveTags${name}Input`] = control._children[0];
-      elements[`snapshotSaveTags${name}Listbox`] = control._children[1];
+      Object.defineProperty(elements, `snapshotSaveTags${name}Input`, {
+        configurable: true,
+        get: () => control._children[0],
+      });
+      Object.defineProperty(elements, `snapshotSaveTags${name}Listbox`, {
+        configurable: true,
+        get: () => control._children[1],
+      });
     });
   }
 
@@ -574,6 +580,34 @@ test('an extraction tag prompt loading at termination stays cancelled after Task
   resolvePreferences({ ok: true, snapshotTags: snapshotTagCatalog.createEmptySnapshotTagPreferences() });
   assert.equal(await prompt, null);
   assert.notEqual(harness.elements.snapshotSaveTagsModal.getAttribute('aria-hidden'), 'false');
+});
+
+test('a late rejected snapshot save leaves the active tags prompt and its draft intact', async () => {
+  const pending = [];
+  const harness = createHarness({
+    getSnapshotTagPreferencesImpl() {
+      return new Promise((resolve) => pending.push(resolve));
+    },
+  });
+  const save = harness.prompt({
+    canPresent: () => harness.elements.snapshotSaveTagsModal.getAttribute('aria-hidden') !== 'false',
+  });
+  const tags = harness.promptTags({ copy: { titleKey: 'batch.tags.title' } });
+  const result = { ok: true, snapshotTags: snapshotTagCatalog.createEmptySnapshotTagPreferences() };
+  pending[1](result);
+  await flushMicrotasks();
+  await flushMicrotasks();
+  assert.equal(harness.elements.snapshotSaveTagsModal.getAttribute('aria-hidden'), 'false');
+  const title = harness.elements.snapshotSaveTagsModalTitle.textContent;
+  harness.elements.snapshotSaveTagsLanguageInput.value = 'draft';
+
+  pending[0](result);
+  assert.equal((await save).modalAdmissionBlocked, true);
+  assert.equal(harness.elements.snapshotSaveTagsModalTitle.textContent, title);
+  assert.equal(harness.elements.snapshotSaveTagsLanguageInput.value, 'draft');
+  assert.equal(harness.elements.snapshotSaveTagsModal.getAttribute('aria-hidden'), 'false');
+  harness.elements.snapshotSaveTagsModalCancel.dispatch('click');
+  assert.equal(await tags, null);
 });
 
 test('snapshot save tags modal registers public prompts through window.Notify.registerCustomPrompt', () => {

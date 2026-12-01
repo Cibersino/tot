@@ -72,6 +72,16 @@ function loadSnapshotsModule({
   return { snapshots, saveCalls, toastCalls, logCalls };
 }
 
+test('a blocked snapshot prompt reports busy without saving or reporting cancellation', async () => {
+  const { snapshots, saveCalls, toastCalls } = loadSnapshotsModule({
+    promptResult: { modalAdmissionBlocked: true },
+  });
+  const result = await snapshots.saveSnapshot();
+  assert.equal(result.code, 'MODAL_BUSY');
+  assert.equal(saveCalls.length, 0);
+  assert.equal(toastCalls[0].key, 'renderer.main.alerts.modal_action_blocked');
+});
+
 test('manual snapshot save forwards selected count and reading metadata with active WPM', async () => {
   const { snapshots, saveCalls } = loadSnapshotsModule({
     promptResult: {

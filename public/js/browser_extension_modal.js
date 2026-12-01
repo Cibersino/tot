@@ -103,7 +103,7 @@
   function openModal() {
     if (interactionLocked || isModalOpen()) return;
     if (hasBlockingModalOpen()) {
-      log.warn('Browser extension modal open blocked because the main window is already in a blocking dialog state.');
+      log.warn('Browser extension modal open blocked because the main window has a blocking dialog or operation.');
       window.Notify.notifyMain('renderer.browser_extension.alerts.modal_open_blocked');
       return;
     }

@@ -86,6 +86,7 @@
         "floating_window_group": "Controles del Cronómetro Flotante"
       },
       "alerts": {
+        "modal_action_blocked": "Termina o cierra el diálogo o la operación actual y vuelve a intentarlo.",
         "clipboard_too_large": "El texto del portapapeles es demasiado grande para usarse. Acórtalo y vuelve a intentarlo.",
         "apply_too_large": "El texto quedaría demasiado grande para aplicarlo. Redúcelo y vuelve a intentarlo.",
         "apply_truncated": "El texto fue truncado para ajustarse al límite de la app.",

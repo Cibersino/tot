@@ -1215,26 +1215,34 @@
   // Snapshot prompts
   // =============================================================================
   async function promptSnapshot(options = {}, { includeSaveFields } = {}) {
+    if (includeSaveFields && typeof options.canPresent === 'function' && !options.canPresent()) {
+      return { modalAdmissionBlocked: true };
+    }
     if (!hasRequiredElements()) {
       throw new Error('Snapshot prompt DOM elements missing.');
     }
 
-    ensureFieldEventsBound();
-    ensureMetricChoiceEventsBound();
-    populateCopy(options.copy);
-    setSnapshotSaveFieldVisibility(includeSaveFields);
     let cancelledDuringLoad = false;
     const cancelDuringLoad = () => { cancelledDuringLoad = true; };
     if (options.cancelOnExtractionTermination === true) {
       window.addEventListener('text-extraction-termination-attempt', cancelDuringLoad);
     }
+    let loadedPreferences;
     try {
-      currentSnapshotTagPreferences = await loadSnapshotTagPreferences(null, options);
+      loadedPreferences = await loadSnapshotTagPreferences(null, options);
     } finally {
       window.removeEventListener('text-extraction-termination-attempt', cancelDuringLoad);
     }
-    if (!currentSnapshotTagPreferences) return null;
+    if (!loadedPreferences) return null;
     if (cancelledDuringLoad || suppressExtractionCommunication(options)) return null;
+    if (includeSaveFields && typeof options.canPresent === 'function' && !options.canPresent()) {
+      return { modalAdmissionBlocked: true };
+    }
+    currentSnapshotTagPreferences = loadedPreferences;
+    ensureFieldEventsBound();
+    ensureMetricChoiceEventsBound();
+    populateCopy(options.copy);
+    setSnapshotSaveFieldVisibility(includeSaveFields);
     resetFields(options.initialTags);
     resetMetricChoices();
     resetSnapshotSaveFields();

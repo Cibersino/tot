@@ -494,8 +494,8 @@ function hasBrowserExtensionBlockingModalOpen() {
   }
 }
 
-function hasBlockingMainWindowModalOpen() {
-  return infoModal.isOpen()
+function hasBlockingMainWindowModalOpen({ excludeInfo = false } = {}) {
+  return (!excludeInfo && infoModal.isOpen())
     || hasBrowserExtensionBlockingModalOpen()
     || isAriaHiddenElementVisible('textExtractionPdfOptionsModal')
     || isAriaHiddenElementVisible('textExtractionRouteModal')
@@ -506,6 +506,11 @@ function hasBlockingMainWindowModalOpen() {
     || isAriaHiddenElementVisible('snapshotSaveTagsModal')
     || isAriaHiddenElementVisible('readingTestEntryModal')
     || isAriaHiddenElementVisible('textExtractionOcrActivationDisclosureModal');
+}
+
+function isIndependentModalAdmissionBlocked({ excludeInfo = false } = {}) {
+  return textExtractionEntry.isOperationActive()
+    || hasBlockingMainWindowModalOpen({ excludeInfo });
 }
 
 function canAcceptTextExtractionDrop() {
@@ -1540,9 +1545,16 @@ function registerMenuActions() {
 
     registerMenuActionGuarded('__menu_processing_lock_notice__', () => { });
 
-    registerMenuActionGuarded('guia_basica', () => { infoModal.open('guia_basica') });
-    registerMenuActionGuarded('instrucciones_completas', () => { infoModal.open('instrucciones') });
-    registerMenuActionGuarded('faq', () => { infoModal.open('faq') });
+    const openInfoFromMenu = (key) => {
+      if (isIndependentModalAdmissionBlocked({ excludeInfo: true })) {
+        window.Notify.toastMain('renderer.main.alerts.modal_action_blocked', { type: 'info' });
+        return;
+      }
+      infoModal.open(key);
+    };
+    registerMenuActionGuarded('guia_basica', () => { openInfoFromMenu('guia_basica') });
+    registerMenuActionGuarded('instrucciones_completas', () => { openInfoFromMenu('instrucciones') });
+    registerMenuActionGuarded('faq', () => { openInfoFromMenu('faq') });
     registerMenuActionGuarded('diseno_skins', () => {
       window.Notify.notifyMain('renderer.main.alerts.wip.design_skins'); // WIP
     });
@@ -1582,6 +1594,10 @@ function registerMenuActions() {
       }
     });
     registerMenuActionGuarded('enable_google_ocr', async () => {
+      if (isIndependentModalAdmissionBlocked()) {
+        window.Notify.toastMain('renderer.main.alerts.modal_action_blocked', { type: 'info' });
+        return;
+      }
       if (!textExtractionOcrActivation
         || typeof textExtractionOcrActivation.startFromPreferencesMenu !== 'function') {
         log.warn('TextExtractionOcrActivation.startFromPreferencesMenu unavailable; menu action skipped.');
@@ -1602,7 +1618,7 @@ function registerMenuActions() {
       await textExtractionOcrDisconnect.startFromPreferencesMenu();
     });
 
-    registerMenuActionGuarded('links_interes', () => { infoModal.open('links_interes') });
+    registerMenuActionGuarded('links_interes', () => { openInfoFromMenu('links_interes') });
 
     registerMenuActionGuarded('actualizar_version', async () => {
       try {
@@ -1616,7 +1632,7 @@ function registerMenuActions() {
       }
     });
 
-    registerMenuActionGuarded('acerca_de', () => { infoModal.open('acerca_de') });
+    registerMenuActionGuarded('acerca_de', () => { openInfoFromMenu('acerca_de') });
     return;
   }
 
@@ -1648,6 +1664,7 @@ function bindSpeedControls() {
   readingSpeedTestUi.configure({
     onLockChange: syncMainInteractionLockUi,
     getSettingsCache: () => settingsCache,
+    canOpenEntry: () => !isIndependentModalAdmissionBlocked(),
   });
   wpmControls.bind({
     guardUserAction,
@@ -1802,6 +1819,7 @@ function configureTextExtractionModules() {
     textExtractionOcrActivation.configure({
       ocrConnectionFlow: textExtractionOcrConnectionFlow,
       isTerminationAttempt: textExtractionEntry.isTerminationAttempt,
+      canPresentDisclosure: () => !isIndependentModalAdmissionBlocked(),
     });
   } else {
     log.warn('TextExtractionOcrActivation.configure unavailable; Preferences > Enable Google OCR will be disabled.');
@@ -1874,7 +1892,7 @@ function initializeDelegatedIntegrations() {
   if (browserExtensionModal && typeof browserExtensionModal.configure === 'function') {
     browserExtensionModal.configure({
       electronAPI: window.electronAPI,
-      hasBlockingModalOpen: hasBlockingMainWindowModalOpen,
+      hasBlockingModalOpen: isIndependentModalAdmissionBlocked,
     });
   } else {
     log.warn('BrowserExtensionModal.configure unavailable; browser extension entry disabled.');
@@ -2149,12 +2167,16 @@ async function handleLoadSnapshot() {
 
 async function handleSaveSnapshot() {
   if (!guardUserAction('snapshot-save')) return;
+  if (isIndependentModalAdmissionBlocked()) {
+    window.Notify.toastMain('renderer.main.alerts.modal_action_blocked', { type: 'info' });
+    return;
+  }
   if (typeof saveSnapshot !== 'function') {
     log.warn('saveSnapshot unavailable; snapshot-save action skipped.');
     return;
   }
   try {
-    await saveSnapshot();
+    await saveSnapshot({ canPresent: () => !isIndependentModalAdmissionBlocked() });
   } catch (error) {
     log.error('Error saving snapshot:', error);
   }
@@ -2254,6 +2276,10 @@ function bindHelpAction() {
 
 async function handleOpenReadingSpeedTest() {
   if (!guardUserAction('reading-speed-test')) return;
+  if (isIndependentModalAdmissionBlocked()) {
+    window.Notify.toastMain('renderer.main.alerts.modal_action_blocked', { type: 'info' });
+    return;
+  }
   try {
     await readingSpeedTestUi.openEntryFlow();
   } catch (error) {

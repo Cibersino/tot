@@ -653,6 +653,57 @@ async function createRendererHarness({
   };
 }
 
+test('Info menu respects an extension modal and preserves Info navigation', async () => {
+  let extensionOpen = true;
+  const harness = await createRendererHarness({
+    browserExtensionModalOverrides: { hasBlockingModalOpen: () => extensionOpen },
+  });
+  harness.invokeMenuAction('guia_basica');
+  assert.notEqual(harness.getElement('infoModal').getAttribute('aria-hidden'), 'false');
+  assert.ok(harness.notifications.includes('renderer.main.alerts.modal_action_blocked'));
+  extensionOpen = false;
+  harness.invokeMenuAction('guia_basica');
+  assert.equal(harness.getElement('infoModal').getAttribute('aria-hidden'), 'false');
+  const oldTitle = harness.getElement('infoModalTitle').textContent;
+  harness.invokeMenuAction('acerca_de');
+  assert.notEqual(harness.getElement('infoModalTitle').textContent, oldTitle);
+});
+
+test('an admitted extraction prevents Info and OCR modal entry', async () => {
+  const harness = await createRendererHarness({
+    textExtractionEntryOverrides: { isOperationActive: () => true },
+  });
+  harness.invokeMenuAction('faq');
+  harness.invokeMenuAction('enable_google_ocr');
+  assert.notEqual(harness.getElement('infoModal').getAttribute('aria-hidden'), 'false');
+  assert.equal(harness.notifications.filter((key) => key === 'renderer.main.alerts.modal_action_blocked').length, 2);
+  assert.equal(harness.getTextExtractionEntryConfig().guardUserAction('unrelated-action'), true);
+});
+
+test('Info menu remains blocked while the snapshot parent is open', async () => {
+  const harness = await createRendererHarness();
+  harness.getElement('snapshotSaveTagsModal').setAttribute('aria-hidden', 'false');
+  harness.getElement('snapshotTagManagerModal').setAttribute('aria-hidden', 'false');
+  harness.invokeMenuAction('faq');
+  assert.notEqual(harness.getElement('infoModal').getAttribute('aria-hidden'), 'false');
+  assert.equal(harness.getElement('snapshotTagManagerModal').getAttribute('aria-hidden'), 'false');
+});
+
+test('extension admission observes the extraction operation without locking the whole UI', async () => {
+  let active = false;
+  let extensionAdmission;
+  const harness = await createRendererHarness({
+    textExtractionEntryOverrides: { isOperationActive: () => active },
+    browserExtensionModalOverrides: {
+      configure(options) { extensionAdmission = options.hasBlockingModalOpen; },
+    },
+  });
+  assert.equal(extensionAdmission(), false);
+  active = true;
+  assert.equal(extensionAdmission(), true);
+  assert.equal(harness.getTextExtractionEntryConfig().guardUserAction('unrelated-action'), true);
+});
+
 test('Main startup has no programmatic initial DOM focus', async () => {
   const focusCalls = [];
 
