@@ -169,8 +169,9 @@
     title.textContent = tRenderer('renderer.text_extraction.pdf_options.title');
     message.textContent = tRenderer('renderer.text_extraction.pdf_options.message');
     fileLabel.textContent = tRenderer('renderer.text_extraction.pdf_options.file_label');
-    fileName.textContent = inspectedFileName;
-    fileName.setAttribute('data-tot-tooltip', inspectedFileName);
+    fileName.textContent = inspectedFileName ?? '';
+    if (inspectedFileName === null) fileName.removeAttribute('data-tot-tooltip');
+    else fileName.setAttribute('data-tot-tooltip', inspectedFileName);
     renderSummaryValue(
       totalPagesSummary,
       'renderer.text_extraction.pdf_options.total_pages_label',
@@ -246,7 +247,7 @@
       && inspection.fileInfo
       && typeof inspection.fileInfo.fileName === 'string'
       ? inspection.fileInfo.fileName
-      : '';
+      : null;
 
     renderModalText(totalPages, inspectedFileName);
     resetModalState(totalPages);

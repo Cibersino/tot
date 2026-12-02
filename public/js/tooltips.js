@@ -52,8 +52,8 @@
 
   function isTooltipTarget(element) {
     return Boolean(element
-      && typeof element.getAttribute === 'function'
-      && normalizeText(element.getAttribute(TOOLTIP_ATTRIBUTE)));
+      && typeof element.hasAttribute === 'function'
+      && element.hasAttribute(TOOLTIP_ATTRIBUTE));
   }
 
   function findTooltipTarget(element) {
@@ -95,8 +95,10 @@
 
   function currentTarget() {
     // Focus intentionally takes precedence over hover for a focused control.
-    if (isTooltipTarget(focusedElement)) return focusedElement;
-    if (isTooltipTarget(hoveredElement)) return hoveredElement;
+    const focusedTarget = findTooltipTarget(focusedElement);
+    if (focusedTarget) return focusedTarget;
+    const hoveredTarget = findTooltipTarget(hoveredElement);
+    if (hoveredTarget) return hoveredTarget;
     return null;
   }
 
@@ -108,11 +110,6 @@
     }
 
     const text = normalizeText(target.getAttribute(TOOLTIP_ATTRIBUTE));
-    if (!text) {
-      if (tooltip) tooltip.hidden = true;
-      return;
-    }
-
     const tooltipElement = ensureTooltip();
     tooltipElement.textContent = text;
     tooltipElement.style.left = '';
@@ -121,14 +118,20 @@
     positionTooltip(target);
   }
 
-  function isWithinTarget(target, relatedTarget) {
-    return Boolean(target && relatedTarget && target.contains(relatedTarget));
-  }
-
-  function clearDismissalWhenInactive(target) {
-    if (dismissedElement === target && hoveredElement !== target && focusedElement !== target) {
+  function clearDismissalWhenInactive() {
+    if (dismissedElement && (!isTooltipTarget(dismissedElement)
+      || (findTooltipTarget(hoveredElement) !== dismissedElement
+        && findTooltipTarget(focusedElement) !== dismissedElement))) {
       dismissedElement = null;
     }
+  }
+
+  function setFocusedElement(element) {
+    const previousTarget = findTooltipTarget(focusedElement);
+    focusedElement = element;
+    const nextTarget = findTooltipTarget(focusedElement);
+    if (nextTarget && nextTarget !== previousTarget) dismissedElement = null;
+    clearDismissalWhenInactive();
   }
 
   function clearDetachedTargets() {
@@ -146,46 +149,36 @@
       dismissedElement = null;
     }
 
-    if (targetCleared) refreshTooltip();
+    if (targetCleared) {
+      clearDismissalWhenInactive();
+      refreshTooltip();
+    }
   }
 
   // =============================================================================
   // Event wiring
   // =============================================================================
   document.addEventListener('pointerover', (event) => {
-    const target = findTooltipTarget(event.target);
-    if (!target || target === hoveredElement) return;
-    // Subordinate hover activity must not revive an Escape-dismissed dominant focus target.
-    if (dismissedElement
-      && dismissedElement !== target
-      && dismissedElement !== focusedElement) {
-      dismissedElement = null;
-    }
-    hoveredElement = target;
+    hoveredElement = event.target;
+    clearDismissalWhenInactive();
     refreshTooltip();
   });
 
   document.addEventListener('pointerout', (event) => {
-    const target = findTooltipTarget(event.target);
-    if (!target || target !== hoveredElement || isWithinTarget(target, event.relatedTarget)) return;
-    hoveredElement = null;
-    clearDismissalWhenInactive(target);
+    if (!hoveredElement || !event.target.contains(hoveredElement)) return;
+    hoveredElement = event.relatedTarget && event.relatedTarget.nodeType === 1 ? event.relatedTarget : null;
+    clearDismissalWhenInactive();
     refreshTooltip();
   });
 
   document.addEventListener('focusin', (event) => {
-    const target = findTooltipTarget(event.target);
-    if (!target) return;
-    if (target !== focusedElement) dismissedElement = null;
-    focusedElement = target;
+    setFocusedElement(event.target);
     refreshTooltip();
   });
 
   document.addEventListener('focusout', (event) => {
-    const target = findTooltipTarget(event.target);
-    if (!target || target !== focusedElement || isWithinTarget(target, event.relatedTarget)) return;
-    focusedElement = null;
-    clearDismissalWhenInactive(target);
+    if (!focusedElement || !event.target.contains(focusedElement)) return;
+    setFocusedElement(event.relatedTarget && event.relatedTarget.nodeType === 1 ? event.relatedTarget : null);
     refreshTooltip();
   });
 
@@ -215,14 +208,18 @@
       records.forEach((record) => {
         if (record.type === 'attributes'
           && record.attributeName === TOOLTIP_ATTRIBUTE
-          && (record.target === hoveredElement || record.target === focusedElement)) {
+          && ((hoveredElement && record.target.contains(hoveredElement))
+            || (focusedElement && record.target.contains(focusedElement)))) {
           activeValueChanged = true;
         }
         if (record.type === 'childList') childListChanged = true;
       });
 
       if (childListChanged) clearDetachedTargets();
-      if (activeValueChanged) refreshTooltip();
+      if (activeValueChanged) {
+        clearDismissalWhenInactive();
+        refreshTooltip();
+      }
     });
 
     tooltipObserver.observe(document.documentElement, {

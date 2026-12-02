@@ -39,6 +39,9 @@ function createElement(id) {
     getAttribute(name) {
       return Object.prototype.hasOwnProperty.call(attributes, name) ? attributes[name] : null;
     },
+    removeAttribute(name) {
+      delete attributes[name];
+    },
     focus() {
       this.focusCount += 1;
     },
@@ -308,6 +311,26 @@ test('PDF options modal returns range selection and keep intent through the publ
       },
     }
   );
+});
+
+test('PDF filename tooltip distinguishes missing filenames from supplied strings', async () => {
+  const harness = createHarness();
+  const fileName = harness.elements.textExtractionPdfOptionsModalFileName;
+  for (const [fileInfo, expected] of [
+    [{ fileName: 'book.pdf' }, 'book.pdf'],
+    [undefined, null],
+    [{ fileName: 7 }, null],
+    [{ fileName: '' }, ''],
+    [{ fileName: '   ' }, '   '],
+  ]) {
+    const pending = harness.prompt({ inspection: { totalPages: 12, fileInfo } });
+    assert.equal(fileName.textContent, expected ?? '');
+    assert.equal(fileName.getAttribute('data-tot-tooltip'), expected);
+    harness.applyTranslations();
+    assert.equal(fileName.getAttribute('data-tot-tooltip'), expected);
+    harness.elements.textExtractionPdfOptionsModalCancel.dispatch('click');
+    await pending;
+  }
 });
 
 test('PDF options markup makes the ellipsized technical filename keyboard reachable', () => {

@@ -210,6 +210,124 @@ test('pointer and keyboard focus independently show and hide the visual bubble',
   assert.equal(tooltip.hidden, true);
 });
 
+test('present empty and whitespace values use the normal tooltip path, unlike an absent attribute', () => {
+  for (const value of ['', '   ', '  Help  ']) {
+    for (const activation of ['pointerover', 'focusin']) {
+      const harness = createHarness();
+      harness.button.setAttribute('data-tot-tooltip', value);
+      harness.dispatch(activation, { target: harness.button });
+      const tooltip = getTooltip(harness);
+      assert.equal(tooltip.hidden, false);
+      assert.equal(tooltip.textContent, value.trim());
+      assert.equal(tooltip.getAttribute('aria-hidden'), 'true');
+      assert.equal(tooltip.getAttribute('role'), null);
+      assert.equal(harness.button.getAttribute('aria-label'), 'Edit text');
+      assert.equal(harness.button.getAttribute('aria-describedby'), 'edit-description');
+      assert.deepEqual(harness.tooltipMeasurementWidths, [120]);
+    }
+  }
+  const harness = createHarness();
+  harness.button.removeAttribute('data-tot-tooltip');
+  harness.dispatch('focusin', { target: harness.button });
+  assert.equal(getTooltip(harness), undefined);
+});
+
+test('active tooltip additions, value changes and removals follow attribute presence', () => {
+  for (const [enter, leave] of [['focusin', 'focusout'], ['pointerover', 'pointerout']]) {
+    const harness = createHarness();
+    harness.button.removeAttribute('data-tot-tooltip');
+    const child = harness.createElement('span');
+    harness.button.appendChild(child);
+    harness.dispatch(enter, { target: child });
+    assert.equal(getTooltip(harness), undefined);
+    harness.button.setAttribute('data-tot-tooltip', '');
+    harness.notifyTooltipChange();
+    const tooltip = getTooltip(harness);
+    assert.equal(tooltip.hidden, false);
+    assert.equal(tooltip.textContent, '');
+    harness.button.setAttribute('data-tot-tooltip', '  Updated  ');
+    harness.notifyTooltipChange();
+    assert.equal(tooltip.textContent, 'Updated');
+    harness.button.removeAttribute('data-tot-tooltip');
+    harness.notifyTooltipChange();
+    assert.equal(tooltip.hidden, true);
+    harness.dispatch(leave, { target: child, relatedTarget: null });
+    harness.button.setAttribute('data-tot-tooltip', 'After exit');
+    harness.notifyTooltipChange();
+    assert.equal(tooltip.hidden, true);
+  }
+});
+
+test('blank focused tooltip takes precedence and obeys Escape until focus moves', () => {
+  const harness = createHarness();
+  const hovered = appendTooltipTarget(harness, 'Hovered');
+  harness.button.setAttribute('data-tot-tooltip', ' ');
+  harness.dispatch('pointerover', { target: hovered });
+  harness.dispatch('focusin', { target: harness.button });
+  const tooltip = getTooltip(harness);
+  assert.equal(tooltip.textContent, '');
+  let prevented = false;
+  harness.dispatch('keydown', {
+    key: 'Escape',
+    preventDefault() { prevented = true; },
+    stopImmediatePropagation() {},
+  });
+  assert.equal(prevented, true);
+  assert.equal(tooltip.hidden, true);
+  harness.dispatch('pointerover', { target: hovered });
+  assert.equal(tooltip.hidden, true);
+  harness.dispatch('focusout', { target: harness.button, relatedTarget: null });
+  assert.equal(tooltip.hidden, false);
+  assert.equal(tooltip.textContent, 'Hovered');
+});
+
+test('removing a dismissed focused tooltip allows hover and a newly declared tooltip', () => {
+  const harness = createHarness();
+  const hovered = appendTooltipTarget(harness, 'Hovered');
+  harness.dispatch('pointerover', { target: hovered });
+  harness.dispatch('focusin', { target: harness.button });
+  const tooltip = getTooltip(harness);
+  harness.dispatch('keydown', { key: 'Escape', preventDefault() {}, stopImmediatePropagation() {} });
+  harness.button.removeAttribute('data-tot-tooltip');
+  harness.notifyTooltipChange();
+  assert.equal(tooltip.hidden, false);
+  assert.equal(tooltip.textContent, 'Hovered');
+  harness.button.setAttribute('data-tot-tooltip', '');
+  harness.notifyTooltipChange();
+  assert.equal(tooltip.hidden, false);
+  assert.equal(tooltip.textContent, '');
+});
+
+test('focus movement inside one tooltip target preserves its dismissal', () => {
+  const harness = createHarness();
+  const first = harness.createElement('span');
+  const second = harness.createElement('span');
+  harness.button.appendChild(first);
+  harness.button.appendChild(second);
+  harness.dispatch('focusin', { target: first });
+  const tooltip = getTooltip(harness);
+  harness.dispatch('keydown', { key: 'Escape', preventDefault() {}, stopImmediatePropagation() {} });
+  harness.dispatch('focusout', { target: first, relatedTarget: second });
+  harness.dispatch('focusin', { target: second });
+  assert.equal(tooltip.hidden, true);
+  harness.dispatch('focusout', { target: second, relatedTarget: null });
+  harness.dispatch('focusin', { target: first });
+  assert.equal(tooltip.hidden, false);
+});
+
+test('leaving after attribute removal clears active state without a mutation observer', () => {
+  const harness = createHarness({ mutationObserverAvailable: false });
+  harness.dispatch('pointerover', { target: harness.button });
+  const tooltip = getTooltip(harness);
+  harness.button.removeAttribute('data-tot-tooltip');
+  harness.dispatch('pointerout', { target: harness.button, relatedTarget: null });
+  assert.equal(tooltip.hidden, true);
+  harness.button.setAttribute('data-tot-tooltip', 'Later');
+  harness.dispatch('focusin', { target: harness.button });
+  assert.equal(tooltip.hidden, false);
+  assert.equal(tooltip.textContent, 'Later');
+});
+
 test('focused tooltip dismissal survives hover activity on subordinate targets', () => {
   const harness = createHarness();
   const hoverB = appendTooltipTarget(harness, 'Hover B');

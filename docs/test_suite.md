@@ -2176,6 +2176,15 @@ nonconforming persisted data without migration or repair.
 - In the editor, the spellcheck toggle label and text-size control labels/tooltips update with the rest of the window text.
 - In the quick calculator, the window title, selector labels, row labels, and any visible derived integer formatting follow the active language/settings.
 
+#### REG-I18N-03 Visual tooltip interaction and explicit values
+**Goal:** the shared visual presenter follows its declared value and remains separate from accessible semantics.
+1. In the Main window or Text Editor, use the pointer and keyboard to activate a control with a visual tooltip. Check its displayed text and dismiss it with Escape without moving focus; move focus away and back to show it again.
+2. While a tooltip control has focus, use DevTools on that control to set `data-tot-tooltip` to an empty string and then whitespace. Confirm the normalized empty bubble follows the same focus and Escape behavior. Set a nonblank value and confirm it refreshes; remove the attribute and confirm the bubble disappears or yields to an independently hovered tooltip.
+3. Restore the page, switch between Spanish and English while a tooltip is active, and check the value refreshes. Inspect the control with an accessibility inspector or supported screen reader: its name and description remain independently supplied, and the visual bubble is hidden from accessibility APIs.
+4. Open PDF page options for a named file and check its filename tooltip on hover and focus.
+
+**Expected:** supplied values use the normal presentation path; an absent attribute does not declare a tooltip. Focus takes priority over a different hovered target, Escape dismisses the visible bubble without moving focus, and visual tooltip changes do not alter the control's name or description.
+
 ---
 
 ### REG-UPDATER — Manual update check
