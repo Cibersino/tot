@@ -303,6 +303,53 @@ test('Info screenshot enhancements survive content replacement without duplicati
   assert.equal(harness.getActiveElement(), replacementScreenshot);
 });
 
+test('Info links diagnose an intercepted hash with no matching target on each attempt', () => {
+  const harness = createHarness();
+  harness.bind();
+  const link = harness.createLink('#missing-section');
+  let prevented = 0;
+
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    harness.container.dispatch('click', { target: link, preventDefault() { prevented += 1; } });
+  }
+
+  const missingTargets = harness.logs.filter((entry) => entry.args[0] === 'Info modal link target unavailable:');
+  assert.equal(prevented, 2);
+  assert.equal(missingTargets.length, 2);
+  assert.deepEqual(missingTargets.map((entry) => entry.args[1]), ['missing-section', 'missing-section']);
+  assert.deepEqual(harness.notifications, []);
+});
+
+test('Info screenshot activation diagnoses an unavailable image source', () => {
+  const harness = createHarness();
+  harness.bind();
+  const screenshot = harness.getScreenshot();
+  screenshot.currentSrc = '';
+  screenshot.src = '';
+  let prevented = false;
+
+  harness.container.dispatch('click', { target: screenshot, preventDefault() { prevented = true; } });
+
+  assert.equal(prevented, true);
+  assert.equal(harness.body._children[0].getAttribute('aria-hidden'), 'true');
+  assert.ok(harness.logs.some((entry) => entry.args[0] === 'Info media lightbox could not open: screenshot source unavailable.'));
+});
+
+test('Info link unavailability is diagnosed even if notification throws', () => {
+  const harness = createHarness();
+  harness.bind();
+  harness.window.Notify.notifyMain = () => { throw new Error('notification failed'); };
+  const link = harness.createLink('appdoc:license');
+
+  harness.container.dispatch('click', { target: link });
+
+  assert.equal(harness.logs[0].level, 'warn');
+  assert.equal(harness.logs[0].args[0], 'openAppDoc not available; blocked app doc:');
+  assert.equal(harness.logs[0].args[1], 'license');
+  assert.equal(harness.logs[1].level, 'error');
+  assert.equal(harness.logs[1].args[0], 'Error handling info modal link click:');
+});
+
 test('Info links acquire the current provider only for bridge actions', async () => {
   const harness = createHarness();
   const calls = [];
