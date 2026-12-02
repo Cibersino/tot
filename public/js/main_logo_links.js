@@ -87,7 +87,7 @@
         if (typeof canAcceptBrandLinkAction === 'function' && !canAcceptBrandLinkAction()) {
           log.warnOnce(
             `main_logo_links.action_not_admitted.${id}`,
-            'Main logo external URL action ignored: main renderer is not ready or terminal after i18n failure.',
+            'Main logo external URL action ignored: main renderer or logo capability is unavailable.',
             id
           );
           return;

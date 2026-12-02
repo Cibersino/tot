@@ -900,18 +900,28 @@ test('terminal renderer i18n failure respects Task refusal without authorizing q
   const events = [];
   let commandHandler;
   let sequencer;
+  let updatesBeforeFailure;
   const close = { prevented: false, preventDefault() { this.prevented = true; } };
   const transitionFailure = new Error('Cannot restore renderer translations');
   transitionFailure.rendererI18nTransition = { hadEstablishedState: true, restorationFailed: true };
   const harness = await createRendererHarness({
     transitionFailureLanguage: 'es',
     transitionFailure,
+    currentTextRuntimeOverrides: {
+      setTerminalPresentationUnavailable() { throw new Error('runtime i18n must not disable presentation'); },
+    },
+    statusUiOverrides: {
+      setTerminalUnavailable() { throw new Error('runtime i18n must not disable status presentation'); },
+    },
     electronMethodOverrides: {
       onApplicationTerminationCommand(handler) { commandHandler = handler; },
       respondToApplicationTermination(response) {
         ipc.emit('application-termination-response', { sender: contents }, response);
       },
-      reportRendererI18nFailure() { sequencer.handleEvent(close); },
+      reportRendererI18nFailure() {
+        assert.equal(harness.presetComboboxUpdates.length, updatesBeforeFailure);
+        sequencer.handleEvent(close);
+      },
     },
     textExtractionEntryOverrides: {
       beginTerminationAttempt() { events.push('begin'); },
@@ -934,6 +944,7 @@ test('terminal renderer i18n failure respects Task refusal without authorizing q
     reportFailure: () => assert.fail('Task refusal is not a teardown failure'),
     log: { error() {} },
   });
+  updatesBeforeFailure = harness.presetComboboxUpdates.length;
   await harness.subscriptions.settingsChanged({ language: 'es', modeConteo: 'preciso' });
   await flushAsyncWork();
   assert.equal(close.prevented, true);
@@ -941,7 +952,9 @@ test('terminal renderer i18n failure respects Task refusal without authorizing q
   taskOwner.handleCloseResponse({ sender: task.webContents }, { kind: 'normal', allow: false });
   await flushAsyncWork();
   assert.deepEqual(events, ['begin', 'release']);
-  assert.equal(harness.getElement('btnHelp').disabled, true);
+  assert.equal(harness.getElement('btnHelp').disabled, false);
+  harness.getElement('btnHelp').dispatch('click');
+  assert.equal(harness.notificationCalls.length, 1);
 });
 
 test('main renderer logs initial listener, core-ready, and READY acknowledgment milestones', async () => {
@@ -1924,26 +1937,37 @@ test('main renderer applies independent settings after a recoverable language tr
   assert.equal(harness.errors.length, 1);
 });
 
-test('main renderer does not admit later settings semantics after a terminal language failure', async () => {
+test('main renderer applies independent settings and preset events after a terminal language failure', async () => {
   const transitionFailure = new Error('Cannot restore renderer translations');
   transitionFailure.rendererI18nTransition = {
     hadEstablishedState: true,
     restorationFailed: true,
   };
+  let failedLanguageAttempts = 0;
+  let failureReports = 0;
   const harness = await createRendererHarness({
     transitionFailureLanguage: 'es',
     transitionFailure,
+    transitionWait(language) { if (language === 'es') failedLanguageAttempts += 1; },
+    electronMethodOverrides: { reportRendererI18nFailure() { failureReports += 1; } },
   });
 
   await harness.subscriptions.settingsChanged({ language: 'es', modeConteo: 'simple' });
+  await harness.subscriptions.settingsChanged({ language: 'es', modeConteo: 'simple' });
   await harness.subscriptions.settingsChanged({ language: 'en', modeConteo: 'simple' });
-  await harness.subscriptions.presetCreated({ name: 'Ignored after terminal failure' });
+  await harness.subscriptions.presetCreated({
+    preset: { name: 'Available after terminal failure', wpm: 300 },
+    preferenceScopeId: 'en',
+    settingsSnapshot: { language: 'en' },
+  });
 
-  assert.equal(harness.getElement('toggleModoPreciso').checked, true);
-  assert.equal(harness.getPresetCreatedCalls(), 0);
+  assert.equal(harness.getElement('toggleModoPreciso').checked, false);
+  assert.equal(harness.getPresetCreatedCalls(), 1);
+  assert.equal(failedLanguageAttempts, 1);
+  assert.equal(failureReports, 1);
 });
 
-test('main renderer withdraws brand-logo action admission after terminal i18n failure', async () => {
+test('main renderer retains brand-logo action admission after terminal i18n failure', async () => {
   let canAcceptBrandLinkAction = null;
   const transitionFailure = new Error('Cannot restore renderer translations');
   transitionFailure.rendererI18nTransition = {
@@ -1966,7 +1990,7 @@ test('main renderer withdraws brand-logo action admission after terminal i18n fa
 
   await harness.subscriptions.settingsChanged({ language: 'es', modeConteo: 'preciso' });
 
-  assert.equal(canAcceptBrandLinkAction(), false);
+  assert.equal(canAcceptBrandLinkAction(), true);
 });
 
 test('main renderer locks brand-logo controls when their optional owner is unavailable', async () => {
@@ -1979,7 +2003,7 @@ test('main renderer locks brand-logo controls when their optional owner is unava
   assert.equal(harness.errors.length, 0);
 });
 
-test('main renderer retains Runtime state and matching-text ingestion after terminal i18n failure', async () => {
+test('main renderer retains normal Runtime presentation and text ingestion after terminal i18n failure', async () => {
   const transitionFailure = new Error('Cannot restore renderer translations');
   transitionFailure.rendererI18nTransition = {
     hadEstablishedState: true,
@@ -2010,7 +2034,7 @@ test('main renderer retains Runtime state and matching-text ingestion after term
     requestId: 42,
   });
 
-  assert.equal(harness.currentTextRuntimeCalls.terminalPresentationUnavailableCount, 1);
+  assert.equal(harness.currentTextRuntimeCalls.terminalPresentationUnavailableCount, 0);
   assert.equal(harness.statusUiCalls.processingModeStates.length, processingStateCount + 1);
   assert.equal(harness.statusUiCalls.currentTextProcessingStates.length, currentTextStateCount + 1);
   assert.equal(harness.currentTextRuntimeCalls.processingStates.length, runtimeStateCount + 1);
@@ -2150,7 +2174,7 @@ test('a Browser Extension translation failure closes an open modal and remains d
   assert.equal(modal.getAttribute('aria-hidden'), 'true');
 });
 
-test('terminal Main translation failure closes an open Browser Extension modal', async () => {
+test('terminal Main translation failure leaves an open Browser Extension modal available', async () => {
   const transitionFailure = new Error('Cannot restore renderer translations');
   transitionFailure.rendererI18nTransition = { hadEstablishedState: true, restorationFailed: true };
   const harness = await createRendererHarness({
@@ -2164,8 +2188,8 @@ test('terminal Main translation failure closes an open Browser Extension modal',
   assert.equal(modal.getAttribute('aria-hidden'), 'false');
 
   await harness.subscriptions.settingsChanged({ language: 'es', modeConteo: 'preciso' });
-  assert.equal(modal.getAttribute('aria-hidden'), 'true');
-  assert.equal(trigger.disabled, true);
+  assert.equal(modal.getAttribute('aria-hidden'), 'false');
+  assert.equal(trigger.disabled, false);
 });
 
 test('main renderer keeps the optional Browser Extension capability unavailable after translation failure', async () => {

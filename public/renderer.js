@@ -229,7 +229,8 @@ let isModeConteoPersistencePending = false;
 let idiomaActual = DEFAULT_LANG;
 let settingsCache = null;
 let settingsApplicationQueue = Promise.resolve();
-let mainRendererI18nTerminal = false;
+let mainRendererI18nStartupFailed = false;
+let mainRendererI18nRuntimeFailed = false;
 let cronoController = null;
 
 function getCurrentTextCountContext() {
@@ -332,7 +333,7 @@ if (!currentTextRefreshPolicy
 const PROCESSING_LOCK_NOTICE_THROTTLE_MS = 1000;
 
 function isRendererReady() {
-  return !mainRendererI18nTerminal && rendererReadyState === 'READY';
+  return !mainRendererI18nStartupFailed && rendererReadyState === 'READY';
 }
 
 function isProcessingModeActive() {
@@ -446,7 +447,7 @@ function syncMainInteractionLockUi() {
   setControlInteractionLocked(cronoResetButton, locked);
   if (browserExtensionModal && typeof browserExtensionModal.setInteractionLocked === 'function') {
     browserExtensionModal.setInteractionLocked(locked || !browserExtensionCapabilityAvailable, {
-      closeOpenModal: mainRendererI18nTerminal || !browserExtensionCapabilityAvailable,
+      closeOpenModal: mainRendererI18nStartupFailed || !browserExtensionCapabilityAvailable,
     });
   } else {
     if (!browserExtensionCapabilityAvailable) {
@@ -667,7 +668,7 @@ function scheduleDeferredBootstrapSettleAfterUnlock() {
 }
 
 function maybeUnblockReady() {
-  if (mainRendererI18nTerminal) return;
+  if (mainRendererI18nStartupFailed) return;
   if (!rendererInvariantsReady || !startupReadyReceived) return;
   if (rendererReadyState === 'READY') return;
   rendererReadyState = 'READY';
@@ -944,10 +945,14 @@ function reportRendererI18nFailure(error, { startup = false } = {}) {
 }
 
 function reportTerminalRendererI18nFailure(kind) {
-  mainRendererI18nTerminal = true;
-  currentTextRuntime.setTerminalPresentationUnavailable();
-  textExtractionStatusUi.setTerminalUnavailable();
-  syncMainInteractionLockUi();
+  if (kind === 'startup' || kind === 'startup-api') {
+    mainRendererI18nStartupFailed = true;
+    currentTextRuntime.setTerminalPresentationUnavailable();
+    textExtractionStatusUi.setTerminalUnavailable();
+    syncMainInteractionLockUi();
+  } else {
+    mainRendererI18nRuntimeFailed = true;
+  }
   if (!window.electronAPI || typeof window.electronAPI.reportRendererI18nFailure !== 'function') {
     log.warn('electronAPI.reportRendererI18nFailure unavailable (ignored); closing failed renderer locally.');
     if (typeof window.close === 'function') window.close();
@@ -1033,7 +1038,7 @@ function setCurrentTextAndUpdateUI(payload, options = {}) {
 // Listen for stopwatch status from main (authoritative state)
 if (window.electronAPI && typeof window.electronAPI.onCronoState === 'function') {
   window.electronAPI.onCronoState((state) => {
-    if (mainRendererI18nTerminal) return;
+    if (mainRendererI18nStartupFailed) return;
     try {
       if (cronoController && typeof cronoController.handleState === 'function') {
         cronoController.handleState(state);
@@ -1082,7 +1087,8 @@ async function applySettingsChange(newSettings) {
     const idiomaCambio = (nuevoIdioma !== idiomaActual);
     let presetOutcome = null;
     let recoveredLanguageFailure = false;
-    if (idiomaCambio) {
+    // The shared transition queue remains rejected after terminal restoration failure.
+    if (idiomaCambio && !mainRendererI18nRuntimeFailed) {
       try {
         await transitionMainRendererLanguage(nuevoIdioma, {
           candidateSettings: nextSettings,
@@ -1109,7 +1115,9 @@ async function applySettingsChange(newSettings) {
         }
       }
     } else {
-      settingsCache = nextSettings;
+      settingsCache = mainRendererI18nRuntimeFailed
+        ? { ...nextSettings, language: idiomaActual }
+        : nextSettings;
     }
     const modeChanged = !!(settingsCache.modeConteo && settingsCache.modeConteo !== modoConteo);
     if (modeChanged) {
@@ -1143,9 +1151,8 @@ async function applySettingsChange(newSettings) {
 
 function enqueueMainSemanticWork(work) {
   const run = async () => {
-    // Window closure is coordinated asynchronously through the main process.
-    // Do not admit queued main-renderer semantic work after terminal i18n failure.
-    if (mainRendererI18nTerminal) return;
+    // A failed startup must not admit queued semantic work before closure.
+    if (mainRendererI18nStartupFailed) return;
     return work();
   };
   settingsApplicationQueue = settingsApplicationQueue.then(run, run);
@@ -1188,7 +1195,7 @@ function armCurrentTextSubscription() {
 
   window.electronAPI.onCurrentTextUpdated((payload) => {
     try {
-      setCurrentTextAndUpdateUI(payload, { applyRules: !mainRendererI18nTerminal });
+      setCurrentTextAndUpdateUI(payload, { applyRules: !mainRendererI18nStartupFailed });
     } catch (error) {
       log.error('Error handling current-text-updated:', error);
     }
@@ -1242,7 +1249,7 @@ function armIpcSubscriptions() {
   if (window.electronAPI) {
     if (typeof window.electronAPI.onStartupReady === 'function') {
       window.electronAPI.onStartupReady(() => {
-        if (mainRendererI18nTerminal) return;
+        if (mainRendererI18nStartupFailed) return;
         if (startupReadyReceived) {
           log.warn('startup:ready received more than once (ignored).');
           return;

@@ -97,7 +97,7 @@ test('main logo links open their normal external URLs while action admission is 
   ]);
 });
 
-test('main logo links do not admit new external actions after terminal i18n failure', () => {
+test('main logo links do not admit external actions when the owner denies admission', () => {
   const harness = loadMainLogoLinksHarness();
   const openedUrls = [];
 
