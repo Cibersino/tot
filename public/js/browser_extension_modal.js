@@ -115,7 +115,7 @@
       event.preventDefault();
     }
 
-    if (interactionLocked) return;
+    if (interactionLocked && !isModalOpen()) return;
 
     const openExternalUrl = readOpenExternalUrl();
     if (!openExternalUrl) {
@@ -193,10 +193,10 @@
     setTriggerInteractionLocked(interactionLocked);
   }
 
-  function setInteractionLocked(locked) {
+  function setInteractionLocked(locked, { closeOpenModal = false } = {}) {
     interactionLocked = !!locked;
     setTriggerInteractionLocked(interactionLocked);
-    if (interactionLocked) {
+    if (interactionLocked && closeOpenModal) {
       closeModal();
     }
   }

@@ -418,7 +418,7 @@ function setMainLogoLinksCapabilityUnavailable(reason, error = null) {
 function disableBrowserExtensionCapability() {
   browserExtensionCapabilityAvailable = false;
   if (browserExtensionModal && typeof browserExtensionModal.setInteractionLocked === 'function') {
-    browserExtensionModal.setInteractionLocked(true);
+    browserExtensionModal.setInteractionLocked(true, { closeOpenModal: true });
     return;
   }
 
@@ -445,7 +445,9 @@ function syncMainInteractionLockUi() {
   setControlInteractionLocked(cronoToggleButton, locked);
   setControlInteractionLocked(cronoResetButton, locked);
   if (browserExtensionModal && typeof browserExtensionModal.setInteractionLocked === 'function') {
-    browserExtensionModal.setInteractionLocked(locked || !browserExtensionCapabilityAvailable);
+    browserExtensionModal.setInteractionLocked(locked || !browserExtensionCapabilityAvailable, {
+      closeOpenModal: mainRendererI18nTerminal || !browserExtensionCapabilityAvailable,
+    });
   } else {
     if (!browserExtensionCapabilityAvailable) {
       const element = document.getElementById('browserExtensionLogoLink');

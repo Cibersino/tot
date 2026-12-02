@@ -124,6 +124,7 @@ async function createRendererHarness({
   transitionFailure = null,
   transitionWait = null,
   useReadingSpeedTestUi = false,
+  useRealBrowserExtensionModal = false,
   useRealMenuActions = false,
   wpmControlsOverrides = {},
 } = {}) {
@@ -540,6 +541,13 @@ async function createRendererHarness({
     window,
   };
   vm.createContext(sandbox);
+  if (useRealBrowserExtensionModal) {
+    getElement('browserExtensionModal').setAttribute('aria-hidden', 'true');
+    const extensionSource = fs.readFileSync(
+      path.resolve(__dirname, '../../../public/js/browser_extension_modal.js'), 'utf8'
+    );
+    vm.runInContext(extensionSource, sandbox, { filename: 'public/js/browser_extension_modal.js' });
+  }
   if (useRealMenuActions) {
     const menuActionsSource = fs.readFileSync(
       path.resolve(__dirname, '../../../public/js/menu_actions.js'), 'utf8'
@@ -1953,6 +1961,104 @@ test('main renderer delegates language refresh to each feature-owned active cust
     Object.fromEntries(Object.keys(before).map((owner) => [owner, 1]))
   );
   assert.equal(harness.errors.length, 0);
+});
+
+test('Main temporary locks retain the open Browser Extension modal', async () => {
+  let processing = false;
+  let terminationAdmitted = false;
+  let terminationCommand = null;
+  const focusCalls = [];
+  const harness = await createRendererHarness({
+    useRealBrowserExtensionModal: true,
+    focusCalls,
+    electronMethodOverrides: {
+      onApplicationTerminationCommand(handler) { terminationCommand = handler; },
+      respondToApplicationTermination() {},
+    },
+    textExtractionEntryOverrides: {
+      admitTermination() { terminationAdmitted = true; },
+      releaseTerminationAttempt() { terminationAdmitted = false; },
+      isTerminationAdmitted() { return terminationAdmitted; },
+    },
+    statusUiOverrides: {
+      isProcessingModeActive: () => processing,
+      applyProcessingModeState(state) { processing = state.active; },
+    },
+  });
+  const trigger = harness.getElement('browserExtensionLogoLink');
+  const modal = harness.getElement('browserExtensionModal');
+  trigger.dispatch('click');
+  assert.equal(modal.getAttribute('aria-hidden'), 'false');
+  const focusCount = focusCalls.length;
+
+  harness.subscriptions.textExtractionProcessingModeChanged({ active: true });
+  assert.equal(trigger.disabled, true);
+  assert.equal(modal.getAttribute('aria-hidden'), 'false');
+  assert.equal(focusCalls.length, focusCount);
+  harness.subscriptions.textExtractionProcessingModeChanged({ active: false });
+  assert.equal(trigger.disabled, false);
+  assert.equal(modal.getAttribute('aria-hidden'), 'false');
+  assert.equal(focusCalls.length, focusCount);
+
+  await terminationCommand({ id: 1, command: 'admit' });
+  assert.equal(trigger.disabled, true);
+  assert.equal(modal.getAttribute('aria-hidden'), 'false');
+  await terminationCommand({ id: 2, command: 'release' });
+  assert.equal(trigger.disabled, false);
+  assert.equal(modal.getAttribute('aria-hidden'), 'false');
+  assert.equal(focusCalls.length, focusCount);
+
+  harness.invokeMenuAction('guia_basica');
+  assert.notEqual(harness.getElement('infoModal').getAttribute('aria-hidden'), 'false');
+  assert.ok(harness.notifications.includes('renderer.main.alerts.modal_action_blocked'));
+});
+
+test('a Browser Extension translation failure closes an open modal and remains disabled', async () => {
+  let processing = false;
+  const harness = await createRendererHarness({
+    useRealBrowserExtensionModal: true,
+    statusUiOverrides: {
+      isProcessingModeActive: () => processing,
+      applyProcessingModeState(state) { processing = state.active; },
+    },
+  });
+  const trigger = harness.getElement('browserExtensionLogoLink');
+  const modal = harness.getElement('browserExtensionModal');
+  trigger.dispatch('click');
+  assert.equal(modal.getAttribute('aria-hidden'), 'false');
+  const title = harness.getElement('browserExtensionModalTitle');
+  Object.defineProperty(title, 'textContent', {
+    configurable: true,
+    get() { return ''; },
+    set() { throw new Error('extension translation failure'); },
+  });
+
+  await harness.subscriptions.settingsChanged({ language: 'es', modeConteo: 'preciso' });
+  assert.equal(modal.getAttribute('aria-hidden'), 'true');
+  assert.equal(trigger.disabled, true);
+  harness.subscriptions.textExtractionProcessingModeChanged({ active: true });
+  harness.subscriptions.textExtractionProcessingModeChanged({ active: false });
+  assert.equal(trigger.disabled, true);
+  trigger.dispatch('click');
+  assert.equal(modal.getAttribute('aria-hidden'), 'true');
+});
+
+test('terminal Main translation failure closes an open Browser Extension modal', async () => {
+  const transitionFailure = new Error('Cannot restore renderer translations');
+  transitionFailure.rendererI18nTransition = { hadEstablishedState: true, restorationFailed: true };
+  const harness = await createRendererHarness({
+    useRealBrowserExtensionModal: true,
+    transitionFailureLanguage: 'es',
+    transitionFailure,
+  });
+  const trigger = harness.getElement('browserExtensionLogoLink');
+  const modal = harness.getElement('browserExtensionModal');
+  trigger.dispatch('click');
+  assert.equal(modal.getAttribute('aria-hidden'), 'false');
+
+  await harness.subscriptions.settingsChanged({ language: 'es', modeConteo: 'preciso' });
+  assert.equal(modal.getAttribute('aria-hidden'), 'true');
+  assert.equal(trigger.disabled, true);
 });
 
 test('main renderer keeps the optional Browser Extension capability unavailable after translation failure', async () => {

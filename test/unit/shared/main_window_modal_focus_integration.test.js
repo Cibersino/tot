@@ -344,10 +344,54 @@ test('opening the store leaves the modal open and independent close actions stil
   trigger.dispatch('click');
   env.dispatchWindow('keydown', { key: 'Escape' });
   assert.equal(modal.getAttribute('aria-hidden'), 'true');
-  trigger.dispatch('click');
+});
+
+test('temporary interaction locks preserve the open browser-extension modal and its actions', async () => {
+  const pending = [];
+  const urls = [];
+  const env = createBrowserExtensionEnvironment((url) => {
+    urls.push(url);
+    return new Promise((resolve) => pending.push(resolve));
+  });
+  const { browserExtensionLogoLink: trigger, browserExtensionModal: modal,
+    browserExtensionChromeStoreLink: link, browserExtensionModalClose: close } = env.elements;
+  link.focus();
+  link.dispatch('click');
   env.window.BrowserExtensionModal.setInteractionLocked(true);
-  assert.equal(modal.getAttribute('aria-hidden'), 'true');
+  assert.equal(modal.getAttribute('aria-hidden'), 'false');
+  assert.equal(env.document.activeElement, link);
   assert.equal(trigger.disabled, true);
+
+  pending[0]({ ok: true });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(modal.getAttribute('aria-hidden'), 'false');
+  assert.equal(env.document.activeElement, link);
+  link.dispatch('click');
+  assert.equal(urls.length, 2);
+  pending[1]({ ok: false, reason: 'blocked' });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(env.notifications, ['renderer.info.external.blocked']);
+  assert.equal(modal.getAttribute('aria-hidden'), 'false');
+
+  close.dispatch('click');
+  assert.equal(modal.getAttribute('aria-hidden'), 'true');
+  trigger.dispatch('click');
+  link.dispatch('click');
+  assert.equal(modal.getAttribute('aria-hidden'), 'true');
+  assert.equal(urls.length, 2);
+  env.window.BrowserExtensionModal.setInteractionLocked(false);
+  trigger.dispatch('click');
+  assert.equal(modal.getAttribute('aria-hidden'), 'false');
+});
+
+test('an explicit capability lock closes the browser-extension modal', () => {
+  const env = createBrowserExtensionEnvironment(() => ({ ok: true }));
+  const modal = env.elements.browserExtensionModal;
+  env.window.BrowserExtensionModal.setInteractionLocked(true, { closeOpenModal: true });
+  assert.equal(modal.getAttribute('aria-hidden'), 'true');
+  assert.equal(env.elements.browserExtensionLogoLink.disabled, true);
+  env.elements.browserExtensionLogoLink.dispatch('click');
+  assert.equal(modal.getAttribute('aria-hidden'), 'true');
 });
 
 test('store-link failure paths retain their feedback and leave the modal open', async () => {
