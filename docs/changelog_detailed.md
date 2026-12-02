@@ -443,6 +443,7 @@ Reglas:
 
 ### Contratos tocados
 
+- Editor Find / preload: `editorFindAPI.onInit` y `onState` entregan solo eventos recibidos después de la suscripción; dejan de conservar y reproducir snapshots previos. Main sigue publicando init y estado después de cargar la ventana. Cada registro tiene su propia desuscripción, incluso si se repite el mismo callback; los fallos de registro IPC se propagan al suscriptor. `onFocusTarget` reenvía el payload sin sustituir valores falsy; Main continúa enviando `{ target, selectAll }`. Los canales y el aislamiento síncrono no cambian.
 - Terminación interactiva / IPC y preload:
   - Main envía `application-termination-command` con `{ id, command }`, donde `command` es `begin`, `admit`, `settle` o `release`; el renderer responde por `application-termination-response` con `{ id, ok }` mediante `window.electronAPI.onApplicationTerminationCommand(callback) -> unsubscribe` y `respondToApplicationTermination(payload)`. Main correlaciona la respuesta con la solicitud y el `webContents` esperado; el envío por sí solo no certifica que la extracción haya terminado;
   - durante una terminación admitida, `text-extraction-enter-processing-session` y `text-extraction-execute-prepared` rechazan nuevos inicios autorizados con `{ ok: false, code: 'TERMINATION_ACTIVE' }`. La entrada a Reading Test también se bloquea con ese código; el guardado de `current_text.json` permanece en `before-quit`, incluida la emisión autorizada final;
