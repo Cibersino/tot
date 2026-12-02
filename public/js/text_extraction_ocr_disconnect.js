@@ -51,7 +51,6 @@
     }
 
     return getOptionalElectronMethod('disconnectTextExtractionOcr', {
-      dedupeKey: 'renderer.ipc.disconnectTextExtractionOcr.unavailable',
       unavailableMessage: 'disconnectTextExtractionOcr unavailable; OCR disconnect action skipped.'
     });
   }

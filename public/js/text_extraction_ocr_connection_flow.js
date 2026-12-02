@@ -70,13 +70,12 @@
     };
   }
 
-  function getActivationBridgeMethod(methodName, dedupeKey, unavailableMessage) {
+  function getActivationBridgeMethod(methodName, unavailableMessage) {
     const { getOptionalElectronMethod } = requireConfiguredDeps();
     if (typeof getOptionalElectronMethod !== 'function') {
       throw new Error('[text-extraction-ocr-connection-flow] getOptionalElectronMethod dependency missing');
     }
     const bridgeMethod = getOptionalElectronMethod(methodName, {
-      dedupeKey,
       unavailableMessage,
     });
     if (bridgeMethod == null) {
@@ -91,7 +90,6 @@
   function getPrepareMethod() {
     return getActivationBridgeMethod(
       'prepareTextExtractionOcrActivation',
-      'renderer.ipc.prepareTextExtractionOcrActivation.unavailable',
       'prepareTextExtractionOcrActivation unavailable; OCR activation flow cannot continue.'
     );
   }
@@ -99,7 +97,6 @@
   function getLaunchMethod() {
     return getActivationBridgeMethod(
       'launchTextExtractionOcrActivation',
-      'renderer.ipc.launchTextExtractionOcrActivation.unavailable',
       'launchTextExtractionOcrActivation unavailable; OCR activation flow cannot continue.'
     );
   }

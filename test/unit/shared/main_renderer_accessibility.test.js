@@ -1653,6 +1653,82 @@ test('batch integration resolver binds snapshot methods and reports each unavail
   assert.equal(harness.warnings.filter((args) => args.includes(diagnostic)).length, 2);
 });
 
+test('OCR consumers use the renderer resolver contract and report every unavailable action', async () => {
+  const harness = await createRendererHarness({
+    absentElectronMethods: [
+      'prepareTextExtractionOcrActivation',
+      'launchTextExtractionOcrActivation',
+      'disconnectTextExtractionOcr',
+    ],
+  });
+  const productionResolver = harness.getTextExtractionEntryConfig().getOptionalElectronMethod;
+  const resolutions = [];
+  const notifications = [];
+  const window = {
+    getLogger: () => ({ debug() {}, info() {}, warn() {}, error() {} }),
+    Notify: { notifyMain(key) { notifications.push(key); } },
+  };
+  const context = vm.createContext({ window, console });
+  for (const name of [
+    'text_extraction_ocr_connection_flow',
+    'text_extraction_ocr_activation',
+    'text_extraction_ocr_activation_recovery',
+    'text_extraction_ocr_disconnect',
+  ]) {
+    const filename = path.resolve(__dirname, '../../../public/js', `${name}.js`);
+    vm.runInContext(fs.readFileSync(filename, 'utf8'), context, { filename });
+  }
+  const getOptionalElectronMethod = (name, options) => {
+    resolutions.push({ name, keys: Object.keys(options), message: options.unavailableMessage });
+    return productionResolver(name, options);
+  };
+  const connection = window.TextExtractionOcrConnectionFlow;
+  connection.configure({ getOptionalElectronMethod });
+  window.TextExtractionOcrActivation.configure({ ocrConnectionFlow: connection, canPresentDisclosure: () => true });
+  window.TextExtractionOcrActivationRecovery.configure({ ocrConnectionFlow: connection });
+  window.TextExtractionOcrDisconnect.configure({ getOptionalElectronMethod, ocrConnectionFlow: connection });
+
+  const activation = await window.TextExtractionOcrActivation.startFromPreferencesMenu();
+  assert.equal(activation.code, 'bridge_unavailable');
+  const preparation = {
+    ok: true,
+    prepareFailed: true,
+    error: { code: 'ocr_activation_required' },
+    routeMetadata: { availableRoutes: ['ocr'] },
+  };
+  let retries = 0;
+  const recovery = await window.TextExtractionOcrActivationRecovery.recoverAfterSetupFailure({
+    preparation,
+    retryPrepare: async () => { retries += 1; },
+    getOptionalElectronMethod,
+  });
+  assert.equal(recovery.handled, false);
+  assert.equal(recovery.preparation, preparation);
+  assert.equal(retries, 0);
+  await window.TextExtractionOcrDisconnect.startFromPreferencesMenu();
+  await window.TextExtractionOcrDisconnect.startFromPreferencesMenu();
+
+  const expected = [
+    ['prepareTextExtractionOcrActivation', 'prepareTextExtractionOcrActivation unavailable; OCR activation flow cannot continue.'],
+    ['launchTextExtractionOcrActivation', 'launchTextExtractionOcrActivation unavailable; OCR activation flow cannot continue.'],
+    ['disconnectTextExtractionOcr', 'disconnectTextExtractionOcr unavailable; OCR disconnect action skipped.'],
+  ];
+  assert.deepEqual(resolutions.map(({ name }) => name), [
+    expected[0][0], expected[1][0], expected[0][0], expected[1][0], expected[2][0], expected[2][0],
+  ]);
+  for (const [name, message] of expected) {
+    const calls = resolutions.filter((entry) => entry.name === name);
+    assert.equal(calls.length, 2);
+    assert.ok(calls.every((entry) => entry.message === message && entry.keys.length === 1 && entry.keys[0] === 'unavailableMessage'));
+    assert.equal(harness.warnings.filter((args) => args[0] === message).length, 2);
+  }
+  assert.deepEqual(notifications, [
+    'renderer.text_extraction.alerts.ocr.enable_failed',
+    'renderer.text_extraction.alerts.ocr.disconnect_failed',
+    'renderer.text_extraction.alerts.ocr.disconnect_failed',
+  ]);
+});
+
 test('preset-created waits for a language transition and uses the saved mutation snapshot', async () => {
   const transition = createDeferred();
   const harness = await createRendererHarness({
