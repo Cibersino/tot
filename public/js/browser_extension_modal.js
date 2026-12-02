@@ -94,6 +94,9 @@
     window.Notify.deactivateModalFocus(modal);
   }
 
+  // =============================================================================
+  // Modal behavior / event wiring
+  // =============================================================================
   function closeModal() {
     if (!isModalOpen()) return;
     setModalVisible(false);
@@ -193,6 +196,7 @@
     setTriggerInteractionLocked(interactionLocked);
   }
 
+  // A lock blocks new openings but keeps an open modal usable unless closure is requested.
   function setInteractionLocked(locked, { closeOpenModal = false } = {}) {
     interactionLocked = !!locked;
     setTriggerInteractionLocked(interactionLocked);
