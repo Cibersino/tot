@@ -1034,6 +1034,7 @@ test('a pre-ready direction failure cannot prevent the isolated update bootstrap
     }),
     directionError
   );
+  assert.deepEqual(harness.errorLogs.at(-1), ['Text Editor external update callback failed:', directionError]);
   resolveSnapshot({ ok: true, text: 'later snapshot text', revision: 3 });
   await tick();
   await tick();
@@ -1063,6 +1064,7 @@ test('a post-ready direction failure cannot prevent the isolated session alert',
     }),
     directionError
   );
+  assert.deepEqual(harness.errorLogs.at(-1), ['Text Editor external update callback failed:', directionError]);
 
   assert.deepEqual(JSON.parse(JSON.stringify(harness.basePresentationReports)), [
     { generation: 1, status: 'ready' },

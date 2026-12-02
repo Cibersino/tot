@@ -50,7 +50,7 @@ const api = {
   onSettingsChanged: (cb) => subscribeWithUnsub(
     'settings-updated',
     cb,
-    'settings callback error:',
+    'editor settings callback error:',
     'removeListener error (settings-updated):'
   ),
   onEditorStateChanged: (cb) => subscribeWithUnsub(

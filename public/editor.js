@@ -683,23 +683,28 @@ function enqueueEditorSettingsApplication(settings) {
 function registerEditorBridgeListeners() {
   try {
     ctx.editorAPI.onExternalUpdate(async (payload) => {
-      if (editorI18nTerminal) return;
-      const revision = payload && payload.revision;
-      if (!Number.isSafeInteger(revision) || revision < 1) {
-        log.error('editor-text-updated payload ignored: revision must be a positive safe integer.');
-        return;
+      try {
+        if (editorI18nTerminal) return;
+        const revision = payload && payload.revision;
+        if (!Number.isSafeInteger(revision) || revision < 1) {
+          log.error('editor-text-updated payload ignored: revision must be a positive safe integer.');
+          return;
+        }
+        if (revision <= latestCurrentTextRevision) return;
+        latestCurrentTextRevision = revision;
+        const incomingMeta = payload && payload.meta;
+        if (!incomingMeta || incomingMeta.source !== 'editor') {
+          ctx.state.latestNonEditorRevisionSeen = revision;
+        }
+        const result = await ctx.engine.applyExternalUpdate(payload, {
+          duringStartup: editorBootstrapPresentationOutcome === 'pending',
+        });
+        handleCanonicalTextSyncIsolation(result);
+        ctx.ui.updateEditorTextDirection();
+      } catch (error) {
+        log.error('Text Editor external update callback failed:', error);
+        throw error;
       }
-      if (revision <= latestCurrentTextRevision) return;
-      latestCurrentTextRevision = revision;
-      const incomingMeta = payload && payload.meta;
-      if (!incomingMeta || incomingMeta.source !== 'editor') {
-        ctx.state.latestNonEditorRevisionSeen = revision;
-      }
-      const result = await ctx.engine.applyExternalUpdate(payload, {
-        duringStartup: editorBootstrapPresentationOutcome === 'pending',
-      });
-      handleCanonicalTextSyncIsolation(result);
-      ctx.ui.updateEditorTextDirection();
     });
     ctx.editorAPI.onReplaceRequest((payload) => {
       if (editorI18nTerminal) return;
