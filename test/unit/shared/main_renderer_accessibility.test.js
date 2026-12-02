@@ -111,6 +111,7 @@ async function createRendererHarness({
   expectStartupError = false,
   expectEarlyStartupFailure = false,
   focusCalls = null,
+  getHelpTips = null,
   loadLocalizedDocument = null,
   browserExtensionModalOverrides = {},
   notifyOverrides = {},
@@ -395,7 +396,10 @@ async function createRendererHarness({
     getOcrLocaleTag,
     getPreferenceScope(language) { return String(language || 'en'); },
     getLanguageDirection(language) { return String(language || '').startsWith('ar') ? 'rtl' : 'ltr'; },
-    getRendererValue(key) { return readRendererValue(activeLanguage, key); },
+    getRendererValue(key) {
+      if (key === 'renderer.tips' && getHelpTips) return getHelpTips();
+      return readRendererValue(activeLanguage, key);
+    },
     async loadLocalizedDocument(documentId, language) {
       if (typeof loadLocalizedDocument === 'function') {
         return loadLocalizedDocument(documentId, language);
@@ -1074,6 +1078,34 @@ test('main renderer delivers Help tips through Notify toastMain', async () => {
   assert.match(toastKeys[0], /^renderer\.tips\.tip\d+$/);
   assert.deepEqual(notifyKeys, []);
   assert.deepEqual(harness.errors, []);
+});
+
+test('Help logs and presents nothing when its collection has no selectable keys', async () => {
+  for (const tips of [undefined, null, [], {}, { other: 'Not a numbered tip' }, 'invalid']) {
+    const harness = await createRendererHarness({ getHelpTips: () => tips });
+    harness.getElement('btnHelp').dispatch('click');
+    assert.deepEqual(harness.notificationCalls, []);
+    assert.ok(harness.warnings.some((args) => args[0] === 'Help tip list has no selectable entries.'));
+  }
+});
+
+test('Help selects blank individual tips and avoids immediately repeating a selectable key', async () => {
+  const toastKeys = [];
+  const harness = await createRendererHarness({
+    getHelpTips: () => ({ tip2: '', tip10: '   ', other: 'Ignored' }),
+    notifyOverrides: { toastMain: (key) => toastKeys.push(key) },
+  });
+  harness.getElement('btnHelp').dispatch('click');
+  harness.getElement('btnHelp').dispatch('click');
+  assert.deepEqual(new Set(toastKeys), new Set(['renderer.tips.tip2', 'renderer.tips.tip10']));
+  assert.equal(toastKeys.length, 2);
+  assert.deepEqual(harness.warnings, []);
+});
+
+test('Help passes a numbered tip with a non-string value to the normal notification path', async () => {
+  const harness = await createRendererHarness({ getHelpTips: () => ({ tip3: null }) });
+  harness.getElement('btnHelp').dispatch('click');
+  assert.deepEqual(harness.notificationCalls, [{ key: 'renderer.tips.tip3', method: 'toastMain' }]);
 });
 
 test('Main stays usable when reading-test registration fails and the session is inactive or unknown', async () => {

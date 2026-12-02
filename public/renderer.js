@@ -2254,8 +2254,7 @@ function bindHelpAction() {
       const helpTipKeys = getHelpTipKeyList();
       const tipCount = helpTipKeys.length;
       if (!tipCount) {
-        log.warn('Help tip list is empty; falling back to tip1.');
-        window.Notify.notifyMain('renderer.tips.tip1');
+        log.warn('Help tip list has no selectable entries.');
         return;
       }
 
