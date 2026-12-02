@@ -37,7 +37,7 @@
   function getLogoControl(id) {
     const element = document.getElementById(id);
     if (element) return element;
-    log.warnOnce(`main_logo_links.element.${id}.missing`, 'Main logo link element missing:', id);
+    log.warn('Main logo link element missing:', id);
     return null;
   }
 
@@ -71,8 +71,7 @@
 
       element.addEventListener('click', async () => {
         if (typeof canAcceptBrandLinkAction === 'function' && !canAcceptBrandLinkAction()) {
-          log.warnOnce(
-            `main_logo_links.action_not_admitted.${id}`,
+          log.warn(
             'Main logo external URL action ignored: main renderer or logo capability is unavailable.',
             id
           );
