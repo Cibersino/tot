@@ -17,7 +17,11 @@ const subscribeWithUnsub = (channel, listener, removeErrorMessage) => {
 
 const api = {
     onApplicationTerminationCommand: (callback) => {
-        const listener = (_event, payload) => { callback(payload); };
+        const listener = (_event, payload) => {
+            // The async termination handler owns command acknowledgements.
+            // Local synchronous isolation would log and suppress errors without resolving the pending request.
+            callback(payload);
+        };
         return subscribeWithUnsub('application-termination-command', listener, 'termination listener removal failed:');
     },
     respondToApplicationTermination: (payload) => ipcRenderer.send('application-termination-response', payload),
