@@ -795,7 +795,7 @@ test('production renderer acknowledgment keeps termination waiting for extractio
   assert.deepEqual(events, ['begin', 'admit', 'abort', 'settle', 'reading', 'quit']);
 });
 
-test('production termination waits for the real extraction owner after processing abort', async () => {
+test('terminal renderer i18n failure waits for the real extraction owner after processing abort', async () => {
   const { EventEmitter } = require('node:events');
   const termination = require('../../../electron/application_termination');
   const rendererBridge = require('../../../electron/application_termination_renderer_bridge');
@@ -810,12 +810,22 @@ test('production termination waits for the real extraction owner after processin
   let cancellationSignal;
   let commandHandler;
   let quitCount = 0;
+  let sequencer;
+  const close = { prevented: false, preventDefault() { this.prevented = true; } };
+  const transitionFailure = new Error('Cannot restore renderer translations');
+  transitionFailure.rendererI18nTransition = { hadEstablishedState: true, restorationFailed: true };
   const harness = await createRendererHarness({
     useRealTextExtractionEntry: true,
+    transitionFailureLanguage: 'es',
+    transitionFailure,
     electronMethodOverrides: {
       onApplicationTerminationCommand(handler) { commandHandler = handler; },
       respondToApplicationTermination(response) {
         ipc.emit('application-termination-response', { sender: contents }, response);
+      },
+      reportRendererI18nFailure(payload) {
+        assert.equal(payload.kind, 'transition-restoration');
+        sequencer.handleEvent(close);
       },
       async checkTextExtractionPreconditions() { return { ok: true, canStart: true }; },
       async openTextExtractionPicker() { return { ok: true, canceled: false, filePaths: ['book.txt'] }; },
@@ -834,7 +844,7 @@ test('production termination waits for the real extraction owner after processin
   });
   contents.send = (_channel, payload) => { void commandHandler(payload); };
   const bridge = rendererBridge.createBridge({ ipcMain: ipc, resolveMainWindow: () => main });
-  const sequencer = termination.createController({
+  sequencer = termination.createController({
     isReady: () => true,
     getMainWindow: () => main,
     getTaskWindow: () => null,
@@ -858,8 +868,9 @@ test('production termination waits for the real extraction owner after processin
   } finally {
     clearTimeout(startupTimeout);
   }
-  sequencer.handleEvent({ preventDefault() {} });
+  await harness.subscriptions.settingsChanged({ language: 'es', modeConteo: 'preciso' });
   await flushAsyncWork();
+  assert.equal(close.prevented, true);
   assert.equal(cancellationSignal.aborted, true);
   assert.equal(quitCount, 0);
   execution.resolve({ ok: true, result: { state: 'success', text: 'late', textApplicability: 'applicable' } });
@@ -867,6 +878,70 @@ test('production termination waits for the real extraction owner after processin
   await flushAsyncWork();
   assert.equal(quitCount, 1);
   assert.deepEqual(harness.textApplyCalls, []);
+});
+
+test('terminal renderer i18n failure respects Task refusal without authorizing quit', async () => {
+  const { EventEmitter } = require('node:events');
+  const termination = require('../../../electron/application_termination');
+  const rendererBridge = require('../../../electron/application_termination_renderer_bridge');
+  const taskLifecycle = require('../../../electron/task_editor_window_lifecycle');
+  const ipc = new EventEmitter();
+  const contents = new EventEmitter();
+  contents.isDestroyed = () => false;
+  const main = { webContents: contents, isDestroyed: () => false };
+  const task = new EventEmitter();
+  task.isDestroyed = () => false;
+  task.webContents = { send() {} };
+  const taskOwner = taskLifecycle.createController({
+    dialog: { async showMessageBox() { return { response: 1 }; } },
+    getSelectedLanguage: () => 'es',
+  });
+  taskOwner.attachWindow(task);
+  const events = [];
+  let commandHandler;
+  let sequencer;
+  const close = { prevented: false, preventDefault() { this.prevented = true; } };
+  const transitionFailure = new Error('Cannot restore renderer translations');
+  transitionFailure.rendererI18nTransition = { hadEstablishedState: true, restorationFailed: true };
+  const harness = await createRendererHarness({
+    transitionFailureLanguage: 'es',
+    transitionFailure,
+    electronMethodOverrides: {
+      onApplicationTerminationCommand(handler) { commandHandler = handler; },
+      respondToApplicationTermination(response) {
+        ipc.emit('application-termination-response', { sender: contents }, response);
+      },
+      reportRendererI18nFailure() { sequencer.handleEvent(close); },
+    },
+    textExtractionEntryOverrides: {
+      beginTerminationAttempt() { events.push('begin'); },
+      releaseTerminationAttempt() { events.push('release'); },
+    },
+  });
+  contents.send = (_channel, payload) => { void commandHandler(payload); };
+  const bridge = rendererBridge.createBridge({ ipcMain: ipc, resolveMainWindow: () => main });
+  sequencer = termination.createController({
+    isReady: () => true,
+    getMainWindow: () => main,
+    getTaskWindow: () => task,
+    requestTaskClose: () => taskOwner.requestNativeClose(main),
+    extractionCommand: bridge.send,
+    abortExtraction: () => events.push('abort'),
+    terminateReadingTest: () => events.push('reading'),
+    getDependentWindows: () => [],
+    setInteractionHeld() {},
+    quit: () => events.push('quit'),
+    reportFailure: () => assert.fail('Task refusal is not a teardown failure'),
+    log: { error() {} },
+  });
+  await harness.subscriptions.settingsChanged({ language: 'es', modeConteo: 'preciso' });
+  await flushAsyncWork();
+  assert.equal(close.prevented, true);
+  assert.deepEqual(events, ['begin']);
+  taskOwner.handleCloseResponse({ sender: task.webContents }, { kind: 'normal', allow: false });
+  await flushAsyncWork();
+  assert.deepEqual(events, ['begin', 'release']);
+  assert.equal(harness.getElement('btnHelp').disabled, true);
 });
 
 test('main renderer logs initial listener, core-ready, and READY acknowledgment milestones', async () => {

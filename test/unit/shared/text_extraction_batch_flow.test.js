@@ -1453,44 +1453,54 @@ test('batch aggregates cleanup origins across units before failure and applicati
   }
 });
 
-test('termination waits for a partial batch snapshot and does not run the next unit', async () => {
-  const applyStarted = createDeferred();
-  const apply = createDeferred();
-  const snapshotStarted = createDeferred();
-  const snapshot = createDeferred();
-  let terminating = false;
-  const harness = createHarness({
-    preparationsByPath: {
-      'first.txt': createPreparation({ fileName: 'first.txt', chosenRoute: 'native', fileKind: 'txt' }),
-      'second.txt': createPreparation({ fileName: 'second.txt', chosenRoute: 'native', fileKind: 'txt' }),
-    },
-    promptBatchPlanResult: { action: 'start' },
-    executionResultsByProcessingInputFileName: {
-      'first.txt': { ok: true, result: { state: 'success', text: 'First' } },
-      'second.txt': { ok: true, result: { state: 'success', text: 'Second' } },
-    },
-    isTerminationAttempt: () => terminating,
-    isTerminationAdmitted: () => terminating,
-    applyTextViaCanonicalPathImpl() { applyStarted.resolve(); return apply.promise; },
-    saveCurrentTextSnapshotImpl() { snapshotStarted.resolve(); return snapshot.promise; },
+for (const snapshotSucceeds of [true, false]) {
+  test(`termination waits for a partial batch snapshot that ${snapshotSucceeds ? 'succeeds' : 'fails'} and does not run the next unit`, async () => {
+    const applyStarted = createDeferred();
+    const apply = createDeferred();
+    const snapshotStarted = createDeferred();
+    const snapshot = createDeferred();
+    let terminating = false;
+    let snapshotRequested = false;
+    const harness = createHarness({
+      preparationsByPath: {
+        'first.txt': createPreparation({ fileName: 'first.txt', chosenRoute: 'native', fileKind: 'txt' }),
+        'second.txt': createPreparation({ fileName: 'second.txt', chosenRoute: 'native', fileKind: 'txt' }),
+      },
+      promptBatchPlanResult: { action: 'start' },
+      executionResultsByProcessingInputFileName: {
+        'first.txt': { ok: true, result: { state: 'success', text: 'First' } },
+        'second.txt': { ok: true, result: { state: 'success', text: 'Second' } },
+      },
+      isTerminationAttempt: () => terminating,
+      isTerminationAdmitted: () => terminating,
+      applyTextViaCanonicalPathImpl({ textToApply }) {
+        assert.equal(textToApply, 'First');
+        applyStarted.resolve();
+        return apply.promise;
+      },
+      saveCurrentTextSnapshotImpl() { snapshotRequested = true; snapshotStarted.resolve(); return snapshot.promise; },
+    });
+    let completed = false;
+    const operation = harness.batchFlow.startFromSelectedFiles({ filePaths: ['first.txt', 'second.txt'], source: 'test' })
+      .then(() => { completed = true; });
+    await applyStarted.promise;
+    terminating = true;
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(completed, false);
+    assert.equal(snapshotRequested, false);
+    apply.resolve({ ok: true });
+    await snapshotStarted.promise;
+    assert.equal(completed, false);
+    assert.equal(harness.getExecutePreparedTextExtractionCallCount(), 1);
+    assert.equal(harness.getCapturedFinalReport(), null);
+    snapshot.resolve(snapshotSucceeds ? { ok: true, path: 'first.json' } : { ok: false, code: 'WRITE_FAILED' });
+    await operation;
+    assert.equal(completed, true);
+    assert.equal(harness.getExecutePreparedTextExtractionCallCount(), 1);
+    assert.deepEqual(harness.notifications, []);
+    assert.equal(harness.getWarnLogs().some(([message]) => message === 'Batch snapshot save failed:'), !snapshotSucceeds);
   });
-  let completed = false;
-  const operation = harness.batchFlow.startFromSelectedFiles({ filePaths: ['first.txt', 'second.txt'], source: 'test' })
-    .then(() => { completed = true; });
-  await applyStarted.promise;
-  terminating = true;
-  apply.resolve({ ok: true });
-  await snapshotStarted.promise;
-  assert.equal(completed, false);
-  assert.equal(harness.getExecutePreparedTextExtractionCallCount(), 1);
-  assert.equal(harness.getCapturedFinalReport(), null);
-  snapshot.resolve({ ok: false, code: 'WRITE_FAILED' });
-  await operation;
-  assert.equal(completed, true);
-  assert.equal(harness.getExecutePreparedTextExtractionCallCount(), 1);
-  assert.deepEqual(harness.notifications, []);
-  assert.ok(harness.getWarnLogs().some(([message]) => message === 'Batch snapshot save failed:'));
-});
+}
 
 test('suppressed batch report releases ordinary abort finalization when termination later fails', async () => {
   const applyStarted = createDeferred();

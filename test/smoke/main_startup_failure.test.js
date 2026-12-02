@@ -92,9 +92,9 @@ for (const {
   rendererStartupFailure = false,
   successfulStartup = false,
   expectedMenuInstallationAttempts = 1,
-  vetoedClose = false,
+  closedBeforeLoadFailure = false,
   closesMainWindow = false,
-  deferredPostReadyClose = false,
+  noninteractiveI18nClose = false,
   earlyStartupFailure = false,
   settingsStartupFailure = false,
   snapshotTagStartupFailure = false,
@@ -219,11 +219,11 @@ for (const {
   { scenario: 'menu-installation' },
   { scenario: 'main-window-construction' },
   { scenario: 'main-document-load' },
-  { scenario: 'main-document-load-after-vetoed-close', vetoedClose: true },
+  { scenario: 'main-document-load-after-close', closedBeforeLoadFailure: true },
   { scenario: 'main-preload', closesMainWindow: true },
   { scenario: 'renderer-i18n-startup', closesMainWindow: true },
   { scenario: 'renderer-i18n-startup-api', closesMainWindow: true },
-  { scenario: 'renderer-i18n-transition-restoration', deferredPostReadyClose: true },
+  { scenario: 'renderer-i18n-transition-restoration', noninteractiveI18nClose: true },
   { scenario: 'first-run-fallback-menu-installation', firstRunLanguageChooser: true },
   {
     scenario: 'first-run-fallback-continuation',
@@ -302,8 +302,10 @@ for (const {
 ]) {
   const expectedLifecycle = firstRunFallbackContinuation
     ? 'persists the fallback language and reaches READY'
-    : deferredPostReadyClose
-    ? 'defers close while post-READY processing is active, then persists and quits'
+    : noninteractiveI18nClose
+    ? 'discloses and closes noninteractively while derived processing is pending'
+    : closedBeforeLoadFailure
+    ? 'closes before the rejected document load without a failure notice'
     : earlyStartupFailure
     ? 'terminates before current-text initialization'
     : settingsStartupFailure || snapshotTagStartupFailure || registrationStartupFailure
@@ -319,6 +321,10 @@ for (const {
     const userDataDir = createTestTempDir(`main-startup-${scenario}`);
     t.after(() => fs.rmSync(userDataDir, { recursive: true, force: true }));
     const initialSettingsContents = firstRunLanguageChooser ? null : writeSettingsFile(userDataDir, settingsLanguage);
+    const expectedCurrentText = 'Smoke current text preserved on quit';
+    if (closedBeforeLoadFailure || noninteractiveI18nClose) {
+      fs.writeFileSync(path.join(userDataDir, 'config', 'current_text.json'), JSON.stringify({ text: expectedCurrentText }));
+    }
 
     const result = await runProbe(scenario, userDataDir, {
       logLevel: earlyStartupFailure || settingsStartupFailure || snapshotTagStartupFailure || registrationStartupFailure
@@ -369,7 +375,7 @@ for (const {
       if (expectedMessages[scenario]) {
         assert.match(result.stdout, new RegExp(expectedMessages[scenario].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
       }
-    } else if (normalStartup || successfulStartup) {
+    } else if (normalStartup || successfulStartup || closedBeforeLoadFailure) {
       assert.doesNotMatch(result.stdout, /TOT_MAIN_STARTUP_FAILURE_DIALOG:/);
     } else if (dialogFails) {
       assert.doesNotMatch(result.stdout, new RegExp(`TOT_MAIN_STARTUP_FAILURE_DIALOG:${scenario}`));
@@ -424,20 +430,27 @@ for (const {
         initialSettingsContents
       );
     }
-    if (vetoedClose) {
-      assert.match(result.stdout, new RegExp(`TOT_MAIN_STARTUP_FAILURE_CLOSE_VETOED:${scenario}`));
-    }
-    if (closesMainWindow) {
+    if (closesMainWindow || closedBeforeLoadFailure || noninteractiveI18nClose) {
       assert.match(result.stdout, new RegExp(`TOT_MAIN_STARTUP_FAILURE_CLOSE_COMPLETED:${scenario}`));
       assert.doesNotMatch(result.stdout, new RegExp(`TOT_MAIN_STARTUP_FAILURE_CLOSE_VETOED:${scenario}`));
     }
-    if (deferredPostReadyClose) {
-      assert.match(result.stdout, new RegExp(`TOT_MAIN_STARTUP_FAILURE_CLOSE_VETOED:${scenario}`));
-      assert.match(result.stdout, new RegExp(`TOT_MAIN_STARTUP_FAILURE_CLOSE_COMPLETED:${scenario}`));
+    if (closedBeforeLoadFailure) {
+      assert.match(result.stdout, new RegExp(`TOT_MAIN_STARTUP_FAILURE_LOAD_REJECTED_AFTER_CLOSE:${scenario}`));
+      assert.ok(result.stdout.indexOf(`TOT_MAIN_STARTUP_FAILURE_CLOSE_COMPLETED:${scenario}`)
+        < result.stdout.indexOf(`TOT_MAIN_STARTUP_FAILURE_LOAD_REJECTED_AFTER_CLOSE:${scenario}`));
+      assert.doesNotMatch(result.stdout, /TOT_MAIN_STARTUP_FAILURE_PROCESSING_RESOLVE:/);
+      assert.doesNotMatch(result.stdout, /TOT_SMOKE_READY/);
+    }
+    if (noninteractiveI18nClose) {
       assert.match(result.stdout, /TOT_MAIN_STARTUP_FAILURE_PROCESSING_RESOLVE:\{"requestId":1,"ok":true\}/);
       assert.match(result.stdout, /TOT_MAIN_STARTUP_FAILURE_PROCESSING_RESOLVE:\{"requestId":2,"ok":true\}/);
       assert.doesNotMatch(result.stdout, /TOT_MAIN_STARTUP_FAILURE_PROCESSING_RESOLVE:\{"requestId":1,"ok":false\}/);
-    } else if (!earlyStartupFailure && !settingsStartupFailure && !snapshotTagStartupFailure && !registrationStartupFailure && !normalStartup && !successfulStartup) {
+      assert.doesNotMatch(result.stdout, /TOT_SMOKE_READY/);
+      assert.ok(result.stdout.indexOf(`TOT_MAIN_STARTUP_FAILURE_DIALOG:${scenario}`)
+        < result.stdout.indexOf(`TOT_MAIN_STARTUP_FAILURE_CLOSE_COMPLETED:${scenario}`));
+      assert.ok(result.stdout.indexOf(`TOT_MAIN_STARTUP_FAILURE_QUIT:${scenario}`)
+        < result.stdout.indexOf('TOT_MAIN_STARTUP_FAILURE_PROCESSING_RESOLVE:{"requestId":2'));
+    } else if (!closedBeforeLoadFailure && !earlyStartupFailure && !settingsStartupFailure && !snapshotTagStartupFailure && !registrationStartupFailure && !normalStartup && !successfulStartup) {
       assert.match(result.stdout, /TOT_MAIN_STARTUP_FAILURE_PROCESSING_RESOLVE:\{"requestId":1,"ok":false\}/);
     }
     if (earlyStartupFailure || settingsStartupFailure || snapshotTagStartupFailure || registrationStartupFailure) {
@@ -448,6 +461,10 @@ for (const {
       }
     } else {
       assert.match(result.stdout, /TOT_MAIN_STARTUP_FAILURE_CURRENT_TEXT_PERSISTED/);
+    }
+    if (closedBeforeLoadFailure || noninteractiveI18nClose) {
+      assert.deepEqual(JSON.parse(fs.readFileSync(path.join(userDataDir, 'config', 'current_text.json'), 'utf8')),
+        { text: expectedCurrentText });
     }
     if (normalStartup) {
       assert.match(result.stderr, /ensureConfigDir failed \(ignored\):/);

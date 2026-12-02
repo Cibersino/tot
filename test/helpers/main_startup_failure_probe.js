@@ -200,11 +200,12 @@ function createBrowserWindowDouble() {
       if (scenario === 'main-document-load') {
         return Promise.reject(new Error('forced main document load failure'));
       }
-      if (scenario === 'main-document-load-after-vetoed-close') {
+      if (scenario === 'main-document-load-after-close') {
         return new Promise((resolve, reject) => {
           queueMicrotask(() => {
             this.close();
-            reject(new Error('forced main document load failure after vetoed close'));
+            emitMarker('TOT_MAIN_STARTUP_FAILURE_LOAD_REJECTED_AFTER_CLOSE', scenario);
+            reject(new Error('forced main document load failure after close'));
           });
         });
       }

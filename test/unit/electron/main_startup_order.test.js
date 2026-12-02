@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { EventEmitter } = require('node:events');
 
 const mainSource = fs.readFileSync(
   path.resolve(__dirname, '../../../electron/main.js'),
@@ -24,7 +25,7 @@ function countFunctionCalls(source, functionName) {
   return [...source.matchAll(callPattern)].length;
 }
 
-function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferences, onSend = () => undefined, onQuit = () => undefined, processingController = null, readingTestController = null, development = false, shortcutRegistered = true, windowDriver = null, initialLanguage = 'en', nativeDialogTexts = null }) {
+function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferences, onSend = () => undefined, onQuit = () => undefined, processingController = null, readingTestController = null, development = false, shortcutRegistered = true, windowDriver = null, initialLanguage = 'en', nativeDialogTexts = null, realTermination = false }) {
   const sentEvents = [];
   const listeners = new Map();
   const handlers = new Map();
@@ -60,6 +61,14 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
         },
         toggleDevTools: noop,
       };
+      if (realTermination) {
+        const contents = new EventEmitter();
+        Object.assign(contents, this.webContents);
+        contents.on = EventEmitter.prototype.on;
+        contents.removeListener = EventEmitter.prototype.removeListener;
+        contents.isDestroyed = () => this.destroyed === true;
+        this.webContents = contents;
+      }
     }
 
     static fromWebContents(contents) {
@@ -71,7 +80,7 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
     }
 
     isDestroyed() {
-      return false;
+      return this.destroyed === true;
     }
 
     loadFile() {
@@ -89,7 +98,15 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
     once(channel, handler) { return this.on(channel, handler); }
     setMenu() {}
     show() {}
-    close() {}
+    close() {
+      if (!realTermination) return;
+      const event = { prevented: false, preventDefault() { this.prevented = true; } };
+      this.windowListeners.get('close')?.(event);
+      if (!event.prevented) {
+        this.destroyed = true;
+        this.windowListeners.get('closed')?.();
+      }
+    }
   }
 
   const noopModule = new Proxy({}, {
@@ -111,7 +128,7 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
     ['electron', {
       app,
       BrowserWindow: windowDriver ? windowDriver.BrowserWindow : MockBrowserWindow,
-      dialog: { showMessageBoxSync: (...args) => nativeDialogCalls.push(args) },
+      dialog: { showMessageBoxSync: (...args) => nativeDialogCalls.push(args), showMessageBox: async () => ({ response: 0 }) },
       globalShortcut: { register: (key, handler) => { if (shortcutRegistered) shortcuts.set(key, handler); return shortcutRegistered; } },
       ipcMain: { handle: (channel, handler) => handlers.set(channel, handler), on: (channel, handler) => listeners.set(channel, handler), once: (channel, handler) => listeners.set(channel, handler), removeListener: (channel) => listeners.delete(channel) },
       screen: windowDriver ? windowDriver.screen : {},
@@ -165,8 +182,12 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
       init: noop,
       registerIpc: noop,
     }],
-    ['./application_termination', { createController: () => ({ handleEvent: noop, isHandedOff: () => false }) }],
-    ['./application_termination_renderer_bridge', { createBridge: () => ({ send: noop }) }],
+    ['./application_termination', realTermination
+      ? require('../../../electron/application_termination')
+      : { createController: () => ({ handleEvent: noop, isHandedOff: () => false }) }],
+    ['./application_termination_renderer_bridge', realTermination
+      ? require('../../../electron/application_termination_renderer_bridge')
+      : { createBridge: () => ({ send: noop }) }],
     ['./editor_window_lifecycle', {
       createStartupFailureDisclosure: require('../../../electron/editor_window_lifecycle').createStartupFailureDisclosure,
       createController: (options) => {
@@ -690,6 +711,62 @@ test('renderer i18n failure discloses on its source window before closing it', (
   assert.equal(harness.nativeDialogCalls[0][1].title, '');
   assert.equal(harness.nativeDialogCalls[0][1].message, 'Failure');
 });
+
+for (const settlementFails of [false, true]) {
+  test(`interactive Main i18n failure uses termination acknowledgments when extraction settlement ${settlementFails ? 'fails' : 'succeeds'}`, async () => {
+    const events = [];
+    let harness;
+    let pendingSettlement;
+    const processing = require('../../../electron/current_text_processing_state_ipc')
+      .createController({ onStateChanged() {} });
+    harness = createMainDecoratorHarness({
+      decorateSpellcheck: (settings) => settings,
+      getSnapshotTagPreferences: () => ({}),
+      nativeDialogTexts: { interface_problem_title: 'Problem', renderer_i18n_failure_message: 'Failure', ok: 'OK' },
+      processingController: processing,
+      readingTestController: {
+        isInteractionLocked: () => false,
+        registerIpc() {},
+        getSettingsWindows: () => ({}),
+        terminateForApplication() { events.push('reading'); },
+      },
+      realTermination: true,
+      onQuit: () => events.push('quit'),
+      onSend(channel, payload) {
+        if (channel !== 'application-termination-command') return;
+        events.push(payload.command);
+        const respond = (ok) => harness.listeners.get('application-termination-response')(
+          { sender: harness.getMainWindow().webContents }, { id: payload.id, ok }
+        );
+        if (payload.command === 'settle') pendingSettlement = respond;
+        else queueMicrotask(() => respond(true));
+      },
+    });
+    const main = harness.getMainWindow();
+    const sender = { sender: main.webContents };
+    harness.listeners.get('startup:renderer-core-ready')(sender);
+    assert.ok(harness.sentEvents.some(([channel]) => channel === 'startup:ready'));
+    harness.listeners.get('startup:splash-removed')(sender);
+    const derived = processing.begin({ source: 'test', action: 'derived' });
+    harness.listeners.get('renderer-i18n-failed')(sender, { kind: 'transition-restoration' });
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(harness.nativeDialogCalls.length, 1);
+    assert.equal(main.isDestroyed(), false);
+    assert.deepEqual(events, ['begin', 'admit', 'settle']);
+    assert.equal(processing.getState().requestId, derived.requestId);
+    assert.equal(processing.getState().active, true);
+    pendingSettlement(!settlementFails);
+    await new Promise((resolve) => setImmediate(resolve));
+    if (settlementFails) {
+      assert.deepEqual(events, ['begin', 'admit', 'settle', 'release']);
+      assert.ok(harness.errors.some(([message]) => message === 'Application termination failed:'));
+      assert.equal(main.isDestroyed(), false);
+    } else {
+      assert.deepEqual(events, ['begin', 'admit', 'settle', 'reading', 'quit']);
+      assert.equal(processing.getState().active, true);
+    }
+  });
+}
 
 test('renderer i18n failure still closes its source when dialog copy is unavailable', () => {
   const harness = createMainDecoratorHarness({
