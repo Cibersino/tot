@@ -27,6 +27,9 @@ function onInit(cb) {
 
   initCallbacks.add(cb);
 
+  // Schedule replay if init data already exists; deliver the latest value if the callback is registered when the timer runs.
+  // An intervening live init may be delivered twice. Copies queued before the startup drain are applied within the same bootstrap operation.
+  // The narrow risk of a delayed replay overwriting user edits does not justify changing replay semantics.
   if (lastInitData !== null) {
     setTimeout(() => {
       if (!initCallbacks.has(cb)) return;
