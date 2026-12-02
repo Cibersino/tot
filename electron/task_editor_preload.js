@@ -81,15 +81,37 @@ const api = {
   getSettings: () => ipcRenderer.invoke('get-settings'),
   onSettingsChanged: (cb) => {
     const listener = (_e, settings) => {
-      try { cb(settings); } catch (error) { console.error('settings callback error:', error); }
+      try {
+        cb(settings);
+      } catch (error) {
+        console.error('settings callback error:', error);
+      }
     };
     ipcRenderer.on('settings-updated', listener);
-    return () => { try { ipcRenderer.removeListener('settings-updated', listener); } catch (error) { console.error('removeListener error (settings-updated):', error); } };
+    return () => {
+      try {
+        ipcRenderer.removeListener('settings-updated', listener);
+      } catch (error) {
+        console.error('removeListener error (settings-updated):', error);
+      }
+    };
   },
   onRequestClose: (cb) => {
-    const listener = () => { try { cb(); } catch (error) { console.error('task editor close request error:', error); } };
+    const listener = () => {
+      try {
+        cb();
+      } catch (error) {
+        console.error('task editor close request error:', error);
+      }
+    };
     ipcRenderer.on('task-editor-request-close', listener);
-    return () => { try { ipcRenderer.removeListener('task-editor-request-close', listener); } catch (error) { console.error('removeListener error (task-editor-request-close):', error); } };
+    return () => {
+      try {
+        ipcRenderer.removeListener('task-editor-request-close', listener);
+      } catch (error) {
+        console.error('removeListener error (task-editor-request-close):', error);
+      }
+    };
   },
   respondToClose: (payload) => {
     if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
