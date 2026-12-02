@@ -455,6 +455,7 @@ async function createRendererHarness({
         initialFocus.focus({ preventScroll: true });
       },
       deactivateModalFocus() {},
+      isTopModal() { return true; },
       notifyMain(key) {
         notifications.push(key);
         notificationCalls.push({ key, method: 'notifyMain' });
