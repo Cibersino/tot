@@ -118,6 +118,7 @@ async function createRendererHarness({
   presetValue = '',
   mainLogoLinksAvailable = true,
   mainLogoLinksOverride = null,
+  useRealMainLogoLinks = false,
   statusUiOverrides = {},
   startupSplashOverrides = {},
   getOcrLocaleTag = (language) => String(language || 'en'),
@@ -545,6 +546,12 @@ async function createRendererHarness({
     window,
   };
   vm.createContext(sandbox);
+  if (useRealMainLogoLinks) {
+    const logoLinksSource = fs.readFileSync(
+      path.resolve(__dirname, '../../../public/js/main_logo_links.js'), 'utf8'
+    );
+    vm.runInContext(logoLinksSource, sandbox, { filename: 'public/js/main_logo_links.js' });
+  }
   if (useRealBrowserExtensionModal) {
     getElement('browserExtensionModal').setAttribute('aria-hidden', 'true');
     const extensionSource = fs.readFileSync(
@@ -2064,6 +2071,32 @@ test('main renderer admits brand-logo actions only after READY', async () => {
   await harness.completeStartupReady();
 
   assert.equal(canAcceptBrandLinkAction(), true);
+});
+
+test('real logo action honors Main readiness and reports an admitted opening failure', async () => {
+  const openedUrls = [];
+  const harness = await createRendererHarness({
+    deferStartupReady: true,
+    useRealMainLogoLinks: true,
+    electronMethodOverrides: {
+      async openExternalUrl(url) {
+        openedUrls.push(url);
+        return { ok: false, reason: 'blocked' };
+      },
+    },
+  });
+  const logo = harness.getElement('devLogoLink');
+
+  logo.dispatch('click');
+  await flushAsyncWork();
+  assert.deepEqual(openedUrls, []);
+  assert.deepEqual(harness.notificationCalls, []);
+
+  await harness.completeStartupReady();
+  logo.dispatch('click');
+  await flushAsyncWork();
+  assert.deepEqual(openedUrls, ['https://totapp.org/']);
+  assert.deepEqual(harness.notificationCalls, [{ key: 'renderer.info.external.blocked', method: 'notifyMain' }]);
 });
 
 test('speed presets become visible with their localized accessible name after startup translation', async () => {

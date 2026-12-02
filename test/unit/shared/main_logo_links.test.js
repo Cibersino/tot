@@ -17,7 +17,7 @@ function createElement(id) {
     },
     dispatch(type) {
       const listener = listeners.get(type);
-      if (listener) listener();
+      if (listener) return listener();
     },
     setAttribute(name, value) { attributes.set(name, String(value)); },
     getAttribute(name) { return attributes.get(name) ?? null; },
@@ -35,12 +35,14 @@ test('logo names and tooltips apply empty content and later valid content', () =
 });
 
 function loadMainLogoLinksHarness() {
+  const notifications = [];
   const controls = new Map([
     ['devLogoLink', createElement('devLogoLink')],
     ['kofiLogoLink', createElement('kofiLogoLink')],
   ]);
   const sandbox = {
     window: {
+      Notify: { notifyMain(key) { notifications.push(key); } },
       getLogger() {
         return {
           debug() {},
@@ -67,6 +69,7 @@ function loadMainLogoLinksHarness() {
   return {
     api: sandbox.window.MainLogoLinks,
     controls,
+    notifications,
     window: sandbox.window,
   };
 }
@@ -95,6 +98,7 @@ test('main logo links open their normal external URLs while action admission is 
     'https://totapp.org/',
     'https://ko-fi.com/cibersino/',
   ]);
+  assert.deepEqual(harness.notifications, []);
 });
 
 test('main logo links do not admit external actions when the owner denies admission', () => {
@@ -117,9 +121,10 @@ test('main logo links do not admit external actions when the owner denies admiss
   harness.controls.get('kofiLogoLink').dispatch('click');
 
   assert.deepEqual(openedUrls, []);
+  assert.deepEqual(harness.notifications, []);
 });
 
-test('main logo binding checks availability and retains the acquired provider', async () => {
+test('main logo actions acquire the current preload provider when activated', async () => {
   const harness = loadMainLogoLinksHarness();
   const openedUrls = [];
   harness.api.bindBrandLinks();
@@ -132,15 +137,46 @@ test('main logo binding checks availability and retains the acquired provider', 
     },
   };
   harness.window.electronAPI = provider;
-  harness.controls.get('devLogoLink').dispatch('click');
-  assert.deepEqual(openedUrls, []);
+  await harness.controls.get('devLogoLink').dispatch('click');
+  harness.window.electronAPI = {
+    openExternalUrl(url) { openedUrls.push(url); return Promise.resolve({ ok: true }); },
+  };
+  await harness.controls.get('kofiLogoLink').dispatch('click');
+  assert.deepEqual(openedUrls, ['https://totapp.org/', 'https://ko-fi.com/cibersino/']);
+  assert.deepEqual(harness.notifications, []);
+});
+
+test('main logo binding retains a present control when its sibling is missing', async () => {
+  const harness = loadMainLogoLinksHarness();
+  const openedUrls = [];
+  harness.controls.delete('devLogoLink');
+  harness.window.electronAPI = {
+    openExternalUrl(url) { openedUrls.push(url); return Promise.resolve({ ok: true }); },
+  };
 
   harness.api.bindBrandLinks();
-  harness.window.electronAPI = {
-    openExternalUrl() { throw new Error('the bound provider should be retained'); },
-  };
-  harness.api.bindBrandLinks();
-  harness.controls.get('devLogoLink').dispatch('click');
-  await new Promise((resolve) => setImmediate(resolve));
-  assert.deepEqual(openedUrls, ['https://totapp.org/']);
+  await harness.controls.get('kofiLogoLink').dispatch('click');
+
+  assert.deepEqual(openedUrls, ['https://ko-fi.com/cibersino/']);
+  assert.deepEqual(harness.notifications, []);
 });
+
+for (const scenario of [
+  { name: 'missing provider', provider: undefined, expected: 'renderer.info.external.error' },
+  { name: 'missing method', provider: {}, expected: 'renderer.info.external.error' },
+  { name: 'blocked URL', provider: { openExternalUrl: async () => ({ ok: false, reason: 'blocked' }) }, expected: 'renderer.info.external.blocked' },
+  { name: 'shell failure', provider: { openExternalUrl: async () => ({ ok: false, reason: 'error' }) }, expected: 'renderer.info.external.error' },
+  { name: 'invalid result', provider: { openExternalUrl: async () => null }, expected: 'renderer.info.external.error' },
+  { name: 'rejected invocation', provider: { openExternalUrl: async () => { throw new Error('IPC rejected'); } }, expected: 'renderer.info.external.error' },
+  { name: 'synchronous invocation failure', provider: { openExternalUrl() { throw new Error('IPC failed'); } }, expected: 'renderer.info.external.error' },
+]) {
+  test(`main logo action reports ${scenario.name}`, async () => {
+    const harness = loadMainLogoLinksHarness();
+    harness.api.bindBrandLinks();
+    harness.window.electronAPI = scenario.provider;
+
+    await harness.controls.get('devLogoLink').dispatch('click');
+
+    assert.deepEqual(harness.notifications, [scenario.expected]);
+  });
+}
