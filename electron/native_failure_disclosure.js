@@ -1,9 +1,17 @@
 // electron/native_failure_disclosure.js
 'use strict';
 
-// Presents translated, synchronous Main-side failure notices.
-// Callers own failure disposition, message selection, parent choice and lifecycle actions.
-// Each request supplies its owner's logger for diagnostics and text resolution.
+// =============================================================================
+// Overview
+// =============================================================================
+// Responsibilities:
+// - Present translated, synchronous Main-side failure notices.
+// - Leave failure disposition, message selection, parent choice, and lifecycle actions to callers.
+// - Use each request's owner-supplied logger for diagnostics and text resolution.
+
+// =============================================================================
+// Native failure disclosure factory
+// =============================================================================
 function create({ dialog, menuBuilder, getSelectedLanguage, isAliveWindow }) {
   return function showNativeFailureDisclosure({
     titleKey, messageKey, sourceWindow = null, getSourceWindow, language = null, parentMode = 'required',
@@ -43,6 +51,9 @@ function create({ dialog, menuBuilder, getSelectedLanguage, isAliveWindow }) {
   };
 }
 
+// =============================================================================
+// Exports / module surface
+// =============================================================================
 module.exports = { create };
 
 // =============================================================================
