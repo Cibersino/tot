@@ -416,9 +416,13 @@ for (const {
       );
     }
     if (scenario === 'config-dir-preparation-then-settings-write-failure') {
-      assert.match(result.stderr, /ensureConfigDir failed:/);
+      assert.match(result.stderr, /ensureConfigDir failed \(ignored\):/);
       assert.match(result.stderr, /forced configuration directory preparation failure/);
       assert.match(result.stderr, /forced settings write after configuration preparation failure/);
+      assert.equal(
+        fs.readFileSync(path.join(userDataDir, 'config', 'user_settings.json'), 'utf8'),
+        initialSettingsContents
+      );
     }
     if (vetoedClose) {
       assert.match(result.stdout, new RegExp(`TOT_MAIN_STARTUP_FAILURE_CLOSE_VETOED:${scenario}`));
@@ -446,7 +450,7 @@ for (const {
       assert.match(result.stdout, /TOT_MAIN_STARTUP_FAILURE_CURRENT_TEXT_PERSISTED/);
     }
     if (normalStartup) {
-      assert.match(result.stderr, /ensureConfigDir failed:/);
+      assert.match(result.stderr, /ensureConfigDir failed \(ignored\):/);
       assert.match(result.stderr, /forced configuration directory preparation failure/);
       assert.match(result.stdout, /TOT_SMOKE_READY/);
       assert.match(result.stdout, /TOT_MAIN_STARTUP_FAILURE_PROCESSING_RESOLVE:\{"requestId":1,"ok":true\}/);
