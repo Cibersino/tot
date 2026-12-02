@@ -66,10 +66,10 @@
     });
   }
 
-  function bindBrandLinks({ electronAPI, canAcceptBrandLinkAction } = {}) {
+  function bindBrandLinks({ canAcceptBrandLinkAction } = {}) {
     if (linksBound) return;
 
-    const api = electronAPI || window.electronAPI;
+    const api = window.electronAPI;
     if (!api || typeof api.openExternalUrl !== 'function') {
       log.warnOnce(
         'main_logo_links.openExternalUrl.missing',

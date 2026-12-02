@@ -1892,7 +1892,6 @@ function initializeDelegatedIntegrations() {
   if (browserExtensionModal && typeof browserExtensionModal.configure === 'function') {
     try {
       browserExtensionModal.configure({
-        electronAPI: window.electronAPI,
         hasBlockingModalOpen: isIndependentModalAdmissionBlocked,
       });
     } catch (error) {
@@ -1907,7 +1906,6 @@ function initializeDelegatedIntegrations() {
   if (mainLogoLinksCapabilityAvailable
     && mainLogoLinks && typeof mainLogoLinks.bindBrandLinks === 'function') {
     mainLogoLinks.bindBrandLinks({
-      electronAPI: window.electronAPI,
       canAcceptBrandLinkAction: () => isRendererReady() && mainLogoLinksCapabilityAvailable,
     });
     return;

@@ -12,6 +12,8 @@ function createHarness() {
   const windowListeners = new Map();
   const modalOpeners = new Map();
   const modalFocusStack = [];
+  const notifications = [];
+  const logs = [];
 
   function createElement(tagName = 'div') {
     const attributes = {};
@@ -69,6 +71,7 @@ function createHarness() {
         let current = this;
         while (current) {
           if (selector === '.instrucciones-media img' && screenshots.includes(current)) return current;
+          if (selector === 'a' && current.tagName.toLowerCase() === 'a') return current;
           current = current.parentNode;
         }
         return null;
@@ -124,9 +127,9 @@ function createHarness() {
       return {
         debug() {},
         info() {},
-        warn() {},
+        warn(...args) { logs.push({ level: 'warn', args }); },
         warnOnce() {},
-        error() {},
+        error(...args) { logs.push({ level: 'error', args }); },
         errorOnce() {},
       };
     },
@@ -170,7 +173,7 @@ function createHarness() {
         event.preventDefault();
         return true;
       },
-      notifyMain() {},
+      notifyMain(key) { notifications.push(key); },
     },
     addEventListener(type, handler) {
       if (!windowListeners.has(type)) windowListeners.set(type, []);
@@ -198,6 +201,16 @@ function createHarness() {
   return {
     body,
     container,
+    logs,
+    notifications,
+    window,
+    createLink(href) {
+      const link = createElement('a');
+      link.setAttribute('href', href);
+      link.href = href;
+      container.appendChild(link);
+      return link;
+    },
     getActiveElement() {
       return activeElement;
     },
@@ -288,4 +301,72 @@ test('Info screenshot enhancements survive content replacement without duplicati
   harness.pressEscape();
   assert.equal(lightbox.getAttribute('aria-hidden'), 'true');
   assert.equal(harness.getActiveElement(), replacementScreenshot);
+});
+
+test('Info links acquire the current provider only for bridge actions', async () => {
+  const harness = createHarness();
+  const calls = [];
+  let reads = 0;
+  let currentProvider = null;
+  Object.defineProperty(harness.window, 'electronAPI', {
+    configurable: true,
+    get() { reads += 1; return currentProvider; },
+  });
+  harness.bind();
+  assert.equal(reads, 0);
+
+  harness.container.dispatch('click', { target: harness.getScreenshot() });
+  const hash = harness.createLink('#');
+  harness.container.scrollTop = 100;
+  harness.container.dispatch('click', { target: hash });
+  assert.equal(harness.container.scrollTop, 0);
+  assert.equal(reads, 0);
+
+  currentProvider = {
+    openAppDoc(key) {
+      assert.equal(this, currentProvider);
+      calls.push(['doc', key]);
+      return Promise.resolve({ ok: true });
+    },
+  };
+  const doc = harness.createLink('appdoc:license');
+  harness.container.dispatch('click', { target: doc });
+  currentProvider = {
+    openExternalUrl(url) {
+      assert.equal(this, currentProvider);
+      calls.push(['external', url]);
+      return Promise.resolve({ ok: true });
+    },
+  };
+  const external = harness.createLink('https://example.com/');
+  harness.container.dispatch('click', { target: external });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(calls, [['doc', 'license'], ['external', 'https://example.com/']]);
+  assert.equal(reads, 2);
+  assert.deepEqual(harness.notifications, []);
+});
+
+test('Info bridge actions preserve missing and failed operation feedback', async () => {
+  const harness = createHarness();
+  harness.bind();
+  const doc = harness.createLink('appdoc:license');
+  const external = harness.createLink('https://example.com/');
+
+  harness.container.dispatch('click', { target: doc });
+  harness.container.dispatch('click', { target: external });
+  harness.window.electronAPI = {
+    openAppDoc() { return Promise.resolve({ ok: false, reason: 'not_found' }); },
+    openExternalUrl() { return Promise.reject(new Error('request failed')); },
+  };
+  harness.container.dispatch('click', { target: doc });
+  harness.container.dispatch('click', { target: external });
+  await new Promise((resolve) => setImmediate(resolve));
+
+  assert.deepEqual(harness.notifications, [
+    'renderer.info.appdoc.blocked',
+    'renderer.info.external.blocked',
+    'renderer.info.appdoc.missing',
+    'renderer.info.external.error',
+  ]);
+  assert.deepEqual(harness.logs.map((entry) => entry.level), ['warn', 'warn', 'warn', 'warn']);
 });

@@ -194,9 +194,9 @@ function createBrowserExtensionEnvironment(openExternalUrl) {
     warn(...args) { logs.push({ level: 'warn', args }); },
     error(...args) { logs.push({ level: 'error', args }); },
   });
+  env.window.electronAPI = openExternalUrl ? { openExternalUrl } : {};
   env.run('../../../public/js/browser_extension_modal.js');
   env.window.BrowserExtensionModal.configure({
-    electronAPI: openExternalUrl ? { openExternalUrl } : {},
     hasBlockingModalOpen: () => false,
   });
   env.elements.browserExtensionLogoLink.focus();
@@ -253,6 +253,11 @@ test('browser-extension configuration rejects invalid admission without installi
   ]);
   const notices = [];
   const opened = [];
+  let providerReads = 0;
+  let provider = null;
+  Object.defineProperty(env.window, 'electronAPI', {
+    get() { providerReads += 1; return provider; },
+  });
   env.elements.browserExtensionModal.setAttribute('aria-hidden', 'true');
   env.window.Notify.notifyMain = (key) => notices.push(key);
   env.run('../../../public/js/browser_extension_modal.js');
@@ -265,23 +270,41 @@ test('browser-extension configuration rejects invalid admission without installi
   assert.equal(env.elements.browserExtensionChromeStoreLink.href, '');
 
   let blocked = true;
+  provider = { openExternalUrl: (url) => { opened.push(url); return { ok: true }; } };
   extension.configure({
-    electronAPI: { openExternalUrl: (url) => { opened.push(url); return { ok: true }; } },
     hasBlockingModalOpen: () => blocked,
   });
-  assert.throws(() => extension.configure({
-    electronAPI: { openExternalUrl: () => { throw new Error('rejected configuration was committed'); } },
-  }), /configure requires hasBlockingModalOpen/);
+  assert.throws(() => extension.configure({}), /configure requires hasBlockingModalOpen/);
   env.elements.browserExtensionLogoLink.dispatch('click');
   assert.equal(env.elements.browserExtensionModal.getAttribute('aria-hidden'), 'true');
   assert.deepEqual(notices, ['renderer.browser_extension.alerts.modal_open_blocked']);
+  assert.equal(providerReads, 0);
 
   blocked = false;
   env.elements.browserExtensionLogoLink.dispatch('click');
   env.elements.browserExtensionChromeStoreLink.dispatch('click');
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(opened.length, 1);
+  assert.equal(providerReads, 1);
   assert.equal(env.elements.browserExtensionModal.getAttribute('aria-hidden'), 'false');
+});
+
+test('browser-extension store action acquires the current provider and preserves its receiver', async () => {
+  const env = createBrowserExtensionEnvironment(() => { throw new Error('old provider should not be used'); });
+  const opened = [];
+  const provider = {
+    openExternalUrl(url) {
+      assert.equal(this, provider);
+      opened.push(url);
+      return { ok: true };
+    },
+  };
+  env.window.electronAPI = provider;
+  env.elements.browserExtensionChromeStoreLink.dispatch('click');
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(opened, ['https://chromewebstore.google.com/detail/aaadjdlieimolidjdkbimjcdojologld']);
+  assert.equal(env.elements.browserExtensionModal.getAttribute('aria-hidden'), 'false');
+  assert.deepEqual(env.notifications, []);
 });
 
 test('opening the store leaves the modal open and independent close actions still work', async () => {

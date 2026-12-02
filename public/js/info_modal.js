@@ -407,7 +407,7 @@
     }
     if (typeof bindInfoModalLinks === 'function' && typeof enhanceInfoModalScreenshots === 'function') {
       enhanceInfoModalScreenshots(infoModalContent);
-      bindInfoModalLinks(infoModalContent, { electronAPI: window.electronAPI });
+      bindInfoModalLinks(infoModalContent);
     } else {
       log.warn('InfoModalLinks lifecycle helpers unavailable; modal links and screenshot keyboard support will use default behavior.');
     }

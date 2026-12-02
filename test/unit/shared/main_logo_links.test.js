@@ -55,6 +55,7 @@ function loadMainLogoLinksHarness() {
   return {
     api: sandbox.window.MainLogoLinks,
     controls,
+    window: sandbox.window,
   };
 }
 
@@ -62,13 +63,13 @@ test('main logo links open their normal external URLs while action admission is 
   const harness = loadMainLogoLinksHarness();
   const openedUrls = [];
 
-  harness.api.bindBrandLinks({
-    electronAPI: {
-      openExternalUrl(url) {
-        openedUrls.push(url);
-        return Promise.resolve({ ok: true });
-      },
+  harness.window.electronAPI = {
+    openExternalUrl(url) {
+      openedUrls.push(url);
+      return Promise.resolve({ ok: true });
     },
+  };
+  harness.api.bindBrandLinks({
     canAcceptBrandLinkAction() {
       return true;
     },
@@ -88,13 +89,13 @@ test('main logo links do not admit new external actions after terminal i18n fail
   const harness = loadMainLogoLinksHarness();
   const openedUrls = [];
 
-  harness.api.bindBrandLinks({
-    electronAPI: {
-      openExternalUrl(url) {
-        openedUrls.push(url);
-        return Promise.resolve({ ok: true });
-      },
+  harness.window.electronAPI = {
+    openExternalUrl(url) {
+      openedUrls.push(url);
+      return Promise.resolve({ ok: true });
     },
+  };
+  harness.api.bindBrandLinks({
     canAcceptBrandLinkAction() {
       return false;
     },
@@ -104,4 +105,30 @@ test('main logo links do not admit new external actions after terminal i18n fail
   harness.controls.get('kofiLogoLink').dispatch('click');
 
   assert.deepEqual(openedUrls, []);
+});
+
+test('main logo binding checks availability and retains the acquired provider', async () => {
+  const harness = loadMainLogoLinksHarness();
+  const openedUrls = [];
+  harness.api.bindBrandLinks();
+
+  const provider = {
+    openExternalUrl(url) {
+      assert.equal(this, provider);
+      openedUrls.push(url);
+      return Promise.resolve({ ok: true });
+    },
+  };
+  harness.window.electronAPI = provider;
+  harness.controls.get('devLogoLink').dispatch('click');
+  assert.deepEqual(openedUrls, []);
+
+  harness.api.bindBrandLinks();
+  harness.window.electronAPI = {
+    openExternalUrl() { throw new Error('the bound provider should be retained'); },
+  };
+  harness.api.bindBrandLinks();
+  harness.controls.get('devLogoLink').dispatch('click');
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(openedUrls, ['https://totapp.org/']);
 });

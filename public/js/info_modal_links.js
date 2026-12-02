@@ -188,12 +188,10 @@
     });
   }
 
-  function bindInfoModalLinks(container, { electronAPI } = {}) {
+  function bindInfoModalLinks(container) {
     if (!container || container.dataset.externalLinksBound === '1') return;
     container.dataset.externalLinksBound = '1';
     ensureModalObserver();
-
-    const api = electronAPI || window.electronAPI;
 
     const openScreenshot = (screenshot, event) => {
       event.preventDefault();
@@ -253,6 +251,7 @@
         }
 
         ev.preventDefault();
+        const api = window.electronAPI;
 
         if (rawHref.startsWith('appdoc:')) {
           const docKey = rawHref.slice('appdoc:'.length).trim();

@@ -56,7 +56,6 @@
   // =============================================================================
   let interactionLocked = false;
   let initialized = false;
-  let electronApiRef = null;
   let hasBlockingModalOpen = null;
 
   // =============================================================================
@@ -72,7 +71,7 @@
   }
 
   function readOpenExternalUrl() {
-    const api = electronApiRef || window.electronAPI;
+    const api = window.electronAPI;
     return api && typeof api.openExternalUrl === 'function'
       ? api.openExternalUrl.bind(api)
       : null;
@@ -179,11 +178,10 @@
     chromeStoreLink.setAttribute('aria-label', chromeStoreAria);
   }
 
-  function configure({ electronAPI, hasBlockingModalOpen: nextHasBlockingModalOpen } = {}) {
+  function configure({ hasBlockingModalOpen: nextHasBlockingModalOpen } = {}) {
     if (typeof nextHasBlockingModalOpen !== 'function') {
       throw new Error('[browser-extension-modal] configure requires hasBlockingModalOpen');
     }
-    electronApiRef = electronAPI || window.electronAPI || null;
     hasBlockingModalOpen = nextHasBlockingModalOpen;
     chromeStoreLink.href = CHROME_WEB_STORE_URL;
 
