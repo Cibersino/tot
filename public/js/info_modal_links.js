@@ -49,10 +49,6 @@
     return 'renderer.info.appdoc.error';
   }
 
-  function notifyFailure(notificationKey) {
-    window.Notify.notifyMain(notificationKey);
-  }
-
   let lightboxEl = null;
   let lightboxImageEl = null;
   let lightboxCloseButtonEl = null;
@@ -256,7 +252,7 @@
         if (rawHref.startsWith('appdoc:')) {
           const docKey = rawHref.slice('appdoc:'.length).trim();
           if (!api || typeof api.openAppDoc !== 'function') {
-            notifyFailure('renderer.info.appdoc.blocked');
+            window.Notify.notifyMain('renderer.info.appdoc.blocked');
             log.warn(
               'openAppDoc not available; blocked app doc:',
               docKey
@@ -268,12 +264,12 @@
             .then((result) => {
               if (!result || result.ok !== true) {
                 const notificationKey = mapAppDocFailureReasonToKey(result && result.reason);
-                notifyFailure(notificationKey);
+                window.Notify.notifyMain(notificationKey);
                 log.warn('App doc blocked or failed:', docKey, result);
               }
             })
             .catch((error) => {
-              notifyFailure('renderer.info.appdoc.error');
+              window.Notify.notifyMain('renderer.info.appdoc.error');
               log.warn('App doc request failed:', docKey, error);
             });
           return;
@@ -281,7 +277,7 @@
 
         const resolvedHref = link.href || rawHref;
         if (!api || typeof api.openExternalUrl !== 'function') {
-          notifyFailure('renderer.info.external.blocked');
+          window.Notify.notifyMain('renderer.info.external.blocked');
           log.warn(
             'openExternalUrl not available; blocked navigation to:',
             resolvedHref
@@ -293,12 +289,12 @@
           .then((result) => {
             if (!result || result.ok !== true) {
               const notificationKey = mapExternalFailureReasonToKey(result && result.reason);
-              notifyFailure(notificationKey);
+              window.Notify.notifyMain(notificationKey);
               log.warn('External URL blocked or failed:', resolvedHref, result);
             }
           })
           .catch((error) => {
-            notifyFailure('renderer.info.external.error');
+            window.Notify.notifyMain('renderer.info.external.error');
             log.warn('External URL request failed:', resolvedHref, error);
           });
       } catch (error) {
