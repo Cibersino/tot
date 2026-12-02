@@ -126,6 +126,7 @@ tot/
 │ ├── main_entry.js
 │ ├── main.js
 │ ├── menu_builder.js
+│ ├── native_failure_disclosure.js
 │ ├── preset_preload.js
 │ ├── presets_main.js
 │ ├── preload.js
@@ -380,6 +381,7 @@ tot/
 - `electron/text_extraction_platform/openjpeg_wasm_runtime.js` — Wrapper local mínimo del runtime OpenJPEG WASM usado por la normalización JP2; desacopla el consumidor interno del bundle vendorizado y evita depender del árbol de dependencias de un paquete npm completo en runtime.
 - `electron/text_extraction_platform/vendor/openjpeg_wasm_runtime.bundle.js` — Bundle vendorizado del runtime OpenJPEG WASM redistribuido por la app y consumido solo a través del wrapper local `openjpeg_wasm_runtime.js`.
 - `electron/menu_builder.js` — Construcción del menú nativo: fusiona `main.json` según la cadena explícita del grafo, con `DEFAULT_LANG` como recurso requerido; incluye menú Dev opcional (SHOW_DEV_MENU en dev), enruta acciones al renderer (`menu-click`) y expone textos de diálogos.
+- `electron/native_failure_disclosure.js` — Presentador síncrono de avisos nativos de fallo: resuelve copy mediante el owner i18n de Main y conserva la elección de parent y el contexto diagnóstico de cada caller; no decide el lifecycle ni las confirmaciones de cada feature.
 - `electron/updater.js` — Lógica de actualización (comparación de versión, diálogos y apertura de URL de descarga).
 - `electron/link_openers.js` — Registro de IPC para abrir enlaces externos y documentos de la app: `open-external-url` (solo `https` + whitelist de hosts, incluyendo `totapp.org` y `ko-fi.com` para superficies fijas de la app) y `open-app-doc` (mapea docKey→archivo; gating en dev; verifica existencia; en algunos casos copia a temp y abre vía `shell.openExternal/openPath`).
 - `electron/constants_main.js` — Constantes del proceso principal (IDs, rutas/keys comunes, flags, etc. según aplique), incluyendo límites/default/step del tamaño de fuente y del ancho de texto maximizado del Editor de Texto.

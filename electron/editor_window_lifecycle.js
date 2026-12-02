@@ -58,6 +58,25 @@ function requireCreateEditorWindow(createEditorWindow, logContext) {
   throw new Error(`[editor_window_lifecycle] createEditorWindow required from ${logContext}`);
 }
 
+// Main composes this Editor-owned mapping with the shared native presenter.
+function createStartupFailureDisclosure({ getSelectedLanguage, resolveMainWindow, showNativeFailureDisclosure }) {
+  return function showEditorStartupFailureDisclosure(details = {}) {
+    const cause = typeof details.cause === 'string' ? details.cause : 'EDITOR_STARTUP_FAILED';
+    const isTimeout = cause === 'EDITOR_STARTUP_TIMEOUT';
+    const selectedLanguage = getSelectedLanguage();
+    const messageKey = isTimeout ? 'editor_startup_timeout_message' : 'editor_startup_failed_message';
+    showNativeFailureDisclosure({
+      log,
+      titleKey: 'text_editor_problem_title',
+      messageKey,
+      language: selectedLanguage,
+      getSourceWindow: resolveMainWindow,
+      logContext: 'Text Editor startup failure',
+      details: { cause },
+    });
+  };
+}
+
 // =============================================================================
 // Controller factory / lifecycle coordination
 // =============================================================================
@@ -703,6 +722,7 @@ function createController({ editorState, showStartupFailureDisclosure = null }) 
 // Exports / module surface
 // =============================================================================
 module.exports = {
+  createStartupFailureDisclosure,
   EDITOR_HIDDEN_STARTUP_TIMEOUT_MS,
   isAliveWindow,
   hasLiveWebContents,

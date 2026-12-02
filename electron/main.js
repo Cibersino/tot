@@ -50,6 +50,7 @@ const {
 // Startup foundations and shared state
 const languageResources = require('./language_resources');
 const menuBuilder = require('./menu_builder');
+const nativeFailureDisclosure = require('./native_failure_disclosure');
 const settingsState = require('./settings');
 const snapshotTagSettings = require('./snapshot_tag_settings');
 const textState = require('./text_state');
@@ -104,13 +105,23 @@ const {
 
 const log = Log.get('main');
 const { formatStopwatchMs } = stopwatchTimeCore.createStopwatchTimeUtils();
+const showNativeFailureDisclosure = nativeFailureDisclosure.create({
+  dialog,
+  menuBuilder,
+  getSelectedLanguage,
+  isAliveWindow,
+});
 
 const spellcheckController = spellcheck.createController({
   settingsState,
 });
 const editorWindowLifecycleController = editorWindowLifecycle.createController({
   editorState,
-  showStartupFailureDisclosure: showEditorStartupFailureDisclosure,
+  showStartupFailureDisclosure: editorWindowLifecycle.createStartupFailureDisclosure({
+    getSelectedLanguage,
+    resolveMainWindow,
+    showNativeFailureDisclosure,
+  }),
 });
 const taskEditorWindowLifecycleController = taskEditorWindowLifecycle.createController({
   dialog,
@@ -347,6 +358,7 @@ function requestCloseFlotanteWindow() {
 
 function showFlotanteInitialDocumentFailureDisclosure() {
   showNativeFailureDisclosure({
+    log,
     titleKey: 'window_problem_title',
     messageKey: 'floating_stopwatch_initial_document_failure_message',
     getSourceWindow: () => flotanteWin,
@@ -636,52 +648,9 @@ function terminateAfterEarlyRequiredStartupFailure({ error, logMessage } = {}) {
   }
 }
 
-function showNativeFailureDisclosure({
-  titleKey, messageKey, sourceWindow = null, getSourceWindow, language = null, parentMode = 'required',
-  logContext, details,
-}) {
-  let dialogTexts = null;
-  try {
-    const dialogLanguage = typeof language === 'string' && language.trim()
-      ? language.trim()
-      : getSelectedLanguage();
-    dialogTexts = menuBuilder.getDialogTexts(dialogLanguage);
-  } catch (error) {
-    log.error(`${logContext} native dialog translations unavailable:`, error);
-  }
-
-  if (!dialogTexts) {
-    if (details) log.error(`${logContext} native dialog copy unavailable:`, details);
-    else log.error(`${logContext} native dialog copy unavailable.`);
-    return;
-  }
-
-  const title = menuBuilder.resolveDialogText(dialogTexts, titleKey, { log });
-  const message = menuBuilder.resolveDialogText(dialogTexts, messageKey, { log });
-  const ok = menuBuilder.resolveDialogText(dialogTexts, 'ok', { log });
-  const options = {
-    type: 'error',
-    title,
-    message,
-    buttons: [ok],
-    defaultId: 0,
-    noLink: true,
-  };
-  try {
-    const parentWindow = typeof getSourceWindow === 'function' ? getSourceWindow() : sourceWindow;
-    if (parentMode === 'required' || (parentMode === 'optional' && isAliveWindow(parentWindow))) {
-      dialog.showMessageBoxSync(parentWindow, options);
-    } else {
-      dialog.showMessageBoxSync(options);
-    }
-  } catch (error) {
-    if (details) log.error(`${logContext} native dialog failed:`, details, error);
-    else log.error(`${logContext} native dialog failed:`, error);
-  }
-}
-
 function showStartupFailureDisclosure({ titleKey, messageKey, sourceWindow = null, language = null } = {}) {
   showNativeFailureDisclosure({
+    log,
     titleKey,
     messageKey,
     sourceWindow,
@@ -1256,6 +1225,7 @@ function createTextTimeCalculatorWindow() {
     log.error('Text-time calculator initial document load failed:', error);
 
     showNativeFailureDisclosure({
+      log,
       titleKey: 'window_problem_title',
       messageKey: 'text_time_calculator_initial_document_failure_message',
       sourceWindow: createdTextTimeCalculatorWin,
@@ -1339,6 +1309,7 @@ function createPresetWindow(initialData) {
     log.error('Preset modal initial document load failed:', error);
 
     showNativeFailureDisclosure({
+      log,
       titleKey: 'window_problem_title',
       messageKey: 'preset_modal_initial_document_failure_message',
       sourceWindow: createdPresetWin,
@@ -1436,6 +1407,7 @@ function createLanguageWindow() {
         : 'language_chooser_initial_document_failure_message';
       // The first-run chooser runs before settings.language is established.
       showNativeFailureDisclosure({
+        log,
         titleKey: 'language_selection_problem_title',
         messageKey,
         language: isFirstRunLanguageChooser ? DEFAULT_LANG : null,
@@ -1623,23 +1595,9 @@ function handleSplashRemoved(event) {
   }
 }
 
-function showEditorStartupFailureDisclosure(details = {}) {
-  const cause = typeof details.cause === 'string' ? details.cause : 'EDITOR_STARTUP_FAILED';
-  const isTimeout = cause === 'EDITOR_STARTUP_TIMEOUT';
-  const selectedLanguage = getSelectedLanguage();
-  const messageKey = isTimeout ? 'editor_startup_timeout_message' : 'editor_startup_failed_message';
-  showNativeFailureDisclosure({
-    titleKey: 'text_editor_problem_title',
-    messageKey,
-    language: selectedLanguage,
-    getSourceWindow: resolveMainWindow,
-    logContext: 'Text Editor startup failure',
-    details: { cause },
-  });
-}
-
 function showEditorFindInitialDocumentFailureDisclosure(findWindow) {
   showNativeFailureDisclosure({
+    log,
     titleKey: 'window_problem_title',
     messageKey: 'editor_find_initial_document_failure_message',
     sourceWindow: findWindow,
@@ -1684,6 +1642,7 @@ function closeRendererAfterI18nFailure(event, payload) {
     ? 'renderer_settings_listener_failure_message'
     : 'renderer_i18n_failure_message';
   showNativeFailureDisclosure({
+    log,
     titleKey: 'interface_problem_title',
     messageKey,
     sourceWindow,

@@ -148,8 +148,9 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
       buildAppMenu: (language) => menuLanguages.push(language),
       initializeDefaultMainTranslations: noop,
       getDialogTexts: () => nativeDialogTexts,
-      resolveDialogText: (texts, key) => typeof texts[key] === 'string' ? texts[key] : key,
+      resolveDialogText: require('../../../electron/menu_builder').resolveDialogText,
     }],
+    ['./native_failure_disclosure', require('../../../electron/native_failure_disclosure')],
     ['./settings', {
       configurePublication: (options) => {
         publicationOptions = options;
@@ -167,6 +168,7 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
     ['./application_termination', { createController: () => ({ handleEvent: noop, isHandedOff: () => false }) }],
     ['./application_termination_renderer_bridge', { createBridge: () => ({ send: noop }) }],
     ['./editor_window_lifecycle', {
+      createStartupFailureDisclosure: require('../../../electron/editor_window_lifecycle').createStartupFailureDisclosure,
       createController: (options) => {
         discloseEditorStartupFailure = options.showStartupFailureDisclosure;
         return {
@@ -649,6 +651,18 @@ test('startup failure disclosure applies blank and missing resolved dialog copy'
   assert.equal(options.buttons[0], ' ');
 });
 
+test('Main-owned startup disclosure attributes missing-key warnings to Main', () => {
+  const harness = createMainDecoratorHarness({
+    decorateSpellcheck: (settings) => settings,
+    getSnapshotTagPreferences: () => ({}),
+    nativeDialogTexts: { application_problem_title: 'Problem', ok: 'OK' },
+  });
+  const event = { sender: harness.getMainWindow().webContents };
+  harness.listeners.get('startup:renderer-failed')(event, { kind: 'required-initialization' });
+  assert.ok(harness.warnings.some((args) => args[0] === 'Missing dialog translation key (using key path):'
+    && args[1] === 'startup_registration_failure_message'));
+});
+
 test('Text Editor startup disclosure uses the main parent and timeout copy', () => {
   const harness = createMainDecoratorHarness({
     decorateSpellcheck: (settings) => settings,
@@ -782,7 +796,7 @@ test('main startup lifecycle diagnostics follow the ready and interaction bounda
   );
   const splashAcknowledgment = sourceSection(
     'function handleSplashRemoved(event) {',
-    'function showEditorStartupFailureDisclosure('
+    'function showEditorFindInitialDocumentFailureDisclosure('
   );
   const bootstrap = sourceSection(
     'app.whenReady().then(() => {',
