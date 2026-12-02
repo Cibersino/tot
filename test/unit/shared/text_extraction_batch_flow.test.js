@@ -43,6 +43,7 @@ function createHarness({
   let capturedViewModel = null;
   let capturedController = null;
   let capturedFinalReport = null;
+  let capturedFinalReportOptions = null;
   const notifications = [];
   let snapshotTagsPromptOptions = null;
   let ocrAvailabilityCallCount = 0;
@@ -58,6 +59,8 @@ function createHarness({
   const errorLogs = [];
   const errorOnceLogs = [];
   const warnLogs = [];
+  const resolverWarnings = [];
+  const snapshotResolverCalls = [];
   const warnOnceLogs = [];
   const preparationRequests = [];
 
@@ -161,7 +164,9 @@ function createHarness({
           }
           return snapshotTagsPromptResult;
         },
-        promptTextExtractionBatchFinalReport({ report }) {
+        promptTextExtractionBatchFinalReport(options) {
+          const { report } = options;
+          capturedFinalReportOptions = options;
           if (typeof promptBatchFinalReportImpl === 'function') {
             return promptBatchFinalReportImpl({ report, textExtractionStatusUi });
           }
@@ -267,7 +272,16 @@ function createHarness({
   batchFlow.configure({
     guardUserAction: guardUserActionImpl === undefined ? () => true : guardUserActionImpl,
     hasBlockingModalOpen: hasBlockingModalOpenImpl === undefined ? () => false : hasBlockingModalOpenImpl,
-    getOptionalElectronMethod(methodName) {
+    getOptionalElectronMethod(methodName, options = {}) {
+      if (methodName === 'saveCurrentTextSnapshot' || methodName === 'openCurrentTextSnapshotsFolder') {
+        snapshotResolverCalls.push({ methodName, options });
+        const api = sandbox.window.electronAPI;
+        if (!api || typeof api[methodName] !== 'function') {
+          resolverWarnings.push(options.unavailableMessage);
+          return null;
+        }
+        return api[methodName].bind(api);
+      }
       if (unavailableOptionalElectronMethods.includes(methodName)) {
         return null;
       }
@@ -389,6 +403,18 @@ function createHarness({
     },
     getCapturedFinalReport() {
       return capturedFinalReport;
+    },
+    getCapturedFinalReportOptions() {
+      return capturedFinalReportOptions;
+    },
+    getSnapshotProvider() {
+      return sandbox.window.electronAPI;
+    },
+    getSnapshotResolverCalls() {
+      return snapshotResolverCalls;
+    },
+    getResolverWarnings() {
+      return resolverWarnings;
     },
     getSavedSnapshotPayload() {
       return savedSnapshotPayload;
@@ -1621,6 +1647,93 @@ test('snapshot failure keeps its diagnostic code in logs and continues with late
     ['Batch snapshot save failed:', { code: 'WRITE_FAILED' }],
     ['Batch snapshot save failed:', { code: 'WRITE_FAILED' }],
   ]);
+});
+
+test('batch resolves each snapshot save at the unit boundary and continues after an invocation failure', async () => {
+  const harness = createHarness({
+    preparationsByPath: {
+      'first.txt': createPreparation({ fileName: 'first.txt', chosenRoute: 'native', fileKind: 'txt' }),
+      'second.txt': createPreparation({ fileName: 'second.txt', chosenRoute: 'native', fileKind: 'txt' }),
+    },
+    promptBatchPlanResult: { action: 'start' },
+    executionResultsByProcessingInputFileName: {
+      'first.txt': { ok: true, result: { state: 'success', text: 'First' } },
+      'second.txt': { ok: true, result: { state: 'success', text: 'Second' } },
+    },
+  });
+  const provider = harness.getSnapshotProvider();
+  const savedPayloads = [];
+  provider.saveCurrentTextSnapshot = function () {
+    assert.equal(this, provider);
+    provider.saveCurrentTextSnapshot = function (payload) {
+      assert.equal(this, provider);
+      savedPayloads.push(payload);
+      return { ok: true, filename: 'second.json' };
+    };
+    throw new Error('snapshot write failed');
+  };
+
+  await harness.batchFlow.startFromSelectedFiles({ filePaths: ['first.txt', 'second.txt'], source: 'test' });
+
+  assert.deepEqual(harness.getSnapshotResolverCalls().map((call) => call.methodName), [
+    'saveCurrentTextSnapshot', 'saveCurrentTextSnapshot',
+  ]);
+  assert.equal(savedPayloads.length, 1);
+  assert.equal(savedPayloads[0].nonInteractive, true);
+  assert.equal(savedPayloads[0].includeCount, true);
+  assert.equal(savedPayloads[0].includeReading, false);
+  assert.equal(savedPayloads[0].sourceComment, 'second.txt');
+  assert.equal(harness.getExecutePreparedTextExtractionCallCount(), 2);
+  assert.deepEqual(Array.from(harness.getCapturedFinalReport().units, (unit) => unit.snapshotResult.state), ['failed', 'saved']);
+  assert.equal(harness.getCapturedFinalReport().units[1].snapshotResult.text, 'Snapshot created: second.json');
+  assert.equal(harness.getWarnLogs().filter(([message]) => message === 'saveCurrentTextSnapshot failed (ignored):').length, 1);
+  assert.deepEqual(harness.getWarnLogs().filter(([message]) => message === 'Batch snapshot save failed:'), [
+    ['Batch snapshot save failed:', { code: 'WRITE_FAILED' }],
+  ]);
+  assert.deepEqual(harness.getResolverWarnings(), []);
+});
+
+test('batch final report resolves folder opening on each action and preserves failure handling', async () => {
+  const harness = createHarness({
+    preparationsByPath: {
+      'first.txt': createPreparation({ fileName: 'first.txt', chosenRoute: 'native', fileKind: 'txt' }),
+    },
+    promptBatchPlanResult: { action: 'start' },
+    executionResultsByProcessingInputFileName: {
+      'first.txt': { ok: true, result: { state: 'success', text: 'First' } },
+    },
+  });
+  await harness.batchFlow.startFromSelectedFiles({ filePaths: ['first.txt'], source: 'test' });
+  assert.deepEqual(harness.getSnapshotResolverCalls(), []);
+
+  const openFolder = harness.getCapturedFinalReportOptions().onOpenSnapshotsFolder;
+  const provider = harness.getSnapshotProvider();
+  let opened = 0;
+  provider.openCurrentTextSnapshotsFolder = function () {
+    assert.equal(this, provider);
+    opened += 1;
+    return { ok: true };
+  };
+  await openFolder();
+  provider.openCurrentTextSnapshotsFolder = () => ({ ok: false, code: 'OPEN_FAILED' });
+  await openFolder();
+  provider.openCurrentTextSnapshotsFolder = () => Promise.reject(new Error('folder open failed'));
+  await openFolder();
+  delete provider.openCurrentTextSnapshotsFolder;
+  await openFolder();
+  await openFolder();
+
+  assert.equal(opened, 1);
+  assert.equal(harness.getSnapshotResolverCalls().length, 5);
+  assert.ok(harness.getSnapshotResolverCalls().every((call) => call.methodName === 'openCurrentTextSnapshotsFolder' && !call.options.unavailableWarningKey));
+  assert.deepEqual(harness.getResolverWarnings(), [
+    'openCurrentTextSnapshotsFolder failed (ignored): method unavailable.',
+    'openCurrentTextSnapshotsFolder failed (ignored): method unavailable.',
+  ]);
+  assert.equal(harness.getWarnLogs().filter(([message]) => message === 'openCurrentTextSnapshotsFolder failed (ignored):').length, 2);
+  assert.equal(harness.getWarnLogs().filter(([message]) => message === 'openCurrentTextSnapshotsFolder failed (ignored): method unavailable.').length, 0);
+  assert.deepEqual(harness.notifications, []);
+  assert.ok(harness.getCapturedFinalReport());
 });
 
 test('batch reports a technical processing-session update failure as failed and closes the session as failed', async () => {
@@ -3879,12 +3992,14 @@ test('batch logs every ignored snapshot auto-save when the API is unavailable', 
 
   const report = JSON.parse(JSON.stringify(harness.getCapturedFinalReport()));
   assert.deepEqual(
-    harness.getWarnLogs().filter(([message]) => message === 'saveCurrentTextSnapshot failed (ignored): method unavailable; batch snapshot auto-save skipped.'),
+    harness.getResolverWarnings(),
     [
-      ['saveCurrentTextSnapshot failed (ignored): method unavailable; batch snapshot auto-save skipped.'],
-      ['saveCurrentTextSnapshot failed (ignored): method unavailable; batch snapshot auto-save skipped.'],
+      'saveCurrentTextSnapshot failed (ignored): method unavailable; batch snapshot auto-save skipped.',
+      'saveCurrentTextSnapshot failed (ignored): method unavailable; batch snapshot auto-save skipped.',
     ]
   );
+  assert.equal(harness.getWarnLogs().filter(([message]) => message === 'saveCurrentTextSnapshot failed (ignored): method unavailable; batch snapshot auto-save skipped.').length, 0);
+  assert.ok(harness.getSnapshotResolverCalls().every((call) => call.methodName === 'saveCurrentTextSnapshot' && !call.options.unavailableWarningKey));
   assert.deepEqual(
     report.units.map((unit) => unit.snapshotResult),
     [

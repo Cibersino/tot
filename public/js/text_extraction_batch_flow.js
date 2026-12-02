@@ -1040,8 +1040,10 @@
   }
 
   async function autoSaveUnitSnapshot(fileBaseSource, tags, name, sourceComment) {
-    if (!window.electronAPI || typeof window.electronAPI.saveCurrentTextSnapshot !== 'function') {
-      log.warn('saveCurrentTextSnapshot failed (ignored): method unavailable; batch snapshot auto-save skipped.');
+    const saveCurrentTextSnapshot = getOptionalElectronMethod('saveCurrentTextSnapshot', {
+      unavailableMessage: 'saveCurrentTextSnapshot failed (ignored): method unavailable; batch snapshot auto-save skipped.',
+    });
+    if (!saveCurrentTextSnapshot) {
       return { ok: false, code: 'WRITE_FAILED' };
     }
     try {
@@ -1054,7 +1056,7 @@
       };
       if (name) payload.name = name;
       if (sourceComment) payload.sourceComment = sourceComment;
-      return await window.electronAPI.saveCurrentTextSnapshot(payload);
+      return await saveCurrentTextSnapshot(payload);
     } catch (error) {
       log.warn('saveCurrentTextSnapshot failed (ignored):', error);
       return { ok: false, code: 'WRITE_FAILED' };
@@ -1836,12 +1838,14 @@
       return;
     }
     const openSnapshotsFolder = async () => {
-      if (!window.electronAPI || typeof window.electronAPI.openCurrentTextSnapshotsFolder !== 'function') {
-        log.warn('openCurrentTextSnapshotsFolder failed (ignored): method unavailable.');
+      const openCurrentTextSnapshotsFolder = getOptionalElectronMethod('openCurrentTextSnapshotsFolder', {
+        unavailableMessage: 'openCurrentTextSnapshotsFolder failed (ignored): method unavailable.',
+      });
+      if (!openCurrentTextSnapshotsFolder) {
         return;
       }
       try {
-        const result = await window.electronAPI.openCurrentTextSnapshotsFolder();
+        const result = await openCurrentTextSnapshotsFolder();
         if (!result || result.ok !== true) {
           log.warn('openCurrentTextSnapshotsFolder failed (ignored):', result);
         }

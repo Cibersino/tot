@@ -1632,6 +1632,27 @@ test('main renderer reports non-hot optional bridge unavailability for each admi
   );
 });
 
+test('batch integration resolver binds snapshot methods and reports each unavailable folder action', async () => {
+  const diagnostic = 'openCurrentTextSnapshotsFolder failed (ignored): method unavailable.';
+  const harness = await createRendererHarness({
+    absentElectronMethods: ['openCurrentTextSnapshotsFolder'],
+    electronMethodOverrides: {
+      snapshotProviderMarker: 'main-preload-provider',
+      saveCurrentTextSnapshot(payload) { return { marker: this.snapshotProviderMarker, payload }; },
+    },
+  });
+  const resolve = harness.getTextExtractionBatchFlowConfig().getOptionalElectronMethod;
+  const save = resolve('saveCurrentTextSnapshot', { unavailableMessage: 'snapshot unavailable' });
+  const payload = { nonInteractive: true };
+  const result = save(payload);
+  assert.equal(result.marker, 'main-preload-provider');
+  assert.equal(result.payload, payload);
+
+  assert.equal(resolve('openCurrentTextSnapshotsFolder', { unavailableMessage: diagnostic }), null);
+  assert.equal(resolve('openCurrentTextSnapshotsFolder', { unavailableMessage: diagnostic }), null);
+  assert.equal(harness.warnings.filter((args) => args.includes(diagnostic)).length, 2);
+});
+
 test('preset-created waits for a language transition and uses the saved mutation snapshot', async () => {
   const transition = createDeferred();
   const harness = await createRendererHarness({
