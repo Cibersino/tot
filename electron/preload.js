@@ -5,7 +5,12 @@ const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
 
 const subscribeWithUnsub = (channel, listener, removeErrorMessage) => {
-    ipcRenderer.on(channel, listener);
+    try {
+        ipcRenderer.on(channel, listener);
+    } catch (error) {
+        console.error('IPC listener registration failed:', channel, error);
+        throw error;
+    }
     return () => {
         try {
             ipcRenderer.removeListener(channel, listener);
@@ -111,7 +116,7 @@ const api = {
             try { cb(newSettings); } catch (error) { console.error('settings callback error:', error); }
         };
         // return function to remove listener if used by caller
-        return subscribeWithUnsub('settings-updated', listener, 'removeListener error:');
+        return subscribeWithUnsub('settings-updated', listener, 'removeListener error (settings-updated):');
     },
     onPreciseCountingFallback: (cb) => {
         const listener = (_event, outcome) => {
@@ -156,7 +161,7 @@ const api = {
     // Menu / external links / updates
     onMenuClick: (cb) => {
         const wrapper = (_e, payload) => {
-            try { cb(payload); } catch (error) { console.error('menuAPI callback error:', error); }
+            try { cb(payload); } catch (error) { console.error('menu-click callback error:', error); }
         };
         // return an unsubscribe function
         return subscribeWithUnsub('menu-click', wrapper, 'Error removing menu listener:');
@@ -184,7 +189,7 @@ const api = {
     },
     onFlotanteClosed: (cb) => {
         const listener = () => { try { cb(); } catch (error) { console.error('flotante closed callback error:', error); } };
-        return subscribeWithUnsub('flotante-closed', listener, 'removeListener error:');
+        return subscribeWithUnsub('flotante-closed', listener, 'removeListener error (flotante-closed):');
     },
 
     // Reading test
