@@ -87,7 +87,7 @@ const api = {
       try {
         cb(settings);
       } catch (error) {
-        console.error('settings callback error:', error);
+        console.error('task editor settings callback error:', error);
       }
     };
     ipcRenderer.on('settings-updated', listener);
@@ -104,7 +104,7 @@ const api = {
       try {
         cb();
       } catch (error) {
-        console.error('task editor close request error:', error);
+        console.error('task editor close request callback error:', error);
       }
     };
     ipcRenderer.on('task-editor-request-close', listener);
