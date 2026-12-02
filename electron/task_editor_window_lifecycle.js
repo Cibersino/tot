@@ -17,6 +17,7 @@
 // =============================================================================
 
 const Log = require('./log');
+const menuBuilder = require('./menu_builder');
 
 const log = Log.get('task-editor-window-lifecycle');
 
@@ -36,7 +37,7 @@ function isPlainObject(value) {
 // Controller factory / Task lifecycle coordination
 // =============================================================================
 
-function createController({ dialog, getDialogTexts }) {
+function createController({ dialog, getSelectedLanguage }) {
   if (!dialog || typeof dialog.showMessageBox !== 'function') {
     throw new Error('[task_editor_window_lifecycle] dialog.showMessageBox required');
   }
@@ -62,15 +63,15 @@ function createController({ dialog, getDialogTexts }) {
 
   function getDialogTextsSafely() {
     try {
-      return typeof getDialogTexts === 'function' ? getDialogTexts() : null;
+      return typeof getSelectedLanguage === 'function' ? menuBuilder.getDialogTexts(getSelectedLanguage()) : null;
     } catch (error) {
       log.error('Task Editor native dialog copy acquisition failed:', error);
       return null;
     }
   }
 
-  function getCopy(texts, key) {
-    return texts && typeof texts[key] === 'string' ? texts[key] : '';
+  function resolveDialogText(texts, key) {
+    return menuBuilder.resolveDialogText(texts, key, { log });
   }
 
   // Main evidence is valid only for the initialization identity it accepted.
@@ -117,13 +118,13 @@ function createController({ dialog, getDialogTexts }) {
 
   async function showTerminalDisclosure(messageKey, ownerWin) {
     const dialogTexts = getDialogTextsSafely();
-    const title = getCopy(dialogTexts, 'task_terminal_title');
-    const message = getCopy(dialogTexts, messageKey);
-    const ok = getCopy(dialogTexts, 'ok');
-    if (!title || !message || !ok) {
+    if (!dialogTexts) {
       log.error('Task Editor terminal disclosure copy unavailable:', { messageKey });
       return false;
     }
+    const title = resolveDialogText(dialogTexts, 'task_terminal_title');
+    const message = resolveDialogText(dialogTexts, messageKey);
+    const ok = resolveDialogText(dialogTexts, 'ok');
     try {
       await dialog.showMessageBox(ownerWin || taskWindow || null, {
         type: 'error',
@@ -142,14 +143,14 @@ function createController({ dialog, getDialogTexts }) {
 
   async function requestDiscardDecision(ownerWin) {
     const dialogTexts = getDialogTextsSafely();
-    const title = getCopy(dialogTexts, 'task_terminal_title');
-    const message = getCopy(dialogTexts, 'task_terminal_dirty_message');
-    const discard = getCopy(dialogTexts, 'task_discard_and_close');
-    const keep = getCopy(dialogTexts, 'task_keep_open');
-    if (!title || !message || !discard || !keep) {
+    if (!dialogTexts) {
       log.error('Task Editor terminal discard-decision copy unavailable.');
       return false;
     }
+    const title = resolveDialogText(dialogTexts, 'task_terminal_title');
+    const message = resolveDialogText(dialogTexts, 'task_terminal_dirty_message');
+    const discard = resolveDialogText(dialogTexts, 'task_discard_and_close');
+    const keep = resolveDialogText(dialogTexts, 'task_keep_open');
     try {
       const result = await dialog.showMessageBox(ownerWin || taskWindow || null, {
         type: 'warning',
@@ -469,14 +470,14 @@ function createController({ dialog, getDialogTexts }) {
     const replacementWindow = taskWindow;
     if (dirtyEvidence.initId !== currentInitId || dirtyEvidence.state !== false) {
       const dialogTexts = getDialogTextsSafely();
-      const title = getCopy(dialogTexts, 'task_discard_changes_title');
-      const message = getCopy(dialogTexts, 'task_discard_changes_confirm');
-      const discard = getCopy(dialogTexts, 'task_discard_and_close');
-      const keep = getCopy(dialogTexts, 'task_keep_open');
-      if (!title || !message || !discard || !keep) {
+      if (!dialogTexts) {
         log.error('Task Editor replacement discard copy unavailable.');
         return false;
       }
+      const title = resolveDialogText(dialogTexts, 'task_discard_changes_title');
+      const message = resolveDialogText(dialogTexts, 'task_discard_changes_confirm');
+      const discard = resolveDialogText(dialogTexts, 'task_discard_and_close');
+      const keep = resolveDialogText(dialogTexts, 'task_keep_open');
       try {
         const result = await dialog.showMessageBox(ownerWin || taskWindow, {
           type: 'warning',

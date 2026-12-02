@@ -8,6 +8,7 @@ const vm = require('node:vm');
 
 function createElement(id) {
   const listeners = new Map();
+  const attributes = new Map();
 
   return {
     id,
@@ -18,9 +19,20 @@ function createElement(id) {
       const listener = listeners.get(type);
       if (listener) listener();
     },
-    setAttribute() {},
+    setAttribute(name, value) { attributes.set(name, String(value)); },
+    getAttribute(name) { return attributes.get(name) ?? null; },
   };
 }
+
+test('logo names and tooltips apply empty content and later valid content', () => {
+  const harness = loadMainLogoLinksHarness();
+  const dev = harness.controls.get('devLogoLink');
+  for (const label of ['First', '', '  ', 'Next']) {
+    harness.api.applyTranslations({ tRenderer: () => label });
+    assert.equal(dev.getAttribute('aria-label'), label.trim());
+    assert.equal(dev.getAttribute('data-tot-tooltip'), label.trim());
+  }
+});
 
 function loadMainLogoLinksHarness() {
   const controls = new Map([

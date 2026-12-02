@@ -86,7 +86,7 @@ function createHarness({ semanticReady = true } = {}) {
       },
       RendererI18n: {
         tRenderer(key) {
-          return translations[key] || key;
+          return translations[key] ?? key;
         },
         renderLocalizedLabelWithInvariantValue(container, { labelText, valueText }) {
           elapsedLabelRenderCount += 1;
@@ -158,6 +158,17 @@ function createHarness({ semanticReady = true } = {}) {
     },
   };
 }
+
+test('abort button applies blank names and later updates', () => {
+  const harness = createHarness();
+  const button = harness.elements.btnTextExtractionAbort;
+  for (const label of ['', '  ', 'Abort']) {
+    harness.setTranslation('renderer.main.names.text_extraction_abort', label);
+    harness.api.applyTranslations();
+    assert.equal(button.getAttribute('aria-label'), label);
+    assert.equal(button.getAttribute('data-tot-tooltip'), label);
+  }
+});
 
 test('translation updates apply the abort control name and visual tooltip explicitly', () => {
   const harness = createHarness();

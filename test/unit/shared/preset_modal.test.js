@@ -59,6 +59,7 @@ function resolveDirectionFromText(text, fallbackDirection) {
 
 function createHarness({
   initialLanguage = 'en',
+  emptyInitialPlaceholders = false,
   presetNameMax = 20,
   presetDescMax = 120,
   holdSettings = false,
@@ -106,8 +107,8 @@ function createHarness({
     hint: createElement('', 'div'),
   };
 
-  elements.presetName.placeholder = 'name';
-  elements.presetDesc.placeholder = 'desc';
+  elements.presetName.placeholder = emptyInitialPlaceholders ? '' : 'name';
+  elements.presetDesc.placeholder = emptyInitialPlaceholders ? '' : 'desc';
   elements.presetHeading.textContent = 'Preset';
   elements.btnSave.textContent = 'Save';
   elements.btnCancel.textContent = 'Cancel';
@@ -318,6 +319,15 @@ function createHarness({
     },
   };
 }
+
+test('preset translation populates initially empty placeholders', async () => {
+  const harness = createHarness({ emptyInitialPlaceholders: true });
+  harness.subscriptions.onInit({ wpm: 300 });
+  await harness.waitForTransitionCount(1);
+  await harness.settleSemanticWork();
+  assert.equal(harness.elements.presetName.placeholder, 'renderer.presets.preset_modal.name_placeholder');
+  assert.equal(harness.elements.presetDesc.placeholder, 'renderer.presets.preset_modal.description_placeholder');
+});
 
 test('a proposed WPM is editable and the edited value is submitted when creating a preset', async () => {
   const created = [];

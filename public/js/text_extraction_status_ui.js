@@ -456,10 +456,8 @@
   function syncAbortButtonUi() {
     if (!btnTextExtractionAbort) return;
     const abortName = tRenderer('renderer.main.names.text_extraction_abort');
-    if (abortName) {
-      btnTextExtractionAbort.setAttribute('aria-label', abortName);
-      btnTextExtractionAbort.setAttribute('data-tot-tooltip', abortName);
-    }
+    btnTextExtractionAbort.setAttribute('aria-label', abortName);
+    btnTextExtractionAbort.setAttribute('data-tot-tooltip', abortName);
   }
 
   function syncProcessingShellUi() {

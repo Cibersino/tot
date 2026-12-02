@@ -44,7 +44,7 @@
   }
 
   function setControlLabel(element, label) {
-    if (!element || typeof label !== 'string' || !label.trim()) return;
+    if (!element || typeof label !== 'string') return;
     const normalizedLabel = label.trim();
     element.setAttribute('aria-label', normalizedLabel);
     element.setAttribute('data-tot-tooltip', normalizedLabel);

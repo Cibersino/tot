@@ -288,10 +288,10 @@
         : String(safeDraft.toPage);
     }
     setElementVisibility(root._rangeGrid, uiState.showRange === true);
-    root._countEl.textContent = uiState.selectedCountText;
-    setElementVisibility(root._countEl, !!uiState.selectedCountText);
-    root._validationEl.textContent = uiState.validationText;
-    setElementVisibility(root._validationEl, !!uiState.validationText);
+    root._countEl.textContent = uiState.selectedCountText === null ? '' : uiState.selectedCountText;
+    setElementVisibility(root._countEl, uiState.selectedCountText !== null);
+    root._validationEl.textContent = uiState.validationText === null ? '' : uiState.validationText;
+    setElementVisibility(root._validationEl, uiState.validationText !== null);
   }
 
   function createPageSelectionControls(input, pageSelectionDraft, pageSelectionRoots) {

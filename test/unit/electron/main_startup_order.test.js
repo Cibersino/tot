@@ -24,21 +24,24 @@ function countFunctionCalls(source, functionName) {
   return [...source.matchAll(callPattern)].length;
 }
 
-function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferences, onSend = () => undefined, onQuit = () => undefined, processingController = null, readingTestController = null, development = false, shortcutRegistered = true, windowDriver = null, initialLanguage = 'en' }) {
+function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferences, onSend = () => undefined, onQuit = () => undefined, processingController = null, readingTestController = null, development = false, shortcutRegistered = true, windowDriver = null, initialLanguage = 'en', nativeDialogTexts = null }) {
   const sentEvents = [];
   const listeners = new Map();
   const handlers = new Map();
   const shortcuts = new Map();
   const warnings = [];
+  const errors = [];
   const menuLanguages = [];
+  const nativeDialogCalls = [];
   const admittedSettings = { language: initialLanguage };
   let mainWindow = null;
   let publicationOptions = null;
   let menuDependencies = null;
+  let discloseEditorStartupFailure = null;
   const noop = () => undefined;
   const logger = {
     debug: noop,
-    error: noop,
+    error: (...args) => errors.push(args),
     info: noop,
     warn: (...args) => warnings.push(args),
     warnOnce: noop,
@@ -108,7 +111,7 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
     ['electron', {
       app,
       BrowserWindow: windowDriver ? windowDriver.BrowserWindow : MockBrowserWindow,
-      dialog: {},
+      dialog: { showMessageBoxSync: (...args) => nativeDialogCalls.push(args) },
       globalShortcut: { register: (key, handler) => { if (shortcutRegistered) shortcuts.set(key, handler); return shortcutRegistered; } },
       ipcMain: { handle: (channel, handler) => handlers.set(channel, handler), on: (channel, handler) => listeners.set(channel, handler), once: (channel, handler) => listeners.set(channel, handler), removeListener: (channel) => listeners.delete(channel) },
       screen: windowDriver ? windowDriver.screen : {},
@@ -144,6 +147,8 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
     ['./menu_builder', {
       buildAppMenu: (language) => menuLanguages.push(language),
       initializeDefaultMainTranslations: noop,
+      getDialogTexts: () => nativeDialogTexts,
+      resolveDialogText: (texts, key) => typeof texts[key] === 'string' ? texts[key] : key,
     }],
     ['./settings', {
       configurePublication: (options) => {
@@ -162,10 +167,13 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
     ['./application_termination', { createController: () => ({ handleEvent: noop, isHandedOff: () => false }) }],
     ['./application_termination_renderer_bridge', { createBridge: () => ({ send: noop }) }],
     ['./editor_window_lifecycle', {
-      createController: () => ({
-        hasLiveWebContents: (window) => !!window && !window.isDestroyed(),
-        isAliveWindow: (window) => !!window && !window.isDestroyed(),
-      }),
+      createController: (options) => {
+        discloseEditorStartupFailure = options.showStartupFailureDisclosure;
+        return {
+          hasLiveWebContents: (window) => !!window && !window.isDestroyed(),
+          isAliveWindow: (window) => !!window && !window.isDestroyed(),
+        };
+      },
       hasLiveWebContents: (window) => !!window && !window.isDestroyed(),
       isAliveWindow: (window) => !!window && !window.isDestroyed(),
     }],
@@ -255,8 +263,11 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
     handlers,
     shortcuts,
     warnings,
+    errors,
     menuLanguages,
+    nativeDialogCalls,
     menuDependencies,
+    discloseEditorStartupFailure,
     setAdmittedLanguage: (language) => { admittedSettings.language = language; },
     getMainWindow: () => (windowDriver ? windowDriver.getMainWindow() : mainWindow),
     makePayload: (expression) => vm.runInContext(expression, context),
@@ -623,6 +634,64 @@ test('development shortcuts retain DevTools without registering reload shortcuts
   assert.deepEqual(operations, ['toggleDevTools']);
 });
 
+test('startup failure disclosure applies blank and missing resolved dialog copy', () => {
+  const harness = createMainDecoratorHarness({
+    decorateSpellcheck: (settings) => settings,
+    getSnapshotTagPreferences: () => ({}),
+    nativeDialogTexts: { application_problem_title: '', ok: ' ' },
+  });
+  const event = { sender: harness.getMainWindow().webContents };
+  harness.listeners.get('startup:renderer-failed')(event, { kind: 'required-initialization' });
+  assert.equal(harness.nativeDialogCalls.length, 1);
+  const options = harness.nativeDialogCalls[0].at(-1);
+  assert.equal(options.title, '');
+  assert.equal(options.message, 'startup_registration_failure_message');
+  assert.equal(options.buttons[0], ' ');
+});
+
+test('Text Editor startup disclosure uses the main parent and timeout copy', () => {
+  const harness = createMainDecoratorHarness({
+    decorateSpellcheck: (settings) => settings,
+    getSnapshotTagPreferences: () => ({}),
+    nativeDialogTexts: { text_editor_problem_title: 'Editor', editor_startup_timeout_message: 'Timeout', ok: 'OK' },
+  });
+  harness.discloseEditorStartupFailure({ cause: 'EDITOR_STARTUP_TIMEOUT' });
+  assert.equal(harness.nativeDialogCalls.length, 1);
+  assert.equal(harness.nativeDialogCalls[0][0], harness.getMainWindow());
+  assert.equal(harness.nativeDialogCalls[0][1].message, 'Timeout');
+});
+
+test('renderer i18n failure discloses on its source window before closing it', () => {
+  const harness = createMainDecoratorHarness({
+    decorateSpellcheck: (settings) => settings,
+    getSnapshotTagPreferences: () => ({}),
+    nativeDialogTexts: { interface_problem_title: '', renderer_i18n_failure_message: 'Failure', ok: 'OK' },
+  });
+  const mainWindow = harness.getMainWindow();
+  let dialogCountAtClose = -1;
+  mainWindow.close = () => { dialogCountAtClose = harness.nativeDialogCalls.length; };
+  harness.listeners.get('renderer-i18n-failed')({ sender: mainWindow.webContents }, { kind: 'transition-restoration' });
+  assert.equal(dialogCountAtClose, 1);
+  assert.equal(harness.nativeDialogCalls[0][0], mainWindow);
+  assert.equal(harness.nativeDialogCalls[0][1].title, '');
+  assert.equal(harness.nativeDialogCalls[0][1].message, 'Failure');
+});
+
+test('renderer i18n failure still closes its source when dialog copy is unavailable', () => {
+  const harness = createMainDecoratorHarness({
+    decorateSpellcheck: (settings) => settings,
+    getSnapshotTagPreferences: () => ({}),
+  });
+  const mainWindow = harness.getMainWindow();
+  let closed = false;
+  mainWindow.close = () => { closed = true; };
+  harness.listeners.get('renderer-i18n-failed')({ sender: mainWindow.webContents }, { kind: 'transition-restoration' });
+  assert.equal(harness.nativeDialogCalls.length, 0);
+  assert.equal(closed, true);
+  assert.ok(harness.errors.some(([message]) => message === 'Renderer i18n failure native dialog copy unavailable.'));
+  assert.ok(harness.errors.some(([message]) => message === 'Renderer i18n failure closing affected window:'));
+});
+
 test('failed development shortcut registration is reported without blocking startup', () => {
   const harness = createMainDecoratorHarness({
     decorateSpellcheck: (settings) => settings,
@@ -896,8 +965,9 @@ test('first-run Language Window startup disclosures explicitly use the default p
 
   assert.match(
     languageWindow,
-    /const dialogLanguage = isFirstRunLanguageChooser\s*\? DEFAULT_LANG\s*:\s*getSelectedLanguage\(\);/
+    /language: isFirstRunLanguageChooser \? DEFAULT_LANG : null/
   );
+  assert.match(languageWindow, /parentMode: isFirstRunLanguageChooser \? 'none' : 'required'/);
   assert.match(
     languageWindow,
     /Initial fallback-language persistence[\s\S]*?language: DEFAULT_LANG/

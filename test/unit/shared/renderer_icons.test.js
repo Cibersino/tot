@@ -125,3 +125,14 @@ test('renderer icon helpers apply only an explicitly supplied accessible name', 
   assert.equal(button.getAttribute('data-tot-tooltip'), 'Visual close hint');
   assert.equal(button.getAttribute('title'), null);
 });
+
+test('icon refresh distinguishes an omitted name from an explicit empty name', () => {
+  const { api } = createHarness();
+  const button = api.createIconButton({ iconName: 'close', ariaLabel: 'Close' });
+  api.applyIconToElement(button, 'close');
+  assert.equal(button.getAttribute('aria-label'), 'Close');
+  api.applyIconToElement(button, 'close', { ariaLabel: '' });
+  assert.equal(button.getAttribute('aria-label'), '');
+  const created = api.createIconButton({ iconName: 'close', ariaLabel: '  ' });
+  assert.equal(created.getAttribute('aria-label'), '');
+});

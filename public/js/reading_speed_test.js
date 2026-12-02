@@ -205,7 +205,7 @@
       value,
       snapshotTagPreferences,
       { getDefaultLabel: (option) => tRenderer(option.labelKey) }
-    ) || value;
+    );
   }
 
   function sortOptionsForDisplay(category, options) {

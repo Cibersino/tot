@@ -803,7 +803,6 @@ function applyTranslations() {
   const applyAriaLabel = (el, key) => {
     if (!el) return;
     const aria = tRenderer(key);
-    if (!aria) return;
     el.setAttribute('aria-label', aria);
   };
   textExtractionStatusUi.applyTranslations({ tRenderer, msgRenderer });
@@ -885,7 +884,7 @@ function applyTranslations() {
   const cronoControls = document.querySelector('.crono-controls');
   if (cronoControls) {
     const ariaLabel = tRenderer('renderer.main.aria.crono_controls');
-    if (ariaLabel) cronoControls.setAttribute('aria-label', ariaLabel);
+    cronoControls.setAttribute('aria-label', ariaLabel);
   }
   const cronoDisplayEl = document.getElementById('cronoDisplay');
   const cronoToggleBtn = document.getElementById('cronoToggle');
@@ -912,10 +911,8 @@ function applyTranslations() {
   // Help button name and visual identification
   if (btnHelp) {
     const helpName = tRenderer('renderer.main.names.help_button');
-    if (helpName) {
-      btnHelp.setAttribute('aria-label', helpName);
-      btnHelp.setAttribute('data-tot-tooltip', helpName);
-    }
+    btnHelp.setAttribute('aria-label', helpName);
+    btnHelp.setAttribute('data-tot-tooltip', helpName);
   }
 }
 

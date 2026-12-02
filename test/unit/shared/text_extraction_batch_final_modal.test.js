@@ -315,7 +315,7 @@ function createHarness() {
       },
       RendererI18n: {
         tRenderer(key) {
-          return translations[key] || key;
+          return translations[key] ?? key;
         },
       },
       addEventListener(type, handler) {
@@ -380,6 +380,26 @@ test('batch final modal registers its public prompt through window.Notify.regist
     'promptTextExtractionBatchFinalReport',
   ]);
   assert.equal(typeof harness.prompt, 'function');
+});
+
+test('batch report preserves an explicitly blank status but omits ordinary success status', async () => {
+  const harness = createHarness();
+  harness.translations['renderer.text_extraction.batch_report.failed_fallback'] = '';
+  const pending = harness.prompt({ report: {
+    flowKind: 'batch', hadOutput: false,
+    units: [{ unitTitle: 'unit', snapshotResult: { state: 'not_created', text: 'None' }, inputs: [
+      { fileName: 'failed.pdf', state: 'failed' },
+      { fileName: 'good.pdf', state: 'success' },
+    ] }],
+  } });
+  assert.match(harness.elements.textExtractionBatchFinalModalBody.textContent, /failed\.pdf \(\)/);
+  assert.doesNotMatch(harness.elements.textExtractionBatchFinalModalBody.textContent, /good\.pdf \(\)/);
+  harness.elements.textExtractionBatchFinalModalCopy.dispatch('click');
+  await Promise.resolve();
+  assert.match(harness.clipboardWrites[0], /- failed\.pdf \(\)/);
+  assert.doesNotMatch(harness.clipboardWrites[0], /- good\.pdf \(\)/);
+  harness.elements.textExtractionBatchFinalModalOk.dispatch('click');
+  await pending;
 });
 
 test('batch final translation refresh updates copied report text, retains scroll, and falls back from replaced report focus', async () => {

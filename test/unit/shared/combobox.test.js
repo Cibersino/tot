@@ -161,6 +161,20 @@ test('select mode renders ARIA state, skips disabled options, and commits throug
   assert.deepEqual(changes, [['c', 'Charlie']]);
 });
 
+test('combobox distinguishes omitted and explicitly empty names', () => {
+  const { create } = createHarness();
+  const host = createElement();
+  const controller = create({ host, mode: 'select', ariaLabel: 'Choice' });
+  const [input] = host.children;
+  controller.update({ disabled: false });
+  assert.equal(input.getAttribute('aria-label'), 'Choice');
+  controller.update({ ariaLabel: '' });
+  assert.equal(input.getAttribute('aria-label'), '');
+  controller.update({ ariaLabelledBy: 'label-id', ariaLabel: 'ignored' });
+  assert.equal(input.getAttribute('aria-labelledby'), 'label-id');
+  assert.equal(input.getAttribute('aria-label'), null);
+});
+
 test('option hover moves active state without committing and ignores disabled options', () => {
   const harness = createHarness();
   const host = createElement();

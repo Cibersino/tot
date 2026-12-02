@@ -37,7 +37,7 @@ test('Task approval, extraction settlement and dependent closure precede the qui
   const dependent = windowDouble();
   const taskOwner = taskLifecycle.createController({
     dialog: { async showMessageBox() { return { response: 1 }; } },
-    getDialogTexts: () => ({}),
+    getSelectedLanguage: () => 'es',
   });
   taskOwner.attachWindow(task);
   const extraction = deferred();
@@ -97,7 +97,7 @@ test('Task refusal leaves running extraction untouched and restores communicatio
   const task = windowDouble();
   const taskOwner = taskLifecycle.createController({
     dialog: { async showMessageBox() { return { response: 1 }; } },
-    getDialogTexts: () => ({}),
+    getSelectedLanguage: () => 'es',
   });
   taskOwner.attachWindow(task);
   const actions = [];

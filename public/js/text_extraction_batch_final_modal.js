@@ -164,7 +164,7 @@
     const normalizedState = normalizeReportState(state);
     const normalizedCode = typeof code === 'string' ? code.trim().toUpperCase() : '';
     if (!normalizedState) {
-      return '';
+      return null;
     }
     if (normalizedState === 'success') {
       if (textApplicability === 'no_text') {
@@ -173,7 +173,7 @@
       if (applyTruncated === true) {
         return tRenderer('renderer.text_extraction.batch_report.applied_truncated');
       }
-      return '';
+      return null;
     }
     if (normalizedState === 'omitted') {
       return tRenderer('renderer.text_extraction.batch_report.omitted');
@@ -205,7 +205,7 @@
       textApplicability,
       failureDescriptionKey,
     });
-    return statusText ? `(${statusText})` : '';
+    return statusText === null ? '' : `(${statusText})`;
   }
 
   function getReportItemStatusSuffix(item) {

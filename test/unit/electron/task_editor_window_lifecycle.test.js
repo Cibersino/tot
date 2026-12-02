@@ -4,6 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const lifecycle = require('../../../electron/task_editor_window_lifecycle');
+const menuBuilder = require('../../../electron/menu_builder');
 
 function createWindowDouble() {
   const sends = [];
@@ -81,20 +82,21 @@ function createQueuedDeferredDialogDouble() {
   };
 }
 
-function createController(dialog, getDialogTexts) {
+function createController(t, dialog, getDialogTexts) {
+  t.mock.method(menuBuilder, 'getDialogTexts', getDialogTexts || (() => ({
+    ok: 'OK',
+    task_terminal_title: 'Task unavailable',
+    task_terminal_startup_message: 'Startup failure',
+    task_terminal_clean_message: 'No changes',
+    task_terminal_dirty_message: 'May have changes',
+    task_discard_and_close: 'Discard and close',
+    task_keep_open: 'Keep open',
+    task_discard_changes_title: 'Discard task changes',
+    task_discard_changes_confirm: 'Discard current task changes?',
+  })));
   return lifecycle.createController({
     dialog,
-    getDialogTexts: getDialogTexts || (() => ({
-      ok: 'OK',
-      task_terminal_title: 'Task unavailable',
-      task_terminal_startup_message: 'Startup failure',
-      task_terminal_clean_message: 'No changes',
-      task_terminal_dirty_message: 'May have changes',
-      task_discard_and_close: 'Discard and close',
-      task_keep_open: 'Keep open',
-      task_discard_changes_title: 'Discard task changes',
-      task_discard_changes_confirm: 'Discard current task changes?',
-    })),
+    getSelectedLanguage: () => 'es',
   });
 }
 
@@ -105,9 +107,9 @@ function issueInitialization(controller, win, payload = {}) {
   return correlated;
 }
 
-test('Task lifecycle resets after destruction so a recreated window starts independently', () => {
+test('Task lifecycle resets after destruction so a recreated window starts independently', (t) => {
   const dialog = createDialogDouble();
-  const controller = createController(dialog);
+  const controller = createController(t, dialog);
   const first = createWindowDouble();
   controller.attachWindow(first.win);
   const firstInit = issueInitialization(controller, first.win);
@@ -135,9 +137,9 @@ test('Task lifecycle resets after destruction so a recreated window starts indep
   assert.deepEqual(second.calls, ['close']);
 });
 
-test('Task lifecycle accepts dirty evidence only for the latest issued initialization', async () => {
+test('Task lifecycle accepts dirty evidence only for the latest issued initialization', async (t) => {
   const dialog = createDialogDouble();
-  const controller = createController(dialog);
+  const controller = createController(t, dialog);
   const { webContents, win } = createWindowDouble();
   controller.attachWindow(win);
 
@@ -151,9 +153,9 @@ test('Task lifecycle accepts dirty evidence only for the latest issued initializ
   assert.equal(dialog.calls.length, 0);
 });
 
-test('Task lifecycle treats unknown current dirty evidence as a replacement discard decision', async () => {
+test('Task lifecycle treats unknown current dirty evidence as a replacement discard decision', async (t) => {
   const dialog = createDialogDouble({ responses: [1] });
-  const controller = createController(dialog);
+  const controller = createController(t, dialog);
   const { win } = createWindowDouble();
   controller.attachWindow(win);
   issueInitialization(controller, win);
@@ -165,9 +167,66 @@ test('Task lifecycle treats unknown current dirty evidence as a replacement disc
   assert.equal(dialog.calls[0].options.cancelId, 1);
 });
 
-test('Task terminal closure requires both current false evidence values to be definitely clean', async () => {
+test('Task replacement requires explicit discard even when resolved dialog text is blank', async (t) => {
+  const dialog = createDialogDouble({ responses: [1, 0] });
+  const controller = createController(t, dialog, () => ({
+    task_discard_changes_title: '', task_discard_changes_confirm: ' ',
+    task_discard_and_close: '', task_keep_open: 'Keep open',
+  }));
+  const { win } = createWindowDouble();
+  controller.attachWindow(win);
+  issueInitialization(controller, win);
+  assert.equal(await controller.confirmReplacement(win), false);
+  assert.equal(dialog.calls[0].options.title, '');
+  assert.equal(dialog.calls[0].options.message, ' ');
+  assert.deepEqual(dialog.calls[0].options.buttons, ['', 'Keep open']);
+  assert.equal(await controller.confirmReplacement(win), true);
+});
+
+test('Task replacement acquires dialog copy from the selected production language', async () => {
+  const dialog = createDialogDouble({ responses: [1] });
+  const controller = lifecycle.createController({ dialog, getSelectedLanguage: () => 'es' });
+  const { win } = createWindowDouble();
+  controller.attachWindow(win);
+  issueInitialization(controller, win);
+  assert.equal(await controller.confirmReplacement(win), false);
+  const texts = menuBuilder.getDialogTexts('es');
+  assert.equal(dialog.calls[0].options.message, texts.task_discard_changes_confirm);
+  assert.deepEqual(dialog.calls[0].options.buttons, [texts.task_discard_and_close, texts.task_keep_open]);
+});
+
+test('Task replacement remains blocked when selected-language acquisition fails', async () => {
+  const dialog = createDialogDouble();
+  const controller = lifecycle.createController({
+    dialog,
+    getSelectedLanguage: () => { throw new Error('LANGUAGE_UNAVAILABLE'); },
+  });
+  const { win } = createWindowDouble();
+  controller.attachWindow(win);
+  issueInitialization(controller, win);
+  assert.equal(await controller.confirmReplacement(win), false);
+  assert.equal(dialog.calls.length, 0);
+});
+
+test('Task dirty terminal decision uses canonical missing-key output and requires a response', async (t) => {
+  const dialog = createDialogDouble({ responses: [1] });
+  const controller = createController(t, dialog, () => ({}));
+  const { calls, webContents, win } = createWindowDouble();
+  controller.attachWindow(win);
+  const init = issueInitialization(controller, win);
+  controller.acceptDirtyState({ sender: webContents }, { dirty: true, initId: init.initId });
+  controller.acceptTerminalOutcome({ sender: webContents }, {
+    kind: 'transition-restoration', phase: 'initialized', initId: init.initId, dirty: true,
+  });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(dialog.calls[0].options.message, 'task_terminal_dirty_message');
+  assert.deepEqual(calls, []);
+  assert.equal(controller.isForceCloseAuthorized(), false);
+});
+
+test('Task terminal closure requires both current false evidence values to be definitely clean', async (t) => {
   const dialog = createDialogDouble({ responses: [0] });
-  const controller = createController(dialog);
+  const controller = createController(t, dialog);
   const { calls, webContents, win } = createWindowDouble();
   controller.attachWindow(win);
   const init = issueInitialization(controller, win);
@@ -186,9 +245,9 @@ test('Task terminal closure requires both current false evidence values to be de
   assert.equal(dialog.calls[0].options.message, 'No changes');
 });
 
-test('Task terminal dirty evidence keeps the window open by default and permits a later explicit discard', async () => {
+test('Task terminal dirty evidence keeps the window open by default and permits a later explicit discard', async (t) => {
   const dialog = createDialogDouble({ responses: [1, 0] });
-  const controller = createController(dialog);
+  const controller = createController(t, dialog);
   const { calls, webContents, win } = createWindowDouble();
   controller.attachWindow(win);
   const init = issueInitialization(controller, win);
@@ -209,9 +268,9 @@ test('Task terminal dirty evidence keeps the window open by default and permits 
   assert.equal(dialog.calls[1].options.message, 'May have changes');
 });
 
-test('Task terminal renderer dirtiness overrides current Main clean evidence', async () => {
+test('Task terminal renderer dirtiness overrides current Main clean evidence', async (t) => {
   const dialog = createDialogDouble({ responses: [1] });
-  const controller = createController(dialog);
+  const controller = createController(t, dialog);
   const { calls, webContents, win } = createWindowDouble();
   controller.attachWindow(win);
   const init = issueInitialization(controller, win);
@@ -230,9 +289,9 @@ test('Task terminal renderer dirtiness overrides current Main clean evidence', a
   assert.equal(controller.isForceCloseAuthorized(), false);
 });
 
-test('Task no-draft terminal disposition closes even when its disclosure fails', async () => {
+test('Task no-draft terminal disposition closes even when its disclosure fails', async (t) => {
   const dialog = createDialogDouble({ fail: true });
-  const controller = createController(dialog);
+  const controller = createController(t, dialog);
   const { calls, webContents, win } = createWindowDouble();
   controller.attachWindow(win);
 
@@ -248,9 +307,9 @@ test('Task no-draft terminal disposition closes even when its disclosure fails',
   assert.equal(controller.isForceCloseAuthorized(), true);
 });
 
-test('Task no-draft terminal disposition closes when native-copy acquisition fails', async () => {
+test('Task no-draft terminal disposition closes when native-copy acquisition fails', async (t) => {
   const dialog = createDialogDouble();
-  const controller = createController(dialog, () => { throw new Error('COPY_PROVIDER_FAILED'); });
+  const controller = createController(t, dialog, () => { throw new Error('COPY_PROVIDER_FAILED'); });
   const { calls, webContents, win } = createWindowDouble();
   controller.attachWindow(win);
 
@@ -267,9 +326,9 @@ test('Task no-draft terminal disposition closes when native-copy acquisition fai
   assert.equal(controller.isForceCloseAuthorized(), true);
 });
 
-test('Task definitely-clean terminal disposition closes when native-copy acquisition fails', async () => {
+test('Task definitely-clean terminal disposition closes when native-copy acquisition fails', async (t) => {
   const dialog = createDialogDouble();
-  const controller = createController(dialog, () => { throw new Error('COPY_PROVIDER_FAILED'); });
+  const controller = createController(t, dialog, () => { throw new Error('COPY_PROVIDER_FAILED'); });
   const { calls, webContents, win } = createWindowDouble();
   controller.attachWindow(win);
   const init = issueInitialization(controller, win);
@@ -288,9 +347,9 @@ test('Task definitely-clean terminal disposition closes when native-copy acquisi
   assert.equal(controller.isForceCloseAuthorized(), true);
 });
 
-test('Task lifecycle accepts a current no-draft terminal report after initial payload application fails', async () => {
+test('Task lifecycle accepts a current no-draft terminal report after initial payload application fails', async (t) => {
   const dialog = createDialogDouble();
-  const controller = createController(dialog);
+  const controller = createController(t, dialog);
   const { calls, webContents, win } = createWindowDouble();
   controller.attachWindow(win);
   const init = issueInitialization(controller, win);
@@ -307,9 +366,9 @@ test('Task lifecycle accepts a current no-draft terminal report after initial pa
   assert.equal(dialog.calls[0].options.message, 'Startup failure');
 });
 
-test('Task lifecycle accepts an uncorrelated no-draft report before the renderer can consume a replayed initialization', async () => {
+test('Task lifecycle accepts an uncorrelated no-draft report before the renderer can consume a replayed initialization', async (t) => {
   const dialog = createDialogDouble();
-  const controller = createController(dialog);
+  const controller = createController(t, dialog);
   const { calls, webContents, win } = createWindowDouble();
   controller.attachWindow(win);
   issueInitialization(controller, win);
@@ -327,9 +386,9 @@ test('Task lifecycle accepts an uncorrelated no-draft report before the renderer
   assert.equal(dialog.calls[0].options.message, 'Startup failure');
 });
 
-test('Task lifecycle handles the verified initial preload failure as no-draft and blocks presentation', async () => {
+test('Task lifecycle handles the verified initial preload failure as no-draft and blocks presentation', async (t) => {
   const dialog = createDialogDouble();
-  const controller = createController(dialog);
+  const controller = createController(t, dialog);
   const { calls, win } = createWindowDouble();
   controller.attachWindow(win);
   issueInitialization(controller, win);
@@ -348,9 +407,9 @@ test('Task lifecycle handles the verified initial preload failure as no-draft an
   assert.equal(dialog.calls[0].options.message, 'Startup failure');
 });
 
-test('Task lifecycle handles an initial document failure as no-draft after init issuance but before draft admission', async () => {
+test('Task lifecycle handles an initial document failure as no-draft after init issuance but before draft admission', async (t) => {
   const dialog = createDialogDouble();
-  const controller = createController(dialog);
+  const controller = createController(t, dialog);
   const { calls, win } = createWindowDouble();
   controller.attachWindow(win);
   issueInitialization(controller, win);
@@ -368,9 +427,9 @@ test('Task lifecycle handles an initial document failure as no-draft after init 
   assert.equal(dialog.calls[0].options.message, 'Startup failure');
 });
 
-test('Task lifecycle deduplicates overlapping initial preload and document failure signals', async () => {
+test('Task lifecycle deduplicates overlapping initial preload and document failure signals', async (t) => {
   const dialog = createDeferredDialogDouble();
-  const controller = createController(dialog);
+  const controller = createController(t, dialog);
   const { calls, win } = createWindowDouble();
   controller.attachWindow(win);
 
@@ -392,9 +451,9 @@ test('Task lifecycle deduplicates overlapping initial preload and document failu
   assert.deepEqual(calls, ['close']);
 });
 
-test('Task lifecycle leaves an authorized close distinct from an initial document failure', () => {
+test('Task lifecycle leaves an authorized close distinct from an initial document failure', (t) => {
   const dialog = createDialogDouble();
-  const controller = createController(dialog);
+  const controller = createController(t, dialog);
   const { calls, webContents, win } = createWindowDouble();
   controller.attachWindow(win);
   let loadFailureResult = null;
@@ -415,9 +474,9 @@ test('Task lifecycle leaves an authorized close distinct from an initial documen
   assert.equal(dialog.calls.length, 0);
 });
 
-test('Task lifecycle does not override established renderer draft evidence with an initial document failure', () => {
+test('Task lifecycle does not override established renderer draft evidence with an initial document failure', (t) => {
   const dialog = createDialogDouble();
-  const controller = createController(dialog);
+  const controller = createController(t, dialog);
   const { calls, webContents, win } = createWindowDouble();
   controller.attachWindow(win);
   const init = issueInitialization(controller, win);
@@ -433,9 +492,9 @@ test('Task lifecycle does not override established renderer draft evidence with 
   assert.equal(dialog.calls.length, 0);
 });
 
-test('Task lifecycle accepts normal close authorization only from the current renderer sender', () => {
+test('Task lifecycle accepts normal close authorization only from the current renderer sender', (t) => {
   const dialog = createDialogDouble();
-  const controller = createController(dialog);
+  const controller = createController(t, dialog);
   const { calls, webContents, win } = createWindowDouble();
   controller.attachWindow(win);
 
@@ -445,9 +504,9 @@ test('Task lifecycle accepts normal close authorization only from the current re
   assert.deepEqual(calls, ['close']);
 });
 
-test('Task close-response transport failure never force-closes an initialized draft without discard authorization', async () => {
+test('Task close-response transport failure never force-closes an initialized draft without discard authorization', async (t) => {
   const dialog = createDialogDouble({ responses: [1] });
-  const controller = createController(dialog);
+  const controller = createController(t, dialog);
   const { calls, webContents, win } = createWindowDouble();
   win.webContents.send = () => { throw new Error('SEND_FAILED'); };
   controller.attachWindow(win);
@@ -460,9 +519,9 @@ test('Task close-response transport failure never force-closes an initialized dr
   assert.equal(dialog.calls[0].options.message, 'May have changes');
 });
 
-test('Task close-request transport failure does not infer a no-draft startup outcome', async () => {
+test('Task close-request transport failure does not infer a no-draft startup outcome', async (t) => {
   const dialog = createDialogDouble({ fail: true });
-  const controller = createController(dialog);
+  const controller = createController(t, dialog);
   const { calls, win } = createWindowDouble();
   win.webContents.send = () => { throw new Error('SEND_FAILED'); };
   controller.attachWindow(win);
@@ -472,9 +531,9 @@ test('Task close-request transport failure does not infer a no-draft startup out
   assert.deepEqual(dialog.calls, []);
 });
 
-test('Task terminal outcome treats a prior draft as potentially dirty when its latest initialization never applied', async () => {
+test('Task terminal outcome treats a prior draft as potentially dirty when its latest initialization never applied', async (t) => {
   const dialog = createDialogDouble({ responses: [1] });
-  const controller = createController(dialog);
+  const controller = createController(t, dialog);
   const { calls, webContents, win } = createWindowDouble();
   controller.attachWindow(win);
   const first = issueInitialization(controller, win);
@@ -493,9 +552,9 @@ test('Task terminal outcome treats a prior draft as potentially dirty when its l
   assert.equal(dialog.calls[0].options.message, 'May have changes');
 });
 
-test('Task accepts a stale initialized terminal snapshot as unknown and coalesces pending native close', async () => {
+test('Task accepts a stale initialized terminal snapshot as unknown and coalesces pending native close', async (t) => {
   const dialog = createDeferredDialogDouble();
-  const controller = createController(dialog);
+  const controller = createController(t, dialog);
   const { calls, sends, webContents, win } = createWindowDouble();
   controller.attachWindow(win);
   const first = issueInitialization(controller, win);
@@ -523,9 +582,9 @@ test('Task accepts a stale initialized terminal snapshot as unknown and coalesce
   assert.equal(controller.isForceCloseAuthorized(), false);
 });
 
-test('Task typed terminal close response resolves an existing native close request conservatively', async () => {
+test('Task typed terminal close response resolves an existing native close request conservatively', async (t) => {
   const dialog = createDialogDouble();
-  const controller = createController(dialog);
+  const controller = createController(t, dialog);
   const { calls, sends, webContents, win } = createWindowDouble();
   controller.attachWindow(win);
   const init = issueInitialization(controller, win);
@@ -545,9 +604,9 @@ test('Task typed terminal close response resolves an existing native close reque
   assert.equal(dialog.calls[0].options.message, 'No changes');
 });
 
-test('Task native close requests coalesce until one current renderer response settles them', async () => {
+test('Task native close requests coalesce until one current renderer response settles them', async (t) => {
   const dialog = createDialogDouble();
-  const controller = createController(dialog);
+  const controller = createController(t, dialog);
   const { calls, sends, webContents, win } = createWindowDouble();
   controller.attachWindow(win);
 
@@ -561,9 +620,9 @@ test('Task native close requests coalesce until one current renderer response se
   assert.deepEqual(calls, ['close']);
 });
 
-test('Task terminal resolution coalesces a later native close while its discard decision is pending', async () => {
+test('Task terminal resolution coalesces a later native close while its discard decision is pending', async (t) => {
   const dialog = createDeferredDialogDouble();
-  const controller = createController(dialog);
+  const controller = createController(t, dialog);
   const { calls, webContents, win } = createWindowDouble();
   controller.attachWindow(win);
   const init = issueInitialization(controller, win);
@@ -585,9 +644,9 @@ test('Task terminal resolution coalesces a later native close while its discard 
   assert.deepEqual(calls, []);
 });
 
-test('Task terminal resolution fences late normal authorization and replacement initialization', async () => {
+test('Task terminal resolution fences late normal authorization and replacement initialization', async (t) => {
   const dialog = createDeferredDialogDouble();
-  const controller = createController(dialog);
+  const controller = createController(t, dialog);
   const { calls, webContents, win } = createWindowDouble();
   controller.attachWindow(win);
   const init = issueInitialization(controller, win);
@@ -613,9 +672,9 @@ test('Task terminal resolution fences late normal authorization and replacement 
   assert.deepEqual(calls, []);
 });
 
-test('Task replacement approval cannot admit work after terminalization while its native decision awaited', async () => {
+test('Task replacement approval cannot admit work after terminalization while its native decision awaited', async (t) => {
   const dialog = createQueuedDeferredDialogDouble();
-  const controller = createController(dialog);
+  const controller = createController(t, dialog);
   const { calls, webContents, win } = createWindowDouble();
   controller.attachWindow(win);
   const init = issueInitialization(controller, win);

@@ -6,23 +6,6 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-function toPositiveIntegerOrNull(rawValue) {
-  const value = Number(rawValue);
-  if (!Number.isInteger(value) || value < 1) return null;
-  return value;
-}
-
-function buildAllPagesSelection(totalPages) {
-  const safeTotalPages = toPositiveIntegerOrNull(totalPages) || 1;
-  return {
-    mode: 'all',
-    fromPage: 1,
-    toPage: safeTotalPages,
-    selectedPageCount: safeTotalPages,
-    totalPages: safeTotalPages,
-  };
-}
-
 function createElement(id) {
   const listeners = new Map();
   const attributes = {};
@@ -128,76 +111,14 @@ function createHarness({ missingElementIds = [] } = {}) {
       },
       RendererI18n: {
         tRenderer(key) {
-          return translations[key] || key;
+          return Object.prototype.hasOwnProperty.call(translations, key) ? translations[key] : key;
+        },
+        msgRenderer(key, params = {}) {
+          const template = Object.prototype.hasOwnProperty.call(translations, key) ? translations[key] : key;
+          return Object.entries(params).reduce((text, [name, value]) => text.replace(`{${name}}`, String(value)), template);
         },
         renderLocalizedLabelWithInvariantValue(element, { labelText, valueText }) {
           element.textContent = `${labelText}${valueText}`;
-        },
-      },
-      TextExtractionPdfPageSelection: {
-        buildPageSelectionDraft({ pdfPageSelection = null, totalPages } = {}) {
-          const safeTotalPages = toPositiveIntegerOrNull(totalPages)
-            || toPositiveIntegerOrNull(pdfPageSelection && pdfPageSelection.totalPages)
-            || 1;
-          if (pdfPageSelection && pdfPageSelection.mode === 'range') {
-            return {
-              mode: 'range',
-              fromPage: String(pdfPageSelection.fromPage),
-              toPage: String(pdfPageSelection.toPage),
-              totalPages: safeTotalPages,
-            };
-          }
-          return {
-            mode: 'all',
-            fromPage: '1',
-            toPage: String(safeTotalPages),
-            totalPages: safeTotalPages,
-          };
-        },
-        getPageSelectionUiState(pageSelectionDraft) {
-          const safeDraft = pageSelectionDraft && typeof pageSelectionDraft === 'object' ? pageSelectionDraft : {};
-          const totalPages = toPositiveIntegerOrNull(safeDraft.totalPages) || 1;
-          if (safeDraft.mode !== 'range') {
-            return {
-              showRange: false,
-              totalPages,
-              selectedCountText: '',
-              validationText: '',
-              invalidInputKey: '',
-              submitDisabled: false,
-              pdfPageSelection: buildAllPagesSelection(totalPages),
-            };
-          }
-
-          const fromPage = toPositiveIntegerOrNull(safeDraft.fromPage);
-          const toPage = toPositiveIntegerOrNull(safeDraft.toPage);
-          if (!fromPage || !toPage || fromPage > toPage || toPage > totalPages) {
-            return {
-              showRange: true,
-              totalPages,
-              selectedCountText: '',
-              validationText: translations['renderer.text_extraction.pdf_options.invalid_range'],
-              invalidInputKey: !fromPage ? 'fromPage' : 'toPage',
-              submitDisabled: true,
-              pdfPageSelection: null,
-            };
-          }
-
-          return {
-            showRange: true,
-            totalPages,
-            selectedCountText: `${translations['renderer.text_extraction.pdf_options.selected_page_count_label']}${(toPage - fromPage) + 1}`,
-            validationText: '',
-            invalidInputKey: '',
-            submitDisabled: false,
-            pdfPageSelection: {
-              mode: 'range',
-              fromPage,
-              toPage,
-              selectedPageCount: (toPage - fromPage) + 1,
-              totalPages,
-            },
-          };
         },
       },
       getLogger() {
@@ -229,6 +150,11 @@ function createHarness({ missingElementIds = [] } = {}) {
   };
 
   vm.createContext(sandbox);
+  const pageSelectionSource = fs.readFileSync(
+    path.resolve(__dirname, '../../../public/js/text_extraction_pdf_page_selection_ui_model.js'),
+    'utf8'
+  );
+  vm.runInContext(pageSelectionSource, sandbox, { filename: 'public/js/text_extraction_pdf_page_selection_ui_model.js' });
   const source = fs.readFileSync(
     path.resolve(__dirname, '../../../public/js/text_extraction_pdf_options_modal.js'),
     'utf8'
@@ -271,6 +197,42 @@ test('PDF options modal rejects unavailable DOM and invalid inspection input', a
   );
 });
 
+test('invalid page selection remains exposed when its translated message is empty', async () => {
+  const harness = createHarness();
+  harness.translations['renderer.text_extraction.pdf_options.invalid_range'] = '';
+  const pending = harness.prompt({ inspection: { totalPages: 12 } });
+  assert.equal(harness.elements.textExtractionPdfOptionsModalValidation.hidden, true);
+  assert.equal(harness.elements.textExtractionPdfOptionsModalValidation.getAttribute('aria-hidden'), 'true');
+  assert.equal(harness.elements.textExtractionPdfOptionsModalSelectedCount.hidden, true);
+  harness.elements.textExtractionPdfOptionsModalRange.checked = true;
+  harness.elements.textExtractionPdfOptionsModalRange.dispatch('change');
+  harness.elements.textExtractionPdfOptionsModalFromInput.value = '0';
+  harness.elements.textExtractionPdfOptionsModalFromInput.dispatch('input');
+  assert.equal(harness.elements.textExtractionPdfOptionsModalValidation.hidden, false);
+  assert.equal(harness.elements.textExtractionPdfOptionsModalValidation.getAttribute('aria-hidden'), 'false');
+  assert.equal(harness.elements.textExtractionPdfOptionsModalValidation.textContent, '');
+  assert.equal(harness.elements.textExtractionPdfOptionsModalContinue.disabled, true);
+  assert.equal(harness.elements.textExtractionPdfOptionsModalSelectedCount.hidden, true);
+  harness.elements.textExtractionPdfOptionsModalContinue.dispatch('click');
+  assert.equal(harness.elements.textExtractionPdfOptionsModalFromInput.focusCount, 1);
+  harness.translations['renderer.text_extraction.pdf_options.invalid_range'] = '   ';
+  harness.applyTranslations();
+  assert.equal(harness.elements.textExtractionPdfOptionsModalValidation.hidden, false);
+  assert.equal(harness.elements.textExtractionPdfOptionsModalValidation.getAttribute('aria-hidden'), 'false');
+  assert.equal(harness.elements.textExtractionPdfOptionsModalValidation.textContent, '');
+  assert.equal(harness.elements.textExtractionPdfOptionsModalFromInput.value, '0');
+  assert.equal(harness.elements.textExtractionPdfOptionsModalContinue.disabled, true);
+  harness.elements.textExtractionPdfOptionsModalRange.checked = false;
+  harness.elements.textExtractionPdfOptionsModalAllPages.checked = true;
+  harness.elements.textExtractionPdfOptionsModalAllPages.dispatch('change');
+  assert.equal(harness.elements.textExtractionPdfOptionsModalValidation.hidden, true);
+  assert.equal(harness.elements.textExtractionPdfOptionsModalValidation.getAttribute('aria-hidden'), 'true');
+  assert.equal(harness.elements.textExtractionPdfOptionsModalValidation.textContent, '');
+  assert.equal(harness.elements.textExtractionPdfOptionsModalContinue.disabled, false);
+  harness.elements.textExtractionPdfOptionsModalCancel.dispatch('click');
+  await pending;
+});
+
 test('PDF options modal returns range selection and keep intent through the public prompt', async () => {
   const harness = createHarness();
 
@@ -303,7 +265,11 @@ test('PDF options modal returns range selection and keep intent through the publ
   harness.elements.textExtractionPdfOptionsModalKeepGeneratedPdf.checked = true;
 
   assert.equal(harness.elements.textExtractionPdfOptionsModalSelectedCount.textContent, 'Selected pages: 3');
+  assert.equal(harness.elements.textExtractionPdfOptionsModalSelectedCount.hidden, false);
+  assert.equal(harness.elements.textExtractionPdfOptionsModalSelectedCount.getAttribute('aria-hidden'), 'false');
   assert.equal(harness.elements.textExtractionPdfOptionsModalValidation.textContent, '');
+  assert.equal(harness.elements.textExtractionPdfOptionsModalValidation.hidden, true);
+  assert.equal(harness.elements.textExtractionPdfOptionsModalValidation.getAttribute('aria-hidden'), 'true');
   assert.equal(harness.elements.textExtractionPdfOptionsModalContinue.disabled, false);
 
   harness.translations['renderer.text_extraction.pdf_options.title'] = 'Opciones de PDF';
@@ -318,6 +284,10 @@ test('PDF options modal returns range selection and keep intent through the publ
   assert.equal(harness.elements.textExtractionPdfOptionsModalToInput.value, '5');
   assert.equal(harness.elements.textExtractionPdfOptionsModalKeepGeneratedPdf.checked, true);
   assert.equal(harness.elements.textExtractionPdfOptionsModalSelectedCount.textContent, 'Páginas seleccionadas: 3');
+  harness.translations['renderer.text_extraction.pdf_options.selected_page_count_label'] = '';
+  harness.applyTranslations();
+  assert.equal(harness.elements.textExtractionPdfOptionsModalSelectedCount.textContent, '3');
+  assert.equal(harness.elements.textExtractionPdfOptionsModalSelectedCount.hidden, false);
   assert.equal(harness.elements.textExtractionPdfOptionsModalContinue.focusCount, 1);
 
   harness.elements.textExtractionPdfOptionsModalContinue.dispatch('click');

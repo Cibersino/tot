@@ -98,15 +98,17 @@
 
   function setValidationText(text) {
     const safeText = typeof text === 'string' ? text.trim() : '';
-    validation.hidden = !safeText;
-    validation.setAttribute('aria-hidden', safeText ? 'false' : 'true');
+    const visible = text !== null;
+    validation.hidden = !visible;
+    validation.setAttribute('aria-hidden', visible ? 'false' : 'true');
     validation.textContent = safeText;
   }
 
   function setSelectedCountText(text) {
     const safeText = typeof text === 'string' ? text.trim() : '';
-    selectedCountSummary.hidden = !safeText;
-    selectedCountSummary.setAttribute('aria-hidden', safeText ? 'false' : 'true');
+    const visible = text !== null;
+    selectedCountSummary.hidden = !visible;
+    selectedCountSummary.setAttribute('aria-hidden', visible ? 'false' : 'true');
     selectedCountSummary.textContent = safeText;
   }
 

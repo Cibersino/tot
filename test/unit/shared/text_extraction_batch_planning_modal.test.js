@@ -328,42 +328,6 @@ function createHarness({ missingElementIds = [] } = {}) {
     'renderer.text_extraction.batch_plan.aria.unit_name': 'Optional name for unit {index}/{count}',
   };
 
-  function toPositiveIntegerOrNull(rawValue) {
-    const value = Number(rawValue);
-    if (!Number.isInteger(value) || value < 1) return null;
-    return value;
-  }
-
-  function buildAllPagesSelection(totalPages) {
-    const safeTotalPages = toPositiveIntegerOrNull(totalPages) || 1;
-    return {
-      mode: 'all',
-      fromPage: 1,
-      toPage: safeTotalPages,
-      selectedPageCount: safeTotalPages,
-      totalPages: safeTotalPages,
-    };
-  }
-
-  function canonicalizePageSelection(selection, totalPages) {
-    const safeTotalPages = toPositiveIntegerOrNull(totalPages) || 1;
-    if (!selection || selection.mode !== 'range') {
-      return buildAllPagesSelection(safeTotalPages);
-    }
-    const fromPage = toPositiveIntegerOrNull(selection.fromPage);
-    const toPage = toPositiveIntegerOrNull(selection.toPage);
-    if (!fromPage || !toPage || fromPage > toPage || toPage > safeTotalPages) {
-      return null;
-    }
-    return {
-      mode: 'range',
-      fromPage,
-      toPage,
-      selectedPageCount: (toPage - fromPage) + 1,
-      totalPages: safeTotalPages,
-    };
-  }
-
   const sandbox = {
     window: {
       Notify: {
@@ -476,90 +440,13 @@ function createHarness({ missingElementIds = [] } = {}) {
       },
       RendererI18n: {
         tRenderer(key) {
-          return translations[key] || key;
+          return Object.prototype.hasOwnProperty.call(translations, key) ? translations[key] : key;
         },
         msgRenderer(key, params = {}) {
           return Object.entries(params).reduce(
             (text, [name, value]) => text.replace(`{${name}}`, String(value)),
-            translations[key] || key
+            Object.prototype.hasOwnProperty.call(translations, key) ? translations[key] : key
           );
-        },
-      },
-      TextExtractionPdfPageSelection: {
-        buildAllPagesSelection,
-        buildPageSelectionDraft({ pdfPageSelection = null, totalPages } = {}) {
-          const safeTotalPages = toPositiveIntegerOrNull(totalPages)
-            || toPositiveIntegerOrNull(pdfPageSelection && pdfPageSelection.totalPages)
-            || 1;
-          const canonicalSelection = canonicalizePageSelection(pdfPageSelection, safeTotalPages);
-          if (canonicalSelection && canonicalSelection.mode === 'range') {
-            return {
-              mode: 'range',
-              fromPage: String(canonicalSelection.fromPage),
-              toPage: String(canonicalSelection.toPage),
-              totalPages: safeTotalPages,
-            };
-          }
-          return {
-            mode: 'all',
-            fromPage: '1',
-            toPage: String(safeTotalPages),
-            totalPages: safeTotalPages,
-          };
-        },
-        getPageSelectionUiState(pageSelectionDraft) {
-          const safeDraft = pageSelectionDraft && typeof pageSelectionDraft === 'object' ? pageSelectionDraft : {};
-          const totalPages = toPositiveIntegerOrNull(safeDraft.totalPages) || 1;
-          const draftMode = typeof safeDraft.mode === 'string' ? safeDraft.mode.trim().toLowerCase() : 'all';
-          if (draftMode !== 'range') {
-            const allPagesSelection = buildAllPagesSelection(totalPages);
-            return {
-              showRange: false,
-              isValid: true,
-              submitDisabled: false,
-              selectedCountText: '',
-              validationText: '',
-              invalidInputKey: '',
-              selectedPageCount: allPagesSelection.selectedPageCount,
-              totalPages,
-              pdfPageSelection: allPagesSelection,
-            };
-          }
-
-          const canonicalSelection = canonicalizePageSelection({
-            mode: 'range',
-            fromPage: safeDraft.fromPage,
-            toPage: safeDraft.toPage,
-          }, totalPages);
-          if (!canonicalSelection) {
-            const fromPage = toPositiveIntegerOrNull(safeDraft.fromPage);
-            const toPage = toPositiveIntegerOrNull(safeDraft.toPage);
-            return {
-              showRange: true,
-              isValid: false,
-              submitDisabled: true,
-              selectedCountText: '',
-              validationText: translations['renderer.text_extraction.pdf_options.invalid_range']
-                .replace('{totalPages}', String(totalPages)),
-              invalidInputKey: !fromPage
-                ? 'fromPage'
-                : ((!toPage || fromPage > toPage || toPage > totalPages) ? 'toPage' : ''),
-              selectedPageCount: 0,
-              totalPages,
-              pdfPageSelection: null,
-            };
-          }
-          return {
-            showRange: true,
-            isValid: true,
-            submitDisabled: false,
-            selectedCountText: `${translations['renderer.text_extraction.pdf_options.selected_page_count_label']}${canonicalSelection.selectedPageCount}`,
-            validationText: '',
-            invalidInputKey: '',
-            selectedPageCount: canonicalSelection.selectedPageCount,
-            totalPages,
-            pdfPageSelection: canonicalSelection,
-          };
         },
       },
       addEventListener(type, handler) {
@@ -588,6 +475,11 @@ function createHarness({ missingElementIds = [] } = {}) {
   };
 
   vm.createContext(sandbox);
+  const pageSelectionSource = fs.readFileSync(
+    path.resolve(__dirname, '../../../public/js/text_extraction_pdf_page_selection_ui_model.js'),
+    'utf8'
+  );
+  vm.runInContext(pageSelectionSource, sandbox, { filename: 'public/js/text_extraction_pdf_page_selection_ui_model.js' });
   const source = fs.readFileSync(
     path.resolve(__dirname, '../../../public/js/text_extraction_batch_planning_modal.js'),
     'utf8'
@@ -1005,6 +897,12 @@ test('batch planning modal exposes direct all-pages and range controls for ordin
   };
 
   const promptPromise = harness.prompt({ controller });
+  const initialCount = findNodeByAttribute(harness.elements.textExtractionBatchPlanUnits, 'class', 'text-extraction-batch-plan-page-scope-count');
+  const initialValidation = findNodeByAttribute(harness.elements.textExtractionBatchPlanUnits, 'class', 'text-extraction-batch-plan-page-scope-validation');
+  assert.equal(initialCount.hidden, true);
+  assert.equal(initialCount.getAttribute('aria-hidden'), 'true');
+  assert.equal(initialValidation.hidden, true);
+  assert.equal(initialValidation.getAttribute('aria-hidden'), 'true');
 
   assert.doesNotMatch(
     harness.elements.textExtractionBatchPlanUnits.innerHTML,
@@ -1352,6 +1250,7 @@ test('batch planning modal preserves typed invalid to-page drafts while editing'
 
 test('batch planning modal blocks start while a visible page-range draft is invalid', async () => {
   const harness = createHarness();
+  harness.translations['renderer.text_extraction.pdf_options.invalid_range'] = '';
   const applyActionCalls = [];
 
   const model = {
@@ -1423,27 +1322,61 @@ test('batch planning modal blocks start while a visible page-range draft is inva
 
   const promptPromise = harness.prompt({ controller });
 
-  const toInput = findNodeByAttribute(
+  let toInput = findNodeByAttribute(
     harness.elements.textExtractionBatchPlanUnits,
     'data-action',
     'set-page-to'
   );
   assert.ok(toInput);
+  let count = findNodeByAttribute(harness.elements.textExtractionBatchPlanUnits, 'class', 'text-extraction-batch-plan-page-scope-count');
+  let validation = findNodeByAttribute(harness.elements.textExtractionBatchPlanUnits, 'class', 'text-extraction-batch-plan-page-scope-validation');
+  assert.equal(count.hidden, false);
+  assert.equal(count.getAttribute('aria-hidden'), 'false');
+  assert.equal(validation.hidden, true);
+  assert.equal(validation.getAttribute('aria-hidden'), 'true');
 
   toInput.value = '';
   harness.elements.textExtractionBatchPlanUnits.dispatch('input', { target: toInput });
 
+  assert.equal(validation.hidden, false);
+  assert.equal(validation.getAttribute('aria-hidden'), 'false');
+  assert.equal(validation.textContent, '');
+  assert.equal(count.hidden, true);
+  assert.equal(count.getAttribute('aria-hidden'), 'true');
   assert.equal(harness.elements.textExtractionBatchPlanStart.disabled, true);
   harness.elements.textExtractionBatchPlanStart.dispatch('click');
+  assert.equal(harness.getActiveElement(), toInput);
   assert.equal(
     harness.elements.textExtractionBatchPlanModal.getAttribute('aria-hidden'),
     'false'
   );
 
+  harness.translations['renderer.text_extraction.pdf_options.invalid_range'] = '   ';
+  harness.applyTranslations();
+  toInput = findNodeByAttribute(harness.elements.textExtractionBatchPlanUnits, 'data-action', 'set-page-to');
+  count = findNodeByAttribute(harness.elements.textExtractionBatchPlanUnits, 'class', 'text-extraction-batch-plan-page-scope-count');
+  validation = findNodeByAttribute(harness.elements.textExtractionBatchPlanUnits, 'class', 'text-extraction-batch-plan-page-scope-validation');
+  assert.equal(validation.hidden, false);
+  assert.equal(validation.getAttribute('aria-hidden'), 'false');
+  assert.equal(validation.textContent, '   ');
+  assert.equal(toInput.value, '');
+  assert.equal(harness.elements.textExtractionBatchPlanStart.disabled, true);
+
   toInput.value = '11';
   harness.elements.textExtractionBatchPlanUnits.dispatch('input', { target: toInput });
 
   assert.equal(harness.elements.textExtractionBatchPlanStart.disabled, false);
+  assert.equal(validation.hidden, true);
+  assert.equal(validation.getAttribute('aria-hidden'), 'true');
+  assert.equal(validation.textContent, '');
+  assert.equal(count.hidden, false);
+  assert.equal(count.getAttribute('aria-hidden'), 'false');
+  assert.equal(count.textContent, 'Selected pages: 2');
+  harness.translations['renderer.text_extraction.pdf_options.selected_page_count_label'] = '';
+  harness.applyTranslations();
+  count = findNodeByAttribute(harness.elements.textExtractionBatchPlanUnits, 'class', 'text-extraction-batch-plan-page-scope-count');
+  assert.equal(count.textContent, '2');
+  assert.equal(count.hidden, false);
   harness.elements.textExtractionBatchPlanStart.dispatch('click');
   const result = await promptPromise;
   assert.deepEqual(
