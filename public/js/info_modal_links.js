@@ -6,15 +6,16 @@
 // =============================================================================
 // Responsibilities:
 // - Enhance current info-modal screenshots with keyboard/lightbox semantics.
-// - Bind a single click handler for info modal link containers.
+// - Bind delegated click and keyboard handlers once per info modal link container.
 // - Route hash links to in-modal scroll with a manual fallback.
 // - Route appdoc: links via electronAPI.openAppDoc.
 // - Route external links via electronAPI.openExternalUrl.
 // - Log recoverable failures and fallbacks.
+// - Own the screenshot lightbox lifecycle, using Notify for focus and observing info modal closure.
 
 (function () {
   // =============================================================================
-  // Logger
+  // Logger and renderer dependencies
   // =============================================================================
   if (typeof window.getLogger !== 'function') {
     throw new Error('[info-modal-links] window.getLogger unavailable; cannot continue');
@@ -30,7 +31,7 @@
   const { tRenderer } = window.RendererI18n;
 
   // =============================================================================
-  // Helpers
+  // Link failure mapping
   // =============================================================================
   function mapExternalFailureReasonToKey(reason) {
     if (reason === 'blocked') return 'renderer.info.external.blocked';
@@ -49,6 +50,9 @@
     return 'renderer.info.appdoc.error';
   }
 
+  // =============================================================================
+  // Lightbox state and helpers
+  // =============================================================================
   let lightboxEl = null;
   let lightboxImageEl = null;
   let lightboxCloseButtonEl = null;
@@ -170,6 +174,9 @@
     modalStateObserver.observe(infoModal, { attributes: true, attributeFilter: ['aria-hidden'] });
   }
 
+  // =============================================================================
+  // Selector escaping
+  // =============================================================================
   const escapeSelector = (value) => {
     if (typeof CSS !== 'undefined' && typeof CSS.escape === 'function') return CSS.escape(value);
     log.warn(
@@ -179,7 +186,7 @@
   };
 
   // =============================================================================
-  // Main handler
+  // Screenshot and link handlers
   // =============================================================================
   function enhanceInfoModalScreenshots(container) {
     if (!container) return;
@@ -325,6 +332,9 @@
     });
   }
 
+  // =============================================================================
+  // Lightbox Escape handling
+  // =============================================================================
   window.addEventListener('keydown', (ev) => {
     if (!lightboxEl || lightboxEl.getAttribute('aria-hidden') !== 'false') return;
     if (!window.Notify.claimModalEscape(ev, lightboxEl)) return;
@@ -332,6 +342,9 @@
     closeLightbox();
   }, true);
 
+  // =============================================================================
+  // Exports / module surface
+  // =============================================================================
   window.InfoModalLinks = {
     applyTranslations,
     bindInfoModalLinks,
