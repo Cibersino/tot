@@ -3,7 +3,17 @@
    Owner boundary: quick text/time calculator layout, control presentation, and inline validation only. */
 
 :root {
+  --font-ui: Arial, sans-serif;
+  --font-size-root: 16px;
+  --font-size-2: 0.75rem;
+  --font-size-7: 0.9375rem;
+  --line-height-default: 1.2;
+  --line-height-solid: 1;
   --field-radius: 4px;
+}
+
+html {
+  font-size: var(--font-size-root);
 }
 
 body {
@@ -11,7 +21,8 @@ body {
   padding: 12px;
   background: #f4f6f8;
   color: #1f2937;
-  font-family: Arial, sans-serif;
+  font-family: var(--font-ui);
+  line-height: var(--line-height-default);
 }
 
 .text-time-calculator {
@@ -30,7 +41,7 @@ body {
 
 .text-time-calculator__target-label,
 .text-time-calculator__row-label {
-  font-size: 14px;
+  font-size: var(--font-size-7);
   font-weight: 600;
 }
 
@@ -70,15 +81,15 @@ body {
   box-sizing: border-box;
   font-family: inherit;
   font-size: inherit;
-  line-height: 1;
+  line-height: var(--line-height-solid);
 }
 
 .text-time-calculator__field {
   height: 30px;
   box-sizing: border-box;
   font-family: inherit;
-  font-size: 14px;
-  line-height: 1;
+  font-size: var(--font-size-7);
+  line-height: var(--line-height-solid);
   font-variant-numeric: tabular-nums;
 }
 
@@ -141,7 +152,7 @@ body {
   box-sizing: border-box;
   padding: 0 2px;
   color: #0f172a;
-  font-size: 16px;
+  font-size: var(--font-size-7);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -164,6 +175,7 @@ body {
 .text-time-calculator__target-combobox .renderer-combobox__option {
   padding: 7px 9px;
   border-inline-start: 3px solid transparent;
+  line-height: var(--line-height-solid);
 }
 
 .text-time-calculator__target-combobox .renderer-combobox__option[aria-selected="true"] {
@@ -181,14 +193,13 @@ body {
 }
 
 .text-time-calculator__target-combobox {
-  font-size: 14px;
+  font-size: var(--font-size-7);
 }
 
 .text-time-calculator__row-validation,
 .text-time-calculator__formula-validation {
   color: #b00020;
-  font-size: 12px;
-  line-height: 1.35;
+  font-size: var(--font-size-2);
 }
 
 .text-time-calculator__row-validation {
