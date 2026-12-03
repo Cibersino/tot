@@ -1357,7 +1357,7 @@ function createLanguageWindow() {
       langWin.show();
       langWin.focus();
     } catch (error) {
-      log.warn('langWin.focus failed (ignored):', error);
+      log.warn('langWin.show/focus failed (ignored):', error);
     }
     return;
   }
