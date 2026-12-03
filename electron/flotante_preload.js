@@ -9,10 +9,20 @@ const api = {
   // Receive status updates from main (channel is now 'crono-state')
   onState: (cb) => {
     const wrapper = (_e, state) => {
-      try { cb(state); } catch (error) { console.error(error); }
+      try {
+        cb(state);
+      } catch (error) {
+        console.error(error);
+      }
     };
     ipcRenderer.on('crono-state', wrapper);
-    return () => { try { ipcRenderer.removeListener('crono-state', wrapper); } catch (error) { console.error('removeListener error (crono-state):', error); } };
+    return () => {
+      try {
+        ipcRenderer.removeListener('crono-state', wrapper);
+      } catch (error) {
+        console.error('removeListener error (crono-state):', error);
+      }
+    };
   },
 
   // Send a toggle or reset command to main.
@@ -24,10 +34,20 @@ const api = {
   getSettings: () => ipcRenderer.invoke('get-settings'),
   onSettingsChanged: (cb) => {
     const listener = (_e, settings) => {
-      try { cb(settings); } catch (error) { console.error('settings callback error:', error); }
+      try {
+        cb(settings);
+      } catch (error) {
+        console.error('settings callback error:', error);
+      }
     };
     ipcRenderer.on('settings-updated', listener);
-    return () => { try { ipcRenderer.removeListener('settings-updated', listener); } catch (error) { console.error('removeListener error (settings-updated):', error); } };
+    return () => {
+      try {
+        ipcRenderer.removeListener('settings-updated', listener);
+      } catch (error) {
+        console.error('removeListener error (settings-updated):', error);
+      }
+    };
   }
 };
 
