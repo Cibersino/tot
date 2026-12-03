@@ -297,7 +297,7 @@ tot/
 - `electron/preload.js` — Preload de la ventana principal: expone la API IPC segura hacia `public/renderer.js`.
 - `electron/editor_preload.js` — Preload del Editor de Texto: expone IPC específico (texto actual, settings, estado de ventana del editor, toggle de spellcheck y persistencia de tamaño de fuente/ancho maximizado del textarea) hacia `public/editor.js`.
 - `electron/editor_find_preload.js` — Preload de la ventana de búsqueda del Editor de Texto: expone `window.editorFindAPI` hacia `public/editor_find.js`.
-- `electron/preset_preload.js` — Preload del modal de presets: expone `window.presetAPI` y maneja `preset-init` (buffer/replay) y `settings-updated` hacia `public/preset_modal.js`.
+- `electron/preset_preload.js` — Preload del modal de presets: expone `window.presetAPI`, entrega el último `preset-init` temprano de forma síncrona y escucha actualizaciones en vivo y `settings-updated` hacia `public/preset_modal.js`.
 - `electron/task_editor_preload.js` — Preload del Editor de Tareas (expone `window.taskEditorAPI` y callbacks como `onInit` / `onRequestClose`).
 - `electron/language_preload.js` — Preload de la ventana de idioma; expone `window.languageAPI` para leer el idioma y las opciones seleccionables del catálogo, y para solicitar una selección. Solo comunica `language-selected` cuando main acepta el ID.
 - `electron/flotante_preload.js` — Preload del Cronómetro Flotante.

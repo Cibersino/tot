@@ -126,6 +126,8 @@ Current automated coverage maps back to this manual suite roughly as follows:
   * supports parts of `REG-EDITOR-05D`
 * `test/unit/electron/editor_find_preload.test.js`
   * checks Find listener delivery, validation, and teardown in a preload harness; it does not verify Electron window delivery
+* `test/unit/electron/preset_preload.test.js`
+  * checks synchronous cached init delivery, live listener isolation and teardown in a preload harness; it does not verify Electron window delivery
 * `test/smoke/electron_launch_smoke.test.js`
   * supports a minimal real-renderer startup slice of `SM-01`
   * supports parts of `REG-PERSIST` by asserting startup tolerates the current persisted-settings schema

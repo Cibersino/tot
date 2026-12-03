@@ -68,6 +68,7 @@ function createHarness({
   transitionFailure = null,
   settingsListenerMode = 'available',
   initListenerMode = 'available',
+  initReplayPayload = undefined,
   missingRequiredBridgeMethod = null,
   missingRequiredDomElement = null,
   loggerMode = 'available',
@@ -210,6 +211,7 @@ function createHarness({
               throw new Error('init listener registration failed');
             }
             subscriptions.onInit = cb;
+            if (typeof initReplayPayload !== 'undefined') cb(initReplayPayload);
           },
         }),
         ...(missingRequiredBridgeMethod === 'createPreset' ? {} : {
@@ -411,6 +413,24 @@ test('preset modal closes before normal interaction when live settings registrat
     assert.equal(harness.elements.presetName.disabled, true, settingsListenerMode);
     assert.equal(harness.elements.btnSave.disabled, true, settingsListenerMode);
   }
+});
+
+test('preset modal blocks synchronously replayed init work when settings registration fails', async () => {
+  const harness = createHarness({ settingsListenerMode: 'throw', initReplayPayload: { wpm: 300 } });
+  await harness.settleSemanticWork();
+  assert.equal(harness.getReportRendererI18nFailureCalls(), 1);
+  assert.equal(harness.getSettingsCalls(), 0);
+  assert.equal(harness.elements.btnSave.disabled, true);
+  assert.equal(harness.elements.presetWpm.value, '');
+});
+
+test('preset modal stops bootstrap after a synchronously replayed invalid init', async () => {
+  const harness = createHarness({ initReplayPayload: { mode: 'edit' } });
+  await harness.settleSemanticWork();
+  assert.equal(harness.getCloseCalls(), 1);
+  assert.equal(harness.subscriptions.onSettingsChanged, undefined);
+  assert.equal(harness.getSettingsCalls(), 0);
+  assert.equal(harness.elements.btnSave.disabled, true);
 });
 
 test('preset modal closes before DOM initialization when a required presetAPI method is unavailable', () => {
@@ -741,7 +761,7 @@ test('preset modal admits a live language update after its queued init settings 
   assert.equal(harness.elements.presetName.value, 'Queued preset');
 });
 
-test('preset modal does not retransition an established language for a replayed init', async () => {
+test('preset modal does not retransition an established language for a later init', async () => {
   const harness = createHarness();
 
   harness.subscriptions.onInit({
@@ -751,13 +771,13 @@ test('preset modal does not retransition an established language for a replayed 
   await harness.settleSemanticWork();
   harness.subscriptions.onInit({
     mode: 'edit',
-    preset: { name: 'Rejected replay', wpm: 300, description: 'Second payload' },
+    preset: { name: 'Updated preset', wpm: 300, description: 'Second payload' },
   });
   await harness.settleSemanticWork();
 
   assert.deepEqual(harness.transitionLanguages, ['en']);
   assert.equal(harness.getReportRendererI18nFailureCalls(), 0);
-  assert.equal(harness.elements.presetName.value, 'Rejected replay');
+  assert.equal(harness.elements.presetName.value, 'Updated preset');
   assert.equal(harness.elements.presetWpm.value, 300);
   assert.equal(harness.elements.presetDesc.value, 'Second payload');
   assert.equal(harness.elements.btnSave.focusCount, 2);
@@ -851,7 +871,7 @@ test('preset modal retains established interaction after a recoverable language-
   assert.equal(elements.btnCancel.disabled, false);
 });
 
-test('preset modal fails closed when replayed presentation cannot be applied', async () => {
+test('preset modal fails closed when a later presentation cannot be applied', async () => {
   const harness = createHarness();
 
   harness.subscriptions.onInit({
@@ -863,20 +883,20 @@ test('preset modal fails closed when replayed presentation cannot be applied', a
   harness.failRendererCopy();
   harness.subscriptions.onInit({
     mode: 'edit',
-    preset: { name: 'Failed replay', wpm: 300, description: 'Second payload' },
+    preset: { name: 'Failed update', wpm: 300, description: 'Second payload' },
   });
   await harness.settleSemanticWork();
 
   harness.subscriptions.onInit({
     mode: 'edit',
-    preset: { name: 'Ignored replay', wpm: 350, description: 'Third payload' },
+    preset: { name: 'Ignored update', wpm: 350, description: 'Third payload' },
   });
   await harness.settleSemanticWork();
 
   assert.deepEqual(harness.transitionLanguages, ['en']);
   assert.equal(harness.getReportRendererI18nFailureCalls(), 1);
   assert.equal(harness.elements.btnSave.disabled, true);
-  assert.equal(harness.elements.presetName.value, 'Failed replay');
+  assert.equal(harness.elements.presetName.value, 'Failed update');
   assert.equal(harness.elements.presetWpm.value, 300);
   assert.equal(harness.elements.presetDesc.value, 'Second payload');
   assert.equal(harness.elements.btnSave.focusCount, 1);

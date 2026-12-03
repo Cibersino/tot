@@ -383,6 +383,7 @@
     }
 
     if (!registerPresetInit()) return;
+    if (presetInitializationAborted || presetI18nTerminal) return;
     if (!registerPresetSettingsChanged()) return;
 
     // =============================================================================
