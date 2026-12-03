@@ -35,7 +35,7 @@ body {
 .text-time-calculator__target-row,
 .text-time-calculator__row {
   display: grid;
-  grid-template-columns: 76px 160px;
+  grid-template-columns: 96px 160px;
   column-gap: 12px;
   align-items: center;
 }

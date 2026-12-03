@@ -1190,7 +1190,7 @@ function createTextTimeCalculatorWindow() {
   }
 
   textTimeCalculatorWin = new BrowserWindow({
-    width: 360,
+    width: 308,
     height: 240,
     useContentSize: true,
     resizable: false,
