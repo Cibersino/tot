@@ -730,6 +730,7 @@ function registerIpc(ipcMain, menuDependencies = {}) {
     buildAppMenu,
     shouldRebuildAppMenu,
     onMenuRebuildFailure,
+    onLanguageSelectionCommitted,
   } = menuDependencies || {};
   if (typeof buildAppMenu !== 'function') {
     throw new Error('[settings] registerIpc requires buildAppMenu to be a function');
@@ -739,6 +740,9 @@ function registerIpc(ipcMain, menuDependencies = {}) {
   }
   if (typeof onMenuRebuildFailure !== 'function') {
     throw new Error('[settings] registerIpc requires onMenuRebuildFailure to be a function');
+  }
+  if (typeof onLanguageSelectionCommitted !== 'function') {
+    throw new Error('[settings] registerIpc requires onLanguageSelectionCommitted to be a function');
   }
 
   function hideWindowMenu(win, name) {
@@ -772,7 +776,7 @@ function registerIpc(ipcMain, menuDependencies = {}) {
   });
 
   // set-language: applies a nonempty selection, rebuilds the menu when runtime owns it, updates secondary windows, broadcasts
-  ipcMain.handle('set-language', async (_event, lang) => {
+  ipcMain.handle('set-language', async (event, lang) => {
     try {
       const chosenRaw = typeof lang === 'string' ? lang : '';
       const chosen = getValidLanguageId(chosenRaw);
@@ -826,6 +830,7 @@ function registerIpc(ipcMain, menuDependencies = {}) {
         }
       }
 
+      onLanguageSelectionCommitted(event);
       return { ok: true, language: savedSettings.language };
     } catch (error) {
       log.error('IPC set-language failed:', error);

@@ -77,9 +77,7 @@ test('language preload forwards an exact trimmed application-language ID', async
   assert.deepEqual(invoked, [
     { channel: 'set-language', payload: 'zh-Hans' },
   ]);
-  assert.deepEqual(sent, [
-    { channel: 'language-selected', payload: 'zh-Hans' },
-  ]);
+  assert.deepEqual(sent, []);
 });
 
 test('language preload exposes only the chooser bootstrap-failure report channel', async () => {

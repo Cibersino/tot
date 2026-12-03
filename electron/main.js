@@ -427,7 +427,6 @@ let splashRemoved = false;
 let languageResolved = false;
 let menuInstalled = false;
 let mainWindowCreated = false;
-let languageSelectionHandler = null;
 let startupTerminalFailure = false;
 
 // =============================================================================
@@ -1355,6 +1354,7 @@ function createPresetWindow(initialData) {
 function createLanguageWindow() {
   if (isAliveWindow(langWin)) {
     try {
+      langWin.show();
       langWin.focus();
     } catch (error) {
       log.warn('langWin.focus failed (ignored):', error);
@@ -1433,14 +1433,6 @@ function createLanguageWindow() {
     langWin.on('closed', () => {
       try {
         if (!languageResolved && !startupTerminalFailure) {
-          if (languageSelectionHandler) {
-            try {
-              ipcMain.removeListener('language-selected', languageSelectionHandler);
-            } catch (error) {
-              log.warn('Error removing language-selected handler after fallback:', error);
-            }
-            languageSelectionHandler = null;
-          }
           try {
             settingsState.applyFallbackLanguageIfUnset(DEFAULT_LANG);
           } catch (error) {
@@ -2399,6 +2391,23 @@ app.whenReady().then(() => {
       buildAppMenu,
       shouldRebuildAppMenu: () => languageResolved,
       onMenuRebuildFailure: (language) => showMenuRebuildFailureNotice(language),
+      onLanguageSelectionCommitted: (event) => {
+        if (languageResolved || startupTerminalFailure || !isAliveWindow(langWin)
+          || event.sender !== langWin.webContents) return;
+        const chooser = langWin;
+        resolveLanguage('selected');
+        if (startupTerminalFailure || !isAliveWindow(chooser)) return;
+        try {
+          chooser.setAlwaysOnTop(false);
+        } catch (error) {
+          log.warn('First-run language chooser always-on-top reset failed (ignored):', error);
+        }
+        try {
+          chooser.hide();
+        } catch (error) {
+          log.warn('First-run language chooser hide failed (ignored):', error);
+        }
+      },
     });
 
     startupRegistrationOperation = 'snapshot-tag settings IPC registration';
@@ -2591,23 +2600,6 @@ app.whenReady().then(() => {
     const initialLanguageChooser = createLanguageWindow();
     if (startupTerminalFailure || !initialLanguageChooser) return;
 
-    // The language window notifies the main process via IPC once the user picks a language.
-    languageSelectionHandler = () => {
-      try {
-        resolveLanguage('selected');
-      } catch (error) {
-        log.error('Error resolving language selection:', error);
-      } finally {
-        languageSelectionHandler = null;
-        // Close the language window if it is still open.
-        try {
-          if (isAliveWindow(langWin)) langWin.close();
-        } catch (error) {
-          log.warn('langWin.close failed after language-selected (ignored):', error);
-        }
-      }
-    };
-    ipcMain.once('language-selected', languageSelectionHandler);
   } else {
     // Language already defined: go directly to the main window.
     resolveLanguage('present');

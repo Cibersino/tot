@@ -299,7 +299,7 @@ tot/
 - `electron/editor_find_preload.js` — Preload de la ventana de búsqueda del Editor de Texto: expone `window.editorFindAPI` hacia `public/editor_find.js`.
 - `electron/preset_preload.js` — Preload del modal de presets: expone `window.presetAPI`, entrega el último `preset-init` temprano de forma síncrona y escucha actualizaciones en vivo y `settings-updated` hacia `public/preset_modal.js`.
 - `electron/task_editor_preload.js` — Preload del Editor de Tareas (expone `window.taskEditorAPI` y callbacks como `onInit` / `onRequestClose`).
-- `electron/language_preload.js` — Preload de la ventana de idioma; expone `window.languageAPI` para leer el idioma y las opciones seleccionables del catálogo, y para solicitar una selección. Solo comunica `language-selected` cuando main acepta el ID.
+- `electron/language_preload.js` — Preload de la ventana de idioma; expone `window.languageAPI` para leer el idioma y las opciones seleccionables del catálogo, solicitar una selección y reportar un fallo de inicio.
 - `electron/flotante_preload.js` — Preload del Cronómetro Flotante.
 - `electron/text_time_calculator_preload.js` — Preload de la Calculadora rápida: expone `window.textTimeCalculatorAPI` (`getSettings`, `reportRendererI18nFailure`, `onSettingsChanged`) hacia `public/text_time_calculator.js`.
 - `electron/reading_test_questions_preload.js` — Preload del modal de preguntas del reading speed test; expone `window.readingTestQuestionsAPI` y entrega el payload init mediante una suscripción en vivo.

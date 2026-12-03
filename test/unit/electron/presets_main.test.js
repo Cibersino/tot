@@ -140,6 +140,7 @@ function createPresetHarness(t, {
       buildAppMenu: () => {},
       shouldRebuildAppMenu: () => true,
       onMenuRebuildFailure: () => {},
+      onLanguageSelectionCommitted: () => {},
     }
   );
   let lastRead;

@@ -97,7 +97,9 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
 
     once(channel, handler) { return this.on(channel, handler); }
     setMenu() {}
-    show() {}
+    show() { this.shown = true; }
+    hide() { this.hidden = true; }
+    setAlwaysOnTop(value) { this.alwaysOnTop = value; }
     close() {
       if (!realTermination) return;
       const event = { prevented: false, preventDefault() { this.prevented = true; } };
@@ -488,12 +490,59 @@ test('first-run menu construction waits for the selected or persisted fallback l
     assert.deepEqual(harness.menuLanguages, []);
     if (resolution === 'selected') {
       harness.setAdmittedLanguage('en');
-      harness.listeners.get('language-selected')();
+      harness.menuDependencies.onLanguageSelectionCommitted({ sender: harness.getMainWindow().webContents });
     } else {
       harness.getMainWindow().windowListeners.get('closed')();
     }
     assert.deepEqual(harness.menuLanguages, [resolution === 'selected' ? 'en' : 'es']);
   }
+});
+
+test('first-run committed selection resolves only for the active chooser and hides it without closing', () => {
+  const harness = createMainDecoratorHarness({
+    decorateSpellcheck: (settings) => settings,
+    getSnapshotTagPreferences: () => ({}),
+    initialLanguage: '',
+  });
+  const chooser = harness.getMainWindow();
+  harness.setAdmittedLanguage('en');
+  harness.menuDependencies.onLanguageSelectionCommitted({ sender: {} });
+  assert.deepEqual(harness.menuLanguages, []);
+  harness.menuDependencies.onLanguageSelectionCommitted({ sender: chooser.webContents });
+  assert.deepEqual(harness.menuLanguages, ['en']);
+  assert.equal(chooser.hidden, true);
+  assert.equal(chooser.alwaysOnTop, false);
+  assert.notEqual(chooser.destroyed, true);
+  harness.menuDependencies.onLanguageSelectionCommitted({ sender: chooser.webContents });
+  assert.deepEqual(harness.menuLanguages, ['en']);
+});
+
+test('a selection arriving after the first-run chooser closes does not resolve startup again', () => {
+  const harness = createMainDecoratorHarness({
+    decorateSpellcheck: (settings) => settings,
+    getSnapshotTagPreferences: () => ({}),
+    initialLanguage: '',
+  });
+  const chooser = harness.getMainWindow();
+  chooser.windowListeners.get('closed')();
+  assert.deepEqual(harness.menuLanguages, ['es']);
+  harness.menuDependencies.onLanguageSelectionCommitted({ sender: chooser.webContents });
+  assert.deepEqual(harness.menuLanguages, ['es']);
+});
+
+test('first-run startup remains resolved if hiding the chooser fails', () => {
+  const harness = createMainDecoratorHarness({
+    decorateSpellcheck: (settings) => settings,
+    getSnapshotTagPreferences: () => ({}),
+    initialLanguage: '',
+  });
+  const chooser = harness.getMainWindow();
+  chooser.hide = () => { throw new Error('hide failed'); };
+  harness.setAdmittedLanguage('en');
+  harness.menuDependencies.onLanguageSelectionCommitted({ sender: chooser.webContents });
+  assert.deepEqual(harness.menuLanguages, ['en']);
+  assert.equal(chooser.alwaysOnTop, false);
+  assert.ok(harness.warnings.some(([message]) => message.includes('chooser hide failed')));
 });
 
 test('main IPC delegates stopwatch edits and broadcasts the same authoritative state', () => {
@@ -904,21 +953,9 @@ test('first-run selection defers settings-side menu rebuilding to the startup re
     '  // First run: show language picker before creating the main window.',
     '// Windows/Linux behavior: quit when the last window is closed.'
   );
-  const languageSelectionHandler = sourceSection(
-    '    languageSelectionHandler = () => {',
-    "    ipcMain.once('language-selected', languageSelectionHandler);"
-  );
-
-  assert.match(
-    settingsRegistration,
-    /settingsState\.registerIpc\(ipcMain, \{\s*buildAppMenu,\s*shouldRebuildAppMenu: \(\) => languageResolved,\s*onMenuRebuildFailure: \(language\) => showMenuRebuildFailureNotice\(language\),\s*\}\);/
-  );
-  assert.match(
-    firstRunSelection,
-    /ipcMain\.once\('language-selected', languageSelectionHandler\);/
-  );
-  assert.match(languageSelectionHandler, /resolveLanguage\('selected'\)/);
-  assert.doesNotMatch(languageSelectionHandler, /\bbuildAppMenu\s*\(/);
+  assert.match(settingsRegistration, /shouldRebuildAppMenu: \(\) => languageResolved/);
+  assert.match(settingsRegistration, /onLanguageSelectionCommitted:[\s\S]*resolveLanguage\('selected'\)/);
+  assert.doesNotMatch(firstRunSelection, /language-selected/);
 });
 
 test('runtime menu-rebuild failure notice uses only the Language Window', () => {

@@ -436,6 +436,22 @@ test('first-run selection failure keeps the chooser usable and permits a success
   assert.equal(harness.getCloseCount(), 1);
 });
 
+test('a failed close after successful selection is reported and leaves the chooser usable', async () => {
+  const harness = await createHarness({
+    firstRun: true,
+    currentLanguage: '',
+    onClose() { throw new Error('close failed'); },
+  });
+  harness.langFilter.dispatch('keydown', { key: 'ArrowDown' });
+  harness.langList.dispatch('keydown', { key: 'Enter', target: harness.document.activeElement });
+  await harness.settle();
+  assert.deepEqual(harness.selectedLanguages, ['ar']);
+  assert.equal(harness.getCloseCount(), 1);
+  assert.equal(harness.statusSelectionError.hidden, false);
+  assert.equal(harness.langFilter.disabled, false);
+  assert.match(harness.errors[0][0], /Language selection request or window close failed/);
+});
+
 test('first run has no selected option and empty filtering uses the external live status', async () => {
   const harness = await createHarness({ currentLanguage: '' });
 
