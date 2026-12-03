@@ -6,6 +6,14 @@
   --app-primary-bg: #fdf6e3;
   --text-color: #2f2a20;
   --warning-text: #8b1e1e;
+  --field-bg: #fff;
+  --field-border: #b8ae9c;
+  --focus-ring: rgb(30 130 230 / 0.5);
+  --input-invalid-border: #c62828;
+  --selector-selected-bg: #d6ebf8;
+  --selector-selected-accent: #0078D4;
+  --selector-active-bg: #f0f0f0;
+  --combobox-popup-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
   --font-ui: Arial, sans-serif;
   --font-size-root: 16px;
   --font-size-2: 0.75rem;
@@ -94,8 +102,8 @@ body {
 .text-time-calculator__target-combobox .renderer-combobox__input,
 .text-time-calculator__target-combobox .renderer-combobox__listbox,
 .text-time-calculator__field {
-  border: 1px solid #b7c2ce;
-  background: #fff;
+  border: 1px solid var(--field-border);
+  background: var(--field-bg);
 }
 
 .text-time-calculator__target-combobox .renderer-combobox__input {
@@ -117,7 +125,7 @@ body {
   overflow-y: auto;
   box-sizing: border-box;
   z-index: 30;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+  box-shadow: var(--combobox-popup-shadow);
 }
 
 .text-time-calculator__target-combobox .renderer-combobox__input {
@@ -157,14 +165,17 @@ body {
 }
 
 .text-time-calculator__field.is-invalid {
-  border-color: #b00020;
-  background: #fff7f7;
+  border-color: var(--input-invalid-border);
 }
 
 .text-time-calculator__target-combobox .renderer-combobox__input:focus-visible,
 .text-time-calculator__field:focus-visible {
-  outline: 2px solid #2b78ff;
-  outline-offset: 1px;
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.text-time-calculator__field.is-invalid:focus-visible {
+  outline-color: var(--input-invalid-border);
 }
 
 .text-time-calculator__target-combobox .renderer-combobox__input:disabled {
@@ -178,13 +189,13 @@ body {
 }
 
 .text-time-calculator__target-combobox .renderer-combobox__option[aria-selected="true"] {
-  border-inline-start-color: #2b78ff;
-  background: #d6ebf8;
+  border-inline-start-color: var(--selector-selected-accent);
+  background: var(--selector-selected-bg);
   font-weight: 600;
 }
 
 .text-time-calculator__target-combobox .renderer-combobox__option.is-active {
-  background: #e8f0fe;
+  background: var(--selector-active-bg);
 }
 
 .text-time-calculator__target-combobox {
