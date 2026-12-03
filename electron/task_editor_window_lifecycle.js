@@ -352,8 +352,7 @@ function createController({ dialog, getSelectedLanguage }) {
       && payload.initId !== currentInitId
       && typeof payload.dirty === 'boolean';
     const hasMissingInitializedSnapshot = payload.initId === null && payload.dirty === null;
-    // A renderer that fails before it can consume the replayed initial payload has no local initialization identity to echo.
-    // Its authenticated no-draft report is still current while Main has no post-application dirty evidence.
+    // An authenticated no-draft report is independent of any received init while Main has no post-application dirty evidence.
     const hasUncorrelatedNoDraftAttempt = payload.initId === null
       && (currentInitId === 0
         || (dirtyEvidence.initId === currentInitId && dirtyEvidence.state === 'unknown'));

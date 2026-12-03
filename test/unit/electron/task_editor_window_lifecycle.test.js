@@ -366,6 +366,23 @@ test('Task lifecycle accepts a current no-draft terminal report after initial pa
   assert.equal(dialog.calls[0].options.message, 'Startup failure');
 });
 
+for (const dirty of [false, true]) {
+  test(`Task lifecycle rejects an uncorrelated no-draft report after current dirty evidence ${dirty}`, (t) => {
+    const dialog = createDialogDouble();
+    const controller = createController(t, dialog);
+    const { calls, webContents, win } = createWindowDouble();
+    controller.attachWindow(win);
+    const init = issueInitialization(controller, win);
+    assert.equal(controller.acceptDirtyState({ sender: webContents }, { dirty, initId: init.initId }), true);
+
+    assert.equal(controller.acceptTerminalOutcome({ sender: webContents }, {
+      kind: 'startup', phase: 'no-draft', initId: null, dirty: null,
+    }), false);
+    assert.deepEqual(calls, []);
+    assert.equal(dialog.calls.length, 0);
+  });
+}
+
 test('Task lifecycle accepts an uncorrelated no-draft report before the renderer can consume a replayed initialization', async (t) => {
   const dialog = createDialogDouble();
   const controller = createController(t, dialog);
