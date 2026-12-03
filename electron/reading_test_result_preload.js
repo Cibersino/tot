@@ -33,7 +33,7 @@ contextBridge.exposeInMainWorld('readingTestResultAPI', {
     'settings-updated', cb,
     'readingTestResultAPI.onSettingsChanged called with non-function callback:',
     'reading-test-result settings callback error:',
-    'removeListener error (reading-test-result settings-updated):'
+    'reading-test-result settings listener removal failed (ignored):'
   ),
   onInitData: (cb) => subscribe(
     'reading-test-result-init', cb,
