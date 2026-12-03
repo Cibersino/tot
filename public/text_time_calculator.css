@@ -2,29 +2,50 @@
    Loaded by public/text_time_calculator.html.
    Owner boundary: quick text/time calculator layout, control presentation, and inline validation only. */
 
+/* Design tokens */
 :root {
+  /* Backgrounds */
   --app-primary-bg: #fdf6e3;
-  --text-color: #2f2a20;
-  --warning-text: #8b1e1e;
-  --field-bg: #fff;
-  --field-border: #b8ae9c;
-  --focus-ring: rgb(30 130 230 / 0.5);
-  --input-invalid-border: #c62828;
+
+  /* Controls */
+  --selector-active-bg: #f0f0f0;
   --selector-selected-bg: #d6ebf8;
   --selector-selected-accent: #0078D4;
-  --selector-active-bg: #f0f0f0;
+  --field-bg: #fff;
+  --focus-ring: rgb(30 130 230 / 0.5);
+
+  /* Text */
+  --text-color: #2f2a20;
+  --warning-text: #8b1e1e;
+
+  /* Borders */
+  --field-border: #b8ae9c;
+  --input-invalid-border: #c62828;
+
+  /* Shadows */
   --combobox-popup-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+
+  /* Font families */
   --font-ui: Arial, sans-serif;
+
+  /* Font sizes */
   --font-size-root: 16px;
   --font-size-2: 0.75rem;
   --font-size-7: 0.9375rem;
-  --line-height-default: 1.2;
+
+  /* Line heights */
   --line-height-solid: 1;
+  --line-height-default: 1.2;
+
+  /* Spacing */
   --direct-entry-field-padding: 0 6px;
   --combobox-content-padding: 4px 6px;
+
+  /* Corner radii */
   --field-radius: 4px;
 }
 
+/* Document and calculator layout */
 html {
   font-size: var(--font-size-root);
 }
@@ -33,8 +54,8 @@ body {
   margin: 0;
   padding: 12px;
   background: var(--app-primary-bg);
-  color: var(--text-color);
-  font-family: var(--font-ui);
+  color: var(--text-color); /* Owns the normal foreground. */
+  font-family: var(--font-ui); /* Owns the UI family. */
   line-height: var(--line-height-default);
 }
 
@@ -81,6 +102,11 @@ body {
   min-height: 30px;
 }
 
+.text-time-calculator__target-combobox {
+  font-size: var(--font-size-7);
+}
+
+/* Shared field frame and control geometry */
 .text-time-calculator__target-combobox .renderer-combobox__input {
   width: 100%;
   height: 30px;
@@ -121,6 +147,7 @@ body {
   box-shadow: var(--combobox-popup-shadow);
 }
 
+/* Select-mode affordance */
 .text-time-calculator__target-combobox[data-mode="select"] .renderer-combobox__input {
   padding-inline-end: 24px;
 }
@@ -134,6 +161,25 @@ body {
   pointer-events: none;
 }
 
+/* Combobox options */
+.text-time-calculator__target-combobox .renderer-combobox__option {
+  padding: var(--combobox-content-padding);
+  border-inline-start: 3px solid transparent;
+  line-height: var(--line-height-solid);
+}
+
+.text-time-calculator__target-combobox .renderer-combobox__option[aria-selected="true"] {
+  border-inline-start-color: var(--selector-selected-accent);
+  background: var(--selector-selected-bg);
+  font-weight: 600;
+}
+
+/* Active navigation takes precedence over the selected background. */
+.text-time-calculator__target-combobox .renderer-combobox__option.is-active {
+  background: var(--selector-active-bg);
+}
+
+/* The hidden output must not occupy space beside its editable field. */
 .text-time-calculator__output:not([hidden]) {
   display: inline-flex;
 }
@@ -150,6 +196,7 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* Field and focus states */
 .text-time-calculator__field.is-invalid {
   border-color: var(--input-invalid-border);
 }
@@ -168,26 +215,7 @@ body {
   opacity: 0.65;
 }
 
-.text-time-calculator__target-combobox .renderer-combobox__option {
-  padding: var(--combobox-content-padding);
-  border-inline-start: 3px solid transparent;
-  line-height: var(--line-height-solid);
-}
-
-.text-time-calculator__target-combobox .renderer-combobox__option[aria-selected="true"] {
-  border-inline-start-color: var(--selector-selected-accent);
-  background: var(--selector-selected-bg);
-  font-weight: 600;
-}
-
-.text-time-calculator__target-combobox .renderer-combobox__option.is-active {
-  background: var(--selector-active-bg);
-}
-
-.text-time-calculator__target-combobox {
-  font-size: var(--font-size-7);
-}
-
+/* Validation messages */
 .text-time-calculator__row-validation,
 .text-time-calculator__formula-validation {
   color: var(--warning-text);
