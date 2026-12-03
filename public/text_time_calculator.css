@@ -3,6 +3,7 @@
    Owner boundary: quick text/time calculator layout, control presentation, and inline validation only. */
 
 :root {
+  --app-primary-bg: #fdf6e3;
   --font-ui: Arial, sans-serif;
   --font-size-root: 16px;
   --font-size-2: 0.75rem;
@@ -19,7 +20,7 @@ html {
 body {
   margin: 0;
   padding: 12px;
-  background: #f4f6f8;
+  background: var(--app-primary-bg);
   color: #1f2937;
   font-family: var(--font-ui);
   line-height: var(--line-height-default);
