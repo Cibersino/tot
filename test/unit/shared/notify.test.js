@@ -554,9 +554,12 @@ test('notify modal focus gives nested children precedence and restores each per-
   topOpener.focus();
 
   harness.notify.activateModalFocus(parent, { initialFocus: parentFirst, fallbackFocus: parent });
+  assert.equal(harness.notify.isTopModal(parent), true);
   childOpener.focus();
   child.setAttribute('aria-hidden', 'false');
   harness.notify.activateModalFocus(child, { initialFocus: childFirst, fallbackFocus: child });
+  assert.equal(harness.notify.isTopModal(parent), false);
+  assert.equal(harness.notify.isTopModal(child), true);
 
   childLast.focus();
   harness.dispatchTab();
@@ -564,6 +567,7 @@ test('notify modal focus gives nested children precedence and restores each per-
 
   child.setAttribute('aria-hidden', 'true');
   harness.notify.deactivateModalFocus(child);
+  assert.equal(harness.notify.isTopModal(parent), true);
   assert.equal(harness.document.activeElement, childOpener);
 
   parentLast.focus();

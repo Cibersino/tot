@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { EventEmitter } = require('node:events');
 
 const mainSource = fs.readFileSync(
   path.resolve(__dirname, '../../../electron/main.js'),
@@ -24,21 +25,24 @@ function countFunctionCalls(source, functionName) {
   return [...source.matchAll(callPattern)].length;
 }
 
-function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferences, onSend = () => undefined, onQuit = () => undefined, processingController = null, readingTestController = null, development = false, shortcutRegistered = true, windowDriver = null, initialLanguage = 'en' }) {
+function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferences, onSend = () => undefined, onQuit = () => undefined, processingController = null, readingTestController = null, development = false, shortcutRegistered = true, windowDriver = null, initialLanguage = 'en', nativeDialogTexts = null, realTermination = false }) {
   const sentEvents = [];
   const listeners = new Map();
   const handlers = new Map();
   const shortcuts = new Map();
   const warnings = [];
+  const errors = [];
   const menuLanguages = [];
+  const nativeDialogCalls = [];
   const admittedSettings = { language: initialLanguage };
   let mainWindow = null;
   let publicationOptions = null;
   let menuDependencies = null;
+  let discloseEditorStartupFailure = null;
   const noop = () => undefined;
   const logger = {
     debug: noop,
-    error: noop,
+    error: (...args) => errors.push(args),
     info: noop,
     warn: (...args) => warnings.push(args),
     warnOnce: noop,
@@ -57,6 +61,14 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
         },
         toggleDevTools: noop,
       };
+      if (realTermination) {
+        const contents = new EventEmitter();
+        Object.assign(contents, this.webContents);
+        contents.on = EventEmitter.prototype.on;
+        contents.removeListener = EventEmitter.prototype.removeListener;
+        contents.isDestroyed = () => this.destroyed === true;
+        this.webContents = contents;
+      }
     }
 
     static fromWebContents(contents) {
@@ -68,7 +80,7 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
     }
 
     isDestroyed() {
-      return false;
+      return this.destroyed === true;
     }
 
     loadFile() {
@@ -85,8 +97,18 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
 
     once(channel, handler) { return this.on(channel, handler); }
     setMenu() {}
-    show() {}
-    close() {}
+    show() { this.shown = true; }
+    hide() { this.hidden = true; }
+    setAlwaysOnTop(value) { this.alwaysOnTop = value; }
+    close() {
+      if (!realTermination) return;
+      const event = { prevented: false, preventDefault() { this.prevented = true; } };
+      this.windowListeners.get('close')?.(event);
+      if (!event.prevented) {
+        this.destroyed = true;
+        this.windowListeners.get('closed')?.();
+      }
+    }
   }
 
   const noopModule = new Proxy({}, {
@@ -108,7 +130,7 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
     ['electron', {
       app,
       BrowserWindow: windowDriver ? windowDriver.BrowserWindow : MockBrowserWindow,
-      dialog: {},
+      dialog: { showMessageBoxSync: (...args) => nativeDialogCalls.push(args), showMessageBox: async () => ({ response: 0 }) },
       globalShortcut: { register: (key, handler) => { if (shortcutRegistered) shortcuts.set(key, handler); return shortcutRegistered; } },
       ipcMain: { handle: (channel, handler) => handlers.set(channel, handler), on: (channel, handler) => listeners.set(channel, handler), once: (channel, handler) => listeners.set(channel, handler), removeListener: (channel) => listeners.delete(channel) },
       screen: windowDriver ? windowDriver.screen : {},
@@ -144,7 +166,10 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
     ['./menu_builder', {
       buildAppMenu: (language) => menuLanguages.push(language),
       initializeDefaultMainTranslations: noop,
+      getDialogTexts: () => nativeDialogTexts,
+      resolveDialogText: require('../../../electron/menu_builder').resolveDialogText,
     }],
+    ['./native_failure_disclosure', require('../../../electron/native_failure_disclosure')],
     ['./settings', {
       configurePublication: (options) => {
         publicationOptions = options;
@@ -159,13 +184,21 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
       init: noop,
       registerIpc: noop,
     }],
-    ['./application_termination', { createController: () => ({ handleEvent: noop, isHandedOff: () => false }) }],
-    ['./application_termination_renderer_bridge', { createBridge: () => ({ send: noop }) }],
+    ['./application_termination', realTermination
+      ? require('../../../electron/application_termination')
+      : { createController: () => ({ handleEvent: noop, isHandedOff: () => false }) }],
+    ['./application_termination_renderer_bridge', realTermination
+      ? require('../../../electron/application_termination_renderer_bridge')
+      : { createBridge: () => ({ send: noop }) }],
     ['./editor_window_lifecycle', {
-      createController: () => ({
-        hasLiveWebContents: (window) => !!window && !window.isDestroyed(),
-        isAliveWindow: (window) => !!window && !window.isDestroyed(),
-      }),
+      createStartupFailureDisclosure: require('../../../electron/editor_window_lifecycle').createStartupFailureDisclosure,
+      createController: (options) => {
+        discloseEditorStartupFailure = options.showStartupFailureDisclosure;
+        return {
+          hasLiveWebContents: (window) => !!window && !window.isDestroyed(),
+          isAliveWindow: (window) => !!window && !window.isDestroyed(),
+        };
+      },
       hasLiveWebContents: (window) => !!window && !window.isDestroyed(),
       isAliveWindow: (window) => !!window && !window.isDestroyed(),
     }],
@@ -255,8 +288,11 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
     handlers,
     shortcuts,
     warnings,
+    errors,
     menuLanguages,
+    nativeDialogCalls,
     menuDependencies,
+    discloseEditorStartupFailure,
     setAdmittedLanguage: (language) => { admittedSettings.language = language; },
     getMainWindow: () => (windowDriver ? windowDriver.getMainWindow() : mainWindow),
     makePayload: (expression) => vm.runInContext(expression, context),
@@ -454,12 +490,59 @@ test('first-run menu construction waits for the selected or persisted fallback l
     assert.deepEqual(harness.menuLanguages, []);
     if (resolution === 'selected') {
       harness.setAdmittedLanguage('en');
-      harness.listeners.get('language-selected')();
+      harness.menuDependencies.onLanguageSelectionCommitted({ sender: harness.getMainWindow().webContents });
     } else {
       harness.getMainWindow().windowListeners.get('closed')();
     }
     assert.deepEqual(harness.menuLanguages, [resolution === 'selected' ? 'en' : 'es']);
   }
+});
+
+test('first-run committed selection resolves only for the active chooser and hides it without closing', () => {
+  const harness = createMainDecoratorHarness({
+    decorateSpellcheck: (settings) => settings,
+    getSnapshotTagPreferences: () => ({}),
+    initialLanguage: '',
+  });
+  const chooser = harness.getMainWindow();
+  harness.setAdmittedLanguage('en');
+  harness.menuDependencies.onLanguageSelectionCommitted({ sender: {} });
+  assert.deepEqual(harness.menuLanguages, []);
+  harness.menuDependencies.onLanguageSelectionCommitted({ sender: chooser.webContents });
+  assert.deepEqual(harness.menuLanguages, ['en']);
+  assert.equal(chooser.hidden, true);
+  assert.equal(chooser.alwaysOnTop, false);
+  assert.notEqual(chooser.destroyed, true);
+  harness.menuDependencies.onLanguageSelectionCommitted({ sender: chooser.webContents });
+  assert.deepEqual(harness.menuLanguages, ['en']);
+});
+
+test('a selection arriving after the first-run chooser closes does not resolve startup again', () => {
+  const harness = createMainDecoratorHarness({
+    decorateSpellcheck: (settings) => settings,
+    getSnapshotTagPreferences: () => ({}),
+    initialLanguage: '',
+  });
+  const chooser = harness.getMainWindow();
+  chooser.windowListeners.get('closed')();
+  assert.deepEqual(harness.menuLanguages, ['es']);
+  harness.menuDependencies.onLanguageSelectionCommitted({ sender: chooser.webContents });
+  assert.deepEqual(harness.menuLanguages, ['es']);
+});
+
+test('first-run startup remains resolved if hiding the chooser fails', () => {
+  const harness = createMainDecoratorHarness({
+    decorateSpellcheck: (settings) => settings,
+    getSnapshotTagPreferences: () => ({}),
+    initialLanguage: '',
+  });
+  const chooser = harness.getMainWindow();
+  chooser.hide = () => { throw new Error('hide failed'); };
+  harness.setAdmittedLanguage('en');
+  harness.menuDependencies.onLanguageSelectionCommitted({ sender: chooser.webContents });
+  assert.deepEqual(harness.menuLanguages, ['en']);
+  assert.equal(chooser.alwaysOnTop, false);
+  assert.ok(harness.warnings.some(([message]) => message.includes('chooser hide failed')));
 });
 
 test('main IPC delegates stopwatch edits and broadcasts the same authoritative state', () => {
@@ -623,6 +706,132 @@ test('development shortcuts retain DevTools without registering reload shortcuts
   assert.deepEqual(operations, ['toggleDevTools']);
 });
 
+test('startup failure disclosure applies blank and missing resolved dialog copy', () => {
+  const harness = createMainDecoratorHarness({
+    decorateSpellcheck: (settings) => settings,
+    getSnapshotTagPreferences: () => ({}),
+    nativeDialogTexts: { application_problem_title: '', ok: ' ' },
+  });
+  const event = { sender: harness.getMainWindow().webContents };
+  harness.listeners.get('startup:renderer-failed')(event, { kind: 'required-initialization' });
+  assert.equal(harness.nativeDialogCalls.length, 1);
+  const options = harness.nativeDialogCalls[0].at(-1);
+  assert.equal(options.title, '');
+  assert.equal(options.message, 'startup_registration_failure_message');
+  assert.equal(options.buttons[0], ' ');
+});
+
+test('Main-owned startup disclosure attributes missing-key warnings to Main', () => {
+  const harness = createMainDecoratorHarness({
+    decorateSpellcheck: (settings) => settings,
+    getSnapshotTagPreferences: () => ({}),
+    nativeDialogTexts: { application_problem_title: 'Problem', ok: 'OK' },
+  });
+  const event = { sender: harness.getMainWindow().webContents };
+  harness.listeners.get('startup:renderer-failed')(event, { kind: 'required-initialization' });
+  assert.ok(harness.warnings.some((args) => args[0] === 'Missing dialog translation key (using key path):'
+    && args[1] === 'startup_registration_failure_message'));
+});
+
+test('Text Editor startup disclosure uses the main parent and timeout copy', () => {
+  const harness = createMainDecoratorHarness({
+    decorateSpellcheck: (settings) => settings,
+    getSnapshotTagPreferences: () => ({}),
+    nativeDialogTexts: { text_editor_problem_title: 'Editor', editor_startup_timeout_message: 'Timeout', ok: 'OK' },
+  });
+  harness.discloseEditorStartupFailure({ cause: 'EDITOR_STARTUP_TIMEOUT' });
+  assert.equal(harness.nativeDialogCalls.length, 1);
+  assert.equal(harness.nativeDialogCalls[0][0], harness.getMainWindow());
+  assert.equal(harness.nativeDialogCalls[0][1].message, 'Timeout');
+});
+
+test('renderer i18n failure discloses on its source window before closing it', () => {
+  const harness = createMainDecoratorHarness({
+    decorateSpellcheck: (settings) => settings,
+    getSnapshotTagPreferences: () => ({}),
+    nativeDialogTexts: { interface_problem_title: '', renderer_i18n_failure_message: 'Failure', ok: 'OK' },
+  });
+  const mainWindow = harness.getMainWindow();
+  let dialogCountAtClose = -1;
+  mainWindow.close = () => { dialogCountAtClose = harness.nativeDialogCalls.length; };
+  harness.listeners.get('renderer-i18n-failed')({ sender: mainWindow.webContents }, { kind: 'transition-restoration' });
+  assert.equal(dialogCountAtClose, 1);
+  assert.equal(harness.nativeDialogCalls[0][0], mainWindow);
+  assert.equal(harness.nativeDialogCalls[0][1].title, '');
+  assert.equal(harness.nativeDialogCalls[0][1].message, 'Failure');
+});
+
+for (const settlementFails of [false, true]) {
+  test(`interactive Main i18n failure uses termination acknowledgments when extraction settlement ${settlementFails ? 'fails' : 'succeeds'}`, async () => {
+    const events = [];
+    let harness;
+    let pendingSettlement;
+    const processing = require('../../../electron/current_text_processing_state_ipc')
+      .createController({ onStateChanged() {} });
+    harness = createMainDecoratorHarness({
+      decorateSpellcheck: (settings) => settings,
+      getSnapshotTagPreferences: () => ({}),
+      nativeDialogTexts: { interface_problem_title: 'Problem', renderer_i18n_failure_message: 'Failure', ok: 'OK' },
+      processingController: processing,
+      readingTestController: {
+        isInteractionLocked: () => false,
+        registerIpc() {},
+        getSettingsWindows: () => ({}),
+        terminateForApplication() { events.push('reading'); },
+      },
+      realTermination: true,
+      onQuit: () => events.push('quit'),
+      onSend(channel, payload) {
+        if (channel !== 'application-termination-command') return;
+        events.push(payload.command);
+        const respond = (ok) => harness.listeners.get('application-termination-response')(
+          { sender: harness.getMainWindow().webContents }, { id: payload.id, ok }
+        );
+        if (payload.command === 'settle') pendingSettlement = respond;
+        else queueMicrotask(() => respond(true));
+      },
+    });
+    const main = harness.getMainWindow();
+    const sender = { sender: main.webContents };
+    harness.listeners.get('startup:renderer-core-ready')(sender);
+    assert.ok(harness.sentEvents.some(([channel]) => channel === 'startup:ready'));
+    harness.listeners.get('startup:splash-removed')(sender);
+    const derived = processing.begin({ source: 'test', action: 'derived' });
+    harness.listeners.get('renderer-i18n-failed')(sender, { kind: 'transition-restoration' });
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(harness.nativeDialogCalls.length, 1);
+    assert.equal(main.isDestroyed(), false);
+    assert.deepEqual(events, ['begin', 'admit', 'settle']);
+    assert.equal(processing.getState().requestId, derived.requestId);
+    assert.equal(processing.getState().active, true);
+    pendingSettlement(!settlementFails);
+    await new Promise((resolve) => setImmediate(resolve));
+    if (settlementFails) {
+      assert.deepEqual(events, ['begin', 'admit', 'settle', 'release']);
+      assert.ok(harness.errors.some(([message]) => message === 'Application termination failed:'));
+      assert.equal(main.isDestroyed(), false);
+    } else {
+      assert.deepEqual(events, ['begin', 'admit', 'settle', 'reading', 'quit']);
+      assert.equal(processing.getState().active, true);
+    }
+  });
+}
+
+test('renderer i18n failure still closes its source when dialog copy is unavailable', () => {
+  const harness = createMainDecoratorHarness({
+    decorateSpellcheck: (settings) => settings,
+    getSnapshotTagPreferences: () => ({}),
+  });
+  const mainWindow = harness.getMainWindow();
+  let closed = false;
+  mainWindow.close = () => { closed = true; };
+  harness.listeners.get('renderer-i18n-failed')({ sender: mainWindow.webContents }, { kind: 'transition-restoration' });
+  assert.equal(harness.nativeDialogCalls.length, 0);
+  assert.equal(closed, true);
+  assert.ok(harness.errors.some(([message]) => message === 'Renderer i18n failure native dialog copy unavailable.'));
+  assert.ok(harness.errors.some(([message]) => message === 'Renderer i18n failure closing affected window:'));
+});
+
 test('failed development shortcut registration is reported without blocking startup', () => {
   const harness = createMainDecoratorHarness({
     decorateSpellcheck: (settings) => settings,
@@ -713,7 +922,7 @@ test('main startup lifecycle diagnostics follow the ready and interaction bounda
   );
   const splashAcknowledgment = sourceSection(
     'function handleSplashRemoved(event) {',
-    'function showEditorStartupFailureDisclosure('
+    'function showEditorFindInitialDocumentFailureDisclosure('
   );
   const bootstrap = sourceSection(
     'app.whenReady().then(() => {',
@@ -744,21 +953,9 @@ test('first-run selection defers settings-side menu rebuilding to the startup re
     '  // First run: show language picker before creating the main window.',
     '// Windows/Linux behavior: quit when the last window is closed.'
   );
-  const languageSelectionHandler = sourceSection(
-    '    languageSelectionHandler = () => {',
-    "    ipcMain.once('language-selected', languageSelectionHandler);"
-  );
-
-  assert.match(
-    settingsRegistration,
-    /settingsState\.registerIpc\(ipcMain, \{\s*buildAppMenu,\s*shouldRebuildAppMenu: \(\) => languageResolved,\s*onMenuRebuildFailure: \(language\) => showMenuRebuildFailureNotice\(language\),\s*\}\);/
-  );
-  assert.match(
-    firstRunSelection,
-    /ipcMain\.once\('language-selected', languageSelectionHandler\);/
-  );
-  assert.match(languageSelectionHandler, /resolveLanguage\('selected'\)/);
-  assert.doesNotMatch(languageSelectionHandler, /\bbuildAppMenu\s*\(/);
+  assert.match(settingsRegistration, /shouldRebuildAppMenu: \(\) => languageResolved/);
+  assert.match(settingsRegistration, /onLanguageSelectionCommitted:[\s\S]*resolveLanguage\('selected'\)/);
+  assert.doesNotMatch(firstRunSelection, /language-selected/);
 });
 
 test('runtime menu-rebuild failure notice uses only the Language Window', () => {
@@ -896,8 +1093,9 @@ test('first-run Language Window startup disclosures explicitly use the default p
 
   assert.match(
     languageWindow,
-    /const dialogLanguage = isFirstRunLanguageChooser\s*\? DEFAULT_LANG\s*:\s*getSelectedLanguage\(\);/
+    /language: isFirstRunLanguageChooser \? DEFAULT_LANG : null/
   );
+  assert.match(languageWindow, /parentMode: isFirstRunLanguageChooser \? 'none' : 'required'/);
   assert.match(
     languageWindow,
     /Initial fallback-language persistence[\s\S]*?language: DEFAULT_LANG/

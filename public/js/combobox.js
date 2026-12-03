@@ -137,7 +137,7 @@
         input.removeAttribute('aria-label');
         return;
       }
-      if (typeof nextConfig.ariaLabel === 'string' && nextConfig.ariaLabel.trim()) {
+      if (typeof nextConfig.ariaLabel === 'string') {
         input.setAttribute('aria-label', nextConfig.ariaLabel.trim());
         input.removeAttribute('aria-labelledby');
       }

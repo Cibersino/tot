@@ -1209,6 +1209,11 @@ Estados de revisión recomendados:
         }
       },
       "alerts": {
+        "modal_action_blocked": {
+          "es": "Termina o cierra el diálogo o la operación actual y vuelve a intentarlo.",
+          "en": "Finish or close the current dialog or operation, then try again."
+          // [PROPÓSITO] Indica que otra ventana o una operación de extracción impide abrir el diálogo solicitado.
+        },
         "clipboard_too_large": {
           "es": "El texto del portapapeles es demasiado grande para usarse. Acórtalo y vuelve a intentarlo.",
           "en": "Clipboard text is too large to use. Shorten it and try again."

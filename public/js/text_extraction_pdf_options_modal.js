@@ -98,15 +98,17 @@
 
   function setValidationText(text) {
     const safeText = typeof text === 'string' ? text.trim() : '';
-    validation.hidden = !safeText;
-    validation.setAttribute('aria-hidden', safeText ? 'false' : 'true');
+    const visible = text !== null;
+    validation.hidden = !visible;
+    validation.setAttribute('aria-hidden', visible ? 'false' : 'true');
     validation.textContent = safeText;
   }
 
   function setSelectedCountText(text) {
     const safeText = typeof text === 'string' ? text.trim() : '';
-    selectedCountSummary.hidden = !safeText;
-    selectedCountSummary.setAttribute('aria-hidden', safeText ? 'false' : 'true');
+    const visible = text !== null;
+    selectedCountSummary.hidden = !visible;
+    selectedCountSummary.setAttribute('aria-hidden', visible ? 'false' : 'true');
     selectedCountSummary.textContent = safeText;
   }
 
@@ -167,8 +169,9 @@
     title.textContent = tRenderer('renderer.text_extraction.pdf_options.title');
     message.textContent = tRenderer('renderer.text_extraction.pdf_options.message');
     fileLabel.textContent = tRenderer('renderer.text_extraction.pdf_options.file_label');
-    fileName.textContent = inspectedFileName;
-    fileName.setAttribute('data-tot-tooltip', inspectedFileName);
+    fileName.textContent = inspectedFileName ?? '';
+    if (inspectedFileName === null) fileName.removeAttribute('data-tot-tooltip');
+    else fileName.setAttribute('data-tot-tooltip', inspectedFileName);
     renderSummaryValue(
       totalPagesSummary,
       'renderer.text_extraction.pdf_options.total_pages_label',
@@ -244,7 +247,7 @@
       && inspection.fileInfo
       && typeof inspection.fileInfo.fileName === 'string'
       ? inspection.fileInfo.fileName
-      : '';
+      : null;
 
     renderModalText(totalPages, inspectedFileName);
     resetModalState(totalPages);

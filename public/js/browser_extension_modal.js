@@ -56,8 +56,7 @@
   // =============================================================================
   let interactionLocked = false;
   let initialized = false;
-  let electronApiRef = null;
-  let hasBlockingModalOpen = () => false;
+  let hasBlockingModalOpen = null;
 
   // =============================================================================
   // Helpers
@@ -72,7 +71,7 @@
   }
 
   function readOpenExternalUrl() {
-    const api = electronApiRef || window.electronAPI;
+    const api = window.electronAPI;
     return api && typeof api.openExternalUrl === 'function'
       ? api.openExternalUrl.bind(api)
       : null;
@@ -95,6 +94,9 @@
     window.Notify.deactivateModalFocus(modal);
   }
 
+  // =============================================================================
+  // Modal behavior / event wiring
+  // =============================================================================
   function closeModal() {
     if (!isModalOpen()) return;
     setModalVisible(false);
@@ -103,7 +105,7 @@
   function openModal() {
     if (interactionLocked || isModalOpen()) return;
     if (hasBlockingModalOpen()) {
-      log.warn('Browser extension modal open blocked because the main window is already in a blocking dialog state.');
+      log.warn('Browser extension modal open blocked because the main window has a blocking dialog or operation.');
       window.Notify.notifyMain('renderer.browser_extension.alerts.modal_open_blocked');
       return;
     }
@@ -116,7 +118,7 @@
       event.preventDefault();
     }
 
-    if (interactionLocked) return;
+    if (interactionLocked && !isModalOpen()) return;
 
     const openExternalUrl = readOpenExternalUrl();
     if (!openExternalUrl) {
@@ -136,7 +138,6 @@
             return;
           }
           if (result.ok === true) {
-            closeModal();
             return;
           }
           window.Notify.notifyMain(mapExternalFailureReasonToKey(result.reason));
@@ -180,11 +181,11 @@
     chromeStoreLink.setAttribute('aria-label', chromeStoreAria);
   }
 
-  function configure({ electronAPI, hasBlockingModalOpen: nextHasBlockingModalOpen } = {}) {
-    electronApiRef = electronAPI || window.electronAPI || null;
-    hasBlockingModalOpen = typeof nextHasBlockingModalOpen === 'function'
-      ? nextHasBlockingModalOpen
-      : () => false;
+  function configure({ hasBlockingModalOpen: nextHasBlockingModalOpen } = {}) {
+    if (typeof nextHasBlockingModalOpen !== 'function') {
+      throw new Error('[browser-extension-modal] configure requires hasBlockingModalOpen');
+    }
+    hasBlockingModalOpen = nextHasBlockingModalOpen;
     chromeStoreLink.href = CHROME_WEB_STORE_URL;
 
     if (!initialized) {
@@ -195,10 +196,11 @@
     setTriggerInteractionLocked(interactionLocked);
   }
 
-  function setInteractionLocked(locked) {
+  // A lock blocks new openings but keeps an open modal usable unless closure is requested.
+  function setInteractionLocked(locked, { closeOpenModal = false } = {}) {
     interactionLocked = !!locked;
     setTriggerInteractionLocked(interactionLocked);
-    if (interactionLocked) {
+    if (interactionLocked && closeOpenModal) {
       closeModal();
     }
   }

@@ -33,7 +33,8 @@
   if (!window.Notify
     || typeof window.Notify.activateModalFocus !== 'function'
     || typeof window.Notify.claimModalEscape !== 'function'
-    || typeof window.Notify.deactivateModalFocus !== 'function') {
+    || typeof window.Notify.deactivateModalFocus !== 'function'
+    || typeof window.Notify.isTopModal !== 'function') {
     throw new Error('[info-modal] Notify modal-focus API unavailable; cannot continue');
   }
 
@@ -116,7 +117,7 @@
   // Focus and section targeting
   // =============================================================================
   function focusClose() {
-    infoModalClose.focus({ preventScroll: true });
+    if (window.Notify.isTopModal(infoModal)) infoModalClose.focus({ preventScroll: true });
   }
 
   function scrollToSection(panel, sectionId) {
@@ -143,7 +144,7 @@
           focusClose();
           return;
         }
-        indexLink.focus({ preventScroll: true });
+        if (window.Notify.isTopModal(infoModal)) indexLink.focus({ preventScroll: true });
       } catch (error) {
         log.warn('Info modal section targeting failed; retaining Close focus:', sectionId, error);
         focusClose();
@@ -407,7 +408,7 @@
     }
     if (typeof bindInfoModalLinks === 'function' && typeof enhanceInfoModalScreenshots === 'function') {
       enhanceInfoModalScreenshots(infoModalContent);
-      bindInfoModalLinks(infoModalContent, { electronAPI: window.electronAPI });
+      bindInfoModalLinks(infoModalContent);
     } else {
       log.warn('InfoModalLinks lifecycle helpers unavailable; modal links and screenshot keyboard support will use default behavior.');
     }

@@ -86,6 +86,7 @@
         "floating_window_group": "Controles do Cronômetro Flutuante"
       },
       "alerts": {
+        "modal_action_blocked": "Conclua ou feche a caixa de diálogo ou a operação atual e tente novamente.",
         "clipboard_too_large": "O texto da área de transferência é muito grande para processar. Reduza-o e tente novamente.",
         "apply_too_large": "O texto ficaria grande demais para aplicar. Reduza-o e tente novamente.",
         "apply_truncated": "O texto foi truncado para caber no limite do app.",
@@ -100,6 +101,8 @@
         "preset_selection_persistence_failed": "Não foi possível salvar o preset selecionado.",
         "preview_spoiler_persistence_failed": "Não foi possível salvar a preferência de ocultar o trecho final da prévia. O valor anterior permanece em uso.",
         "spellcheck_availability_failed": "Não foi possível determinar a disponibilidade do corretor ortográfico.",
+        "crono_edit_rejected": "O tempo do cronômetro não foi alterado. Tente novamente quando o cronômetro estiver parado e a operação atual tiver terminado.",
+        "crono_edit_indeterminate": "Não foi possível confirmar a alteração do tempo do cronômetro. O tempo exibido corresponde ao último estado conhecido do cronômetro.",
         "current_text_recount_locked": "Os resultados do texto atual ainda estão sendo recalculados. As interações da janela principal ficam bloqueadas até o recálculo mais recente estabilizar.",
         "wip": {
           "design_skins": "WIP: O seletor de skins será aberto aqui em uma versão futura.",

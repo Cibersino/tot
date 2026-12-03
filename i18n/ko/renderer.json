@@ -86,6 +86,7 @@
         "floating_window_group": "플로팅 창 컨트롤"
       },
       "alerts": {
+        "modal_action_blocked": "현재 대화 상자 또는 작업을 완료하거나 닫은 후 다시 시도하세요.",
         "clipboard_too_large": "클립보드 텍스트가 너무 커서 처리할 수 없습니다. 줄인 뒤 다시 시도하세요.",
         "apply_too_large": "텍스트를 적용하면 너무 커집니다. 줄인 뒤 다시 시도하세요.",
         "apply_truncated": "애플리케이션 제한에 맞도록 텍스트가 잘렸습니다.",
@@ -100,6 +101,8 @@
         "preset_selection_persistence_failed": "선택한 프리셋을 저장하지 못했습니다.",
         "preview_spoiler_persistence_failed": "미리 보기의 끝부분을 숨기는 설정을 저장하지 못했습니다. 이전 값이 유지됩니다.",
         "spellcheck_availability_failed": "맞춤법 검사 기능의 사용 가능 여부를 확인하지 못했습니다.",
+        "crono_edit_rejected": "스톱워치 시간이 변경되지 않았습니다. 스톱워치가 정지하고 현재 작업이 끝난 후 다시 시도하세요.",
+        "crono_edit_indeterminate": "스톱워치 시간 변경을 확인하지 못했습니다. 표시된 시간은 스톱워치의 마지막으로 알려진 상태를 반영합니다.",
         "current_text_recount_locked": "현재 텍스트 결과가 아직 다시 계산 중입니다. 최신 재계산이 안정될 때까지 메인 창 상호작용이 잠깁니다.",
         "wip": {
           "design_skins": "WIP: 스킨 선택기는 향후 버전에서 여기서 열립니다.",

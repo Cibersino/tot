@@ -151,6 +151,69 @@ function createFreshOrdinaryStartup(controller, mainWin, editorWin, options = {}
   };
 }
 
+test('Editor startup disclosure maps lifecycle causes before calling the native presenter', () => {
+  const calls = [];
+  const parent = {};
+  const show = editorWindowLifecycle.createStartupFailureDisclosure({
+    getSelectedLanguage: () => 'en',
+    resolveMainWindow: () => parent,
+    showNativeFailureDisclosure: (options) => calls.push(options),
+  });
+  show({ cause: 'EDITOR_STARTUP_TIMEOUT' });
+  show({ cause: 'EDITOR_BOOTSTRAP_FAILED' });
+  assert.equal(calls[0].messageKey, 'editor_startup_timeout_message');
+  assert.equal(calls[1].messageKey, 'editor_startup_failed_message');
+  assert.equal(calls[0].titleKey, 'text_editor_problem_title');
+  assert.equal(calls[0].language, 'en');
+  assert.equal(calls[0].getSourceWindow(), parent);
+  assert.deepEqual(calls[0].details, { cause: 'EDITOR_STARTUP_TIMEOUT' });
+});
+
+test('Editor disclosure attributes resolution and presentation diagnostics to its lifecycle', (t) => {
+  const warnings = [];
+  const errors = [];
+  t.mock.method(console, 'warn', (...args) => warnings.push(args));
+  t.mock.method(console, 'error', (...args) => errors.push(args));
+  const previousLevel = Log.getLevel();
+  Log.setLevel('warn');
+  try {
+    const presenter = require('../../../electron/native_failure_disclosure').create({
+      dialog: { showMessageBoxSync: () => { throw new Error('DIALOG_FAILED'); } },
+      menuBuilder: {
+        getDialogTexts: () => ({ text_editor_problem_title: 'Editor', ok: 'OK' }),
+        resolveDialogText: require('../../../electron/menu_builder').resolveDialogText,
+      },
+      getSelectedLanguage: () => 'en',
+      isAliveWindow: () => true,
+    });
+    const show = editorWindowLifecycle.createStartupFailureDisclosure({
+      getSelectedLanguage: () => 'en',
+      resolveMainWindow: () => null,
+      showNativeFailureDisclosure: presenter,
+    });
+    show({ cause: 'EDITOR_STARTUP_TIMEOUT' });
+    assert.equal(warnings[0][0], '[WARN][editor-window-lifecycle]');
+    assert.equal(warnings[0][2], 'editor_startup_timeout_message');
+    assert.equal(errors[0][0], '[ERROR][editor-window-lifecycle]');
+    assert.match(errors[0][1], /Text Editor startup failure native dialog failed/);
+    assert.deepEqual(errors[0][2], { cause: 'EDITOR_STARTUP_TIMEOUT' });
+  } finally {
+    Log.setLevel(previousLevel);
+  }
+});
+
+test('Editor startup disclosure propagates selected-language failure before presentation', () => {
+  const languageError = new Error('LANGUAGE_UNAVAILABLE');
+  let presented = false;
+  const show = editorWindowLifecycle.createStartupFailureDisclosure({
+    getSelectedLanguage: () => { throw languageError; },
+    resolveMainWindow: () => null,
+    showNativeFailureDisclosure: () => { presented = true; },
+  });
+  assert.throws(() => show({ cause: 'EDITOR_BOOTSTRAP_FAILED' }), languageError);
+  assert.equal(presented, false);
+});
+
 test('showEditorWindow restores, shows, focuses, and reports editor state for a live editor window', () => {
   const { controller, notifyEditorStateCalls } = createController();
   const { editorWin, calls } = createEditorWindowDouble({

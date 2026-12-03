@@ -50,6 +50,7 @@ const {
 // Startup foundations and shared state
 const languageResources = require('./language_resources');
 const menuBuilder = require('./menu_builder');
+const nativeFailureDisclosure = require('./native_failure_disclosure');
 const settingsState = require('./settings');
 const snapshotTagSettings = require('./snapshot_tag_settings');
 const textState = require('./text_state');
@@ -104,17 +105,27 @@ const {
 
 const log = Log.get('main');
 const { formatStopwatchMs } = stopwatchTimeCore.createStopwatchTimeUtils();
+const showNativeFailureDisclosure = nativeFailureDisclosure.create({
+  dialog,
+  menuBuilder,
+  getSelectedLanguage,
+  isAliveWindow,
+});
 
 const spellcheckController = spellcheck.createController({
   settingsState,
 });
 const editorWindowLifecycleController = editorWindowLifecycle.createController({
   editorState,
-  showStartupFailureDisclosure: showEditorStartupFailureDisclosure,
+  showStartupFailureDisclosure: editorWindowLifecycle.createStartupFailureDisclosure({
+    getSelectedLanguage,
+    resolveMainWindow,
+    showNativeFailureDisclosure,
+  }),
 });
 const taskEditorWindowLifecycleController = taskEditorWindowLifecycle.createController({
   dialog,
-  getDialogTexts: () => menuBuilder.getDialogTexts(getSelectedLanguage()),
+  getSelectedLanguage,
 });
 
 // =============================================================================
@@ -147,12 +158,6 @@ const LANGUAGE_PRELOAD = path.join(__dirname, 'language_preload.js');
 function isPlainObject(x) {
   if (!x || typeof x !== 'object') return false;
   return Object.getPrototypeOf(x) === Object.prototype;
-}
-
-function hasUsableNativeDialogCopy(title, message, ok) {
-  return typeof title === 'string' && !!title.trim()
-    && typeof message === 'string' && !!message.trim()
-    && typeof ok === 'string' && !!ok.trim();
 }
 
 function isAliveWindow(win) {
@@ -352,32 +357,13 @@ function requestCloseFlotanteWindow() {
 }
 
 function showFlotanteInitialDocumentFailureDisclosure() {
-  let dialogTexts = null;
-  try {
-    dialogTexts = menuBuilder.getDialogTexts(getSelectedLanguage());
-  } catch (error) {
-    log.error('Floating Stopwatch initial document load native dialog translations unavailable:', error);
-  }
-
-  const title = dialogTexts && dialogTexts.window_problem_title;
-  const message = dialogTexts && dialogTexts.floating_stopwatch_initial_document_failure_message;
-  const ok = dialogTexts && dialogTexts.ok;
-  if (hasUsableNativeDialogCopy(title, message, ok)) {
-    try {
-      dialog.showMessageBoxSync(flotanteWin, {
-        type: 'error',
-        title,
-        message,
-        buttons: [ok],
-        defaultId: 0,
-        noLink: true,
-      });
-    } catch (error) {
-      log.error('Floating Stopwatch initial document load native dialog failed:', error);
-    }
-  } else {
-    log.error('Floating Stopwatch initial document load native dialog copy unavailable.');
-  }
+  showNativeFailureDisclosure({
+    log,
+    titleKey: 'window_problem_title',
+    messageKey: 'floating_stopwatch_initial_document_failure_message',
+    getSourceWindow: () => flotanteWin,
+    logContext: 'Floating Stopwatch initial document load',
+  });
 }
 
 function resolveTextExtractionRuntimePaths() {
@@ -441,7 +427,6 @@ let splashRemoved = false;
 let languageResolved = false;
 let menuInstalled = false;
 let mainWindowCreated = false;
-let languageSelectionHandler = null;
 let startupTerminalFailure = false;
 
 // =============================================================================
@@ -663,41 +648,16 @@ function terminateAfterEarlyRequiredStartupFailure({ error, logMessage } = {}) {
 }
 
 function showStartupFailureDisclosure({ titleKey, messageKey, sourceWindow = null, language = null } = {}) {
-  let dialogTexts = null;
-  try {
-    const dialogLanguage = typeof language === 'string' && language.trim()
-      ? language.trim()
-      : getSelectedLanguage();
-    dialogTexts = menuBuilder.getDialogTexts(dialogLanguage);
-  } catch (error) {
-    log.error('Startup failure native dialog translations unavailable:', error);
-  }
-
-  const title = dialogTexts && dialogTexts[titleKey];
-  const message = dialogTexts && dialogTexts[messageKey];
-  const ok = dialogTexts && dialogTexts.ok;
-  if (!hasUsableNativeDialogCopy(title, message, ok)) {
-    log.error('Startup failure native dialog copy unavailable:', { titleKey, messageKey });
-    return;
-  }
-
-  const options = {
-    type: 'error',
-    title,
-    message,
-    buttons: [ok],
-    defaultId: 0,
-    noLink: true,
-  };
-  try {
-    if (isAliveWindow(sourceWindow)) {
-      dialog.showMessageBoxSync(sourceWindow, options);
-    } else {
-      dialog.showMessageBoxSync(options);
-    }
-  } catch (error) {
-    log.error('Startup failure native dialog failed:', { titleKey, messageKey }, error);
-  }
+  showNativeFailureDisclosure({
+    log,
+    titleKey,
+    messageKey,
+    sourceWindow,
+    language,
+    parentMode: 'optional',
+    logContext: 'Startup failure',
+    details: { titleKey, messageKey },
+  });
 }
 
 function terminateAfterRequiredStartupFailure({
@@ -1263,32 +1223,13 @@ function createTextTimeCalculatorWindow() {
 
     log.error('Text-time calculator initial document load failed:', error);
 
-    let dialogTexts = null;
-    try {
-      dialogTexts = menuBuilder.getDialogTexts(getSelectedLanguage());
-    } catch (error) {
-      log.error('Text-time calculator initial document load native dialog translations unavailable:', error);
-    }
-
-    const title = dialogTexts && dialogTexts.window_problem_title;
-    const message = dialogTexts && dialogTexts.text_time_calculator_initial_document_failure_message;
-    const ok = dialogTexts && dialogTexts.ok;
-    if (hasUsableNativeDialogCopy(title, message, ok)) {
-      try {
-        dialog.showMessageBoxSync(createdTextTimeCalculatorWin, {
-          type: 'error',
-          title,
-          message,
-          buttons: [ok],
-          defaultId: 0,
-          noLink: true,
-        });
-      } catch (error) {
-        log.error('Text-time calculator initial document load native dialog failed:', error);
-      }
-    } else {
-      log.error('Text-time calculator initial document load native dialog copy unavailable.');
-    }
+    showNativeFailureDisclosure({
+      log,
+      titleKey: 'window_problem_title',
+      messageKey: 'text_time_calculator_initial_document_failure_message',
+      sourceWindow: createdTextTimeCalculatorWin,
+      logContext: 'Text-time calculator initial document load',
+    });
 
     try {
       if (isAliveWindow(createdTextTimeCalculatorWin)) {
@@ -1366,32 +1307,13 @@ function createPresetWindow(initialData) {
 
     log.error('Preset modal initial document load failed:', error);
 
-    let dialogTexts = null;
-    try {
-      dialogTexts = menuBuilder.getDialogTexts(getSelectedLanguage());
-    } catch (error) {
-      log.error('Preset modal initial document load native dialog translations unavailable:', error);
-    }
-
-    const title = dialogTexts && dialogTexts.window_problem_title;
-    const message = dialogTexts && dialogTexts.preset_modal_initial_document_failure_message;
-    const ok = dialogTexts && dialogTexts.ok;
-    if (hasUsableNativeDialogCopy(title, message, ok)) {
-      try {
-        dialog.showMessageBoxSync(createdPresetWin, {
-          type: 'error',
-          title,
-          message,
-          buttons: [ok],
-          defaultId: 0,
-          noLink: true,
-        });
-      } catch (error) {
-        log.error('Preset modal initial document load native dialog failed:', error);
-      }
-    } else {
-      log.error('Preset modal initial document load native dialog copy unavailable.');
-    }
+    showNativeFailureDisclosure({
+      log,
+      titleKey: 'window_problem_title',
+      messageKey: 'preset_modal_initial_document_failure_message',
+      sourceWindow: createdPresetWin,
+      logContext: 'Preset modal initial document load',
+    });
 
     try {
       if (isAliveWindow(createdPresetWin)) {
@@ -1432,9 +1354,10 @@ function createPresetWindow(initialData) {
 function createLanguageWindow() {
   if (isAliveWindow(langWin)) {
     try {
+      langWin.show();
       langWin.focus();
     } catch (error) {
-      log.warn('langWin.focus failed (ignored):', error);
+      log.warn('langWin.show/focus failed (ignored):', error);
     }
     return;
   }
@@ -1479,43 +1402,19 @@ function createLanguageWindow() {
 
       log.error('Language chooser initial document load failed:', error);
 
-      let dialogTexts = null;
-      try {
-        // The first-run chooser intentionally runs while settings.language is unset.
-        const dialogLanguage = isFirstRunLanguageChooser
-          ? DEFAULT_LANG
-          : getSelectedLanguage();
-        dialogTexts = menuBuilder.getDialogTexts(dialogLanguage);
-      } catch (error) {
-        log.error('Language chooser initial document load native dialog translations unavailable:', error);
-      }
-
-      const title = dialogTexts && dialogTexts.language_selection_problem_title;
-      const message = dialogTexts && (isFirstRunLanguageChooser
-        ? dialogTexts.language_chooser_first_run_initial_document_failure_message
-        : dialogTexts.language_chooser_initial_document_failure_message);
-      const ok = dialogTexts && dialogTexts.ok;
-      if (hasUsableNativeDialogCopy(title, message, ok)) {
-        try {
-          const dialogOptions = {
-            type: 'error',
-            title,
-            message,
-            buttons: [ok],
-            defaultId: 0,
-            noLink: true,
-          };
-          if (isFirstRunLanguageChooser) {
-            dialog.showMessageBoxSync(dialogOptions);
-          } else {
-            dialog.showMessageBoxSync(mainWin, dialogOptions);
-          }
-        } catch (error) {
-          log.error('Language chooser initial document load native dialog failed:', error);
-        }
-      } else {
-        log.error('Language chooser initial document load native dialog copy unavailable.');
-      }
+      const messageKey = isFirstRunLanguageChooser
+        ? 'language_chooser_first_run_initial_document_failure_message'
+        : 'language_chooser_initial_document_failure_message';
+      // The first-run chooser runs before settings.language is established.
+      showNativeFailureDisclosure({
+        log,
+        titleKey: 'language_selection_problem_title',
+        messageKey,
+        language: isFirstRunLanguageChooser ? DEFAULT_LANG : null,
+        getSourceWindow: () => mainWin,
+        parentMode: isFirstRunLanguageChooser ? 'none' : 'required',
+        logContext: 'Language chooser initial document load',
+      });
 
       try {
         if (isAliveWindow(createdLanguageWin)) {
@@ -1534,14 +1433,6 @@ function createLanguageWindow() {
     langWin.on('closed', () => {
       try {
         if (!languageResolved && !startupTerminalFailure) {
-          if (languageSelectionHandler) {
-            try {
-              ipcMain.removeListener('language-selected', languageSelectionHandler);
-            } catch (error) {
-              log.warn('Error removing language-selected handler after fallback:', error);
-            }
-            languageSelectionHandler = null;
-          }
           try {
             settingsState.applyFallbackLanguageIfUnset(DEFAULT_LANG);
           } catch (error) {
@@ -1696,70 +1587,14 @@ function handleSplashRemoved(event) {
   }
 }
 
-function showEditorStartupFailureDisclosure(details = {}) {
-  const cause = typeof details.cause === 'string' ? details.cause : 'EDITOR_STARTUP_FAILED';
-  const isTimeout = cause === 'EDITOR_STARTUP_TIMEOUT';
-  const selectedLanguage = getSelectedLanguage();
-  let dialogTexts = null;
-
-  try {
-    dialogTexts = menuBuilder.getDialogTexts(selectedLanguage);
-  } catch (error) {
-    log.error('Text Editor startup failure native dialog translations unavailable:', error);
-  }
-
-  const title = dialogTexts && dialogTexts.text_editor_problem_title;
-  const message = dialogTexts && dialogTexts[
-    isTimeout ? 'editor_startup_timeout_message' : 'editor_startup_failed_message'
-  ];
-  const ok = dialogTexts && dialogTexts.ok;
-  if (!hasUsableNativeDialogCopy(title, message, ok)) {
-    log.error('Text Editor startup failure native dialog copy unavailable:', { cause });
-    return;
-  }
-
-  try {
-    dialog.showMessageBoxSync(resolveMainWindow(), {
-      type: 'error',
-      title,
-      message,
-      buttons: [ok],
-      defaultId: 0,
-      noLink: true,
-    });
-  } catch (error) {
-    log.error('Text Editor startup failure native dialog failed:', { cause }, error);
-  }
-}
-
 function showEditorFindInitialDocumentFailureDisclosure(findWindow) {
-  let dialogTexts = null;
-  try {
-    dialogTexts = menuBuilder.getDialogTexts(getSelectedLanguage());
-  } catch (error) {
-    log.error('Text Editor find initial document load native dialog translations unavailable:', error);
-  }
-
-  const title = dialogTexts && dialogTexts.window_problem_title;
-  const message = dialogTexts && dialogTexts.editor_find_initial_document_failure_message;
-  const ok = dialogTexts && dialogTexts.ok;
-  if (!hasUsableNativeDialogCopy(title, message, ok)) {
-    log.error('Text Editor find initial document load native dialog copy unavailable.');
-    return;
-  }
-
-  try {
-    dialog.showMessageBoxSync(findWindow, {
-      type: 'error',
-      title,
-      message,
-      buttons: [ok],
-      defaultId: 0,
-      noLink: true,
-    });
-  } catch (error) {
-    log.error('Text Editor find initial document load native dialog failed:', error);
-  }
+  showNativeFailureDisclosure({
+    log,
+    titleKey: 'window_problem_title',
+    messageKey: 'editor_find_initial_document_failure_message',
+    sourceWindow: findWindow,
+    logContext: 'Text Editor find initial document load',
+  });
 }
 
 function closeRendererAfterI18nFailure(event, payload) {
@@ -1794,35 +1629,18 @@ function closeRendererAfterI18nFailure(event, payload) {
   }
 
   const selectedLanguage = getSelectedLanguage();
-  let dialogTexts = null;
-  try {
-    dialogTexts = menuBuilder.getDialogTexts(selectedLanguage);
-  } catch (error) {
-    log.error('Renderer i18n failure native dialog translations unavailable:', error);
-  }
-
   const isSettingsListenerFailure = failureKind === 'settings-listener';
-  const title = dialogTexts && dialogTexts.interface_problem_title;
-  const message = dialogTexts && (isSettingsListenerFailure
-    ? dialogTexts.renderer_settings_listener_failure_message
-    : dialogTexts.renderer_i18n_failure_message);
-  const ok = dialogTexts && dialogTexts.ok;
-  if (hasUsableNativeDialogCopy(title, message, ok)) {
-    try {
-      dialog.showMessageBoxSync(sourceWindow, {
-        type: 'error',
-        title,
-        message,
-        buttons: [ok],
-        defaultId: 0,
-        noLink: true,
-      });
-    } catch (error) {
-      log.error('Renderer i18n failure native dialog failed:', error);
-    }
-  } else {
-    log.error('Renderer i18n failure native dialog copy unavailable; closing window without dialog.');
-  }
+  const messageKey = isSettingsListenerFailure
+    ? 'renderer_settings_listener_failure_message'
+    : 'renderer_i18n_failure_message';
+  showNativeFailureDisclosure({
+    log,
+    titleKey: 'interface_problem_title',
+    messageKey,
+    sourceWindow,
+    language: selectedLanguage,
+    logContext: 'Renderer i18n failure',
+  });
 
   log.error('Renderer i18n failure closing affected window:', {
     failureKind,
@@ -2573,6 +2391,23 @@ app.whenReady().then(() => {
       buildAppMenu,
       shouldRebuildAppMenu: () => languageResolved,
       onMenuRebuildFailure: (language) => showMenuRebuildFailureNotice(language),
+      onLanguageSelectionCommitted: (event) => {
+        if (languageResolved || startupTerminalFailure || !isAliveWindow(langWin)
+          || event.sender !== langWin.webContents) return;
+        const chooser = langWin;
+        resolveLanguage('selected');
+        if (startupTerminalFailure || !isAliveWindow(chooser)) return;
+        try {
+          chooser.setAlwaysOnTop(false);
+        } catch (error) {
+          log.warn('First-run language chooser always-on-top reset failed (ignored):', error);
+        }
+        try {
+          chooser.hide();
+        } catch (error) {
+          log.warn('First-run language chooser hide failed (ignored):', error);
+        }
+      },
     });
 
     startupRegistrationOperation = 'snapshot-tag settings IPC registration';
@@ -2765,23 +2600,6 @@ app.whenReady().then(() => {
     const initialLanguageChooser = createLanguageWindow();
     if (startupTerminalFailure || !initialLanguageChooser) return;
 
-    // The language window notifies the main process via IPC once the user picks a language.
-    languageSelectionHandler = () => {
-      try {
-        resolveLanguage('selected');
-      } catch (error) {
-        log.error('Error resolving language selection:', error);
-      } finally {
-        languageSelectionHandler = null;
-        // Close the language window if it is still open.
-        try {
-          if (isAliveWindow(langWin)) langWin.close();
-        } catch (error) {
-          log.warn('langWin.close failed after language-selected (ignored):', error);
-        }
-      }
-    };
-    ipcMain.once('language-selected', languageSelectionHandler);
   } else {
     // Language already defined: go directly to the main window.
     resolveLanguage('present');

@@ -452,6 +452,7 @@
     claimModalEscape,
     confirmMain,
     deactivateModalFocus,
+    isTopModal,
     notifyMain,
     notifyEditor,
     registerCustomPrompt,

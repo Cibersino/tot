@@ -93,7 +93,7 @@
   // =============================================================================
   // Snapshot operations
   // =============================================================================
-  async function saveSnapshot() {
+  async function saveSnapshot({ canPresent } = {}) {
     try {
       if (!window.electronAPI || typeof window.electronAPI.saveCurrentTextSnapshot !== 'function') {
         log.warn('saveCurrentTextSnapshot unavailable in electronAPI');
@@ -101,7 +101,11 @@
         return { ok: false, code: 'WRITE_FAILED' };
       }
 
-      const payload = await window.Notify.promptSnapshotSave();
+      const payload = await window.Notify.promptSnapshotSave({ canPresent });
+      if (payload && payload.modalAdmissionBlocked === true) {
+        window.Notify.toastMain('renderer.main.alerts.modal_action_blocked', { type: 'info' });
+        return { ok: false, code: 'MODAL_BUSY' };
+      }
       if (!payload) {
         return { ok: false, code: 'CANCELLED' };
       }

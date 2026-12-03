@@ -140,10 +140,9 @@
     return slot;
   }
 
-  function applyAccessibleName(element, { ariaLabel = '' } = {}) {
-    const resolvedAriaLabel = String(ariaLabel || '').trim();
-    if (resolvedAriaLabel) {
-      element.setAttribute('aria-label', resolvedAriaLabel);
+  function applyAccessibleName(element, { ariaLabel } = {}) {
+    if (typeof ariaLabel === 'string') {
+      element.setAttribute('aria-label', ariaLabel.trim());
     }
   }
 
@@ -161,7 +160,7 @@
   function applyIconToElement(element, iconName, {
     size = 'md',
     preserveContent = false,
-    ariaLabel = '',
+    ariaLabel,
   } = {}) {
     if (!element) {
       throw new Error('[renderer-icons] applyIconToElement requires an element');
@@ -187,7 +186,7 @@
     iconName,
     size = 'md',
     className = '',
-    ariaLabel = '',
+    ariaLabel,
     type = 'button',
   } = {}) {
     const button = document.createElement('button');

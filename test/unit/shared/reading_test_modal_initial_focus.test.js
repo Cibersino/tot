@@ -474,7 +474,7 @@ test('reading-test result terminates when the required settings aggregate is una
   assert.equal(warnings.length, 0);
 });
 
-test('reading-test result stops replay work when settings-listener registration throws', async () => {
+test('reading-test result ignores init after settings-listener registration throws', async () => {
   const dom = createDomHarness([
     'readingTestResultTitle',
     'readingTestResultWpmLabel',
@@ -489,6 +489,7 @@ test('reading-test result stops replay work when settings-listener registration 
   const registrationError = new Error('settings listener registration failed');
   let getSettingsCalls = 0;
   let reporterCalls = 0;
+  let onInitData;
   const baseWindow = createBaseWindow();
   const window = {
     ...baseWindow,
@@ -506,7 +507,7 @@ test('reading-test result stops replay work when settings-listener registration 
         return { language: 'en' };
       },
       onInitData(handler) {
-        handler({ measuredWpm: 200, elapsedMs: 60000, wordCount: 200 });
+        onInitData = handler;
       },
       onSettingsChanged() {
         throw registrationError;
@@ -519,6 +520,7 @@ test('reading-test result stops replay work when settings-listener registration 
 
   runRendererScript('../../../public/reading_test_result.js', window, dom.document);
   dom.start();
+  onInitData({ measuredWpm: 200, elapsedMs: 60000, wordCount: 200 });
   await flushAsyncWork();
 
   assert.equal(getSettingsCalls, 0);
@@ -529,7 +531,7 @@ test('reading-test result stops replay work when settings-listener registration 
   assert.equal(dom.elements.readingTestResultWpmValue.textContent, '');
 });
 
-test('reading-test result contains replayed init work when registration throws', async () => {
+test('reading-test result ignores init after its registration throws', async () => {
   const dom = createDomHarness([
     'readingTestResultTitle',
     'readingTestResultWpmLabel',
@@ -546,6 +548,7 @@ test('reading-test result contains replayed init work when registration throws',
   let getSettingsCalls = 0;
   let reporterCalls = 0;
   let settingsListenerRegistrations = 0;
+  let onInitData;
   const baseWindow = createBaseWindow();
   const window = {
     ...baseWindow,
@@ -563,7 +566,7 @@ test('reading-test result contains replayed init work when registration throws',
         return { language: 'en' };
       },
       onInitData(handler) {
-        handler({ measuredWpm: 200, elapsedMs: 60000, wordCount: 200 });
+        onInitData = handler;
         throw registrationError;
       },
       onSettingsChanged() {
@@ -580,6 +583,7 @@ test('reading-test result contains replayed init work when registration throws',
 
   runRendererScript('../../../public/reading_test_result.js', window, dom.document);
   dom.start();
+  onInitData({ measuredWpm: 200, elapsedMs: 60000, wordCount: 200 });
   await flushAsyncWork();
 
   assert.equal(closeCalls, 1);
@@ -635,7 +639,7 @@ test('reading-test result closes locally when its required DOM contract is unava
   assert.equal(settingsSubscriptions, 0);
 });
 
-test('reading-test result treats an initial-settings failure after replay establishment as recoverable', async () => {
+test('reading-test result treats an init render transition failure as recoverable after initial settings', async () => {
   const dom = createDomHarness([
     'readingTestResultTitle',
     'readingTestResultWpmLabel',
@@ -649,6 +653,7 @@ test('reading-test result treats an initial-settings failure after replay establ
   let transitionCount = 0;
   let reporterCalls = 0;
   let closeCalls = 0;
+  let onInitData;
   const baseWindow = createBaseWindow();
   const window = {
     ...baseWindow,
@@ -657,12 +662,12 @@ test('reading-test result treats an initial-settings failure after replay establ
       async transitionRendererTranslations(language, { applyTranslations } = {}) {
         transitionCount += 1;
         if (transitionCount === 2) {
-          const err = new Error('Cannot prepare replayed initial settings');
-          err.rendererI18nTransition = {
+          const error = new Error('Cannot prepare init render');
+          error.rendererI18nTransition = {
             hadEstablishedState: true,
             restorationFailed: false,
           };
-          throw err;
+          throw error;
         }
         if (typeof applyTranslations === 'function') {
           await applyTranslations({ language, restoring: false });
@@ -674,7 +679,7 @@ test('reading-test result treats an initial-settings failure after replay establ
         return { language: 'en' };
       },
       onInitData(handler) {
-        handler({ measuredWpm: 240, elapsedMs: 60000, wordCount: 240 });
+        onInitData = handler;
       },
       onSettingsChanged() {
         return () => {};
@@ -690,6 +695,7 @@ test('reading-test result treats an initial-settings failure after replay establ
 
   runRendererScript('../../../public/reading_test_result.js', window, dom.document);
   dom.start();
+  onInitData({ measuredWpm: 240, elapsedMs: 60000, wordCount: 240 });
   await flushAsyncWork();
 
   assert.equal(transitionCount, 2);

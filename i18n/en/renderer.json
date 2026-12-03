@@ -86,6 +86,7 @@
         "floating_window_group": "Floating Stopwatch controls"
       },
       "alerts": {
+        "modal_action_blocked": "Finish or close the current dialog or operation, then try again.",
         "clipboard_too_large": "Clipboard text is too large to use. Shorten it and try again.",
         "apply_too_large": "The text would become too large to apply. Reduce it and try again.",
         "apply_truncated": "The text was truncated to fit the app limit.",

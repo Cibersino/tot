@@ -306,6 +306,16 @@ test('Spoiler updates its visible name and shared description/visual-tooltip sou
   assert.equal(harness.elements.previewSpoilerToggle.getAttribute('aria-label'), null);
 });
 
+test('reading-test name and tooltip follow explicitly empty translations', () => {
+  const harness = createHarness();
+  const button = harness.elements.btnReadingSpeedTest;
+  for (const label of ['Before', '', '  ', 'After']) {
+    harness.api.applyTranslations({ tRenderer: () => label });
+    assert.equal(button.getAttribute('aria-label'), label);
+    assert.equal(button.getAttribute('data-tot-tooltip'), label);
+  }
+});
+
 test('Spoiler applies saved state and restores the saved state when persistence fails', async () => {
   const harness = createHarness();
   const toggle = harness.elements.previewSpoilerToggle;

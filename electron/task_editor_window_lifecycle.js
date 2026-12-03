@@ -17,6 +17,7 @@
 // =============================================================================
 
 const Log = require('./log');
+const menuBuilder = require('./menu_builder');
 
 const log = Log.get('task-editor-window-lifecycle');
 
@@ -36,7 +37,7 @@ function isPlainObject(value) {
 // Controller factory / Task lifecycle coordination
 // =============================================================================
 
-function createController({ dialog, getDialogTexts }) {
+function createController({ dialog, getSelectedLanguage }) {
   if (!dialog || typeof dialog.showMessageBox !== 'function') {
     throw new Error('[task_editor_window_lifecycle] dialog.showMessageBox required');
   }
@@ -51,8 +52,7 @@ function createController({ dialog, getDialogTexts }) {
   let closeRequestPending = false;
   let closeRequestResolver = null;
 
-  // A pending native-close request waits for the one controller-owned terminal
-  // resolution; it is not independent authority to dispose the Task window.
+  // A pending native-close request waits for the one controller-owned terminal resolution; it is not independent authority to dispose the Task window.
   function settleCloseRequest(authorized) {
     const resolve = closeRequestResolver;
     closeRequestResolver = null;
@@ -62,15 +62,15 @@ function createController({ dialog, getDialogTexts }) {
 
   function getDialogTextsSafely() {
     try {
-      return typeof getDialogTexts === 'function' ? getDialogTexts() : null;
+      return typeof getSelectedLanguage === 'function' ? menuBuilder.getDialogTexts(getSelectedLanguage()) : null;
     } catch (error) {
       log.error('Task Editor native dialog copy acquisition failed:', error);
       return null;
     }
   }
 
-  function getCopy(texts, key) {
-    return texts && typeof texts[key] === 'string' ? texts[key] : '';
+  function resolveDialogText(texts, key) {
+    return menuBuilder.resolveDialogText(texts, key, { log });
   }
 
   // Main evidence is valid only for the initialization identity it accepted.
@@ -117,13 +117,13 @@ function createController({ dialog, getDialogTexts }) {
 
   async function showTerminalDisclosure(messageKey, ownerWin) {
     const dialogTexts = getDialogTextsSafely();
-    const title = getCopy(dialogTexts, 'task_terminal_title');
-    const message = getCopy(dialogTexts, messageKey);
-    const ok = getCopy(dialogTexts, 'ok');
-    if (!title || !message || !ok) {
+    if (!dialogTexts) {
       log.error('Task Editor terminal disclosure copy unavailable:', { messageKey });
       return false;
     }
+    const title = resolveDialogText(dialogTexts, 'task_terminal_title');
+    const message = resolveDialogText(dialogTexts, messageKey);
+    const ok = resolveDialogText(dialogTexts, 'ok');
     try {
       await dialog.showMessageBox(ownerWin || taskWindow || null, {
         type: 'error',
@@ -142,14 +142,14 @@ function createController({ dialog, getDialogTexts }) {
 
   async function requestDiscardDecision(ownerWin) {
     const dialogTexts = getDialogTextsSafely();
-    const title = getCopy(dialogTexts, 'task_terminal_title');
-    const message = getCopy(dialogTexts, 'task_terminal_dirty_message');
-    const discard = getCopy(dialogTexts, 'task_discard_and_close');
-    const keep = getCopy(dialogTexts, 'task_keep_open');
-    if (!title || !message || !discard || !keep) {
+    if (!dialogTexts) {
       log.error('Task Editor terminal discard-decision copy unavailable.');
       return false;
     }
+    const title = resolveDialogText(dialogTexts, 'task_terminal_title');
+    const message = resolveDialogText(dialogTexts, 'task_terminal_dirty_message');
+    const discard = resolveDialogText(dialogTexts, 'task_discard_and_close');
+    const keep = resolveDialogText(dialogTexts, 'task_keep_open');
     try {
       const result = await dialog.showMessageBox(ownerWin || taskWindow || null, {
         type: 'warning',
@@ -177,8 +177,7 @@ function createController({ dialog, getDialogTexts }) {
     return 'potentially-dirty';
   }
 
-  // A terminal resolution is shared so duplicate close attempts cannot create
-  // competing native decisions or force-close authorizations.
+  // A terminal resolution is shared so duplicate close attempts cannot create competing native decisions or force-close authorizations.
   async function resolveTerminalOutcome(outcome, ownerWin) {
     if (!outcome || !isCurrentWindow(taskWindow)) return false;
     if (outcome.phase === 'no-draft') {
@@ -278,10 +277,8 @@ function createController({ dialog, getDialogTexts }) {
     return true;
   }
 
-  // The Main-side BrowserWindow adapter can establish these two bounded startup
-  // failures before a Task renderer can report them. A sent initId is not draft
-  // admission; current dirty evidence is the Main-side fact that proves a draft
-  // was actually established and must remain protected.
+  // The Main-side BrowserWindow adapter can establish these two bounded startup failures before a Task renderer can report them.
+  // A sent initId is not draft admission; current dirty evidence is the Main-side fact that proves a draft was actually established and must remain protected.
   function acceptKnownNoDraftStartupFailure({ taskEditorWin, kind, error, logContext, preloadPath }) {
     if (!isCurrentWindow(taskEditorWin) || forceCloseAuthorized) return false;
     if (terminalOutcome || terminalResolutionPromise) return false;
@@ -332,9 +329,8 @@ function createController({ dialog, getDialogTexts }) {
     });
   }
 
-  // An authenticated initialized renderer can be terminal while its snapshot
-  // is stale or missing. That establishes no current clean/dirty fact, so the
-  // controller retains it as unknown evidence for conservative disposition.
+  // An authenticated initialized renderer can be terminal while its snapshot is stale or missing.
+  // That establishes no current clean/dirty fact, so the controller retains it as unknown evidence for conservative disposition.
   function acceptTerminalOutcome(event, payload) {
     if (!isCurrentSender(event)) {
       log.warn('task-editor-terminal unauthorized (ignored).');
@@ -356,9 +352,7 @@ function createController({ dialog, getDialogTexts }) {
       && payload.initId !== currentInitId
       && typeof payload.dirty === 'boolean';
     const hasMissingInitializedSnapshot = payload.initId === null && payload.dirty === null;
-    // A renderer that fails before it can consume the replayed initial payload
-    // has no local initialization identity to echo. Its authenticated no-draft
-    // report is still current while Main has no post-application dirty evidence.
+    // An authenticated no-draft report is independent of any received init while Main has no post-application dirty evidence.
     const hasUncorrelatedNoDraftAttempt = payload.initId === null
       && (currentInitId === 0
         || (dirtyEvidence.initId === currentInitId && dirtyEvidence.state === 'unknown'));
@@ -461,22 +455,21 @@ function createController({ dialog, getDialogTexts }) {
     }
   }
 
-  // Replacement never reuses an earlier discard action after lifecycle state
-  // changes while the native decision is pending.
+  // Replacement never reuses an earlier discard action after lifecycle state changes while the native decision is pending.
   async function confirmReplacement(ownerWin) {
     if (!isCurrentWindow(taskWindow)) return true;
     if (terminalOutcome || terminalResolutionPromise) return false;
     const replacementWindow = taskWindow;
     if (dirtyEvidence.initId !== currentInitId || dirtyEvidence.state !== false) {
       const dialogTexts = getDialogTextsSafely();
-      const title = getCopy(dialogTexts, 'task_discard_changes_title');
-      const message = getCopy(dialogTexts, 'task_discard_changes_confirm');
-      const discard = getCopy(dialogTexts, 'task_discard_and_close');
-      const keep = getCopy(dialogTexts, 'task_keep_open');
-      if (!title || !message || !discard || !keep) {
+      if (!dialogTexts) {
         log.error('Task Editor replacement discard copy unavailable.');
         return false;
       }
+      const title = resolveDialogText(dialogTexts, 'task_discard_changes_title');
+      const message = resolveDialogText(dialogTexts, 'task_discard_changes_confirm');
+      const discard = resolveDialogText(dialogTexts, 'task_discard_and_close');
+      const keep = resolveDialogText(dialogTexts, 'task_keep_open');
       try {
         const result = await dialog.showMessageBox(ownerWin || taskWindow, {
           type: 'warning',
@@ -487,8 +480,7 @@ function createController({ dialog, getDialogTexts }) {
           cancelId: 1,
           noLink: true,
         });
-        // The user action that opened this dialog is not authority to initialize
-        // a replacement after this window has become terminal or been disposed.
+        // The user action that opened this dialog is not authority to initialize a replacement after this window has become terminal or been disposed.
         // A later explicit New/Load action may start from the fresh lifecycle.
         if (!isCurrentWindow(replacementWindow) || terminalOutcome || terminalResolutionPromise) {
           return false;

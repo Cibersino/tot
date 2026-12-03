@@ -126,6 +126,7 @@ tot/
 │ ├── main_entry.js
 │ ├── main.js
 │ ├── menu_builder.js
+│ ├── native_failure_disclosure.js
 │ ├── preset_preload.js
 │ ├── presets_main.js
 │ ├── preload.js
@@ -296,13 +297,13 @@ tot/
 - `electron/preload.js` — Preload de la ventana principal: expone la API IPC segura hacia `public/renderer.js`.
 - `electron/editor_preload.js` — Preload del Editor de Texto: expone IPC específico (texto actual, settings, estado de ventana del editor, toggle de spellcheck y persistencia de tamaño de fuente/ancho maximizado del textarea) hacia `public/editor.js`.
 - `electron/editor_find_preload.js` — Preload de la ventana de búsqueda del Editor de Texto: expone `window.editorFindAPI` hacia `public/editor_find.js`.
-- `electron/preset_preload.js` — Preload del modal de presets: expone `window.presetAPI` y maneja `preset-init` (buffer/replay) y `settings-updated` hacia `public/preset_modal.js`.
+- `electron/preset_preload.js` — Preload del modal de presets: expone `window.presetAPI`, entrega el último `preset-init` temprano de forma síncrona y escucha actualizaciones en vivo y `settings-updated` hacia `public/preset_modal.js`.
 - `electron/task_editor_preload.js` — Preload del Editor de Tareas (expone `window.taskEditorAPI` y callbacks como `onInit` / `onRequestClose`).
-- `electron/language_preload.js` — Preload de la ventana de idioma; expone `window.languageAPI` para leer el idioma y las opciones seleccionables del catálogo, y para solicitar una selección. Solo comunica `language-selected` cuando main acepta el ID.
+- `electron/language_preload.js` — Preload de la ventana de idioma; expone `window.languageAPI` para leer el idioma y las opciones seleccionables del catálogo, solicitar una selección y reportar un fallo de inicio.
 - `electron/flotante_preload.js` — Preload del Cronómetro Flotante.
-- `electron/text_time_calculator_preload.js` — Preload de la Calculadora rápida: expone `window.textTimeCalculatorAPI` (`getSettings`, `onSettingsChanged`) hacia `public/text_time_calculator.js`.
-- `electron/reading_test_questions_preload.js` — Preload del modal de preguntas del reading speed test; expone `window.readingTestQuestionsAPI` y bufferiza/reproduce el payload init del cuestionario.
-- `electron/reading_test_result_preload.js` — Preload del modal de resultado del reading speed test; expone `window.readingTestResultAPI` y bufferiza/reproduce el payload init del resultado medido.
+- `electron/text_time_calculator_preload.js` — Preload de la Calculadora rápida: expone `window.textTimeCalculatorAPI` (`getSettings`, `reportRendererI18nFailure`, `onSettingsChanged`) hacia `public/text_time_calculator.js`.
+- `electron/reading_test_questions_preload.js` — Preload del modal de preguntas del reading speed test; expone `window.readingTestQuestionsAPI` y entrega el payload init mediante una suscripción en vivo.
+- `electron/reading_test_result_preload.js` — Preload del modal de resultado del reading speed test; expone `window.readingTestResultAPI` y entrega el payload init mediante una suscripción en vivo.
 
 **Renderer (UI / ventanas):**
 - `public/renderer.js` — Lógica principal/orquestador de UI de la ventana principal; delega ownership especializados a módulos auxiliares del renderer como `public/js/wpm_controls.js`, `public/js/presets.js`, `public/js/crono.js`, `public/js/reading_speed_test.js` y el stack batch/heavy del flujo text extraction.
@@ -380,6 +381,7 @@ tot/
 - `electron/text_extraction_platform/openjpeg_wasm_runtime.js` — Wrapper local mínimo del runtime OpenJPEG WASM usado por la normalización JP2; desacopla el consumidor interno del bundle vendorizado y evita depender del árbol de dependencias de un paquete npm completo en runtime.
 - `electron/text_extraction_platform/vendor/openjpeg_wasm_runtime.bundle.js` — Bundle vendorizado del runtime OpenJPEG WASM redistribuido por la app y consumido solo a través del wrapper local `openjpeg_wasm_runtime.js`.
 - `electron/menu_builder.js` — Construcción del menú nativo: fusiona `main.json` según la cadena explícita del grafo, con `DEFAULT_LANG` como recurso requerido; incluye menú Dev opcional (SHOW_DEV_MENU en dev), enruta acciones al renderer (`menu-click`) y expone textos de diálogos.
+- `electron/native_failure_disclosure.js` — Presentador síncrono de avisos nativos de fallo: resuelve copy mediante el owner i18n de Main y conserva la elección de parent y el contexto diagnóstico de cada caller; no decide el lifecycle ni las confirmaciones de cada feature.
 - `electron/updater.js` — Lógica de actualización (comparación de versión, diálogos y apertura de URL de descarga).
 - `electron/link_openers.js` — Registro de IPC para abrir enlaces externos y documentos de la app: `open-external-url` (solo `https` + whitelist de hosts, incluyendo `totapp.org` y `ko-fi.com` para superficies fijas de la app) y `open-app-doc` (mapea docKey→archivo; gating en dev; verifica existencia; en algunos casos copia a temp y abre vía `shell.openExternal/openPath`).
 - `electron/constants_main.js` — Constantes del proceso principal (IDs, rutas/keys comunes, flags, etc. según aplique), incluyendo límites/default/step del tamaño de fuente y del ancho de texto maximizado del Editor de Texto.

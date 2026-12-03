@@ -69,6 +69,15 @@ function getDefaultLabel(option) {
   return labels[option.labelKey] || option.value;
 }
 
+test('explicit empty default labels are preserved while absent resolver keeps technical labels', () => {
+  const blank = { getDefaultLabel: () => '' };
+  assert.equal(snapshotTagCatalog.resolveTagLabel('type', 'fiction', {}, blank), '');
+  assert.equal(snapshotTagCatalog.resolveTagLabel('type', 'fiction', {}), 'fiction');
+  const catalog = snapshotTagCatalog.resolveCategoryCatalog('type', {}, blank);
+  assert.equal(catalog.defaultOptions.find((item) => item.value === 'fiction').label, '');
+  assert.equal(snapshotTagCatalog.resolveTagLabel('type', 'unknown', {}, blank), 'unknown');
+});
+
 test('buildCustomTagValue uses a category namespace and normalized slug', () => {
   assert.equal(
     snapshotTagCatalog.buildCustomTagValue('type', '  Short   story  '),

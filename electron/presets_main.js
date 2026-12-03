@@ -431,7 +431,6 @@ function registerIpc(ipcMain, { getWindows } = {}) {
 
   // Replace {placeholders} in i18n dialog strings. If a key is missing, keep the placeholder unchanged (useful for debugging).
   function interpolateDialogText(template, vars = {}) {
-    if (typeof template !== 'string' || !template) return '';
     return template.replace(/\{(\w+)\}/g, (m, key) => {
       if (!Object.prototype.hasOwnProperty.call(vars, key)) return m;
       const v = vars[key];
@@ -584,8 +583,7 @@ function registerIpc(ipcMain, { getWindows } = {}) {
         defaultId: 1,
         cancelId: 1,
         message:
-          interpolateDialogText(dialogTexts.delete_preset_confirm, { name }) ||
-          resolveDialogText(dialogTexts, 'delete_preset_confirm'),
+          interpolateDialogText(resolveDialogText(dialogTexts, 'delete_preset_confirm'), { name }),
       });
       if (conf.response === 1) {
         return { ok: false, code: 'CANCELLED' };
@@ -669,8 +667,7 @@ function registerIpc(ipcMain, { getWindows } = {}) {
         defaultId: 1,
         cancelId: 1,
         message:
-          interpolateDialogText(dialogTexts.restore_defaults_confirm, { lang: dialogLang }) ||
-          resolveDialogText(dialogTexts, 'restore_defaults_confirm'),
+          interpolateDialogText(resolveDialogText(dialogTexts, 'restore_defaults_confirm'), { lang: dialogLang }),
       });
       if (conf.response === 1) {
         return { ok: false, code: 'CANCELLED' };
@@ -782,8 +779,7 @@ function registerIpc(ipcMain, { getWindows } = {}) {
         defaultId: 1,
         cancelId: 1,
         message:
-          interpolateDialogText(dialogTexts.edit_preset_confirm, { name: originalName }) ||
-          resolveDialogText(dialogTexts, 'edit_preset_confirm'),
+          interpolateDialogText(resolveDialogText(dialogTexts, 'edit_preset_confirm'), { name: originalName }),
       });
       if (conf.response === 1) {
         return { ok: false, code: 'CANCELLED' };

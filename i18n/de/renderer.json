@@ -86,6 +86,7 @@
         "floating_window_group": "Steuerelemente für schwebendes Fenster"
       },
       "alerts": {
+        "modal_action_blocked": "Beenden oder schließen Sie den aktuellen Dialog bzw. Vorgang und versuchen Sie es erneut.",
         "clipboard_too_large": "Der Text in der Zwischenablage ist zu groß, um verarbeitet zu werden. Reduzieren Sie ihn und versuchen Sie es erneut.",
         "apply_too_large": "Der Text würde zu groß werden, um angewendet zu werden. Kürzen Sie ihn und versuchen Sie es erneut.",
         "apply_truncated": "Der Text wurde gekürzt, um das Anwendungslimit einzuhalten.",
@@ -100,6 +101,8 @@
         "preset_selection_persistence_failed": "Das ausgewählte Preset konnte nicht gespeichert werden.",
         "preview_spoiler_persistence_failed": "Die Einstellung zum Ausblenden des letzten Abschnitts der Vorschau konnte nicht gespeichert werden. Der vorherige Wert bleibt erhalten.",
         "spellcheck_availability_failed": "Die Verfügbarkeit der Rechtschreibprüfung konnte nicht ermittelt werden.",
+        "crono_edit_rejected": "Die Zeit der Stoppuhr wurde nicht geändert. Versuche es erneut, sobald die Stoppuhr angehalten und der aktuelle Vorgang abgeschlossen ist.",
+        "crono_edit_indeterminate": "Die Änderung der Stoppuhrzeit konnte nicht bestätigt werden. Die angezeigte Zeit entspricht dem letzten bekannten Zustand der Stoppuhr.",
         "current_text_recount_locked": "Die Ergebnisse des aktuellen Texts werden noch neu berechnet. Interaktionen im Hauptfenster bleiben gesperrt, bis die neueste Neuberechnung stabil ist.",
         "wip": {
           "design_skins": "WIP: Der Skin-Selektor wird hier in einer zukünftigen Version geöffnet.",

@@ -140,8 +140,7 @@
   function resolveDefaultOptionLabel(option, getDefaultLabel) {
     if (!option) return '';
     if (typeof getDefaultLabel === 'function') {
-      const label = normalizeOptionalString(getDefaultLabel(option));
-      if (label) return label;
+      return normalizeOptionalString(getDefaultLabel(option));
     }
     if (typeof option.label === 'string' && option.label.trim()) {
       return option.label.trim();
@@ -641,7 +640,7 @@
     const normalizedCategory = normalizeTagCategory(category);
     const defaultOption = getDefaultOptionByValue(normalizedCategory, value);
     if (defaultOption) {
-      return resolveDefaultOptionLabel(defaultOption, getDefaultLabel) || value;
+      return resolveDefaultOptionLabel(defaultOption, getDefaultLabel);
     }
 
     const preferences = normalizeSnapshotTagPreferences(rawPreferences);

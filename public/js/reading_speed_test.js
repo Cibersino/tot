@@ -121,6 +121,7 @@
   // =============================================================================
   let onInteractionStateChanged = () => { };
   let getSettingsCache = () => ({});
+  let canOpenEntry = null;
   let sessionActive = false;
   let stateSubscriptionEstablished = false;
   let noticeSubscriptionEstablished = false;
@@ -204,7 +205,7 @@
       value,
       snapshotTagPreferences,
       { getDefaultLabel: (option) => tRenderer(option.labelKey) }
-    ) || value;
+    );
   }
 
   function sortOptionsForDisplay(category, options) {
@@ -495,7 +496,17 @@
     const result = await requestEntryData();
     if (!result) return;
 
+    if (isSessionActive() || !canOpenEntry()) {
+      window.Notify.toastMain('renderer.main.alerts.modal_action_blocked', { type: 'info' });
+      return;
+    }
+
     if (!await refreshPoolEntriesFromResult(result)) {
+      return;
+    }
+
+    if (isSessionActive() || !canOpenEntry()) {
+      window.Notify.toastMain('renderer.main.alerts.modal_action_blocked', { type: 'info' });
       return;
     }
 
@@ -879,9 +890,13 @@
   // =============================================================================
   // Public API
   // =============================================================================
-  function configure({ onLockChange, getSettingsCache: nextGetSettingsCache } = {}) {
+  function configure({ onLockChange, getSettingsCache: nextGetSettingsCache, canOpenEntry: nextCanOpenEntry } = {}) {
+    if (typeof nextCanOpenEntry !== 'function') {
+      throw new Error('[reading-speed-test] configure requires canOpenEntry');
+    }
     onInteractionStateChanged = typeof onLockChange === 'function' ? onLockChange : () => { };
     getSettingsCache = typeof nextGetSettingsCache === 'function' ? nextGetSettingsCache : () => ({});
+    canOpenEntry = nextCanOpenEntry;
 
     if (!initialized) {
       initialized = true;

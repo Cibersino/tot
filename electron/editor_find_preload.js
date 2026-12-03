@@ -3,85 +3,27 @@
 
 const { contextBridge, ipcRenderer } = require('electron');
 
-
-let lastInitPayload = null;
-const initCallbacks = new Set();
-
-let lastStatePayload = null;
-const stateCallbacks = new Set();
-
-ipcRenderer.on('editor-find-init', (_event, payload) => {
-  lastInitPayload = payload;
-  for (const cb of Array.from(initCallbacks)) {
-    try {
-      cb(payload);
-    } catch (error) {
-      console.error('editor-find-init callback error:', error);
-    }
-  }
-});
-
-ipcRenderer.on('editor-find-state', (_event, payload) => {
-  lastStatePayload = payload;
-  for (const cb of Array.from(stateCallbacks)) {
-    try {
-      cb(payload);
-    } catch (error) {
-      console.error('editor-find-state callback error:', error);
-    }
-  }
-});
-
-function onInit(cb) {
+function subscribe(channel, cb, invalidMessage, callbackErrorMessage, unsubscribeErrorMessage) {
   if (typeof cb !== 'function') {
-    console.error('editorFindAPI.onInit called with non-function callback:', cb);
+    console.error(invalidMessage, cb);
     return () => {};
   }
 
-  initCallbacks.add(cb);
-  if (lastInitPayload !== null) {
-    setTimeout(() => {
-      if (!initCallbacks.has(cb)) return;
-      try {
-        cb(lastInitPayload);
-      } catch (error) {
-        console.error('editor-find-init replay callback error:', error);
-      }
-    }, 0);
-  }
-
-  return () => {
+  const listener = (_event, payload) => {
     try {
-      initCallbacks.delete(cb);
+      cb(payload);
     } catch (error) {
-      console.error('editor-find-init unsubscribe error:', error);
+      console.error(callbackErrorMessage, error);
     }
   };
-}
 
-function onState(cb) {
-  if (typeof cb !== 'function') {
-    console.error('editorFindAPI.onState called with non-function callback:', cb);
-    return () => {};
-  }
-
-  stateCallbacks.add(cb);
-  if (lastStatePayload !== null) {
-    setTimeout(() => {
-      if (!stateCallbacks.has(cb)) return;
-      try {
-        cb(lastStatePayload);
-      } catch (error) {
-        console.error('editor-find-state replay callback error:', error);
-      }
-    }, 0);
-  }
+  ipcRenderer.on(channel, listener);
 
   return () => {
     try {
-      stateCallbacks.delete(cb);
+      ipcRenderer.removeListener(channel, listener);
     } catch (error) {
-      console.error('editor-find-state unsubscribe error:', error);
+      console.error(unsubscribeErrorMessage, error);
     }
   };
 }
@@ -95,51 +37,31 @@ const api = {
   replaceAll: (replacement) => ipcRenderer.invoke('editor-find-replace-all', replacement),
   toggleExpanded: () => ipcRenderer.invoke('editor-find-toggle-expanded'),
   close: () => ipcRenderer.invoke('editor-find-close'),
-  onInit,
-  onState,
-  onFocusTarget: (cb) => {
-    if (typeof cb !== 'function') {
-      console.error('editorFindAPI.onFocusTarget called with non-function callback:', cb);
-      return () => {};
-    }
-    const listener = (_event, payload) => {
-      try {
-        cb(payload || {});
-      } catch (error) {
-        console.error('editor-find-focus-target callback error:', error);
-      }
-    };
-    ipcRenderer.on('editor-find-focus-target', listener);
-    return () => {
-      try {
-        ipcRenderer.removeListener('editor-find-focus-target', listener);
-      } catch (error) {
-        console.error('editor-find-focus-target unsubscribe error:', error);
-      }
-    };
-  },
+  onInit: (cb) => subscribe(
+    'editor-find-init', cb,
+    'editorFindAPI.onInit called with non-function callback:',
+    'editor-find-init callback error:',
+    'editor-find-init unsubscribe error:'
+  ),
+  onState: (cb) => subscribe(
+    'editor-find-state', cb,
+    'editorFindAPI.onState called with non-function callback:',
+    'editor-find-state callback error:',
+    'editor-find-state unsubscribe error:'
+  ),
+  onFocusTarget: (cb) => subscribe(
+    'editor-find-focus-target', cb,
+    'editorFindAPI.onFocusTarget called with non-function callback:',
+    'editor-find-focus-target callback error:',
+    'editor-find-focus-target unsubscribe error:'
+  ),
   getSettings: () => ipcRenderer.invoke('get-settings'),
-  onSettingsChanged: (cb) => {
-    if (typeof cb !== 'function') {
-      console.error('editorFindAPI.onSettingsChanged called with non-function callback:', cb);
-      return () => {};
-    }
-    const listener = (_event, settings) => {
-      try {
-        cb(settings);
-      } catch (error) {
-        console.error('editor-find settings callback error:', error);
-      }
-    };
-    ipcRenderer.on('settings-updated', listener);
-    return () => {
-      try {
-        ipcRenderer.removeListener('settings-updated', listener);
-      } catch (error) {
-        console.error('editor-find settings unsubscribe error:', error);
-      }
-    };
-  },
+  onSettingsChanged: (cb) => subscribe(
+    'settings-updated', cb,
+    'editorFindAPI.onSettingsChanged called with non-function callback:',
+    'editor-find settings callback error:',
+    'editor-find settings unsubscribe error:'
+  ),
 };
 
 contextBridge.exposeInMainWorld('editorFindAPI', api);

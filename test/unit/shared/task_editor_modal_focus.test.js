@@ -5,6 +5,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { EventEmitter } = require('node:events');
+const taskEditorLifecycle = require('../../../electron/task_editor_window_lifecycle');
+const menuBuilder = require('../../../electron/menu_builder');
 const { createStopwatchTimeUtils } = require('../../../public/js/lib/stopwatch_time_core');
 const { createTaskDurationUtils } = require('../../../public/js/lib/task_duration_core');
 
@@ -15,6 +18,21 @@ function createTaskMeta(name = 'Task') {
     updatedAt: '2026-01-02T03:04:05.000Z',
     savedWith: 'toT (totapp.org)',
   };
+}
+
+function createEarlyInitSubscription(payload) {
+  const ipcRenderer = new EventEmitter();
+  let api;
+  const source = fs.readFileSync(path.resolve(__dirname, '../../../electron/task_editor_preload.js'), 'utf8');
+  vm.runInNewContext(source, {
+    require: () => ({
+      ipcRenderer,
+      contextBridge: { exposeInMainWorld: (_name, exposed) => { api = exposed; } },
+    }),
+    console,
+  }, { filename: 'electron/task_editor_preload.js' });
+  ipcRenderer.emit('task-editor-init', {}, payload);
+  return (handler) => api.onInit(handler);
 }
 
 function createHarness(options = {}) {
@@ -361,9 +379,11 @@ function createHarness(options = {}) {
       onInit(handler) {
         if (bootstrapProbe) bootstrapProbe.bridgeSubscriptions.push('onInit');
         onInit = handler;
+        if (options.registerEarlyInit) return options.registerEarlyInit(handler);
       },
       onRequestClose(handler) {
         if (bootstrapProbe) bootstrapProbe.bridgeSubscriptions.push('onRequestClose');
+        if (options.failCloseListenerRegistration) throw new Error('close listener registration failed');
         void handler;
       },
       onSettingsChanged(handler) {
@@ -373,6 +393,7 @@ function createHarness(options = {}) {
       async getSettings() { return { language: 'en' }; },
       reportTerminalState(payload) {
         terminalStateCalls.push(payload);
+        if (options.onTerminalReport) options.onTerminalReport(payload);
         if (terminalReporterThrows) {
           throw new Error('task editor terminal reporter unavailable');
         }
@@ -669,6 +690,105 @@ test('Task Editor materializes replayed init data only after translations and co
   assert.equal(harness.elements.taskTableBody._children.length, 1);
 });
 
+for (const { mode, name, sourcePath } of [
+  { mode: 'new', name: '', sourcePath: null },
+  { mode: 'load', name: 'Early task', sourcePath: 'task.json' },
+]) {
+  test(`Task Editor applies a synchronously delivered early ${mode} init after bootstrap`, async () => {
+    const earlyInit = { mode, initId: 17, sourcePath, task: { meta: createTaskMeta(name), rows: [] } };
+    const harness = createHarness({ registerEarlyInit: createEarlyInitSubscription(earlyInit) });
+    assert.equal(harness.elements.taskNameInput.value, '');
+    assert.deepEqual(harness.dirtyStateCalls, []);
+    await harness.waitForTranslations();
+    await harness.waitForTaskSemanticWork();
+    assert.equal(harness.elements.taskNameInput.value, name);
+    assert.deepEqual(JSON.parse(JSON.stringify(harness.dirtyStateCalls)), [{ dirty: false, initId: 17 }]);
+  });
+}
+
+test('Task Editor reports a no-draft outcome when bootstrap fails after synchronous init delivery', async () => {
+  const earlyInit = {
+    mode: 'new', initId: 17, sourcePath: null,
+    task: { meta: createTaskMeta(''), rows: [] },
+  };
+  const harness = createHarness({
+    registerEarlyInit: createEarlyInitSubscription(earlyInit),
+    failInitialI18nTransition: true,
+  });
+  await harness.waitForI18nFailure();
+  assert.deepEqual(JSON.parse(JSON.stringify(harness.terminalStateCalls)), [{
+    kind: 'startup', phase: 'no-draft', initId: null, dirty: null,
+  }]);
+  assert.deepEqual(harness.dirtyStateCalls, []);
+});
+
+test('Task Editor reports a no-draft outcome if later listener registration fails', () => {
+  const earlyInit = {
+    mode: 'new', initId: 17, sourcePath: null,
+    task: { meta: createTaskMeta(''), rows: [] },
+  };
+  const harness = createHarness({
+    registerEarlyInit: createEarlyInitSubscription(earlyInit),
+    failCloseListenerRegistration: true,
+  });
+  assert.deepEqual(JSON.parse(JSON.stringify(harness.terminalStateCalls)), [{
+    kind: 'bootstrap-contract', phase: 'no-draft', initId: null, dirty: null,
+  }]);
+  assert.deepEqual(harness.dirtyStateCalls, []);
+});
+
+test('Task Editor retains the current dirty draft identity in an initialized terminal report', async () => {
+  const harness = createHarness({ terminalTransitionLanguage: 'es' });
+  await harness.initializeRow();
+  harness.elements.taskNameInput.value = 'Edited task';
+  harness.elements.taskNameInput.dispatch('input');
+  await harness.queueSettings({ language: 'es' });
+  await harness.waitForTaskSemanticWork();
+
+  assert.deepEqual(JSON.parse(JSON.stringify(harness.terminalStateCalls)), [{
+    kind: 'transition-restoration', phase: 'initialized', initId: 1, dirty: true,
+  }]);
+});
+
+for (const failure of ['listener registration', 'translation bootstrap']) {
+  test(`Task ${failure} failure resolves without a draft when a newer init has not been delivered`, async (t) => {
+    t.mock.method(menuBuilder, 'getDialogTexts', () => ({
+      task_terminal_title: 'Task unavailable',
+      task_terminal_startup_message: 'Startup failure',
+      ok: 'OK',
+    }));
+    const dialogCalls = [];
+    const controller = taskEditorLifecycle.createController({
+      dialog: { async showMessageBox(...args) { dialogCalls.push(args); return { response: 0 }; } },
+      getSelectedLanguage: () => 'en',
+    });
+    const webContents = {};
+    let closed = false;
+    const win = { webContents, isDestroyed: () => closed, close() { closed = true; } };
+    controller.attachWindow(win);
+    const first = controller.prepareInitialization(win, {
+      mode: 'new', sourcePath: null, task: { meta: createTaskMeta(''), rows: [] },
+    });
+    assert.equal(controller.acceptInitializationIssued(win, first.initId), true);
+    const replacement = controller.prepareInitialization(win, { mode: 'load' });
+    assert.equal(controller.acceptInitializationIssued(win, replacement.initId), true);
+
+    const decisions = [];
+    const harness = createHarness({
+      registerEarlyInit: createEarlyInitSubscription(first),
+      failCloseListenerRegistration: failure === 'listener registration',
+      failInitialI18nTransition: failure === 'translation bootstrap',
+      onTerminalReport: (payload) => decisions.push(controller.acceptTerminalOutcome({ sender: webContents }, payload)),
+    });
+    if (failure === 'translation bootstrap') await harness.waitForI18nFailure();
+    assert.equal(harness.terminalStateCalls[0].initId, null);
+    assert.deepEqual(decisions, [true]);
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(dialogCalls.length, 1);
+    assert.equal(closed, true);
+  });
+}
+
 test('Task Editor New and Load initialization make no programmatic DOM focus call', async () => {
   const cases = [
     {
@@ -758,7 +878,7 @@ test('Task Editor stops its buffered bootstrap FIFO after initial payload failur
   assert.deepEqual(JSON.parse(JSON.stringify(harness.terminalStateCalls)), [{
     kind: 'task-payload-application',
     phase: 'no-draft',
-    initId: 2,
+    initId: null,
     dirty: null,
   }]);
 });

@@ -86,6 +86,7 @@
         "floating_window_group": "Ventana weñyefe küzawtuwe"
       },
       "alerts": {
+        "modal_action_blocked": "Afelnge kam nürüfünge tüfachi diálogo kam küdaw, feymew wiño fementunge.",
         "clipboard_too_large": "Portapapeles wirin rume fütra. Pichikünunge ka wiño pültrünnge.",
         "apply_too_large": "Tüfachi texto fütra rume amuleay, apply no pepi. Pichiñma ka wiño küdaw.",
         "apply_truncated": "Texto trunkael aplicación limite mew konal.",
@@ -100,6 +101,8 @@
         "preset_selection_persistence_failed": "Dullingelu preset pepi guardalafuy.",
         "preview_spoiler_persistence_failed": "Wünen pen ñi afel ellkañmawün preferencia pepi guardalafuy. Wüne valor müley.",
         "spellcheck_availability_failed": "Corrector ortográfico ñi mülen pepi kimngelay.",
+        "crono_edit_rejected": "Üngümwe ñi antü kakünungelay. Üngümwe mütülelu ka tüfachi küdaw aflu, wiño fementunge.",
+        "crono_edit_indeterminate": "Üngümwe ñi antü ñi cambio pepi confirmangelay. Ti antü pengelgen üngümwe ñi afel kimngechi estado mew tripay.",
         "current_text_recount_locked": "Current text resultados petu wiño rakinmekey. Main window interacciones bloqueadongey rakin asentamün mew.",
         "wip": {
           "design_skins": "WIP: Faw nülai düllin skins küpalechi version mu.",

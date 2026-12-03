@@ -145,7 +145,7 @@
       elapsedMs: 0,
       wordCount: 0,
     };
-    // Chain UI updates so late preload replay and bootstrap settings do not race each other during first paint.
+    // Chain UI updates so result data and bootstrap settings are applied in order.
     let uiSyncChain = Promise.resolve();
     // Summary metrics keep invariant values LTR even when the window language is RTL.
     let currentWindowLanguageDirection = null;

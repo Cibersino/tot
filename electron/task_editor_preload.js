@@ -5,19 +5,29 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 
 let lastInitData = null;
-const initCallbacks = new Set();
 
 // Always-on listener: main may send 'task-editor-init' before renderer registers onInit.
 ipcRenderer.on('task-editor-init', (_e, data) => {
   lastInitData = data;
-  for (const cb of Array.from(initCallbacks)) {
-    try {
-      cb(data);
-    } catch (error) {
-      console.error('task-editor-init callback error:', error);
-    }
-  }
 });
+
+function subscribe(channel, callback, callbackErrorMessage, removeErrorMessage) {
+  const listener = (_event, payload) => {
+    try {
+      callback(payload);
+    } catch (error) {
+      console.error(callbackErrorMessage, error);
+    }
+  };
+  ipcRenderer.on(channel, listener);
+  return () => {
+    try {
+      ipcRenderer.removeListener(channel, listener);
+    } catch (error) {
+      console.error(removeErrorMessage, error);
+    }
+  };
+}
 
 function onInit(cb) {
   if (typeof cb !== 'function') {
@@ -25,26 +35,19 @@ function onInit(cb) {
     return () => {};
   }
 
-  initCallbacks.add(cb);
+  const unsubscribe = subscribe(
+    'task-editor-init', cb, 'task-editor-init callback error:', 'removeListener error (task-editor-init):'
+  );
 
+  // Deliver the latest early init synchronously; subsequent inits arrive through the live listener.
   if (lastInitData !== null) {
-    setTimeout(() => {
-      if (!initCallbacks.has(cb)) return;
-      try {
-        cb(lastInitData);
-      } catch (error) {
-        console.error('task-editor-init replay callback error:', error);
-      }
-    }, 0);
-  }
-
-  return () => {
     try {
-      initCallbacks.delete(cb);
+      cb(lastInitData);
     } catch (error) {
-      console.error('task-editor-init unsubscribe error:', error);
+      console.error('task-editor-init replay callback error:', error);
     }
-  };
+  }
+  return unsubscribe;
 }
 
 const api = {
@@ -79,18 +82,13 @@ const api = {
     ipcRenderer.send('task-editor-dirty-state', payload);
   },
   getSettings: () => ipcRenderer.invoke('get-settings'),
-  onSettingsChanged: (cb) => {
-    const listener = (_e, settings) => {
-      try { cb(settings); } catch (error) { console.error('settings callback error:', error); }
-    };
-    ipcRenderer.on('settings-updated', listener);
-    return () => { try { ipcRenderer.removeListener('settings-updated', listener); } catch (error) { console.error('removeListener error (settings-updated):', error); } };
-  },
-  onRequestClose: (cb) => {
-    const listener = () => { try { cb(); } catch (error) { console.error('task editor close request error:', error); } };
-    ipcRenderer.on('task-editor-request-close', listener);
-    return () => { try { ipcRenderer.removeListener('task-editor-request-close', listener); } catch (error) { console.error('removeListener error (task-editor-request-close):', error); } };
-  },
+  onSettingsChanged: (cb) => subscribe(
+    'settings-updated', cb, 'task editor settings callback error:', 'removeListener error (settings-updated):'
+  ),
+  onRequestClose: (cb) => subscribe(
+    'task-editor-request-close', () => cb(), 'task editor close request callback error:',
+    'removeListener error (task-editor-request-close):'
+  ),
   respondToClose: (payload) => {
     if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
       throw new Error('taskEditorAPI.respondToClose requires an object');

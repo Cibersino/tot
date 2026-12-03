@@ -111,12 +111,14 @@ async function createRendererHarness({
   expectStartupError = false,
   expectEarlyStartupFailure = false,
   focusCalls = null,
+  getHelpTips = null,
   loadLocalizedDocument = null,
   browserExtensionModalOverrides = {},
   notifyOverrides = {},
   presetValue = '',
   mainLogoLinksAvailable = true,
   mainLogoLinksOverride = null,
+  useRealMainLogoLinks = false,
   statusUiOverrides = {},
   startupSplashOverrides = {},
   getOcrLocaleTag = (language) => String(language || 'en'),
@@ -124,6 +126,7 @@ async function createRendererHarness({
   transitionFailure = null,
   transitionWait = null,
   useReadingSpeedTestUi = false,
+  useRealBrowserExtensionModal = false,
   useRealMenuActions = false,
   wpmControlsOverrides = {},
 } = {}) {
@@ -394,7 +397,10 @@ async function createRendererHarness({
     getOcrLocaleTag,
     getPreferenceScope(language) { return String(language || 'en'); },
     getLanguageDirection(language) { return String(language || '').startsWith('ar') ? 'rtl' : 'ltr'; },
-    getRendererValue(key) { return readRendererValue(activeLanguage, key); },
+    getRendererValue(key) {
+      if (key === 'renderer.tips' && getHelpTips) return getHelpTips();
+      return readRendererValue(activeLanguage, key);
+    },
     async loadLocalizedDocument(documentId, language) {
       if (typeof loadLocalizedDocument === 'function') {
         return loadLocalizedDocument(documentId, language);
@@ -449,6 +455,7 @@ async function createRendererHarness({
         initialFocus.focus({ preventScroll: true });
       },
       deactivateModalFocus() {},
+      isTopModal() { return true; },
       notifyMain(key) {
         notifications.push(key);
         notificationCalls.push({ key, method: 'notifyMain' });
@@ -540,6 +547,19 @@ async function createRendererHarness({
     window,
   };
   vm.createContext(sandbox);
+  if (useRealMainLogoLinks) {
+    const logoLinksSource = fs.readFileSync(
+      path.resolve(__dirname, '../../../public/js/main_logo_links.js'), 'utf8'
+    );
+    vm.runInContext(logoLinksSource, sandbox, { filename: 'public/js/main_logo_links.js' });
+  }
+  if (useRealBrowserExtensionModal) {
+    getElement('browserExtensionModal').setAttribute('aria-hidden', 'true');
+    const extensionSource = fs.readFileSync(
+      path.resolve(__dirname, '../../../public/js/browser_extension_modal.js'), 'utf8'
+    );
+    vm.runInContext(extensionSource, sandbox, { filename: 'public/js/browser_extension_modal.js' });
+  }
   if (useRealMenuActions) {
     const menuActionsSource = fs.readFileSync(
       path.resolve(__dirname, '../../../public/js/menu_actions.js'), 'utf8'
@@ -653,6 +673,57 @@ async function createRendererHarness({
   };
 }
 
+test('Info menu respects an extension modal and preserves Info navigation', async () => {
+  let extensionOpen = true;
+  const harness = await createRendererHarness({
+    browserExtensionModalOverrides: { hasBlockingModalOpen: () => extensionOpen },
+  });
+  harness.invokeMenuAction('guia_basica');
+  assert.notEqual(harness.getElement('infoModal').getAttribute('aria-hidden'), 'false');
+  assert.ok(harness.notifications.includes('renderer.main.alerts.modal_action_blocked'));
+  extensionOpen = false;
+  harness.invokeMenuAction('guia_basica');
+  assert.equal(harness.getElement('infoModal').getAttribute('aria-hidden'), 'false');
+  const oldTitle = harness.getElement('infoModalTitle').textContent;
+  harness.invokeMenuAction('acerca_de');
+  assert.notEqual(harness.getElement('infoModalTitle').textContent, oldTitle);
+});
+
+test('an admitted extraction prevents Info and OCR modal entry', async () => {
+  const harness = await createRendererHarness({
+    textExtractionEntryOverrides: { isOperationActive: () => true },
+  });
+  harness.invokeMenuAction('faq');
+  harness.invokeMenuAction('enable_google_ocr');
+  assert.notEqual(harness.getElement('infoModal').getAttribute('aria-hidden'), 'false');
+  assert.equal(harness.notifications.filter((key) => key === 'renderer.main.alerts.modal_action_blocked').length, 2);
+  assert.equal(harness.getTextExtractionEntryConfig().guardUserAction('unrelated-action'), true);
+});
+
+test('Info menu remains blocked while the snapshot parent is open', async () => {
+  const harness = await createRendererHarness();
+  harness.getElement('snapshotSaveTagsModal').setAttribute('aria-hidden', 'false');
+  harness.getElement('snapshotTagManagerModal').setAttribute('aria-hidden', 'false');
+  harness.invokeMenuAction('faq');
+  assert.notEqual(harness.getElement('infoModal').getAttribute('aria-hidden'), 'false');
+  assert.equal(harness.getElement('snapshotTagManagerModal').getAttribute('aria-hidden'), 'false');
+});
+
+test('extension admission observes the extraction operation without locking the whole UI', async () => {
+  let active = false;
+  let extensionAdmission;
+  const harness = await createRendererHarness({
+    textExtractionEntryOverrides: { isOperationActive: () => active },
+    browserExtensionModalOverrides: {
+      configure(options) { extensionAdmission = options.hasBlockingModalOpen; },
+    },
+  });
+  assert.equal(extensionAdmission(), false);
+  active = true;
+  assert.equal(extensionAdmission(), true);
+  assert.equal(harness.getTextExtractionEntryConfig().guardUserAction('unrelated-action'), true);
+});
+
 test('Main startup has no programmatic initial DOM focus', async () => {
   const focusCalls = [];
 
@@ -732,7 +803,7 @@ test('production renderer acknowledgment keeps termination waiting for extractio
   assert.deepEqual(events, ['begin', 'admit', 'abort', 'settle', 'reading', 'quit']);
 });
 
-test('production termination waits for the real extraction owner after processing abort', async () => {
+test('terminal renderer i18n failure waits for the real extraction owner after processing abort', async () => {
   const { EventEmitter } = require('node:events');
   const termination = require('../../../electron/application_termination');
   const rendererBridge = require('../../../electron/application_termination_renderer_bridge');
@@ -747,12 +818,22 @@ test('production termination waits for the real extraction owner after processin
   let cancellationSignal;
   let commandHandler;
   let quitCount = 0;
+  let sequencer;
+  const close = { prevented: false, preventDefault() { this.prevented = true; } };
+  const transitionFailure = new Error('Cannot restore renderer translations');
+  transitionFailure.rendererI18nTransition = { hadEstablishedState: true, restorationFailed: true };
   const harness = await createRendererHarness({
     useRealTextExtractionEntry: true,
+    transitionFailureLanguage: 'es',
+    transitionFailure,
     electronMethodOverrides: {
       onApplicationTerminationCommand(handler) { commandHandler = handler; },
       respondToApplicationTermination(response) {
         ipc.emit('application-termination-response', { sender: contents }, response);
+      },
+      reportRendererI18nFailure(payload) {
+        assert.equal(payload.kind, 'transition-restoration');
+        sequencer.handleEvent(close);
       },
       async checkTextExtractionPreconditions() { return { ok: true, canStart: true }; },
       async openTextExtractionPicker() { return { ok: true, canceled: false, filePaths: ['book.txt'] }; },
@@ -771,7 +852,7 @@ test('production termination waits for the real extraction owner after processin
   });
   contents.send = (_channel, payload) => { void commandHandler(payload); };
   const bridge = rendererBridge.createBridge({ ipcMain: ipc, resolveMainWindow: () => main });
-  const sequencer = termination.createController({
+  sequencer = termination.createController({
     isReady: () => true,
     getMainWindow: () => main,
     getTaskWindow: () => null,
@@ -795,8 +876,9 @@ test('production termination waits for the real extraction owner after processin
   } finally {
     clearTimeout(startupTimeout);
   }
-  sequencer.handleEvent({ preventDefault() {} });
+  await harness.subscriptions.settingsChanged({ language: 'es', modeConteo: 'preciso' });
   await flushAsyncWork();
+  assert.equal(close.prevented, true);
   assert.equal(cancellationSignal.aborted, true);
   assert.equal(quitCount, 0);
   execution.resolve({ ok: true, result: { state: 'success', text: 'late', textApplicability: 'applicable' } });
@@ -804,6 +886,83 @@ test('production termination waits for the real extraction owner after processin
   await flushAsyncWork();
   assert.equal(quitCount, 1);
   assert.deepEqual(harness.textApplyCalls, []);
+});
+
+test('terminal renderer i18n failure respects Task refusal without authorizing quit', async () => {
+  const { EventEmitter } = require('node:events');
+  const termination = require('../../../electron/application_termination');
+  const rendererBridge = require('../../../electron/application_termination_renderer_bridge');
+  const taskLifecycle = require('../../../electron/task_editor_window_lifecycle');
+  const ipc = new EventEmitter();
+  const contents = new EventEmitter();
+  contents.isDestroyed = () => false;
+  const main = { webContents: contents, isDestroyed: () => false };
+  const task = new EventEmitter();
+  task.isDestroyed = () => false;
+  task.webContents = { send() {} };
+  const taskOwner = taskLifecycle.createController({
+    dialog: { async showMessageBox() { return { response: 1 }; } },
+    getSelectedLanguage: () => 'es',
+  });
+  taskOwner.attachWindow(task);
+  const events = [];
+  let commandHandler;
+  let sequencer;
+  let updatesBeforeFailure;
+  const close = { prevented: false, preventDefault() { this.prevented = true; } };
+  const transitionFailure = new Error('Cannot restore renderer translations');
+  transitionFailure.rendererI18nTransition = { hadEstablishedState: true, restorationFailed: true };
+  const harness = await createRendererHarness({
+    transitionFailureLanguage: 'es',
+    transitionFailure,
+    currentTextRuntimeOverrides: {
+      setTerminalPresentationUnavailable() { throw new Error('runtime i18n must not disable presentation'); },
+    },
+    statusUiOverrides: {
+      setTerminalUnavailable() { throw new Error('runtime i18n must not disable status presentation'); },
+    },
+    electronMethodOverrides: {
+      onApplicationTerminationCommand(handler) { commandHandler = handler; },
+      respondToApplicationTermination(response) {
+        ipc.emit('application-termination-response', { sender: contents }, response);
+      },
+      reportRendererI18nFailure() {
+        assert.equal(harness.presetComboboxUpdates.length, updatesBeforeFailure);
+        sequencer.handleEvent(close);
+      },
+    },
+    textExtractionEntryOverrides: {
+      beginTerminationAttempt() { events.push('begin'); },
+      releaseTerminationAttempt() { events.push('release'); },
+    },
+  });
+  contents.send = (_channel, payload) => { void commandHandler(payload); };
+  const bridge = rendererBridge.createBridge({ ipcMain: ipc, resolveMainWindow: () => main });
+  sequencer = termination.createController({
+    isReady: () => true,
+    getMainWindow: () => main,
+    getTaskWindow: () => task,
+    requestTaskClose: () => taskOwner.requestNativeClose(main),
+    extractionCommand: bridge.send,
+    abortExtraction: () => events.push('abort'),
+    terminateReadingTest: () => events.push('reading'),
+    getDependentWindows: () => [],
+    setInteractionHeld() {},
+    quit: () => events.push('quit'),
+    reportFailure: () => assert.fail('Task refusal is not a teardown failure'),
+    log: { error() {} },
+  });
+  updatesBeforeFailure = harness.presetComboboxUpdates.length;
+  await harness.subscriptions.settingsChanged({ language: 'es', modeConteo: 'preciso' });
+  await flushAsyncWork();
+  assert.equal(close.prevented, true);
+  assert.deepEqual(events, ['begin']);
+  taskOwner.handleCloseResponse({ sender: task.webContents }, { kind: 'normal', allow: false });
+  await flushAsyncWork();
+  assert.deepEqual(events, ['begin', 'release']);
+  assert.equal(harness.getElement('btnHelp').disabled, false);
+  harness.getElement('btnHelp').dispatch('click');
+  assert.equal(harness.notificationCalls.length, 1);
 });
 
 test('main renderer logs initial listener, core-ready, and READY acknowledgment milestones', async () => {
@@ -1015,6 +1174,34 @@ test('main renderer delivers Help tips through Notify toastMain', async () => {
   assert.match(toastKeys[0], /^renderer\.tips\.tip\d+$/);
   assert.deepEqual(notifyKeys, []);
   assert.deepEqual(harness.errors, []);
+});
+
+test('Help logs and presents nothing when its collection has no selectable keys', async () => {
+  for (const tips of [undefined, null, [], {}, { other: 'Not a numbered tip' }, 'invalid']) {
+    const harness = await createRendererHarness({ getHelpTips: () => tips });
+    harness.getElement('btnHelp').dispatch('click');
+    assert.deepEqual(harness.notificationCalls, []);
+    assert.ok(harness.warnings.some((args) => args[0] === 'Help tip list has no selectable entries.'));
+  }
+});
+
+test('Help selects blank individual tips and avoids immediately repeating a selectable key', async () => {
+  const toastKeys = [];
+  const harness = await createRendererHarness({
+    getHelpTips: () => ({ tip2: '', tip10: '   ', other: 'Ignored' }),
+    notifyOverrides: { toastMain: (key) => toastKeys.push(key) },
+  });
+  harness.getElement('btnHelp').dispatch('click');
+  harness.getElement('btnHelp').dispatch('click');
+  assert.deepEqual(new Set(toastKeys), new Set(['renderer.tips.tip2', 'renderer.tips.tip10']));
+  assert.equal(toastKeys.length, 2);
+  assert.deepEqual(harness.warnings, []);
+});
+
+test('Help passes a numbered tip with a non-string value to the normal notification path', async () => {
+  const harness = await createRendererHarness({ getHelpTips: () => ({ tip3: null }) });
+  harness.getElement('btnHelp').dispatch('click');
+  assert.deepEqual(harness.notificationCalls, [{ key: 'renderer.tips.tip3', method: 'toastMain' }]);
 });
 
 test('Main stays usable when reading-test registration fails and the session is inactive or unknown', async () => {
@@ -1581,6 +1768,103 @@ test('main renderer reports non-hot optional bridge unavailability for each admi
   );
 });
 
+test('batch integration resolver binds snapshot methods and reports each unavailable folder action', async () => {
+  const diagnostic = 'openCurrentTextSnapshotsFolder failed (ignored): method unavailable.';
+  const harness = await createRendererHarness({
+    absentElectronMethods: ['openCurrentTextSnapshotsFolder'],
+    electronMethodOverrides: {
+      snapshotProviderMarker: 'main-preload-provider',
+      saveCurrentTextSnapshot(payload) { return { marker: this.snapshotProviderMarker, payload }; },
+    },
+  });
+  const resolve = harness.getTextExtractionBatchFlowConfig().getOptionalElectronMethod;
+  const save = resolve('saveCurrentTextSnapshot', { unavailableMessage: 'snapshot unavailable' });
+  const payload = { nonInteractive: true };
+  const result = save(payload);
+  assert.equal(result.marker, 'main-preload-provider');
+  assert.equal(result.payload, payload);
+
+  assert.equal(resolve('openCurrentTextSnapshotsFolder', { unavailableMessage: diagnostic }), null);
+  assert.equal(resolve('openCurrentTextSnapshotsFolder', { unavailableMessage: diagnostic }), null);
+  assert.equal(harness.warnings.filter((args) => args.includes(diagnostic)).length, 2);
+});
+
+test('OCR consumers use the renderer resolver contract and report every unavailable action', async () => {
+  const harness = await createRendererHarness({
+    absentElectronMethods: [
+      'prepareTextExtractionOcrActivation',
+      'launchTextExtractionOcrActivation',
+      'disconnectTextExtractionOcr',
+    ],
+  });
+  const productionResolver = harness.getTextExtractionEntryConfig().getOptionalElectronMethod;
+  const resolutions = [];
+  const notifications = [];
+  const window = {
+    getLogger: () => ({ debug() {}, info() {}, warn() {}, error() {} }),
+    Notify: { notifyMain(key) { notifications.push(key); } },
+  };
+  const context = vm.createContext({ window, console });
+  for (const name of [
+    'text_extraction_ocr_connection_flow',
+    'text_extraction_ocr_activation',
+    'text_extraction_ocr_activation_recovery',
+    'text_extraction_ocr_disconnect',
+  ]) {
+    const filename = path.resolve(__dirname, '../../../public/js', `${name}.js`);
+    vm.runInContext(fs.readFileSync(filename, 'utf8'), context, { filename });
+  }
+  const getOptionalElectronMethod = (name, options) => {
+    resolutions.push({ name, keys: Object.keys(options), message: options.unavailableMessage });
+    return productionResolver(name, options);
+  };
+  const connection = window.TextExtractionOcrConnectionFlow;
+  connection.configure({ getOptionalElectronMethod });
+  window.TextExtractionOcrActivation.configure({ ocrConnectionFlow: connection, canPresentDisclosure: () => true });
+  window.TextExtractionOcrActivationRecovery.configure({ ocrConnectionFlow: connection });
+  window.TextExtractionOcrDisconnect.configure({ getOptionalElectronMethod, ocrConnectionFlow: connection });
+
+  const activation = await window.TextExtractionOcrActivation.startFromPreferencesMenu();
+  assert.equal(activation.code, 'bridge_unavailable');
+  const preparation = {
+    ok: true,
+    prepareFailed: true,
+    error: { code: 'ocr_activation_required' },
+    routeMetadata: { availableRoutes: ['ocr'] },
+  };
+  let retries = 0;
+  const recovery = await window.TextExtractionOcrActivationRecovery.recoverAfterSetupFailure({
+    preparation,
+    retryPrepare: async () => { retries += 1; },
+    getOptionalElectronMethod,
+  });
+  assert.equal(recovery.handled, false);
+  assert.equal(recovery.preparation, preparation);
+  assert.equal(retries, 0);
+  await window.TextExtractionOcrDisconnect.startFromPreferencesMenu();
+  await window.TextExtractionOcrDisconnect.startFromPreferencesMenu();
+
+  const expected = [
+    ['prepareTextExtractionOcrActivation', 'prepareTextExtractionOcrActivation unavailable; OCR activation flow cannot continue.'],
+    ['launchTextExtractionOcrActivation', 'launchTextExtractionOcrActivation unavailable; OCR activation flow cannot continue.'],
+    ['disconnectTextExtractionOcr', 'disconnectTextExtractionOcr unavailable; OCR disconnect action skipped.'],
+  ];
+  assert.deepEqual(resolutions.map(({ name }) => name), [
+    expected[0][0], expected[1][0], expected[0][0], expected[1][0], expected[2][0], expected[2][0],
+  ]);
+  for (const [name, message] of expected) {
+    const calls = resolutions.filter((entry) => entry.name === name);
+    assert.equal(calls.length, 2);
+    assert.ok(calls.every((entry) => entry.message === message && entry.keys.length === 1 && entry.keys[0] === 'unavailableMessage'));
+    assert.equal(harness.warnings.filter((args) => args[0] === message).length, 2);
+  }
+  assert.deepEqual(notifications, [
+    'renderer.text_extraction.alerts.ocr.enable_failed',
+    'renderer.text_extraction.alerts.ocr.disconnect_failed',
+    'renderer.text_extraction.alerts.ocr.disconnect_failed',
+  ]);
+});
+
 test('preset-created waits for a language transition and uses the saved mutation snapshot', async () => {
   const transition = createDeferred();
   const harness = await createRendererHarness({
@@ -1661,26 +1945,37 @@ test('main renderer applies independent settings after a recoverable language tr
   assert.equal(harness.errors.length, 1);
 });
 
-test('main renderer does not admit later settings semantics after a terminal language failure', async () => {
+test('main renderer applies independent settings and preset events after a terminal language failure', async () => {
   const transitionFailure = new Error('Cannot restore renderer translations');
   transitionFailure.rendererI18nTransition = {
     hadEstablishedState: true,
     restorationFailed: true,
   };
+  let failedLanguageAttempts = 0;
+  let failureReports = 0;
   const harness = await createRendererHarness({
     transitionFailureLanguage: 'es',
     transitionFailure,
+    transitionWait(language) { if (language === 'es') failedLanguageAttempts += 1; },
+    electronMethodOverrides: { reportRendererI18nFailure() { failureReports += 1; } },
   });
 
   await harness.subscriptions.settingsChanged({ language: 'es', modeConteo: 'simple' });
+  await harness.subscriptions.settingsChanged({ language: 'es', modeConteo: 'simple' });
   await harness.subscriptions.settingsChanged({ language: 'en', modeConteo: 'simple' });
-  await harness.subscriptions.presetCreated({ name: 'Ignored after terminal failure' });
+  await harness.subscriptions.presetCreated({
+    preset: { name: 'Available after terminal failure', wpm: 300 },
+    preferenceScopeId: 'en',
+    settingsSnapshot: { language: 'en' },
+  });
 
-  assert.equal(harness.getElement('toggleModoPreciso').checked, true);
-  assert.equal(harness.getPresetCreatedCalls(), 0);
+  assert.equal(harness.getElement('toggleModoPreciso').checked, false);
+  assert.equal(harness.getPresetCreatedCalls(), 1);
+  assert.equal(failedLanguageAttempts, 1);
+  assert.equal(failureReports, 1);
 });
 
-test('main renderer withdraws brand-logo action admission after terminal i18n failure', async () => {
+test('main renderer retains brand-logo action admission after terminal i18n failure', async () => {
   let canAcceptBrandLinkAction = null;
   const transitionFailure = new Error('Cannot restore renderer translations');
   transitionFailure.rendererI18nTransition = {
@@ -1703,7 +1998,7 @@ test('main renderer withdraws brand-logo action admission after terminal i18n fa
 
   await harness.subscriptions.settingsChanged({ language: 'es', modeConteo: 'preciso' });
 
-  assert.equal(canAcceptBrandLinkAction(), false);
+  assert.equal(canAcceptBrandLinkAction(), true);
 });
 
 test('main renderer locks brand-logo controls when their optional owner is unavailable', async () => {
@@ -1716,7 +2011,7 @@ test('main renderer locks brand-logo controls when their optional owner is unava
   assert.equal(harness.errors.length, 0);
 });
 
-test('main renderer retains Runtime state and matching-text ingestion after terminal i18n failure', async () => {
+test('main renderer retains normal Runtime presentation and text ingestion after terminal i18n failure', async () => {
   const transitionFailure = new Error('Cannot restore renderer translations');
   transitionFailure.rendererI18nTransition = {
     hadEstablishedState: true,
@@ -1747,7 +2042,7 @@ test('main renderer retains Runtime state and matching-text ingestion after term
     requestId: 42,
   });
 
-  assert.equal(harness.currentTextRuntimeCalls.terminalPresentationUnavailableCount, 1);
+  assert.equal(harness.currentTextRuntimeCalls.terminalPresentationUnavailableCount, 0);
   assert.equal(harness.statusUiCalls.processingModeStates.length, processingStateCount + 1);
   assert.equal(harness.statusUiCalls.currentTextProcessingStates.length, currentTextStateCount + 1);
   assert.equal(harness.currentTextRuntimeCalls.processingStates.length, runtimeStateCount + 1);
@@ -1779,6 +2074,32 @@ test('main renderer admits brand-logo actions only after READY', async () => {
   assert.equal(canAcceptBrandLinkAction(), true);
 });
 
+test('real logo action honors Main readiness and reports an admitted opening failure', async () => {
+  const openedUrls = [];
+  const harness = await createRendererHarness({
+    deferStartupReady: true,
+    useRealMainLogoLinks: true,
+    electronMethodOverrides: {
+      async openExternalUrl(url) {
+        openedUrls.push(url);
+        return { ok: false, reason: 'blocked' };
+      },
+    },
+  });
+  const logo = harness.getElement('devLogoLink');
+
+  logo.dispatch('click');
+  await flushAsyncWork();
+  assert.deepEqual(openedUrls, []);
+  assert.deepEqual(harness.notificationCalls, []);
+
+  await harness.completeStartupReady();
+  logo.dispatch('click');
+  await flushAsyncWork();
+  assert.deepEqual(openedUrls, ['https://totapp.org/']);
+  assert.deepEqual(harness.notificationCalls, [{ key: 'renderer.info.external.blocked', method: 'notifyMain' }]);
+});
+
 test('speed presets become visible with their localized accessible name after startup translation', async () => {
   const harness = await createRendererHarness();
   const ariaUpdate = harness.presetComboboxUpdates.find(
@@ -1807,6 +2128,104 @@ test('main renderer delegates language refresh to each feature-owned active cust
   assert.equal(harness.errors.length, 0);
 });
 
+test('Main temporary locks retain the open Browser Extension modal', async () => {
+  let processing = false;
+  let terminationAdmitted = false;
+  let terminationCommand = null;
+  const focusCalls = [];
+  const harness = await createRendererHarness({
+    useRealBrowserExtensionModal: true,
+    focusCalls,
+    electronMethodOverrides: {
+      onApplicationTerminationCommand(handler) { terminationCommand = handler; },
+      respondToApplicationTermination() {},
+    },
+    textExtractionEntryOverrides: {
+      admitTermination() { terminationAdmitted = true; },
+      releaseTerminationAttempt() { terminationAdmitted = false; },
+      isTerminationAdmitted() { return terminationAdmitted; },
+    },
+    statusUiOverrides: {
+      isProcessingModeActive: () => processing,
+      applyProcessingModeState(state) { processing = state.active; },
+    },
+  });
+  const trigger = harness.getElement('browserExtensionLogoLink');
+  const modal = harness.getElement('browserExtensionModal');
+  trigger.dispatch('click');
+  assert.equal(modal.getAttribute('aria-hidden'), 'false');
+  const focusCount = focusCalls.length;
+
+  harness.subscriptions.textExtractionProcessingModeChanged({ active: true });
+  assert.equal(trigger.disabled, true);
+  assert.equal(modal.getAttribute('aria-hidden'), 'false');
+  assert.equal(focusCalls.length, focusCount);
+  harness.subscriptions.textExtractionProcessingModeChanged({ active: false });
+  assert.equal(trigger.disabled, false);
+  assert.equal(modal.getAttribute('aria-hidden'), 'false');
+  assert.equal(focusCalls.length, focusCount);
+
+  await terminationCommand({ id: 1, command: 'admit' });
+  assert.equal(trigger.disabled, true);
+  assert.equal(modal.getAttribute('aria-hidden'), 'false');
+  await terminationCommand({ id: 2, command: 'release' });
+  assert.equal(trigger.disabled, false);
+  assert.equal(modal.getAttribute('aria-hidden'), 'false');
+  assert.equal(focusCalls.length, focusCount);
+
+  harness.invokeMenuAction('guia_basica');
+  assert.notEqual(harness.getElement('infoModal').getAttribute('aria-hidden'), 'false');
+  assert.ok(harness.notifications.includes('renderer.main.alerts.modal_action_blocked'));
+});
+
+test('a Browser Extension translation failure closes an open modal and remains disabled', async () => {
+  let processing = false;
+  const harness = await createRendererHarness({
+    useRealBrowserExtensionModal: true,
+    statusUiOverrides: {
+      isProcessingModeActive: () => processing,
+      applyProcessingModeState(state) { processing = state.active; },
+    },
+  });
+  const trigger = harness.getElement('browserExtensionLogoLink');
+  const modal = harness.getElement('browserExtensionModal');
+  trigger.dispatch('click');
+  assert.equal(modal.getAttribute('aria-hidden'), 'false');
+  const title = harness.getElement('browserExtensionModalTitle');
+  Object.defineProperty(title, 'textContent', {
+    configurable: true,
+    get() { return ''; },
+    set() { throw new Error('extension translation failure'); },
+  });
+
+  await harness.subscriptions.settingsChanged({ language: 'es', modeConteo: 'preciso' });
+  assert.equal(modal.getAttribute('aria-hidden'), 'true');
+  assert.equal(trigger.disabled, true);
+  harness.subscriptions.textExtractionProcessingModeChanged({ active: true });
+  harness.subscriptions.textExtractionProcessingModeChanged({ active: false });
+  assert.equal(trigger.disabled, true);
+  trigger.dispatch('click');
+  assert.equal(modal.getAttribute('aria-hidden'), 'true');
+});
+
+test('terminal Main translation failure leaves an open Browser Extension modal available', async () => {
+  const transitionFailure = new Error('Cannot restore renderer translations');
+  transitionFailure.rendererI18nTransition = { hadEstablishedState: true, restorationFailed: true };
+  const harness = await createRendererHarness({
+    useRealBrowserExtensionModal: true,
+    transitionFailureLanguage: 'es',
+    transitionFailure,
+  });
+  const trigger = harness.getElement('browserExtensionLogoLink');
+  const modal = harness.getElement('browserExtensionModal');
+  trigger.dispatch('click');
+  assert.equal(modal.getAttribute('aria-hidden'), 'false');
+
+  await harness.subscriptions.settingsChanged({ language: 'es', modeConteo: 'preciso' });
+  assert.equal(modal.getAttribute('aria-hidden'), 'false');
+  assert.equal(trigger.disabled, false);
+});
+
 test('main renderer keeps the optional Browser Extension capability unavailable after translation failure', async () => {
   const interactionLocks = [];
   const harness = await createRendererHarness({
@@ -1822,6 +2241,55 @@ test('main renderer keeps the optional Browser Extension capability unavailable 
 
   assert.equal(interactionLocks.at(-1), true);
   assert.equal(harness.getElement('browserExtensionLogoLink').disabled, false);
+  assert.equal(harness.errors.length, 0);
+});
+
+for (const failure of ['throws', 'missing']) {
+  test(`Browser Extension ${failure} configuration stays disabled across Main interaction-lock changes`, async () => {
+    const interactionLocks = [];
+    let processing = false;
+    const configure = failure === 'throws' ? () => { throw new Error('configuration failed'); } : undefined;
+    const harness = await createRendererHarness({
+      browserExtensionModalOverrides: {
+        configure,
+        setInteractionLocked(value) { interactionLocks.push(value); },
+      },
+      statusUiOverrides: {
+        isProcessingModeActive: () => processing,
+        applyProcessingModeState(state) { processing = state.active; },
+      },
+    });
+    assert.equal(interactionLocks.at(-1), true);
+    assert.ok(harness.warnings.some((args) => String(args[0]).includes(
+      failure === 'throws' ? 'BrowserExtensionModal.configure failed' : 'BrowserExtensionModal.configure unavailable'
+    )));
+
+    harness.subscriptions.textExtractionProcessingModeChanged({ active: true });
+    assert.equal(interactionLocks.at(-1), true);
+    harness.subscriptions.textExtractionProcessingModeChanged({ active: false });
+    assert.equal(interactionLocks.at(-1), true);
+    assert.ok(interactionLocks.every(Boolean));
+    assert.equal(harness.errors.length, 0);
+  });
+}
+
+test('configuration failure keeps the extension trigger disabled when its lock method is unavailable', async () => {
+  let processing = false;
+  const harness = await createRendererHarness({
+    browserExtensionModalOverrides: {
+      configure() { throw new Error('configuration failed'); },
+      setInteractionLocked: undefined,
+    },
+    statusUiOverrides: {
+      isProcessingModeActive: () => processing,
+      applyProcessingModeState(state) { processing = state.active; },
+    },
+  });
+  const trigger = harness.getElement('browserExtensionLogoLink');
+  assert.equal(trigger.disabled, true);
+  harness.subscriptions.textExtractionProcessingModeChanged({ active: true });
+  harness.subscriptions.textExtractionProcessingModeChanged({ active: false });
+  assert.equal(trigger.disabled, true);
   assert.equal(harness.errors.length, 0);
 });
 

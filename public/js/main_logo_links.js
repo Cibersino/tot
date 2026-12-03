@@ -31,20 +31,18 @@
     }),
   });
 
-  let linksBound = false;
-
   // =============================================================================
   // Helpers
   // =============================================================================
   function getLogoControl(id) {
     const element = document.getElementById(id);
     if (element) return element;
-    log.warnOnce(`main_logo_links.element.${id}.missing`, 'Main logo link element missing:', id);
+    log.warn('Main logo link element missing:', id);
     return null;
   }
 
   function setControlLabel(element, label) {
-    if (!element || typeof label !== 'string' || !label.trim()) return;
+    if (!element || typeof label !== 'string') return;
     const normalizedLabel = label.trim();
     element.setAttribute('aria-label', normalizedLabel);
     element.setAttribute('data-tot-tooltip', normalizedLabel);
@@ -66,48 +64,44 @@
     });
   }
 
-  function bindBrandLinks({ electronAPI, canAcceptBrandLinkAction } = {}) {
-    if (linksBound) return;
-
-    const api = electronAPI || window.electronAPI;
-    if (!api || typeof api.openExternalUrl !== 'function') {
-      log.warnOnce(
-        'main_logo_links.openExternalUrl.missing',
-        'openExternalUrl unavailable; main logo links disabled.'
-      );
-      return;
-    }
-
-    let attachedCount = 0;
+  function bindBrandLinks({ canAcceptBrandLinkAction } = {}) {
     Object.entries(LOGO_LINK_CONFIG).forEach(([id, config]) => {
       const element = getLogoControl(id);
       if (!element) return;
 
-      element.addEventListener('click', () => {
+      element.addEventListener('click', async () => {
         if (typeof canAcceptBrandLinkAction === 'function' && !canAcceptBrandLinkAction()) {
-          log.warnOnce(
-            `main_logo_links.action_not_admitted.${id}`,
-            'Main logo external URL action ignored: main renderer is not ready or terminal after i18n failure.',
+          log.warn(
+            'Main logo external URL action ignored: main renderer or logo capability is unavailable.',
             id
           );
           return;
         }
-        api.openExternalUrl(config.url)
-          .then((result) => {
-            if (!result || result.ok !== true) {
-              log.warn('Main logo external URL blocked or failed:', config.url, result);
-            }
-          })
-          .catch((error) => {
-            log.error('Main logo external URL request failed:', config.url, error);
-          });
-      });
-      attachedCount += 1;
-    });
 
-    if (attachedCount > 0) {
-      linksBound = true;
-    }
+        const api = window.electronAPI;
+        if (!api || typeof api.openExternalUrl !== 'function') {
+          log.warn('openExternalUrl unavailable; main logo external link open failed (ignored).');
+          window.Notify.notifyMain('renderer.info.external.error');
+          return;
+        }
+
+        let result;
+        try {
+          result = await api.openExternalUrl(config.url);
+        } catch (error) {
+          log.error('Main logo external URL request failed:', config.url, error);
+          window.Notify.notifyMain('renderer.info.external.error');
+          return;
+        }
+
+        if (!result || result.ok !== true) {
+          log.warn('Main logo external URL blocked or failed:', config.url, result);
+          window.Notify.notifyMain(result && result.ok === false && result.reason === 'blocked'
+            ? 'renderer.info.external.blocked'
+            : 'renderer.info.external.error');
+        }
+      });
+    });
   }
 
   window.MainLogoLinks = {

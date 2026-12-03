@@ -42,6 +42,9 @@ function createElement(id, tagName = 'div') {
     disabled: false,
     checked: false,
     value: '',
+    selectionStart: 0,
+    selectionEnd: 0,
+    selectionDirection: 'none',
     placeholder: '',
     className: '',
     dataset: {},
@@ -121,6 +124,11 @@ function createElement(id, tagName = 'div') {
     },
     select() {
       this._selected = true;
+    },
+    setSelectionRange(start, end, direction = 'none') {
+      this.selectionStart = start;
+      this.selectionEnd = end;
+      this.selectionDirection = direction;
     },
     contains(node) {
       let current = node;
@@ -476,8 +484,14 @@ function createHarness({
       ['Difficulty', elements.snapshotSaveTagsDifficultyPicker],
     ];
     mappings.forEach(([name, control]) => {
-      elements[`snapshotSaveTags${name}Input`] = control._children[0];
-      elements[`snapshotSaveTags${name}Listbox`] = control._children[1];
+      Object.defineProperty(elements, `snapshotSaveTags${name}Input`, {
+        configurable: true,
+        get: () => control._children[0],
+      });
+      Object.defineProperty(elements, `snapshotSaveTags${name}Listbox`, {
+        configurable: true,
+        get: () => control._children[1],
+      });
     });
   }
 
@@ -566,6 +580,34 @@ test('an extraction tag prompt loading at termination stays cancelled after Task
   resolvePreferences({ ok: true, snapshotTags: snapshotTagCatalog.createEmptySnapshotTagPreferences() });
   assert.equal(await prompt, null);
   assert.notEqual(harness.elements.snapshotSaveTagsModal.getAttribute('aria-hidden'), 'false');
+});
+
+test('a late rejected snapshot save leaves the active tags prompt and its draft intact', async () => {
+  const pending = [];
+  const harness = createHarness({
+    getSnapshotTagPreferencesImpl() {
+      return new Promise((resolve) => pending.push(resolve));
+    },
+  });
+  const save = harness.prompt({
+    canPresent: () => harness.elements.snapshotSaveTagsModal.getAttribute('aria-hidden') !== 'false',
+  });
+  const tags = harness.promptTags({ copy: { titleKey: 'batch.tags.title' } });
+  const result = { ok: true, snapshotTags: snapshotTagCatalog.createEmptySnapshotTagPreferences() };
+  pending[1](result);
+  await flushMicrotasks();
+  await flushMicrotasks();
+  assert.equal(harness.elements.snapshotSaveTagsModal.getAttribute('aria-hidden'), 'false');
+  const title = harness.elements.snapshotSaveTagsModalTitle.textContent;
+  harness.elements.snapshotSaveTagsLanguageInput.value = 'draft';
+
+  pending[0](result);
+  assert.equal((await save).modalAdmissionBlocked, true);
+  assert.equal(harness.elements.snapshotSaveTagsModalTitle.textContent, title);
+  assert.equal(harness.elements.snapshotSaveTagsLanguageInput.value, 'draft');
+  assert.equal(harness.elements.snapshotSaveTagsModal.getAttribute('aria-hidden'), 'false');
+  harness.elements.snapshotSaveTagsModalCancel.dispatch('click');
+  assert.equal(await tags, null);
 });
 
 test('snapshot save tags modal registers public prompts through window.Notify.registerCustomPrompt', () => {
@@ -1119,6 +1161,298 @@ test('snapshot tag manager hides defaults through window.Notify.confirmMain and 
   await managerPromise;
 });
 
+test('manager changes use the preceding saved catalog and finish after pending saves', async () => {
+  const saves = [];
+  const harness = createHarness({
+    setSnapshotTagPreferencesImpl(payload) {
+      return new Promise((resolve) => saves.push({ payload, resolve }));
+    },
+  });
+  const managerPromise = harness.promptManager();
+  await flushMicrotasks();
+  harness.findInManagerByAriaLabel('Hide English').dispatch('click');
+  harness.findInManagerByAriaLabel('Hide Spanish').dispatch('click');
+  harness.elements.snapshotTagManagerModalDone.dispatch('click');
+  await flushMicrotasks();
+  assert.equal(saves.length, 1);
+  assert.equal(harness.elements.snapshotTagManagerModal.getAttribute('aria-hidden'), 'false');
+
+  saves[0].resolve({ ok: true, snapshotTags: saves[0].payload });
+  await flushMicrotasks();
+  await flushMicrotasks();
+  assert.equal(saves.length, 2);
+  assert.deepEqual(Array.from(saves[1].payload.language.hiddenDefaults), ['en', 'es']);
+  saves[1].resolve({ ok: true, snapshotTags: saves[1].payload });
+  const result = await managerPromise;
+  assert.deepEqual(Array.from(result.language.hiddenDefaults), ['en', 'es']);
+  assert.equal(harness.elements.snapshotTagManagerModal.getAttribute('aria-hidden'), 'true');
+});
+
+test('a saved custom tag survives a later queued manager change and parent cancellation', async () => {
+  const saves = [];
+  const harness = createHarness({
+    setSnapshotTagPreferencesImpl(payload) {
+      return new Promise((resolve) => saves.push({ payload, resolve }));
+    },
+  });
+  const prompt = harness.promptTags();
+  await flushMicrotasks();
+  harness.elements.snapshotSaveTagsManageButton.dispatch('click');
+  await flushMicrotasks();
+  harness.findInManagerByText('New tag').dispatch('click');
+  const draft = harness.findInManagerByClassName('snapshot-tag-manager-draft-input');
+  draft.value = 'My saved tag';
+  draft.dispatch('input');
+  harness.findInManagerByText('Add tag').dispatch('click');
+  harness.findInManagerByAriaLabel('Hide Spanish').dispatch('click');
+  harness.elements.snapshotTagManagerModalDone.dispatch('click');
+  await flushMicrotasks();
+  assert.equal(saves.length, 1);
+  saves[0].resolve({ ok: true, snapshotTags: saves[0].payload });
+  await flushMicrotasks();
+  await flushMicrotasks();
+  assert.equal(saves.length, 2);
+  assert.equal(saves[1].payload.language.custom.some((tag) => tag.label === 'My saved tag'), true);
+  assert.equal(saves[1].payload.language.hiddenDefaults.includes('es'), true);
+  saves[1].resolve({ ok: true, snapshotTags: saves[1].payload });
+  await flushMicrotasks();
+  await flushMicrotasks();
+  harness.elements.snapshotSaveTagsModalCancel.dispatch('click');
+  assert.equal(await prompt, null);
+});
+
+test('a failed manager save does not enter the next queued candidate', async () => {
+  const saves = [];
+  const harness = createHarness({
+    setSnapshotTagPreferencesImpl(payload) {
+      return new Promise((resolve) => saves.push({ payload, resolve }));
+    },
+  });
+  const managerPromise = harness.promptManager();
+  await flushMicrotasks();
+  harness.findInManagerByAriaLabel('Hide English').dispatch('click');
+  harness.findInManagerByAriaLabel('Hide Spanish').dispatch('click');
+  await flushMicrotasks();
+  saves[0].resolve({ ok: false, error: 'failed' });
+  await flushMicrotasks();
+  await flushMicrotasks();
+  assert.equal(saves.length, 2);
+  assert.deepEqual(Array.from(saves[1].payload.language.hiddenDefaults), ['es']);
+  assert.deepEqual(harness.notifications, ['renderer.snapshots.alerts.catalog_update_error']);
+  saves[1].resolve({ ok: true, snapshotTags: saves[1].payload });
+  await flushMicrotasks();
+  harness.elements.snapshotTagManagerModalDone.dispatch('click');
+  const result = await managerPromise;
+  assert.deepEqual(Array.from(result.language.hiddenDefaults), ['es']);
+});
+
+test('a manager save preserves a later draft, focus, and selection', async () => {
+  let resolveSave;
+  let savedPayload;
+  const harness = createHarness({
+    setSnapshotTagPreferencesImpl(payload) {
+      savedPayload = payload;
+      return new Promise((resolve) => { resolveSave = resolve; });
+    },
+  });
+  const managerPromise = harness.promptManager();
+  await flushMicrotasks();
+  harness.findInManagerByAriaLabel('Hide English').dispatch('click');
+  await flushMicrotasks();
+  harness.findInManagerByText('New tag').dispatch('click');
+  const draft = harness.findInManagerByClassName('snapshot-tag-manager-draft-input');
+  draft.value = 'A later draft';
+  draft.dispatch('input');
+  draft.focus();
+  draft.setSelectionRange(2, 7, 'backward');
+  resolveSave({ ok: true, snapshotTags: savedPayload });
+  await flushMicrotasks();
+  await flushMicrotasks();
+  const restoredDraft = harness.findInManagerByClassName('snapshot-tag-manager-draft-input');
+  assert.equal(restoredDraft.value, 'A later draft');
+  assert.equal(harness.getActiveElement(), restoredDraft);
+  assert.deepEqual([restoredDraft.selectionStart, restoredDraft.selectionEnd, restoredDraft.selectionDirection], [2, 7, 'backward']);
+  harness.elements.snapshotTagManagerModalDone.dispatch('click');
+  await managerPromise;
+});
+
+test('deferred validation preserves focus and selection in another active draft', async () => {
+  let resolveSave;
+  let savedPayload;
+  const harness = createHarness({
+    setSnapshotTagPreferencesImpl(payload) {
+      savedPayload = payload;
+      return new Promise((resolve) => { resolveSave = resolve; });
+    },
+  });
+  const managerPromise = harness.promptManager();
+  await flushMicrotasks();
+  harness.findInManagerByAriaLabel('Hide English').dispatch('click');
+  await flushMicrotasks();
+  harness.findInManagerByText('New tag').dispatch('click');
+  const addButton = harness.findInManagerByText('Add tag');
+  addButton.focus();
+  addButton.dispatch('click');
+  const newTagButtons = [];
+  walk(harness.elements.snapshotTagManagerModalContent, (node) => {
+    if (node.tagName === 'button' && node.textContent === 'New tag') newTagButtons.push(node);
+  });
+  newTagButtons[1].dispatch('click');
+  const drafts = [];
+  walk(harness.elements.snapshotTagManagerModalContent, (node) => {
+    if (node.className === 'snapshot-tag-manager-draft-input') drafts.push(node);
+  });
+  const otherDraft = drafts[1];
+  otherDraft.value = 'Work in progress';
+  otherDraft.dispatch('input');
+  otherDraft.focus();
+  otherDraft.setSelectionRange(2, 6, 'backward');
+  resolveSave({ ok: true, snapshotTags: savedPayload });
+  await flushMicrotasks();
+  await flushMicrotasks();
+  const restoredDrafts = [];
+  walk(harness.elements.snapshotTagManagerModalContent, (node) => {
+    if (node.className === 'snapshot-tag-manager-draft-input') restoredDrafts.push(node);
+  });
+  assert.equal(harness.findInManagerByClassName('snapshot-tag-manager-validation').textContent, 'Enter a tag label.');
+  assert.equal(restoredDrafts[1].value, 'Work in progress');
+  assert.equal(harness.getActiveElement(), restoredDrafts[1]);
+  assert.deepEqual([restoredDrafts[1].selectionStart, restoredDrafts[1].selectionEnd, restoredDrafts[1].selectionDirection], [2, 6, 'backward']);
+  harness.elements.snapshotTagManagerModalDone.dispatch('click');
+  await managerPromise;
+});
+
+test('deferred validation does not reclaim focus moved to Done', async () => {
+  let resolveSave;
+  let savedPayload;
+  const harness = createHarness({
+    setSnapshotTagPreferencesImpl(payload) {
+      savedPayload = payload;
+      return new Promise((resolve) => { resolveSave = resolve; });
+    },
+  });
+  const managerPromise = harness.promptManager();
+  await flushMicrotasks();
+  harness.findInManagerByAriaLabel('Hide English').dispatch('click');
+  await flushMicrotasks();
+  harness.findInManagerByText('New tag').dispatch('click');
+  const addButton = harness.findInManagerByText('Add tag');
+  addButton.focus();
+  addButton.dispatch('click');
+  harness.elements.snapshotTagManagerModalDone.focus();
+  resolveSave({ ok: true, snapshotTags: savedPayload });
+  await flushMicrotasks();
+  await flushMicrotasks();
+  assert.equal(harness.findInManagerByClassName('snapshot-tag-manager-validation').textContent, 'Enter a tag label.');
+  assert.equal(harness.getActiveElement(), harness.elements.snapshotTagManagerModalDone);
+  harness.elements.snapshotTagManagerModalDone.dispatch('click');
+  await managerPromise;
+});
+
+test('deferred validation focuses its draft when the submitting control remains active', async () => {
+  let resolveSave;
+  let savedPayload;
+  const harness = createHarness({
+    setSnapshotTagPreferencesImpl(payload) {
+      savedPayload = payload;
+      return new Promise((resolve) => { resolveSave = resolve; });
+    },
+  });
+  const managerPromise = harness.promptManager();
+  await flushMicrotasks();
+  harness.findInManagerByAriaLabel('Hide English').dispatch('click');
+  await flushMicrotasks();
+  harness.findInManagerByText('New tag').dispatch('click');
+  const addButton = harness.findInManagerByText('Add tag');
+  addButton.focus();
+  addButton.dispatch('click');
+  resolveSave({ ok: true, snapshotTags: savedPayload });
+  await flushMicrotasks();
+  await flushMicrotasks();
+  assert.equal(harness.findInManagerByClassName('snapshot-tag-manager-validation').textContent, 'Enter a tag label.');
+  assert.equal(harness.getActiveElement(), harness.findInManagerByClassName('snapshot-tag-manager-draft-input'));
+  harness.elements.snapshotTagManagerModalDone.dispatch('click');
+  await managerPromise;
+});
+
+test('a completed manager save does not reclaim focus moved to Done', async () => {
+  let resolveSave;
+  let savedPayload;
+  const harness = createHarness({
+    setSnapshotTagPreferencesImpl(payload) {
+      savedPayload = payload;
+      return new Promise((resolve) => { resolveSave = resolve; });
+    },
+  });
+  const managerPromise = harness.promptManager();
+  await flushMicrotasks();
+  harness.findInManagerByAriaLabel('Hide English').dispatch('click');
+  await flushMicrotasks();
+  harness.findInManagerByText('New tag').dispatch('click');
+  const draft = harness.findInManagerByClassName('snapshot-tag-manager-draft-input');
+  draft.value = 'A later draft';
+  draft.dispatch('input');
+  harness.elements.snapshotTagManagerModalDone.focus();
+  resolveSave({ ok: true, snapshotTags: savedPayload });
+  await flushMicrotasks();
+  await flushMicrotasks();
+  assert.equal(harness.getActiveElement(), harness.elements.snapshotTagManagerModalDone);
+  assert.equal(harness.findInManagerByClassName('snapshot-tag-manager-draft-input').value, 'A later draft');
+  harness.elements.snapshotTagManagerModalDone.dispatch('click');
+  await managerPromise;
+});
+
+test('closing a manager during a save returns the saved catalog to its parent', async () => {
+  const saves = [];
+  const harness = createHarness({
+    setSnapshotTagPreferencesImpl(payload) {
+      return new Promise((resolve) => saves.push({ payload, resolve }));
+    },
+  });
+  const prompt = harness.promptTags();
+  await flushMicrotasks();
+  harness.elements.snapshotSaveTagsManageButton.dispatch('click');
+  await flushMicrotasks();
+  harness.findInManagerByAriaLabel('Hide English').dispatch('click');
+  await flushMicrotasks();
+  harness.elements.snapshotTagManagerModalDone.dispatch('click');
+  saves[0].resolve({ ok: true, snapshotTags: saves[0].payload });
+  await flushMicrotasks();
+  await flushMicrotasks();
+  harness.elements.snapshotSaveTagsManageButton.dispatch('click');
+  await flushMicrotasks();
+  assert.equal(harness.findInManagerByAriaLabel('Hide English'), null);
+  harness.elements.snapshotTagManagerModalDone.dispatch('click');
+  await flushMicrotasks();
+  harness.elements.snapshotSaveTagsModalCancel.dispatch('click');
+  assert.equal(await prompt, null);
+});
+
+test('extraction termination settles the nested manager save before closing its parent', async () => {
+  let resolveSave;
+  let savedPayload;
+  const harness = createHarness({
+    setSnapshotTagPreferencesImpl(payload) {
+      savedPayload = payload;
+      return new Promise((resolve) => { resolveSave = resolve; });
+    },
+  });
+  const prompt = harness.promptTags({ cancelOnExtractionTermination: true });
+  await flushMicrotasks();
+  harness.elements.snapshotSaveTagsManageButton.dispatch('click');
+  await flushMicrotasks();
+  harness.findInManagerByAriaLabel('Hide English').dispatch('click');
+  await flushMicrotasks();
+  harness.setTerminationAttempt(true);
+  harness.dispatchWindowEvent('text-extraction-termination-attempt');
+  assert.equal(harness.elements.snapshotTagManagerModal.getAttribute('aria-hidden'), 'false');
+  assert.equal(harness.elements.snapshotSaveTagsModal.getAttribute('aria-hidden'), 'false');
+  resolveSave({ ok: true, snapshotTags: savedPayload });
+  assert.equal(await prompt, null);
+  assert.equal(harness.elements.snapshotTagManagerModal.getAttribute('aria-hidden'), 'true');
+  assert.equal(harness.elements.snapshotSaveTagsModal.getAttribute('aria-hidden'), 'true');
+});
+
 test('snapshot tag manager moves focus into the modal on open', async () => {
   const harness = createHarness();
 
@@ -1153,7 +1487,7 @@ test('snapshot tag manager Escape closes only the active manager modal', async (
   assert.equal(await promptPromise, null);
 });
 
-test('snapshot tag manager translation refresh retains its draft and uses the modal fallback only for replaced focus', async () => {
+test('snapshot tag manager translation refresh preserves draft focus and leaves other focus alone', async () => {
   const harness = createHarness();
 
   const managerPromise = harness.promptManager({ initialPreferences: null });
@@ -1176,8 +1510,11 @@ test('snapshot tag manager translation refresh retains its draft and uses the mo
   assert.equal(harness.getActiveElement(), harness.elements.snapshotTagManagerModalDone);
 
   draftInput.focus();
+  draftInput.setSelectionRange(1, 4, 'forward');
   harness.applyTranslations();
-  assert.equal(harness.getActiveElement(), harness.elements.snapshotTagManagerModalClose);
+  draftInput = harness.findInManagerByClassName('snapshot-tag-manager-draft-input');
+  assert.equal(harness.getActiveElement(), draftInput);
+  assert.deepEqual([draftInput.selectionStart, draftInput.selectionEnd, draftInput.selectionDirection], [1, 4, 'forward']);
 
   harness.elements.snapshotTagManagerModalDone.dispatch('click');
   await managerPromise;
@@ -1250,13 +1587,16 @@ test('snapshot tag manager reports the shared custom-label cap', async () => {
   assert.ok(draftInput);
   draftInput.value = 'a'.repeat(37);
   draftInput.dispatch('input');
-  harness.findInManagerByText('Add tag').dispatch('click');
+  const addButton = harness.findInManagerByText('Add tag');
+  addButton.focus();
+  addButton.dispatch('click');
   await flushMicrotasks();
 
   assert.equal(
     harness.findInManagerByClassName('snapshot-tag-manager-validation').textContent,
     'Tag labels must be 36 characters or shorter.'
   );
+  assert.equal(harness.getActiveElement(), harness.findInManagerByClassName('snapshot-tag-manager-draft-input'));
 
   harness.elements.snapshotTagManagerModalDone.dispatch('click');
   await managerPromise;

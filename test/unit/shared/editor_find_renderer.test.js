@@ -474,6 +474,17 @@ test('initial Main state is projected before a bootstrap-pending focus intent is
   assert.equal(harness.elements.findQuery.selectCount, 1);
 });
 
+test('a falsy focus payload requests Query focus without selecting its text', async () => {
+  const harness = createHarness();
+  await bootstrapReady();
+
+  harness.subscriptions.focusTarget(null);
+
+  assert.equal(harness.elements.findQuery.focusCount, 1);
+  assert.equal(harness.elements.findQuery.selectCount, 0);
+  assert.equal(harness.elements.findReplace.focusCount, 0);
+});
+
 test('busy focus requests are latest-wins until the requested input is enabled', async () => {
   const harness = createHarness();
   await bootstrapReady();

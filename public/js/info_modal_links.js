@@ -6,15 +6,16 @@
 // =============================================================================
 // Responsibilities:
 // - Enhance current info-modal screenshots with keyboard/lightbox semantics.
-// - Bind a single click handler for info modal link containers.
+// - Bind delegated click and keyboard handlers once per info modal link container.
 // - Route hash links to in-modal scroll with a manual fallback.
 // - Route appdoc: links via electronAPI.openAppDoc.
 // - Route external links via electronAPI.openExternalUrl.
 // - Log recoverable failures and fallbacks.
+// - Own the screenshot lightbox lifecycle, using Notify for focus and observing info modal closure.
 
 (function () {
   // =============================================================================
-  // Logger
+  // Logger and renderer dependencies
   // =============================================================================
   if (typeof window.getLogger !== 'function') {
     throw new Error('[info-modal-links] window.getLogger unavailable; cannot continue');
@@ -30,7 +31,7 @@
   const { tRenderer } = window.RendererI18n;
 
   // =============================================================================
-  // Helpers
+  // Link failure mapping
   // =============================================================================
   function mapExternalFailureReasonToKey(reason) {
     if (reason === 'blocked') return 'renderer.info.external.blocked';
@@ -49,10 +50,9 @@
     return 'renderer.info.appdoc.error';
   }
 
-  function notifyFailure(notificationKey) {
-    window.Notify.notifyMain(notificationKey);
-  }
-
+  // =============================================================================
+  // Lightbox state and helpers
+  // =============================================================================
   let lightboxEl = null;
   let lightboxImageEl = null;
   let lightboxCloseButtonEl = null;
@@ -134,7 +134,14 @@
     if (!sourceEl) return;
     const overlay = ensureLightbox();
     const source = sourceEl.currentSrc || sourceEl.src;
-    if (!source || !lightboxImageEl) return;
+    if (!source) {
+      log.warn('Info media lightbox could not open: screenshot source unavailable.');
+      return;
+    }
+    if (!lightboxImageEl) {
+      log.warn('Info media lightbox could not open: lightbox image unavailable.');
+      return;
+    }
 
     lightboxImageEl.src = source;
     lightboxImageEl.alt = sourceEl.alt || '';
@@ -148,14 +155,16 @@
   function ensureModalObserver() {
     if (modalStateObserver) return;
     if (typeof MutationObserver !== 'function') {
-      log.warnOnce(
-        'renderer.info.modal-mutation-observer-unavailable',
-        'Info media lightbox: MutationObserver unavailable; lightbox will not close when the info modal closes.'
+      log.warn(
+        'Info media lightbox: MutationObserver unavailable; automatic closure when the info modal closes is unavailable.'
       );
       return;
     }
     const infoModal = document.getElementById('infoModal');
-    if (!infoModal) return;
+    if (!infoModal) {
+      log.warn('Info media lightbox: info modal unavailable; automatic closure cannot be observed.');
+      return;
+    }
 
     modalStateObserver = new MutationObserver(() => {
       if (infoModal.getAttribute('aria-hidden') === 'true') {
@@ -165,17 +174,19 @@
     modalStateObserver.observe(infoModal, { attributes: true, attributeFilter: ['aria-hidden'] });
   }
 
+  // =============================================================================
+  // Selector escaping
+  // =============================================================================
   const escapeSelector = (value) => {
     if (typeof CSS !== 'undefined' && typeof CSS.escape === 'function') return CSS.escape(value);
-    log.warnOnce(
-      'renderer.info.css-escape.missing',
+    log.warn(
       'CSS.escape unavailable; using fallback selector escaping.'
     );
     return String(value).replace(/([ !"#$%&'()*+,./:;<=>?@[\\\]^`{|}~])/g, '\\$1');
   };
 
   // =============================================================================
-  // Main handler
+  // Screenshot and link handlers
   // =============================================================================
   function enhanceInfoModalScreenshots(container) {
     if (!container) return;
@@ -188,12 +199,10 @@
     });
   }
 
-  function bindInfoModalLinks(container, { electronAPI } = {}) {
+  function bindInfoModalLinks(container) {
     if (!container || container.dataset.externalLinksBound === '1') return;
     container.dataset.externalLinksBound = '1';
     ensureModalObserver();
-
-    const api = electronAPI || window.electronAPI;
 
     const openScreenshot = (screenshot, event) => {
       event.preventDefault();
@@ -232,17 +241,22 @@
           }
           const safeId = escapeSelector(hash);
           const targetEl = container.querySelector(`#${safeId}`);
-          if (!targetEl) return;
+          if (!targetEl) {
+            log.warn('Info modal link target unavailable:', hash);
+            return;
+          }
 
           try {
             targetEl.scrollIntoView({ behavior: 'auto', block: 'start' });
           } catch (error) {
-            log.warnOnce(
-              'renderer.info.scrollIntoView.failed',
+            if (!panel) {
+              log.warn('scrollIntoView failed; manual scrolling unavailable because the info modal panel is missing:', error);
+              return;
+            }
+            log.warn(
               'scrollIntoView failed; using manual scroll fallback:',
               error
             );
-            if (!panel) return;
             const panelRect = panel.getBoundingClientRect();
             const targetRect = targetEl.getBoundingClientRect();
             const desired = (targetRect.top - panelRect.top) + panel.scrollTop;
@@ -253,15 +267,16 @@
         }
 
         ev.preventDefault();
+        const api = window.electronAPI;
 
         if (rawHref.startsWith('appdoc:')) {
           const docKey = rawHref.slice('appdoc:'.length).trim();
           if (!api || typeof api.openAppDoc !== 'function') {
-            notifyFailure('renderer.info.appdoc.blocked');
             log.warn(
               'openAppDoc not available; blocked app doc:',
               docKey
             );
+            window.Notify.notifyMain('renderer.info.appdoc.blocked');
             return;
           }
 
@@ -269,24 +284,24 @@
             .then((result) => {
               if (!result || result.ok !== true) {
                 const notificationKey = mapAppDocFailureReasonToKey(result && result.reason);
-                notifyFailure(notificationKey);
                 log.warn('App doc blocked or failed:', docKey, result);
+                window.Notify.notifyMain(notificationKey);
               }
             })
             .catch((error) => {
-              notifyFailure('renderer.info.appdoc.error');
-              log.warn('App doc request failed:', docKey, error);
+              log.warn('App doc request or result handling failed:', docKey, error);
+              window.Notify.notifyMain('renderer.info.appdoc.error');
             });
           return;
         }
 
         const resolvedHref = link.href || rawHref;
         if (!api || typeof api.openExternalUrl !== 'function') {
-          notifyFailure('renderer.info.external.blocked');
           log.warn(
             'openExternalUrl not available; blocked navigation to:',
             resolvedHref
           );
+          window.Notify.notifyMain('renderer.info.external.blocked');
           return;
         }
 
@@ -294,13 +309,13 @@
           .then((result) => {
             if (!result || result.ok !== true) {
               const notificationKey = mapExternalFailureReasonToKey(result && result.reason);
-              notifyFailure(notificationKey);
               log.warn('External URL blocked or failed:', resolvedHref, result);
+              window.Notify.notifyMain(notificationKey);
             }
           })
           .catch((error) => {
-            notifyFailure('renderer.info.external.error');
-            log.warn('External URL request failed:', resolvedHref, error);
+            log.warn('External URL request or result handling failed:', resolvedHref, error);
+            window.Notify.notifyMain('renderer.info.external.error');
           });
       } catch (error) {
         log.error('Error handling info modal link click:', error);
@@ -317,6 +332,9 @@
     });
   }
 
+  // =============================================================================
+  // Lightbox Escape handling
+  // =============================================================================
   window.addEventListener('keydown', (ev) => {
     if (!lightboxEl || lightboxEl.getAttribute('aria-hidden') !== 'false') return;
     if (!window.Notify.claimModalEscape(ev, lightboxEl)) return;
@@ -324,6 +342,9 @@
     closeLightbox();
   }, true);
 
+  // =============================================================================
+  // Exports / module surface
+  // =============================================================================
   window.InfoModalLinks = {
     applyTranslations,
     bindInfoModalLinks,

@@ -70,13 +70,12 @@
     };
   }
 
-  function getActivationBridgeMethod(methodName, dedupeKey, unavailableMessage) {
+  function getActivationBridgeMethod(methodName, unavailableMessage) {
     const { getOptionalElectronMethod } = requireConfiguredDeps();
     if (typeof getOptionalElectronMethod !== 'function') {
       throw new Error('[text-extraction-ocr-connection-flow] getOptionalElectronMethod dependency missing');
     }
     const bridgeMethod = getOptionalElectronMethod(methodName, {
-      dedupeKey,
       unavailableMessage,
     });
     if (bridgeMethod == null) {
@@ -91,7 +90,6 @@
   function getPrepareMethod() {
     return getActivationBridgeMethod(
       'prepareTextExtractionOcrActivation',
-      'renderer.ipc.prepareTextExtractionOcrActivation.unavailable',
       'prepareTextExtractionOcrActivation unavailable; OCR activation flow cannot continue.'
     );
   }
@@ -99,7 +97,6 @@
   function getLaunchMethod() {
     return getActivationBridgeMethod(
       'launchTextExtractionOcrActivation',
-      'renderer.ipc.launchTextExtractionOcrActivation.unavailable',
       'launchTextExtractionOcrActivation unavailable; OCR activation flow cannot continue.'
     );
   }
@@ -126,8 +123,9 @@
 
   async function startActivationFlow({
     source = 'unknown',
+    canPresentDisclosure = () => true,
   } = {}) {
-    const result = await runAdmittedOperation(() => runActivationFlow(source));
+    const result = await runAdmittedOperation(() => runActivationFlow(source, canPresentDisclosure));
     if (result && result.code === 'ocr_operation_in_progress' && !result.stage) {
       return buildResult({
         stage: 'admission',
@@ -138,7 +136,7 @@
     return result;
   }
 
-  async function runActivationFlow(source) {
+  async function runActivationFlow(source, canPresentDisclosure) {
     let prepareTextExtractionOcrActivation = null;
     let launchTextExtractionOcrActivation = null;
 
@@ -220,6 +218,9 @@
 
     if (requireConfiguredDeps().isTerminationAttempt()) {
       return buildResult({ state: 'cancelled', stage: 'disclosure', code: 'ocr_activation_disclosure_declined' });
+    }
+    if (!canPresentDisclosure()) {
+      return buildResult({ state: 'unavailable', stage: 'disclosure', code: 'modal_busy' });
     }
     let disclosureAccepted = false;
     try {

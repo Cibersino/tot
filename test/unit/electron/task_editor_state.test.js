@@ -108,6 +108,37 @@ test('a fresh Task Editor supplies default presentation state without creating a
   assert.equal(fs.existsSync(fsStorage.getTaskEditorStateFile()), false);
 });
 
+test('a first column-layout mutation updates the authoritative and persisted state', (t) => {
+  const { taskEditorState, fsStorage } = createStorageHarness(t);
+  const widths = { ...DEFAULT_WIDTHS, tiempo: 118 };
+
+  assert.deepEqual(taskEditorState.saveColumnLayout(createRecord(widths)), { ok: true });
+  assert.deepEqual(taskEditorState.getColumnLayout(), createRecord(widths));
+  assert.deepEqual(fsStorage.loadJson(fsStorage.getTaskEditorStateFile(), {}), createState({ columnWidths: widths }));
+});
+
+test('a first window-state event updates the authoritative and persisted state', (t) => {
+  const { taskEditorState, fsStorage } = createStorageHarness(t);
+  const bounds = { x: 80, y: 100, width: 1333, height: 777 };
+  const taskEditorWin = createWindowDouble({ bounds });
+
+  taskEditorState.attachTo(taskEditorWin);
+  taskEditorWin.emit('move');
+
+  assert.deepEqual(taskEditorState.loadInitialState(), createState({ reduced: bounds }));
+  assert.deepEqual(fsStorage.loadJson(fsStorage.getTaskEditorStateFile(), {}), createState({ reduced: bounds }));
+});
+
+test('a failed first column-layout write retains the accepted state', (t) => {
+  const { taskEditorState, fsStorage } = createStorageHarness(t);
+  const stateFile = fsStorage.getTaskEditorStateFile();
+  const widths = { ...DEFAULT_WIDTHS, acciones: 180 };
+  fs.mkdirSync(stateFile);
+
+  assert.deepEqual(taskEditorState.saveColumnLayout(createRecord(widths)), { ok: false, code: 'WRITE_FAILED' });
+  assert.deepEqual(taskEditorState.getColumnLayout(), createRecord(widths));
+});
+
 test('loadInitialState validates each presentation field independently', (t) => {
   const { taskEditorState } = createStorageHarness(t, createState({
     maximized: 'bad',

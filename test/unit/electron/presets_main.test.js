@@ -37,6 +37,7 @@ function createPresetHarness(t, {
   initialConfigFiles = null,
   windowResolver = null,
   initialLanguage = 'en',
+  dialogTranslations = {},
 } = {}) {
   const root = createTestTempDir('preset-persistence');
   const modulePaths = ['presets_main', 'settings', 'fs_storage', 'menu_builder']
@@ -90,8 +91,8 @@ function createPresetHarness(t, {
     filename: menuPath,
     loaded: true,
     exports: {
-      getDialogTexts: () => ({ delete_preset_confirm: 'Delete {name}', edit_preset_confirm: 'Edit {name}', restore_defaults_confirm: 'Restore {lang}' }),
-      resolveDialogText: (_texts, key) => key,
+      getDialogTexts: () => ({ delete_preset_confirm: 'Delete {name}', edit_preset_confirm: 'Edit {name}', restore_defaults_confirm: 'Restore {lang}', ...dialogTranslations }),
+      resolveDialogText: (texts, key) => typeof texts[key] === 'string' ? texts[key] : key,
     },
   };
 
@@ -139,6 +140,7 @@ function createPresetHarness(t, {
       buildAppMenu: () => {},
       shouldRebuildAppMenu: () => true,
       onMenuRebuildFailure: () => {},
+      onLanguageSelectionCommitted: () => {},
     }
   );
   let lastRead;
@@ -847,5 +849,17 @@ for (const scenario of presetMutationCases.filter((entry) => entry.channel !== '
     assert.deepEqual(await harness.invoke(scenario.channel, scenario.payload), { ok: false, code: 'CANCELLED' });
     assert.equal(harness.getDisk(), harness.initialDisk);
     assert.deepEqual(harness.sent, []);
+  });
+}
+
+for (const scenario of presetMutationCases.filter((entry) => entry.channel !== 'create-preset')) {
+  test(`preset ${scenario.name} passes blank resolved confirmation copy to the dialog`, async (t) => {
+    const harness = createPresetHarness(t, {
+      confirmation: 1,
+      dialogTranslations: { delete_preset_confirm: '', edit_preset_confirm: '', restore_defaults_confirm: '' },
+    });
+    assert.deepEqual(await harness.invoke(scenario.channel, scenario.payload), { ok: false, code: 'CANCELLED' });
+    assert.equal(harness.dialogCalls[0][1].message, '');
+    assert.equal(harness.getDisk(), harness.initialDisk);
   });
 }

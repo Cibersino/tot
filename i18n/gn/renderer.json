@@ -86,6 +86,7 @@
         "floating_window_group": "Ventana ovevýiva controles"
       },
       "alerts": {
+        "modal_action_blocked": "Emohu’ã térã emboty pe diálogo térã tembiapo ko’ág̃agua, ha eha’ã jey.",
         "clipboard_too_large": "Portapapeles jehai tuichaiterei oñeprocesa hag̃ua. Emomichĩ ha eha’ã jey.",
         "apply_too_large": "Ko jehaipyre tuichaitereíta oñemoĩ hag̃ua. Momichĩ ha eha'ã jey.",
         "apply_truncated": "Ko jehaipyre oñekytĩ oike hag̃ua app límite-pe.",
@@ -100,6 +101,8 @@
         "preset_selection_persistence_failed": "Ndaikatúi oñongatu preset ojeporavóva.",
         "preview_spoiler_persistence_failed": "Ndaikatúi oñongatu preferencia oñemokañy hag̃ua jehecha mboyve paha. Valor ymaguare ojepuru gueteri.",
         "spellcheck_availability_failed": "Ndaikatúi ojekuaa ojeporukuaápa corrector ortográfico.",
+        "crono_edit_rejected": "Cronómetro aravo noñemoambuéi. Eha’ã jey cronómetro opytáramo ha tembiapo ko’ág̃agua opáramo.",
+        "crono_edit_indeterminate": "Ndaikatúi oñemoañete cronómetro aravo ñemoambue. Aravo ojehechaukáva ojogueraha cronómetro estado ojekuaa va’ekue ipaháitandi.",
         "current_text_recount_locked": "Texto ko’ag̃agua resultado oñeñemboheko jey gueteri. Ventana principal rehegua interacciones oñembotýta conteo ipaháva oñemohenda peve.",
         "wip": {
           "design_skins": "WIP: Ko’ápe ojepe’áta selector de skins versión oútavape.",

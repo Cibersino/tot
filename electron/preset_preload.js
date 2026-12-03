@@ -5,21 +5,29 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 
 let lastInitData = null;
-const initCallbacks = new Set();
 
 // Always-on listener: main may send 'preset-init' before renderer registers onInit.
 ipcRenderer.on('preset-init', (_e, data) => {
   lastInitData = data;
-
-  // Deliver to all registered callbacks (isolate failures).
-  for (const cb of Array.from(initCallbacks)) {
-    try {
-      cb(data);
-    } catch (error) {
-      console.error('preset-init callback error:', error);
-    }
-  }
 });
+
+function subscribe(channel, cb, callbackErrorMessage, unsubscribeErrorMessage) {
+  const listener = (_event, payload) => {
+    try {
+      cb(payload);
+    } catch (error) {
+      console.error(callbackErrorMessage, error);
+    }
+  };
+  ipcRenderer.on(channel, listener);
+  return () => {
+    try {
+      ipcRenderer.removeListener(channel, listener);
+    } catch (error) {
+      console.error(unsubscribeErrorMessage, error);
+    }
+  };
+}
 
 function onInit(cb) {
   if (typeof cb !== 'function') {
@@ -27,29 +35,19 @@ function onInit(cb) {
     return () => {};
   }
 
-  initCallbacks.add(cb);
+  const unsubscribe = subscribe(
+    'preset-init', cb, 'preset-init callback error:', 'preset-init unsubscribe failed (ignored):'
+  );
 
-  // If init already arrived, replay it asynchronously to emulate event semantics
-  // and to avoid surprising sync execution during registration.
+  // Deliver the latest early init synchronously; subsequent inits arrive through the live listener.
   if (lastInitData !== null) {
-    setTimeout(() => {
-      if (!initCallbacks.has(cb)) return;
-      try {
-        cb(lastInitData);
-      } catch (error) {
-        console.error('preset-init replay callback error:', error);
-      }
-    }, 0);
-  }
-
-  // Unsubscribe (optional; safe even if unused).
-  return () => {
     try {
-      initCallbacks.delete(cb);
+      cb(lastInitData);
     } catch (error) {
-      console.error('preset-init unsubscribe error:', error);
+      console.error('preset-init replay callback error:', error);
     }
-  };
+  }
+  return unsubscribe;
 }
 
 const api = {
@@ -59,18 +57,14 @@ const api = {
   // Reliable init hook
   onInit,
 
-  // Edit preset (main will handle confirmation + silent delete + creation)
+  // Main handles confirmation and preset replacement.
   editPreset: (originalName, newPreset) =>
     ipcRenderer.invoke('edit-preset', { originalName, newPreset }),
 
   getSettings: () => ipcRenderer.invoke('get-settings'),
-  onSettingsChanged: (cb) => {
-    const listener = (_e, settings) => {
-      try { cb(settings); } catch (error) { console.error('settings callback error:', error); }
-    };
-    ipcRenderer.on('settings-updated', listener);
-    return () => { try { ipcRenderer.removeListener('settings-updated', listener); } catch (error) { console.error('removeListener error (settings-updated):', error); } };
-  },
+  onSettingsChanged: (cb) => subscribe(
+    'settings-updated', cb, 'settings callback error:', 'preset settings unsubscribe failed (ignored):'
+  ),
 };
 
 contextBridge.exposeInMainWorld('presetAPI', api);

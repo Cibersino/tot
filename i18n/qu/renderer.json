@@ -86,6 +86,7 @@
         "floating_window_group": "Wayraqpi puriq ventanapa kamachiqnin"
       },
       "alerts": {
+        "modal_action_blocked": "Kunan diálogota utaq rurayta tukuchiy utaq wichq’ay, chaymanta wakmanta ruwapay.",
         "clipboard_too_large": "Portapapeles qillqa ancha hatunmi ruwachinapaq. Pisiyachiy hinaspa wakmanta ruwapay.",
         "apply_too_large": "Kay qillqa churaypaq sinchi hatun kanman. Pisiyachiy hinaspa yapamanta ruray.",
         "apply_truncated": "Qillqa aplikasyunpa sayayninman yaykunanpaq kuchusqa karqan.",
@@ -100,6 +101,8 @@
         "preset_selection_persistence_failed": "Akllasqa preset mana waqaychakuyta atirqanchu.",
         "preview_spoiler_persistence_failed": "Ñawpaq qhawaypa tukukuyninta pakay munay mana waqaychakuyta atirqanchu. Ñawpaq chanin hinallataq llamk’achkan.",
         "spellcheck_availability_failed": "Qillqay allinchaypa llamk'anan kachkanta mana yachayta atirqanchu.",
+        "crono_edit_rejected": "Pachayupaqpa pachanqa mana tikrasqachu. Pachayupaq sayasqa kaptin, kunan ruraypas tukuqtin, wakmanta ruwapay.",
+        "crono_edit_indeterminate": "Pachayupaqpa pachan tikrasqa kachkanta mana chiqaqchayta atikurqachu. Qhawachisqa pachaqa pachayupaqpa qhipa yachasqa kayninman hinam.",
         "current_text_recount_locked": "Kunan textopa resultadokunaqa yapamanta yupasqa kachkanraq. Ventana principal interaccionesqa wisqasqa kanqa qhipa yupay takyankama.",
         "wip": {
           "design_skins": "WIP: Kaypi hamuq versiónpi skins akllana kichakunqa.",

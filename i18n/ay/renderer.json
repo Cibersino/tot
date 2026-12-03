@@ -86,6 +86,7 @@
         "floating_window_group": "Tuyuri pachayupiri apnaqañanaka"
       },
       "alerts": {
+        "modal_action_blocked": "Jichha diálogo jan ukax lurawi tukuyam jan ukax jist’antam, ukat wasitat yant’am.",
         "clipboard_too_large": "Portapapeles qillqatax sinti jach’awa procesañatak. Jisk’acham ukat wasitat yant’am.",
         "apply_too_large": "Qillqatax apnaqañatakix sinti jach'äniwa. Jisk'acham ukat wasitat yant'am.",
         "apply_truncated": "Qillqatax appan límite ukar phuqhañatakix khuchhuqatawa.",
@@ -100,6 +101,8 @@
         "preset_selection_persistence_failed": "Ajllita preset janiw imañjamäkiti.",
         "preview_spoiler_persistence_failed": "Nayra uñtaña tukuyapa imantaña munawi janiw imañjamäkiti. Nayra chanipaw apnaqataskaki.",
         "spellcheck_availability_failed": "Qillqañ askichañ yanapirin utjatap janiw yatiñjamäkiti.",
+        "crono_edit_rejected": "Pachayupirin pachapax janiw mayjt’ayaskiti. Pachayupirix sayt’ayataxi ukat jichha lurawix tukuyxi ukhax wasitat yant’am.",
+        "crono_edit_indeterminate": "Pachayupirin pachap mayjt’ayasitap janiw chiqapchañjamäkänti. Uñacht’ayata pachax pachayupirin qhipa uñt’ata estadoparjamawa.",
         "current_text_recount_locked": "Jichha texton resultadonakapax wasitat jakthapiskakiwa. Ventana principal ukan lurawinakax qhipa jakthapiwi askichasiñkamax jist’antatawa.",
         "wip": {
           "design_skins": "WIP: Skins ajllirix jutïr versión ukan aka chiqan jist’aratani.",

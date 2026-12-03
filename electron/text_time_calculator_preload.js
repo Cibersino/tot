@@ -21,7 +21,7 @@ const api = {
       try {
         ipcRenderer.removeListener('settings-updated', listener);
       } catch (error) {
-        console.error('removeListener error (settings-updated):', error);
+        console.error('Text-time calculator settings listener removal failed (ignored):', error);
       }
     };
   },

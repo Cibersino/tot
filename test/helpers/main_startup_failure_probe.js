@@ -64,7 +64,7 @@ const smokeSettingsFile = smokeConfigDir ? path.join(smokeConfigDir, 'user_setti
 if (configDirectoryPreparationFailureScenarios.has(scenario)) {
   const originalExistsSync = fs.existsSync;
   const originalMkdirSync = fs.mkdirSync;
-  const originalWriteFileSync = fs.writeFileSync;
+  const originalRenameSync = fs.renameSync;
   let failInitialConfigPreparation = true;
 
   fs.existsSync = function injectedExistsSync(filePath, ...args) {
@@ -83,13 +83,13 @@ if (configDirectoryPreparationFailureScenarios.has(scenario)) {
     return originalMkdirSync.call(this, dirPath, ...args);
   };
   if (scenario === 'config-dir-preparation-then-settings-write-failure') {
-    fs.writeFileSync = function injectedWriteFileSync(filePath, ...args) {
-      if (path.resolve(String(filePath)) === smokeSettingsFile) {
+    fs.renameSync = function injectedRenameSync(oldPath, newPath, ...args) {
+      if (!failInitialConfigPreparation && path.resolve(String(newPath)) === smokeSettingsFile) {
         const error = new Error('forced settings write after configuration preparation failure');
         error.code = 'EACCES';
         throw error;
       }
-      return originalWriteFileSync.call(this, filePath, ...args);
+      return originalRenameSync.call(this, oldPath, newPath, ...args);
     };
   }
 }
@@ -200,11 +200,12 @@ function createBrowserWindowDouble() {
       if (scenario === 'main-document-load') {
         return Promise.reject(new Error('forced main document load failure'));
       }
-      if (scenario === 'main-document-load-after-vetoed-close') {
+      if (scenario === 'main-document-load-after-close') {
         return new Promise((resolve, reject) => {
           queueMicrotask(() => {
             this.close();
-            reject(new Error('forced main document load failure after vetoed close'));
+            emitMarker('TOT_MAIN_STARTUP_FAILURE_LOAD_REJECTED_AFTER_CLOSE', scenario);
+            reject(new Error('forced main document load failure after close'));
           });
         });
       }

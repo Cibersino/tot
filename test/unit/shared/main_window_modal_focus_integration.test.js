@@ -172,7 +172,36 @@ function createEnvironment(ids) {
     vm.runInContext(source, sandbox, { filename: relativePath });
   }
 
-  return { document, elements, run, window };
+  function dispatchWindow(type, event) {
+    (windowListeners.get(type) || []).forEach((handler) => handler(event));
+  }
+
+  return { document, elements, run, window, dispatchWindow };
+}
+
+function createBrowserExtensionEnvironment(openExternalUrl) {
+  const env = createEnvironment([
+    'browserExtensionLogoLink', 'browserExtensionModal', 'browserExtensionModalBackdrop',
+    'browserExtensionModalClose', 'browserExtensionModalTitle', 'browserExtensionModalSubtitle',
+    'browserExtensionChromeStoreLink', 'browserExtensionModalAvailability',
+  ]);
+  const notifications = [];
+  const logs = [];
+  env.elements.browserExtensionModal.setAttribute('aria-hidden', 'true');
+  env.window.Notify.notifyMain = (key) => notifications.push(key);
+  env.window.Notify.claimModalEscape = (event) => event.key === 'Escape';
+  env.window.getLogger = () => ({
+    warn(...args) { logs.push({ level: 'warn', args }); },
+    error(...args) { logs.push({ level: 'error', args }); },
+  });
+  env.window.electronAPI = openExternalUrl ? { openExternalUrl } : {};
+  env.run('../../../public/js/browser_extension_modal.js');
+  env.window.BrowserExtensionModal.configure({
+    hasBlockingModalOpen: () => false,
+  });
+  env.elements.browserExtensionLogoLink.focus();
+  env.elements.browserExtensionLogoLink.dispatch('click');
+  return { ...env, notifications, logs };
 }
 
 test('browser-extension modal focuses Close and restores its per-open trigger', () => {
@@ -214,6 +243,174 @@ test('browser-extension modal focuses Close and restores its per-open trigger', 
 
   env.elements.browserExtensionModalClose.dispatch('click');
   assert.equal(env.document.activeElement, env.elements.browserExtensionLogoLink);
+});
+
+test('browser-extension configuration rejects invalid admission without installing listeners or replacing valid state', async () => {
+  const env = createEnvironment([
+    'browserExtensionLogoLink', 'browserExtensionModal', 'browserExtensionModalBackdrop',
+    'browserExtensionModalClose', 'browserExtensionModalTitle', 'browserExtensionModalSubtitle',
+    'browserExtensionChromeStoreLink', 'browserExtensionModalAvailability',
+  ]);
+  const notices = [];
+  const opened = [];
+  let providerReads = 0;
+  let provider = null;
+  Object.defineProperty(env.window, 'electronAPI', {
+    get() { providerReads += 1; return provider; },
+  });
+  env.elements.browserExtensionModal.setAttribute('aria-hidden', 'true');
+  env.window.Notify.notifyMain = (key) => notices.push(key);
+  env.run('../../../public/js/browser_extension_modal.js');
+  const extension = env.window.BrowserExtensionModal;
+  for (const hasBlockingModalOpen of [undefined, null, false, 'invalid']) {
+    assert.throws(() => extension.configure({ hasBlockingModalOpen }), /configure requires hasBlockingModalOpen/);
+  }
+  env.elements.browserExtensionLogoLink.dispatch('click');
+  assert.equal(env.elements.browserExtensionModal.getAttribute('aria-hidden'), 'true');
+  assert.equal(env.elements.browserExtensionChromeStoreLink.href, '');
+
+  let blocked = true;
+  provider = { openExternalUrl: (url) => { opened.push(url); return { ok: true }; } };
+  extension.configure({
+    hasBlockingModalOpen: () => blocked,
+  });
+  assert.throws(() => extension.configure({}), /configure requires hasBlockingModalOpen/);
+  env.elements.browserExtensionLogoLink.dispatch('click');
+  assert.equal(env.elements.browserExtensionModal.getAttribute('aria-hidden'), 'true');
+  assert.deepEqual(notices, ['renderer.browser_extension.alerts.modal_open_blocked']);
+  assert.equal(providerReads, 0);
+
+  blocked = false;
+  env.elements.browserExtensionLogoLink.dispatch('click');
+  env.elements.browserExtensionChromeStoreLink.dispatch('click');
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(opened.length, 1);
+  assert.equal(providerReads, 1);
+  assert.equal(env.elements.browserExtensionModal.getAttribute('aria-hidden'), 'false');
+});
+
+test('browser-extension store action acquires the current provider and preserves its receiver', async () => {
+  const env = createBrowserExtensionEnvironment(() => { throw new Error('old provider should not be used'); });
+  const opened = [];
+  const provider = {
+    openExternalUrl(url) {
+      assert.equal(this, provider);
+      opened.push(url);
+      return { ok: true };
+    },
+  };
+  env.window.electronAPI = provider;
+  env.elements.browserExtensionChromeStoreLink.dispatch('click');
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(opened, ['https://chromewebstore.google.com/detail/aaadjdlieimolidjdkbimjcdojologld']);
+  assert.equal(env.elements.browserExtensionModal.getAttribute('aria-hidden'), 'false');
+  assert.deepEqual(env.notifications, []);
+});
+
+test('opening the store leaves the modal open and independent close actions still work', async () => {
+  const pending = [];
+  const urls = [];
+  const env = createBrowserExtensionEnvironment((url) => {
+    urls.push(url);
+    return new Promise((resolve) => pending.push(resolve));
+  });
+  const { browserExtensionLogoLink: trigger, browserExtensionModal: modal,
+    browserExtensionChromeStoreLink: link, browserExtensionModalClose: close,
+    browserExtensionModalBackdrop: backdrop } = env.elements;
+  link.focus();
+  let defaultPrevented = false;
+  link.dispatch('click', { preventDefault() { defaultPrevented = true; } });
+  assert.equal(defaultPrevented, true);
+  assert.equal(urls[0], 'https://chromewebstore.google.com/detail/aaadjdlieimolidjdkbimjcdojologld');
+  pending[0]({ ok: true });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(modal.getAttribute('aria-hidden'), 'false');
+  assert.equal(env.document.activeElement, link);
+  assert.deepEqual(env.notifications, []);
+
+  link.dispatch('click');
+  close.dispatch('click');
+  assert.equal(modal.getAttribute('aria-hidden'), 'true');
+  assert.equal(env.document.activeElement, trigger);
+  trigger.dispatch('click');
+  link.focus();
+  pending[1]({ ok: true });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(modal.getAttribute('aria-hidden'), 'false');
+  assert.equal(env.document.activeElement, link);
+
+  backdrop.dispatch('click');
+  assert.equal(modal.getAttribute('aria-hidden'), 'true');
+  trigger.dispatch('click');
+  env.dispatchWindow('keydown', { key: 'Escape' });
+  assert.equal(modal.getAttribute('aria-hidden'), 'true');
+});
+
+test('temporary interaction locks preserve the open browser-extension modal and its actions', async () => {
+  const pending = [];
+  const urls = [];
+  const env = createBrowserExtensionEnvironment((url) => {
+    urls.push(url);
+    return new Promise((resolve) => pending.push(resolve));
+  });
+  const { browserExtensionLogoLink: trigger, browserExtensionModal: modal,
+    browserExtensionChromeStoreLink: link, browserExtensionModalClose: close } = env.elements;
+  link.focus();
+  link.dispatch('click');
+  env.window.BrowserExtensionModal.setInteractionLocked(true);
+  assert.equal(modal.getAttribute('aria-hidden'), 'false');
+  assert.equal(env.document.activeElement, link);
+  assert.equal(trigger.disabled, true);
+
+  pending[0]({ ok: true });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(modal.getAttribute('aria-hidden'), 'false');
+  assert.equal(env.document.activeElement, link);
+  link.dispatch('click');
+  assert.equal(urls.length, 2);
+  pending[1]({ ok: false, reason: 'blocked' });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(env.notifications, ['renderer.info.external.blocked']);
+  assert.equal(modal.getAttribute('aria-hidden'), 'false');
+
+  close.dispatch('click');
+  assert.equal(modal.getAttribute('aria-hidden'), 'true');
+  trigger.dispatch('click');
+  link.dispatch('click');
+  assert.equal(modal.getAttribute('aria-hidden'), 'true');
+  assert.equal(urls.length, 2);
+  env.window.BrowserExtensionModal.setInteractionLocked(false);
+  trigger.dispatch('click');
+  assert.equal(modal.getAttribute('aria-hidden'), 'false');
+});
+
+test('an explicit capability lock closes the browser-extension modal', () => {
+  const env = createBrowserExtensionEnvironment(() => ({ ok: true }));
+  const modal = env.elements.browserExtensionModal;
+  env.window.BrowserExtensionModal.setInteractionLocked(true, { closeOpenModal: true });
+  assert.equal(modal.getAttribute('aria-hidden'), 'true');
+  assert.equal(env.elements.browserExtensionLogoLink.disabled, true);
+  env.elements.browserExtensionLogoLink.dispatch('click');
+  assert.equal(modal.getAttribute('aria-hidden'), 'true');
+});
+
+test('store-link failure paths retain their feedback and leave the modal open', async () => {
+  const cases = [
+    { open: null, key: 'renderer.info.external.blocked', level: 'warn' },
+    { open: () => ({ ok: false, reason: 'blocked' }), key: 'renderer.info.external.blocked', level: 'warn' },
+    { open: () => ({ ok: false, reason: 'error' }), key: 'renderer.info.external.error', level: 'warn' },
+    { open: () => ({}), key: 'renderer.info.external.error', level: 'error' },
+    { open: () => Promise.reject(new Error('request failed')), key: 'renderer.info.external.error', level: 'error' },
+    { open: () => { throw new Error('request failed'); }, key: 'renderer.info.external.error', level: 'error' },
+  ];
+  for (const { open, key, level } of cases) {
+    const env = createBrowserExtensionEnvironment(open);
+    env.elements.browserExtensionChromeStoreLink.dispatch('click');
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(env.elements.browserExtensionModal.getAttribute('aria-hidden'), 'false');
+    assert.deepEqual(env.notifications, [key]);
+    assert.equal(env.logs.at(-1).level, level);
+  }
 });
 
 test('reading-test entry modal focuses Show instructions and restores its opener', async () => {
@@ -262,7 +459,7 @@ test('reading-test entry modal focuses Show instructions and restores its opener
     },
   };
   env.run('../../../public/js/reading_speed_test.js');
-  env.window.ReadingSpeedTestUi.configure();
+  env.window.ReadingSpeedTestUi.configure({ canOpenEntry: () => true });
 
   env.elements.readingTestOpener.focus();
   await env.window.ReadingSpeedTestUi.openEntryFlow();
@@ -332,7 +529,7 @@ test('reading-test setup and early session state do not resolve translated copy'
   };
   env.run('../../../public/js/reading_speed_test.js');
 
-  assert.doesNotThrow(() => env.window.ReadingSpeedTestUi.configure());
+  assert.doesNotThrow(() => env.window.ReadingSpeedTestUi.configure({ canOpenEntry: () => true }));
   assert.equal(translationCalls, 0);
   assert.equal(typeof stateChangedHandler, 'function');
 
@@ -423,6 +620,26 @@ async function flushReadingTestWork() {
   await new Promise((resolve) => setImmediate(resolve));
 }
 
+test('a late reading test entry request leaves the current modal in control', async () => {
+  const env = createReadingTestEnvironment();
+  let resolveEntry;
+  let allowed = true;
+  const notices = [];
+  env.window.Notify.toastMain = (key) => notices.push(key);
+  env.window.electronAPI.getReadingTestEntryData = () => new Promise((resolve) => { resolveEntry = resolve; });
+  env.window.ReadingSpeedTestUi.configure({ canOpenEntry: () => allowed });
+  await flushReadingTestWork();
+  const opening = env.window.ReadingSpeedTestUi.openEntryFlow();
+  allowed = false;
+  resolveEntry({
+    ok: true, canOpen: true, entries: [], poolExhausted: false,
+    currentTextAvailable: false, showBundledEntries: true, entryEmptyState: 'none',
+  });
+  await opening;
+  assert.equal(env.elements.readingTestEntryModal.getAttribute('aria-hidden'), 'true');
+  assert.deepEqual(notices, ['renderer.main.alerts.modal_action_blocked']);
+});
+
 test('reading-test registration preserves both start paths and live session locking', async () => {
   for (const [button, mode] of [
     ['readingTestEntryModalStart', 'pool'],
@@ -430,7 +647,7 @@ test('reading-test registration preserves both start paths and live session lock
   ]) {
     const env = createReadingTestEnvironment();
     const ui = env.window.ReadingSpeedTestUi;
-    ui.configure();
+    ui.configure({ canOpenEntry: () => true });
     await flushReadingTestWork();
     await ui.openEntryFlow();
     assert.equal(env.elements.readingTestEntryModal.getAttribute('aria-hidden'), 'false');
@@ -449,7 +666,7 @@ test('reading-test registration preserves both start paths and live session lock
 test('invalid reading-test state events preserve an active session lock and report the anomaly', async () => {
   const env = createReadingTestEnvironment();
   const ui = env.window.ReadingSpeedTestUi;
-  ui.configure();
+  ui.configure({ canOpenEntry: () => true });
   await flushReadingTestWork();
   ui.applyTranslations();
   env.emitState({ active: true });
@@ -471,7 +688,7 @@ test('invalid reading-test state events preserve an active session lock and repo
 test('invalid truthy reading-test state does not close an inactive entry modal', async () => {
   const env = createReadingTestEnvironment();
   const ui = env.window.ReadingSpeedTestUi;
-  ui.configure();
+  ui.configure({ canOpenEntry: () => true });
   await flushReadingTestWork();
   await ui.openEntryFlow();
   assert.equal(env.elements.readingTestEntryModal.getAttribute('aria-hidden'), 'false');
@@ -493,7 +710,7 @@ test('invalid initial reading-test state preserves an observed active session an
       getState: () => new Promise((resolve) => { resolveState = resolve; }),
     });
     const ui = env.window.ReadingSpeedTestUi;
-    ui.configure();
+    ui.configure({ canOpenEntry: () => true });
     env.emitState({ active: true });
     resolveState(invalidState);
     await flushReadingTestWork();
@@ -511,7 +728,7 @@ test('invalid initial truthy state preserves inactivity and valid snapshots rema
   ]) {
     const env = createReadingTestEnvironment({ getState: async () => initialState });
     const ui = env.window.ReadingSpeedTestUi;
-    ui.configure();
+    ui.configure({ canOpenEntry: () => true });
     await flushReadingTestWork();
     assert.equal(ui.isSessionActive(), expectedActive);
     assert.equal(ui.isInteractionLocked(), expectedActive);
@@ -523,7 +740,7 @@ for (const registration of ['missing', 'throws']) {
   test(`reading-test ${registration} subscription prevents entry and both start actions`, async () => {
     const env = createReadingTestEnvironment({ registration });
     const ui = env.window.ReadingSpeedTestUi;
-    ui.configure();
+    ui.configure({ canOpenEntry: () => true });
     assert.equal(ui.isInteractionLocked(), false);
     await flushReadingTestWork();
     assert.equal(ui.isInteractionLocked(), false);
@@ -541,7 +758,7 @@ for (const noticeRegistration of ['missing', 'throws']) {
   test(`reading-test ${noticeRegistration} notice subscription prevents entry and both start actions`, async () => {
     const env = createReadingTestEnvironment({ noticeRegistration });
     const ui = env.window.ReadingSpeedTestUi;
-    ui.configure();
+    ui.configure({ canOpenEntry: () => true });
     await flushReadingTestWork();
     assert.equal(ui.isInteractionLocked(), false);
     await ui.openEntryFlow();
@@ -557,7 +774,7 @@ for (const noticeRegistration of ['missing', 'throws']) {
   test(`reading-test ${noticeRegistration} notice subscription preserves live and initial session locking`, async () => {
     const env = createReadingTestEnvironment({ noticeRegistration, getState: async () => ({ active: true }) });
     const ui = env.window.ReadingSpeedTestUi;
-    ui.configure();
+    ui.configure({ canOpenEntry: () => true });
     await flushReadingTestWork();
     assert.equal(ui.isInteractionLocked(), true);
     env.emitState({ active: false });
@@ -580,7 +797,7 @@ test('failed subscription leaves Main unlocked when the initial session state is
   ]) {
     const env = createReadingTestEnvironment({ registration: 'missing', getState });
     const ui = env.window.ReadingSpeedTestUi;
-    ui.configure();
+    ui.configure({ canOpenEntry: () => true });
     await flushReadingTestWork();
     assert.equal(ui.isSessionActive(), false);
     assert.equal(ui.isInteractionLocked(), false);
@@ -592,7 +809,7 @@ test('failed subscription leaves Main unlocked when the initial session state is
   }
   const missingQuery = createReadingTestEnvironment({ registration: 'missing' });
   delete missingQuery.window.electronAPI.getReadingTestState;
-  missingQuery.window.ReadingSpeedTestUi.configure();
+  missingQuery.window.ReadingSpeedTestUi.configure({ canOpenEntry: () => true });
   await flushReadingTestWork();
   assert.equal(missingQuery.window.ReadingSpeedTestUi.isInteractionLocked(), false);
 });
@@ -603,7 +820,7 @@ test('failed subscription locks Main when an active initial session is observed'
     getState: async () => ({ active: true }),
   });
   const ui = env.window.ReadingSpeedTestUi;
-  ui.configure();
+  ui.configure({ canOpenEntry: () => true });
   await flushReadingTestWork();
   assert.equal(ui.isSessionActive(), true);
   assert.equal(ui.isInteractionLocked(), true);
@@ -620,7 +837,7 @@ test('a failed partial registration cannot release an observed active session us
     getState: () => new Promise((resolve) => { resolveState = resolve; }),
   });
   const ui = env.window.ReadingSpeedTestUi;
-  ui.configure();
+  ui.configure({ canOpenEntry: () => true });
   assert.equal(ui.isInteractionLocked(), false);
   env.emitState({ active: true });
   assert.equal(ui.isInteractionLocked(), true);

@@ -19,6 +19,9 @@ function createHarness({
         notifyMain(key) {
           notifications.push(key);
         },
+        toastMain(key) {
+          notifications.push(key);
+        },
       },
       getLogger() {
         return {
@@ -43,6 +46,7 @@ function createHarness({
   const activation = sandbox.window.TextExtractionOcrActivation;
   activation.configure({
     isTerminationAttempt,
+    canPresentDisclosure: () => true,
     ocrConnectionFlow: {
       async startActivationFlow() {
         activationCallCount += 1;
@@ -62,6 +66,15 @@ function createHarness({
     },
   };
 }
+
+test('Preferences OCR reports a busy modal separately from cancellation', async () => {
+  const harness = createHarness({
+    activationResult: { ok: false, state: 'unavailable', code: 'modal_busy' },
+  });
+  const result = await harness.activation.startFromPreferencesMenu();
+  assert.equal(result.code, 'modal_busy');
+  assert.deepEqual(harness.notifications, ['renderer.main.alerts.modal_action_blocked']);
+});
 
 test('Preferences-menu OCR activation notifies success after the shared flow succeeds', async () => {
   const harness = createHarness();

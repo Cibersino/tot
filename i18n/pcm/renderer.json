@@ -86,6 +86,7 @@
         "floating_window_group": "Floating Stopwatch controls"
       },
       "alerts": {
+        "modal_action_blocked": "Finish or close di current dialog or operation, den try again.",
         "clipboard_too_large": "Clipboard text too large to process. Reduce am and try again.",
         "apply_too_large": "Di text go too big to apply am. Reduce am and try again.",
         "apply_truncated": "Di text don cut short make e fit di app limit.",
@@ -100,6 +101,8 @@
         "preset_selection_persistence_failed": "Dem no fit save di preset wey you choose.",
         "preview_spoiler_persistence_failed": "Dem no fit save di setting to hide di last part of di preview. Dem still dey use di former value.",
         "spellcheck_availability_failed": "Dem no fit know whether spellcheck dey available.",
+        "crono_edit_rejected": "Di stopwatch time no change. Try again when di stopwatch don stop and di current operation don finish.",
+        "crono_edit_indeterminate": "Dem no fit confirm di change to di stopwatch time. Di time wey you dey see show di last known state of di stopwatch.",
         "current_text_recount_locked": "Current-text results still dey recalculate. Main-window interactions dey locked until di latest recount settle.",
         "wip": {
           "design_skins": "WIP: Di skins selector go open here for future version.",

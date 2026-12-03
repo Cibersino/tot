@@ -86,6 +86,7 @@
         "floating_window_group": "Leiho flotatzailearen kontrolak"
       },
       "alerts": {
+        "modal_action_blocked": "Amaitu edo itxi uneko elkarrizketa-koadroa edo eragiketa, eta saiatu berriro.",
         "clipboard_too_large": "Arbeleko testua handiegia da prozesatzeko. Laburtu eta saiatu berriro.",
         "apply_too_large": "Testua aplikatzeko handiegia bihurtuko litzateke. Murriztu eta saiatu berriro.",
         "apply_truncated": "Testua aplikazioaren mugara egokitzeko moztu da.",
@@ -100,6 +101,8 @@
         "preset_selection_persistence_failed": "Ezin izan da hautatutako aurrezarpena gorde.",
         "preview_spoiler_persistence_failed": "Ezin izan da aurrebistaren azken zatia ezkutatzeko hobespena gorde. Aurreko balioa mantenduko da.",
         "spellcheck_availability_failed": "Ezin izan da zuzentzaile ortografikoaren erabilgarritasuna zehaztu.",
+        "crono_edit_rejected": "Kronometroaren denbora ez da aldatu. Saiatu berriro kronometroa geldirik dagoenean eta uneko eragiketa amaitu denean.",
+        "crono_edit_indeterminate": "Ezin izan da kronometroaren denbora-aldaketa baieztatu. Bistaratutako denbora kronometroaren azken egoera ezagunari dagokio.",
         "current_text_recount_locked": "Uneko testuaren emaitzak oraindik berriz kalkulatzen ari dira. Leiho nagusiko interakzioak blokeatuta egongo dira azken berriz kalkulua egonkortu arte.",
         "wip": {
           "design_skins": "WIP: azal hautatzailea etorkizuneko bertsio batean irekiko da hemen.",

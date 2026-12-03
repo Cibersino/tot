@@ -41,7 +41,10 @@ function createHarness() {
     return null;
   };
   window.TextExtractionOcrConnectionFlow.configure({ getOptionalElectronMethod });
-  window.TextExtractionOcrActivation.configure({ ocrConnectionFlow: window.TextExtractionOcrConnectionFlow });
+  window.TextExtractionOcrActivation.configure({
+    ocrConnectionFlow: window.TextExtractionOcrConnectionFlow,
+    canPresentDisclosure: () => true,
+  });
   window.TextExtractionOcrActivationRecovery.configure({ ocrConnectionFlow: window.TextExtractionOcrConnectionFlow });
   window.TextExtractionOcrDisconnect.configure({ getOptionalElectronMethod, ocrConnectionFlow: window.TextExtractionOcrConnectionFlow });
   return { window, notifications, disclosure, disconnect, counts: () => ({ prompts, launches, disconnects }) };

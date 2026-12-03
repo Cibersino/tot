@@ -86,6 +86,7 @@
         "floating_window_group": "Controlli della finestra fluttuante"
       },
       "alerts": {
+        "modal_action_blocked": "Completa o chiudi la finestra di dialogo o l’operazione in corso, poi riprova.",
         "clipboard_too_large": "Il testo degli appunti è troppo grande per essere elaborato. Riducilo e riprova.",
         "apply_too_large": "Il testo diventerebbe troppo grande per essere applicato. Riducilo e riprova.",
         "apply_truncated": "Il testo è stato troncato per rientrare nel limite dell'applicazione.",
@@ -100,6 +101,8 @@
         "preset_selection_persistence_failed": "Non è stato possibile salvare il preset selezionato.",
         "preview_spoiler_persistence_failed": "Non è stato possibile salvare la preferenza per nascondere la parte finale dell’anteprima. Rimane in uso il valore precedente.",
         "spellcheck_availability_failed": "Non è stato possibile determinare la disponibilità del correttore ortografico.",
+        "crono_edit_rejected": "Il tempo del cronometro non è stato modificato. Riprova quando il cronometro è fermo e l’operazione in corso è terminata.",
+        "crono_edit_indeterminate": "Non è stato possibile confermare la modifica del tempo del cronometro. Il tempo visualizzato corrisponde all’ultimo stato noto del cronometro.",
         "current_text_recount_locked": "I risultati del testo corrente sono ancora in fase di ricalcolo. Le interazioni della finestra principale restano bloccate finché l’ultimo ricalcolo non si stabilizza.",
         "wip": {
           "design_skins": "WIP: Il selettore di skin si aprirà qui in una versione futura.",

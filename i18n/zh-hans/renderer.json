@@ -86,6 +86,7 @@
         "floating_window_group": "悬浮窗口控件"
       },
       "alerts": {
+        "modal_action_blocked": "请完成或关闭当前对话框或操作后重试。",
         "clipboard_too_large": "剪贴板文本过大，无法处理。请减少内容后重试。",
         "apply_too_large": "应用后文本会变得过大。请缩短后重试。",
         "apply_truncated": "文本已被截断以符合应用程序限制。",
@@ -100,6 +101,8 @@
         "preset_selection_persistence_failed": "无法保存所选预设。",
         "preview_spoiler_persistence_failed": "无法保存隐藏预览末尾部分的偏好设置。将继续使用之前的值。",
         "spellcheck_availability_failed": "无法确定拼写检查功能是否可用。",
+        "crono_edit_rejected": "秒表时间未更改。请在秒表停止且当前操作完成后重试。",
+        "crono_edit_indeterminate": "无法确认秒表时间是否已更改。显示的时间反映秒表最后一次已知的状态。",
         "current_text_recount_locked": "当前文本结果仍在重新计算。在最新重新计数稳定之前，主窗口交互将被锁定。",
         "wip": {
           "design_skins": "WIP：皮肤选择器将在未来版本中从这里打开。",

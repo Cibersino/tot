@@ -140,6 +140,7 @@ function registerSettingsIpc(settings, ipcMain, menuDependencies = {}) {
       return true;
     },
     onMenuRebuildFailure() {},
+    onLanguageSelectionCommitted() {},
     ...menuDependencies,
   });
 }
@@ -166,6 +167,7 @@ test('registerIpc requires application-menu rebuild dependencies before register
     [{ buildAppMenu: 'rebuild', shouldRebuildAppMenu() { return true; } }, /requires buildAppMenu to be a function/],
     [{ buildAppMenu() {}, shouldRebuildAppMenu: false }, /requires shouldRebuildAppMenu to be a function/],
     [{ buildAppMenu() {}, shouldRebuildAppMenu() { return true; }, onMenuRebuildFailure: false }, /requires onMenuRebuildFailure to be a function/],
+    [{ buildAppMenu() {}, shouldRebuildAppMenu() { return true; }, onMenuRebuildFailure() {} }, /requires onLanguageSelectionCommitted to be a function/],
   ];
 
   for (const [menuDependencies, expectedError] of invalidDependencies) {
@@ -723,6 +725,7 @@ test('set-language defers only first-run menu installation to startup and retain
       return startupLanguageResolved;
     },
     onMenuRebuildFailure() {},
+    onLanguageSelectionCommitted() {},
   });
 
   const firstRunResult = await ipcMain.invoke('set-language', 'en');
@@ -748,6 +751,45 @@ test('set-language defers only first-run menu installation to startup and retain
   assert.equal(harness.getStoredValue().language, 'es');
   assert.deepEqual(menuBuilds, [{ args: [], language: 'es' }]);
   assert.deepEqual(publishedLanguages, ['en', 'es']);
+});
+
+test('committed language completion survives best-effort publication failures', async () => {
+  const settings = loadFreshSettingsModule();
+  const harness = createSettingsHarness({ language: '' });
+  const ipcMain = createIpcMainDouble();
+  const completed = [];
+  initializeSettings(settings, harness);
+  settings.configurePublication({
+    getWindows() { throw new Error('windows unavailable'); },
+    onSettingsUpdated() { throw new Error('notification failed'); },
+    decorateSettings() { throw new Error('decoration failed'); },
+  });
+  registerSettingsIpc(settings, ipcMain, {
+    shouldRebuildAppMenu: () => false,
+    onLanguageSelectionCommitted: () => completed.push(settings.getSettings().language),
+  });
+  assert.deepEqual(await ipcMain.invoke('set-language', 'en'), { ok: true, language: 'en' });
+  assert.deepEqual(completed, ['en']);
+  assert.deepEqual(await ipcMain.invoke('set-language', 'not-a-language'), { ok: false, code: 'UNSUPPORTED_LANGUAGE' });
+  assert.deepEqual(completed, ['en']);
+});
+
+test('failed language persistence does not report a committed selection', async () => {
+  const settings = loadFreshSettingsModule();
+  const harness = createSettingsHarness({ language: '' }, {
+    saveJsonStrictImpl() { throw new Error('write failed'); },
+  });
+  const ipcMain = createIpcMainDouble();
+  let completed = false;
+  initializeSettings(settings, harness);
+  settings.configurePublication({ getWindows: () => ({}), decorateSettings: (value) => value });
+  registerSettingsIpc(settings, ipcMain, {
+    shouldRebuildAppMenu: () => false,
+    onLanguageSelectionCommitted: () => { completed = true; },
+  });
+  await assert.rejects(ipcMain.invoke('set-language', 'en'), /write failed/);
+  assert.equal(completed, false);
+  assert.equal(settings.getSettings().language, '');
 });
 
 test('set-language retains and publishes the selected language despite runtime menu-rebuild and notification failures', async () => {
@@ -788,6 +830,7 @@ test('set-language retains and publishes the selected language despite runtime m
       });
       throw new Error('Language Window unavailable');
     },
+    onLanguageSelectionCommitted() {},
   });
 
   const result = await ipcMain.invoke('set-language', 'es');

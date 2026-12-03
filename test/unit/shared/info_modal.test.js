@@ -39,6 +39,7 @@ function createElement(id = '') {
 
 function loadInfoModalHarness({ loadLocalizedDocument, fetchText, electronAPI = {} } = {}) {
   let language = 'en';
+  let topModal = null;
   const errors = [];
   const warnings = [];
   const keydownListeners = [];
@@ -116,14 +117,18 @@ function loadInfoModalHarness({ loadLocalizedDocument, fetchText, electronAPI = 
     Notify: {
       activateModalFocus(_modal, { initialFocus }) {
         focusCalls.activate += 1;
-        initialFocus.focus({ preventScroll: true });
+        if (!topModal) {
+          topModal = _modal;
+          initialFocus.focus({ preventScroll: true });
+        }
       },
+      isTopModal(modal) { return topModal === modal; },
       claimModalEscape(event) {
         if (!event || event.key !== 'Escape' || event.defaultPrevented) return false;
         event.preventDefault();
         return true;
       },
-      deactivateModalFocus() { focusCalls.deactivate += 1; },
+      deactivateModalFocus() { focusCalls.deactivate += 1; topModal = null; },
     },
     RendererI18n: rendererI18n,
     addEventListener(type, listener) {
@@ -170,11 +175,37 @@ function loadInfoModalHarness({ loadLocalizedDocument, fetchText, electronAPI = 
     infoModalPanel,
     keydownListeners,
     linkCalls,
+    sectionLink,
+    setTopModal(modal) { topModal = modal; },
     setLanguage(value) { language = value; },
     setContentFocus() { document.activeElement = contentFocus; },
     warnings,
   };
 }
+
+test('InfoModal does not focus its controls while a nested modal is active', async () => {
+  const harness = loadInfoModalHarness({
+    loadLocalizedDocument: async () => ({ html: '<article>Manual</article>', descriptor: { localeTag: 'en' } }),
+    fetchText: async () => '',
+  });
+  await harness.api.open('instrucciones');
+  const modal = harness.getElement('infoModal');
+  const close = harness.getElement('infoModalClose');
+  const sectionFocusCount = harness.sectionLink.focusCount;
+  harness.setTopModal({});
+
+  await harness.api.open('instrucciones');
+  assert.equal(harness.sectionLink.focusCount, sectionFocusCount);
+  const closeFocusCount = close.focusCount;
+  harness.setContentFocus();
+  harness.api.applyTranslations();
+  await flushAsyncWork();
+  assert.equal(close.focusCount, closeFocusCount);
+
+  harness.setTopModal(modal);
+  await harness.api.open('instrucciones');
+  assert.equal(harness.sectionLink.focusCount, sectionFocusCount + 1);
+});
 
 test('InfoModal owns localized manual rendering, focus lifecycle, and language refresh', async () => {
   const harness = loadInfoModalHarness({

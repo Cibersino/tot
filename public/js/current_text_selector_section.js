@@ -359,10 +359,8 @@
     }
     if (btnReadingSpeedTest) {
       const label = tRenderer('renderer.main.reading_tools.reading_speed_test');
-      if (label) {
-        btnReadingSpeedTest.setAttribute('aria-label', label);
-        btnReadingSpeedTest.setAttribute('data-tot-tooltip', label);
-      }
+      btnReadingSpeedTest.setAttribute('aria-label', label);
+      btnReadingSpeedTest.setAttribute('data-tot-tooltip', label);
     }
     if (previewSpoilerText) {
       const label = tRenderer('renderer.main.reading_tools.preview_spoiler');

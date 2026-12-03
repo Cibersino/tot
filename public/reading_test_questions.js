@@ -188,7 +188,7 @@
       showIncompleteWarning: false,
       initialValidPayloadRendered: false,
     };
-    // Queue UI updates so preload replay and bootstrap settings stay serialized.
+    // Queue UI updates so init data and bootstrap settings stay serialized.
     let uiSyncChain = Promise.resolve();
 
     // =============================================================================

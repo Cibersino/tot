@@ -2023,17 +2023,12 @@ function getTaskEditorTerminalStatePayload(kind) {
     && Number.isInteger(taskEditorCurrentInitId);
   const hasCurrentInitializedDraft = hasInitializedDraft
     && taskEditorCurrentInitId === taskEditorLatestInitId;
-  const hasCurrentNoDraftAttempt = !hasInitializedDraft
-    && Number.isInteger(taskEditorLatestInitId);
 
+  // A no-draft outcome describes the window, even if a received init is already stale in Main.
   return {
     kind,
     phase: hasInitializedDraft ? 'initialized' : 'no-draft',
-    initId: hasCurrentInitializedDraft
-      ? taskEditorCurrentInitId
-      : hasCurrentNoDraftAttempt
-        ? taskEditorLatestInitId
-        : null,
+    initId: hasCurrentInitializedDraft ? taskEditorCurrentInitId : null,
     dirty: hasCurrentInitializedDraft ? dirty : null,
   };
 }

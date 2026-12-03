@@ -86,6 +86,7 @@
         "floating_window_group": "Control de finestra flotant"
       },
       "alerts": {
+        "modal_action_blocked": "Acaba o tanca el diàleg o l’operació actual i torna-ho a provar.",
         "clipboard_too_large": "El text del porta-retalls és massa gran per processar-lo. Redueix-lo i torna-ho a provar.",
         "apply_too_large": "El text esdevindria massa gran per aplicar-lo. Redueix-lo i torna-ho a provar.",
         "apply_truncated": "El text s'ha truncat per ajustar-se al límit de l'aplicació.",
@@ -100,6 +101,8 @@
         "preset_selection_persistence_failed": "No s'ha pogut desar el preset seleccionat.",
         "preview_spoiler_persistence_failed": "No s'ha pogut desar la preferència d'amagar el segment final de la vista prèvia. Es manté el valor anterior.",
         "spellcheck_availability_failed": "No s'ha pogut determinar la disponibilitat del corrector ortogràfic.",
+        "crono_edit_rejected": "No s’ha canviat el temps del cronòmetre. Torna-ho a provar quan el cronòmetre estigui aturat i hagi acabat l’operació actual.",
+        "crono_edit_indeterminate": "No s’ha pogut confirmar el canvi del temps del cronòmetre. El temps que es mostra correspon a l’últim estat conegut del cronòmetre.",
         "current_text_recount_locked": "Els resultats del text actual encara s’estan recalculant. Les interaccions de la finestra principal queden bloquejades fins que s’estabilitzi l’últim recompte.",
         "wip": {
           "design_skins": "WIP: Aquí s’obrirà el selector de skins en una versió futura.",
