@@ -369,17 +369,21 @@ function openResultWindow(resultInfo, options = {}) {
         log.warn('Reading-test result window registration failed (ignored):', error);
       }
     }
+    let loadPromise;
     win.once('ready-to-show', () => {
       if (settled || win.isDestroyed()) return;
       win.show();
-      try {
-        win.webContents.send('reading-test-result-init', resultInfo);
-      } catch (error) {
-        log.warn('Reading-test result init failed (ignored):', error);
-        if (settle({ ok: false, code: 'RESULT_WINDOW_INIT_FAILED' })) {
-          tryCloseWindowIfAlive(win);
+      loadPromise.then((loaded) => {
+        if (!loaded || settled || win.isDestroyed()) return;
+        try {
+          win.webContents.send('reading-test-result-init', resultInfo);
+        } catch (error) {
+          log.warn('Reading-test result init failed (ignored):', error);
+          if (settle({ ok: false, code: 'RESULT_WINDOW_INIT_FAILED' })) {
+            tryCloseWindowIfAlive(win);
+          }
         }
-      }
+      });
     });
 
     win.on('closed', () => {
@@ -394,11 +398,12 @@ function openResultWindow(resultInfo, options = {}) {
       settle({ ok: true });
     });
 
-    win.loadFile(resultWindowHtml).catch((error) => {
+    loadPromise = win.loadFile(resultWindowHtml).then(() => true, (error) => {
       log.warn('Reading-test result window load failed (ignored):', error);
       if (settle({ ok: false, code: 'RESULT_WINDOW_LOAD_FAILED' })) {
         tryCloseWindowIfAlive(win);
       }
+      return false;
     });
   });
 }

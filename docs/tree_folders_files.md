@@ -303,7 +303,7 @@ tot/
 - `electron/flotante_preload.js` — Preload del Cronómetro Flotante.
 - `electron/text_time_calculator_preload.js` — Preload de la Calculadora rápida: expone `window.textTimeCalculatorAPI` (`getSettings`, `onSettingsChanged`) hacia `public/text_time_calculator.js`.
 - `electron/reading_test_questions_preload.js` — Preload del modal de preguntas del reading speed test; expone `window.readingTestQuestionsAPI` y bufferiza/reproduce el payload init del cuestionario.
-- `electron/reading_test_result_preload.js` — Preload del modal de resultado del reading speed test; expone `window.readingTestResultAPI` y bufferiza/reproduce el payload init del resultado medido.
+- `electron/reading_test_result_preload.js` — Preload del modal de resultado del reading speed test; expone `window.readingTestResultAPI` y entrega el payload init mediante una suscripción en vivo.
 
 **Renderer (UI / ventanas):**
 - `public/renderer.js` — Lógica principal/orquestador de UI de la ventana principal; delega ownership especializados a módulos auxiliares del renderer como `public/js/wpm_controls.js`, `public/js/presets.js`, `public/js/crono.js`, `public/js/reading_speed_test.js` y el stack batch/heavy del flujo text extraction.
