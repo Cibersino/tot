@@ -49,6 +49,7 @@ contextBridge.exposeInMainWorld('readingTestResultAPI', {
 
     initDataListeners.add(cb);
 
+    // Replay the latest init synchronously to each new subscriber when the payload is non-null.
     if (latestInitData !== null) {
       try {
         cb(latestInitData);
