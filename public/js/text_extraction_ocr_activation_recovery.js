@@ -177,11 +177,11 @@
           handled: true,
         };
       }
-      window.Notify.notifyMain(mapRecoveryActivationAlertKey(activationResult));
+      window.Notify.alert(mapRecoveryActivationAlertKey(activationResult));
       return { preparation, handled: true };
     }
 
-    window.Notify.notifyMain(mapRecoveryActivationAlertKey(activationResult));
+    window.Notify.alert(mapRecoveryActivationAlertKey(activationResult));
 
     const retriedPreparationRun = await retryPrepare();
     if (retriedPreparationRun && retriedPreparationRun.stale === true) {

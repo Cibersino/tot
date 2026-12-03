@@ -65,7 +65,7 @@ test('initial Text Editor seed refreshes presentation without a native edit or l
         };
       },
       Notify: {
-        notifyEditor() {},
+        toast() {},
       },
     },
     document: {
@@ -140,7 +140,7 @@ test('initial Text Editor seed fails closed when the textarea does not match the
         };
       },
       Notify: {
-        notifyEditor() {},
+        toast() {},
       },
     },
     document: {

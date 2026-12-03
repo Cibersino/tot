@@ -116,7 +116,7 @@ function createHarness({ languageDirection = 'rtl', setSelectedPresetImpl = null
         },
       },
       Notify: {
-        toastMain(key) {
+        toast(key) {
           notifications.push(key);
         },
       },

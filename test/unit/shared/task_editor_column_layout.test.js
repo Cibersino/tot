@@ -142,7 +142,7 @@ function createHarness({ wrapperWidth = 1093, loadResult, saveColumnLayout } = {
       };
     },
     Notify: {
-      notifyEditor(key, options) { notifications.push({ key, options }); },
+      toast(key, options) { notifications.push({ key, options }); },
     },
     taskEditorAPI: {
       async getColumnLayout() {
@@ -429,5 +429,6 @@ test('save queue coalesces revisions and warns once per continuous newest-failur
   deferredSaves[4].resolve({ ok: false, code: 'WRITE_FAILED' });
   await waitFor(() => harness.notifications.length === 2);
   assert.equal(harness.notifications[0].key, 'renderer.tasks.alerts.column_layout_save_error');
-  assert.equal(harness.notifications[0].options.type, 'warn');
+  assert.equal(harness.notifications[0].options.duration, 'long');
+  assert.equal(harness.notifications[1].options.duration, 'long');
 });

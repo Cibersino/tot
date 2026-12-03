@@ -561,7 +561,7 @@ function maybeNotifyProcessingLock(actionId) {
         : 'renderer.main.alerts.current_text_processing_locked'));
   if (!textExtractionEntry.isTerminationAttempt()
     || (!isAbortFinalizationActive() && !isProcessingModeActive())) {
-    window.Notify.notifyMain(alertKey);
+    window.Notify.alert(alertKey);
   }
   log.warnOnce(
     `renderer.processing_lock.${actionId}`,
@@ -696,7 +696,7 @@ function maybeUnblockReady() {
   syncMainInteractionLockUi();
   if (pendingSpellcheckAvailabilityFailureNotice) {
     pendingSpellcheckAvailabilityFailureNotice = false;
-    window.Notify.toastMain('renderer.main.alerts.spellcheck_availability_failed', { type: 'warn' });
+    window.Notify.toast('renderer.main.alerts.spellcheck_availability_failed', { duration: 'long' });
   }
   if (pendingStartupDefaultPresetCatalogFailure !== 'none') {
     const catalogFailure = pendingStartupDefaultPresetCatalogFailure;
@@ -751,7 +751,7 @@ function reportDefaultPresetCatalogFailure(catalogFailure) {
     pendingStartupDefaultPresetCatalogFailure = catalogFailure;
     return;
   }
-  window.Notify.notifyMain(
+  window.Notify.alert(
     catalogFailure === 'partial'
       ? 'renderer.presets.alerts.catalog_load_partial'
       : 'renderer.presets.alerts.catalog_load_complete'
@@ -1269,11 +1269,11 @@ function armIpcSubscriptions() {
     if (typeof window.electronAPI.onPreciseCountingFallback === 'function') {
       window.electronAPI.onPreciseCountingFallback((outcome) => {
         const persistenceFailed = !!(outcome && outcome.persistenceFailed === true);
-        window.Notify.toastMain(
+        window.Notify.toast(
           persistenceFailed
             ? 'renderer.main.alerts.precise_counting_fallback_persistence_failed'
             : 'renderer.main.alerts.precise_counting_fallback',
-          { type: 'warn' }
+          { duration: 'long' }
         );
       });
     } else {
@@ -1286,7 +1286,7 @@ function armIpcSubscriptions() {
           pendingSpellcheckAvailabilityFailureNotice = true;
           return;
         }
-        window.Notify.toastMain('renderer.main.alerts.spellcheck_availability_failed', { type: 'warn' });
+        window.Notify.toast('renderer.main.alerts.spellcheck_availability_failed', { duration: 'long' });
       });
     } else {
       log.warn('onSpellcheckAvailabilityFailed unavailable; spellcheck availability failures will not be disclosed to the user.');
@@ -1353,7 +1353,7 @@ function setupToggleModoPreciso() {
       if (!persistModeConteo) {
         syncToggleFromSettings(settingsCache || {});
         syncToggleModoPrecisoInteractionState();
-        window.Notify.toastMain('renderer.main.alerts.counting_mode_persistence_failed', { type: 'warn' });
+        window.Notify.toast('renderer.main.alerts.counting_mode_persistence_failed', { duration: 'long' });
         return;
       }
       if (!guardUserAction('toggle-modo-preciso')) {
@@ -1379,7 +1379,7 @@ function setupToggleModoPreciso() {
         } catch (error) {
           log.error('Error persisting modeConteo using setModeConteo:', error);
           syncToggleFromSettings(settingsCache || {});
-          window.Notify.toastMain('renderer.main.alerts.counting_mode_persistence_failed', { type: 'warn' });
+          window.Notify.toast('renderer.main.alerts.counting_mode_persistence_failed', { duration: 'long' });
         } finally {
           isModeConteoPersistencePending = false;
           syncToggleModoPrecisoInteractionState();
@@ -1553,7 +1553,7 @@ function registerMenuActions() {
 
     const openInfoFromMenu = (key) => {
       if (isIndependentModalAdmissionBlocked({ excludeInfo: true })) {
-        window.Notify.toastMain('renderer.main.alerts.modal_action_blocked', { type: 'info' });
+        window.Notify.toast('renderer.main.alerts.modal_action_blocked', { duration: 'long' });
         return;
       }
       infoModal.open(key);
@@ -1562,25 +1562,25 @@ function registerMenuActions() {
     registerMenuActionGuarded('instrucciones_completas', () => { openInfoFromMenu('instrucciones') });
     registerMenuActionGuarded('faq', () => { openInfoFromMenu('faq') });
     registerMenuActionGuarded('diseno_skins', () => {
-      window.Notify.notifyMain('renderer.main.alerts.wip.design_skins'); // WIP
+      window.Notify.alert('renderer.main.alerts.wip.design_skins'); // WIP
     });
     registerMenuActionGuarded('diseno_crono_flotante', () => {
-      window.Notify.notifyMain('renderer.main.alerts.wip.floating_stopwatch'); // WIP
+      window.Notify.alert('renderer.main.alerts.wip.floating_stopwatch'); // WIP
     });
     registerMenuActionGuarded('diseno_fuentes', () => {
-      window.Notify.notifyMain('renderer.main.alerts.wip.fonts'); // WIP
+      window.Notify.alert('renderer.main.alerts.wip.fonts'); // WIP
     });
     registerMenuActionGuarded('diseno_colores', () => {
-      window.Notify.notifyMain('renderer.main.alerts.wip.colors'); // WIP
+      window.Notify.alert('renderer.main.alerts.wip.colors'); // WIP
     });
     registerMenuActionGuarded('shortcuts', () => {
-      window.Notify.notifyMain('renderer.main.alerts.wip.shortcuts'); // WIP
+      window.Notify.alert('renderer.main.alerts.wip.shortcuts'); // WIP
     });
     registerMenuActionGuarded('presets_por_defecto', async () => {
       try {
         if (!window.electronAPI || typeof window.electronAPI.openDefaultPresetsFolder !== 'function') {
           log.warn('openDefaultPresetsFolder unavailable at electronAPI; action skipped.');
-          window.Notify.notifyMain('renderer.presets.alerts.open_folder_unsupported');
+          window.Notify.alert('renderer.presets.alerts.open_folder_unsupported');
           return;
         }
 
@@ -1593,21 +1593,21 @@ function registerMenuActions() {
 
         const errorMessage = res && res.error ? String(res.error) : 'Unknown';
         log.error('default presets folder failed to open:', errorMessage);
-        window.Notify.notifyMain('renderer.presets.alerts.open_default_folder_failed');
+        window.Notify.alert('renderer.presets.alerts.open_default_folder_failed');
       } catch (error) {
         log.error('default presets folder failed to open', error);
-        window.Notify.notifyMain('renderer.presets.alerts.open_folder_error');
+        window.Notify.alert('renderer.presets.alerts.open_folder_error');
       }
     });
     registerMenuActionGuarded('enable_google_ocr', async () => {
       if (isIndependentModalAdmissionBlocked()) {
-        window.Notify.toastMain('renderer.main.alerts.modal_action_blocked', { type: 'info' });
+        window.Notify.toast('renderer.main.alerts.modal_action_blocked', { duration: 'long' });
         return;
       }
       if (!textExtractionOcrActivation
         || typeof textExtractionOcrActivation.startFromPreferencesMenu !== 'function') {
         log.warn('TextExtractionOcrActivation.startFromPreferencesMenu unavailable; menu action skipped.');
-        if (!textExtractionEntry.isTerminationAttempt()) window.Notify.notifyMain('renderer.text_extraction.alerts.ocr.activation_failed');
+        if (!textExtractionEntry.isTerminationAttempt()) window.Notify.alert('renderer.text_extraction.alerts.ocr.activation_failed');
         return;
       }
 
@@ -1617,7 +1617,7 @@ function registerMenuActions() {
       if (!textExtractionOcrDisconnect
         || typeof textExtractionOcrDisconnect.startFromPreferencesMenu !== 'function') {
         log.warn('TextExtractionOcrDisconnect.startFromPreferencesMenu unavailable; menu action skipped.');
-        if (!textExtractionEntry.isTerminationAttempt()) window.Notify.notifyMain('renderer.text_extraction.alerts.ocr.disconnect_failed');
+        if (!textExtractionEntry.isTerminationAttempt()) window.Notify.alert('renderer.text_extraction.alerts.ocr.disconnect_failed');
         return;
       }
 
@@ -1686,7 +1686,7 @@ async function readClipboardText({ tooLargeKey, unavailableKey }) {
     unavailableMessage: 'readClipboard unavailable; clipboard action skipped.'
   });
   if (!readClipboard) {
-    if (unavailableKey) window.Notify.notifyMain(unavailableKey);
+    if (unavailableKey) window.Notify.alert(unavailableKey);
     return { ok: false, unavailable: true };
   }
 
@@ -1696,7 +1696,7 @@ async function readClipboardText({ tooLargeKey, unavailableKey }) {
   }
   if (res.ok === false) {
     if (res.tooLarge === true) {
-      window.Notify.notifyMain(tooLargeKey);
+      window.Notify.alert(tooLargeKey);
       return { ok: false, tooLarge: true };
     }
     if (typeof res.error !== 'string') {
@@ -1980,7 +1980,7 @@ async function handleTextExtractionAbort() {
       unavailableMessage: 'requestTextExtractionAbort unavailable; abort action skipped.'
     });
     if (!requestTextExtractionAbort) {
-      if (!textExtractionEntry.isTerminationAttempt()) window.Notify.notifyMain('renderer.text_extraction.alerts.abort_error');
+      if (!textExtractionEntry.isTerminationAttempt()) window.Notify.alert('renderer.text_extraction.alerts.abort_error');
       return;
     }
 
@@ -1994,7 +1994,7 @@ async function handleTextExtractionAbort() {
         return;
       }
       log.error('text extraction abort failed:', result);
-      if (!textExtractionEntry.isTerminationAttempt()) window.Notify.notifyMain('renderer.text_extraction.alerts.abort_error');
+      if (!textExtractionEntry.isTerminationAttempt()) window.Notify.alert('renderer.text_extraction.alerts.abort_error');
       return;
     }
 
@@ -2003,10 +2003,10 @@ async function handleTextExtractionAbort() {
       textExtractionStatusUi.applyProcessingModeState(result.state, { source: 'abort_response' });
     }
     syncMainInteractionLockUi();
-    if (!textExtractionEntry.isTerminationAttempt()) window.Notify.notifyMain('renderer.text_extraction.alerts.cancellation_requested');
+    if (!textExtractionEntry.isTerminationAttempt()) window.Notify.alert('renderer.text_extraction.alerts.cancellation_requested');
   } catch (error) {
     log.error('Error handling text extraction abort:', error);
-    if (!textExtractionEntry.isTerminationAttempt()) window.Notify.notifyMain('renderer.text_extraction.alerts.abort_error');
+    if (!textExtractionEntry.isTerminationAttempt()) window.Notify.alert('renderer.text_extraction.alerts.abort_error');
   }
 }
 
@@ -2031,19 +2031,19 @@ async function handleClipboardOverwrite() {
     });
     if (!applyResult || applyResult.ok !== true) {
       if (applyResult && applyResult.code === 'PAYLOAD_TOO_LARGE') {
-        window.Notify.notifyMain('renderer.main.alerts.apply_too_large');
+        window.Notify.alert('renderer.main.alerts.apply_too_large');
       } else {
-        window.Notify.notifyMain('renderer.main.alerts.overwrite_clipboard_error');
+        window.Notify.alert('renderer.main.alerts.overwrite_clipboard_error');
       }
       return;
     }
     assertCurrentTextSubscription();
     if (applyResult.truncated) {
-      window.Notify.notifyMain('renderer.main.alerts.apply_truncated');
+      window.Notify.alert('renderer.main.alerts.apply_truncated');
     }
   } catch (error) {
     log.error('clipboard error:', error);
-    window.Notify.notifyMain('renderer.main.alerts.overwrite_clipboard_error');
+    window.Notify.alert('renderer.main.alerts.overwrite_clipboard_error');
   }
 }
 
@@ -2064,21 +2064,21 @@ async function handleClipboardAppend() {
     });
     if (!applyResult || applyResult.ok !== true) {
       if (applyResult && applyResult.code === 'PAYLOAD_TOO_LARGE') {
-        window.Notify.notifyMain('renderer.main.alerts.apply_too_large');
+        window.Notify.alert('renderer.main.alerts.apply_too_large');
       } else if (applyResult && applyResult.code === 'TEXT_LIMIT') {
-        window.Notify.notifyMain('renderer.main.alerts.append_text_limit');
+        window.Notify.alert('renderer.main.alerts.append_text_limit');
       } else {
-        window.Notify.notifyMain('renderer.main.alerts.append_clipboard_error');
+        window.Notify.alert('renderer.main.alerts.append_clipboard_error');
       }
       return;
     }
     assertCurrentTextSubscription();
     if (applyResult.truncated) {
-      window.Notify.notifyMain('renderer.main.alerts.apply_truncated');
+      window.Notify.alert('renderer.main.alerts.apply_truncated');
     }
   } catch (error) {
     log.error('An error occurred while pasting the clipboard:', error);
-    window.Notify.notifyMain('renderer.main.alerts.append_clipboard_error');
+    window.Notify.alert('renderer.main.alerts.append_clipboard_error');
   }
 }
 
@@ -2142,7 +2142,7 @@ async function handleClearText() {
       unavailableMessage: 'setCurrentText unavailable; clear-text action skipped.'
     });
     if (!setCurrentText) {
-      window.Notify.notifyMain('renderer.main.alerts.clear_error');
+      window.Notify.alert('renderer.main.alerts.clear_error');
       return;
     }
     const resp = await setCurrentText({
@@ -2155,7 +2155,7 @@ async function handleClearText() {
     assertCurrentTextSubscription();
   } catch (error) {
     log.error('Error clearing text from main window:', error);
-    window.Notify.notifyMain('renderer.main.alerts.clear_error');
+    window.Notify.alert('renderer.main.alerts.clear_error');
   }
 }
 
@@ -2178,7 +2178,7 @@ async function handleLoadSnapshot() {
 async function handleSaveSnapshot() {
   if (!guardUserAction('snapshot-save')) return;
   if (isIndependentModalAdmissionBlocked()) {
-    window.Notify.toastMain('renderer.main.alerts.modal_action_blocked', { type: 'info' });
+    window.Notify.toast('renderer.main.alerts.modal_action_blocked', { duration: 'long' });
     return;
   }
   if (typeof saveSnapshot !== 'function') {
@@ -2200,14 +2200,14 @@ function handleTaskOpenResult(res, { mode } = {}) {
     const code = res && res.code ? res.code : 'READ_FAILED';
     if (code === 'CANCELLED' || code === 'CONFIRM_DENIED') return;
     if (code === 'PATH_OUTSIDE_TASKS') {
-      window.Notify.notifyMain('renderer.tasks.alerts.task_path_outside');
+      window.Notify.alert('renderer.tasks.alerts.task_path_outside');
       return;
     }
     if (code === 'INVALID_JSON' || code === 'INVALID_SCHEMA') {
-      window.Notify.notifyMain('renderer.tasks.alerts.task_invalid_file');
+      window.Notify.alert('renderer.tasks.alerts.task_invalid_file');
       return;
     }
-    window.Notify.notifyMain(mode === 'load'
+    window.Notify.alert(mode === 'load'
       ? 'renderer.tasks.alerts.task_load_error'
       : 'renderer.tasks.alerts.task_open_error');
     return;
@@ -2219,7 +2219,7 @@ async function openTaskEditorForMode(mode, { unavailableMessage } = {}) {
     unavailableMessage,
   });
   if (!openTaskEditor) {
-    window.Notify.notifyMain('renderer.tasks.alerts.task_unavailable');
+    window.Notify.alert('renderer.tasks.alerts.task_unavailable');
     return;
   }
   const res = await openTaskEditor(mode);
@@ -2234,7 +2234,7 @@ async function handleNewTask() {
     });
   } catch (error) {
     log.error('Error opening Task Editor (new):', error);
-    window.Notify.notifyMain('renderer.tasks.alerts.task_open_error');
+    window.Notify.alert('renderer.tasks.alerts.task_open_error');
   }
 }
 
@@ -2246,7 +2246,7 @@ async function handleLoadTask() {
     });
   } catch (error) {
     log.error('Error opening Task Editor (load):', error);
-    window.Notify.notifyMain('renderer.tasks.alerts.task_load_error');
+    window.Notify.alert('renderer.tasks.alerts.task_load_error');
   }
 }
 
@@ -2275,7 +2275,7 @@ function bindHelpAction() {
       const tipKey = helpTipKeys[idx];
 
       try {
-        window.Notify.toastMain(tipKey);
+        window.Notify.toast(tipKey, { duration: 'long' });
       } catch (error) {
         log.error('Help tip notification failed:', error);
       }
@@ -2286,14 +2286,14 @@ function bindHelpAction() {
 async function handleOpenReadingSpeedTest() {
   if (!guardUserAction('reading-speed-test')) return;
   if (isIndependentModalAdmissionBlocked()) {
-    window.Notify.toastMain('renderer.main.alerts.modal_action_blocked', { type: 'info' });
+    window.Notify.toast('renderer.main.alerts.modal_action_blocked', { duration: 'long' });
     return;
   }
   try {
     await readingSpeedTestUi.openEntryFlow();
   } catch (error) {
     log.error('Error opening reading speed test flow:', error);
-    window.Notify.notifyMain('renderer.reading_test.alerts.start_failed');
+    window.Notify.alert('renderer.reading_test.alerts.start_failed');
   }
 }
 
@@ -2304,7 +2304,7 @@ async function handleOpenReadingSpeedTest() {
 async function openPresetModalFromMain(payload) {
   if (!window.electronAPI || typeof window.electronAPI.openPresetModal !== 'function') {
     log.warn('openPresetModal unavailable in electronAPI; preset-modal action skipped.');
-    window.Notify.notifyMain('renderer.presets.alerts.unavailable');
+    window.Notify.alert('renderer.presets.alerts.unavailable');
     return;
   }
 
@@ -2312,11 +2312,11 @@ async function openPresetModalFromMain(payload) {
     const res = await window.electronAPI.openPresetModal(payload);
     if (!res || res.ok === false) {
       log.error('Preset modal open failed:', res);
-      window.Notify.notifyMain('renderer.presets.alerts.open_error');
+      window.Notify.alert('renderer.presets.alerts.open_error');
     }
   } catch (error) {
     log.error('Error opening preset modal:', error);
-    window.Notify.notifyMain('renderer.presets.alerts.open_error');
+    window.Notify.alert('renderer.presets.alerts.open_error');
   }
 }
 
@@ -2338,7 +2338,7 @@ function bindPresetActions() {
 
       const preset = wpmControls.getAllPresets().find(p => p.name === selectedName);
       if (!preset) {
-        window.Notify.notifyMain('renderer.presets.alerts.not_found');
+        window.Notify.alert('renderer.presets.alerts.not_found');
         return;
       }
 
@@ -2347,7 +2347,7 @@ function bindPresetActions() {
       await openPresetModalFromMain(payload);
     } catch (error) {
       log.error('Error preparing edit preset modal payload:', error);
-      window.Notify.notifyMain('renderer.presets.alerts.open_error');
+      window.Notify.alert('renderer.presets.alerts.open_error');
     }
   });
 
@@ -2364,7 +2364,7 @@ function bindPresetActions() {
         unavailableMessage: 'requestDeletePreset unavailable; preset-delete action skipped.'
       });
       if (!requestDeletePreset) {
-        window.Notify.notifyMain('renderer.presets.alerts.delete_error');
+        window.Notify.alert('renderer.presets.alerts.delete_error');
         return;
       }
       const res = await requestDeletePreset(name);
@@ -2377,11 +2377,11 @@ function bindPresetActions() {
           return;
         }
         log.error('Error deleting preset:', res && res.error ? res.error : res);
-        window.Notify.notifyMain('renderer.presets.alerts.delete_error');
+        window.Notify.alert('renderer.presets.alerts.delete_error');
       }
     } catch (error) {
       log.error('Error in deletion request:', error);
-      window.Notify.notifyMain('renderer.presets.alerts.delete_error');
+      window.Notify.alert('renderer.presets.alerts.delete_error');
     }
   });
 
@@ -2392,7 +2392,7 @@ function bindPresetActions() {
         unavailableMessage: 'requestRestoreDefaults unavailable; presets restore action skipped.'
       });
       if (!requestRestoreDefaults) {
-        window.Notify.notifyMain('renderer.presets.alerts.restore_error');
+        window.Notify.alert('renderer.presets.alerts.restore_error');
         return;
       }
       const res = await requestRestoreDefaults();
@@ -2405,11 +2405,11 @@ function bindPresetActions() {
           return;
         }
         log.error('Error restoring presets:', res && res.error ? res.error : res);
-        window.Notify.notifyMain('renderer.presets.alerts.restore_error');
+        window.Notify.alert('renderer.presets.alerts.restore_error');
       }
     } catch (error) {
       log.error('Error in restoring request:', error);
-      window.Notify.notifyMain('renderer.presets.alerts.restore_error');
+      window.Notify.alert('renderer.presets.alerts.restore_error');
     }
   });
 }

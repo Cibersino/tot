@@ -17,7 +17,7 @@ function createHarness({
   const sandbox = {
     window: {
       Notify: {
-        notifyMain(key) {
+        alert(key) {
           notifications.push(key);
         },
       },

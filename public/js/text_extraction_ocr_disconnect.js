@@ -62,12 +62,12 @@
     const ocrConnectionFlow = deps && deps.ocrConnectionFlow;
     if (!ocrConnectionFlow || typeof ocrConnectionFlow.runDisconnectFlow !== 'function') {
       log.error('OCR connection flow unavailable; disconnect action blocked.');
-      if (!(deps && deps.isTerminationAttempt())) window.Notify.notifyMain('renderer.text_extraction.alerts.ocr.disconnect_failed');
+      if (!(deps && deps.isTerminationAttempt())) window.Notify.alert('renderer.text_extraction.alerts.ocr.disconnect_failed');
       return;
     }
     const result = await ocrConnectionFlow.runDisconnectFlow(disconnect);
     if (result && result.code === 'ocr_operation_in_progress') {
-      if (!(deps && deps.isTerminationAttempt())) window.Notify.notifyMain('renderer.text_extraction.alerts.ocr.operation_in_progress');
+      if (!(deps && deps.isTerminationAttempt())) window.Notify.alert('renderer.text_extraction.alerts.ocr.operation_in_progress');
     }
   }
 
@@ -79,12 +79,12 @@
       disconnectTextExtractionOcr = getDisconnectMethod();
     } catch (error) {
       log.error('Error resolving disconnectTextExtractionOcr bridge:', error);
-      if (!(deps && deps.isTerminationAttempt())) window.Notify.notifyMain(failureAlertKey);
+      if (!(deps && deps.isTerminationAttempt())) window.Notify.alert(failureAlertKey);
       return;
     }
 
     if (!disconnectTextExtractionOcr) {
-      if (!(deps && deps.isTerminationAttempt())) window.Notify.notifyMain(failureAlertKey);
+      if (!(deps && deps.isTerminationAttempt())) window.Notify.alert(failureAlertKey);
       return;
     }
 
@@ -96,13 +96,13 @@
       });
     } catch (error) {
       log.error('Error invoking disconnectTextExtractionOcr:', error);
-      if (!(deps && deps.isTerminationAttempt())) window.Notify.notifyMain(failureAlertKey);
+      if (!(deps && deps.isTerminationAttempt())) window.Notify.alert(failureAlertKey);
       return;
     }
 
     if (!result || typeof result !== 'object') {
       log.error('disconnectTextExtractionOcr returned invalid result:', result);
-      if (!(deps && deps.isTerminationAttempt())) window.Notify.notifyMain(failureAlertKey);
+      if (!(deps && deps.isTerminationAttempt())) window.Notify.alert(failureAlertKey);
       return;
     }
 
@@ -119,7 +119,7 @@
       log.warn('disconnectTextExtractionOcr returned invalid alertKey; using fallback alert key:', result);
     }
 
-    if (!(deps && deps.isTerminationAttempt())) window.Notify.notifyMain(alertKey || (result.ok === true
+    if (!(deps && deps.isTerminationAttempt())) window.Notify.alert(alertKey || (result.ok === true
       ? 'renderer.text_extraction.alerts.ocr.disconnect_success'
       : failureAlertKey));
   }

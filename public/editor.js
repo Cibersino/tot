@@ -592,7 +592,7 @@ function handleCanonicalTextSyncIsolation(result) {
   }
 
   try {
-    window.Notify.notifyMain('renderer.editor.alerts.sync_isolated');
+    window.Notify.alert('renderer.editor.alerts.sync_isolated');
   } catch (error) {
     log.error('Text Editor synchronization isolation alert failed:', error);
   }
@@ -767,7 +767,7 @@ function registerEditorBridgeListeners() {
     try {
       ctx.editorAPI.onEditorFontSizePersistenceFailed(() => {
         if (editorI18nTerminal) return;
-        window.Notify.notifyEditor('renderer.editor.alerts.font_size_save_failed', { type: 'error' });
+        window.Notify.toast('renderer.editor.alerts.font_size_save_failed');
       });
     } catch (error) {
       log.warn(
@@ -905,7 +905,7 @@ if (!bootstrapSetupError && editor) {
       const available = ctx.engine.getInsertionCapacity();
       if (available <= 0) {
         ev.preventDefault();
-        window.Notify.notifyEditor('renderer.editor.alerts.type_limit', { type: 'warn', duration: 5000 });
+        window.Notify.toast('renderer.editor.alerts.type_limit', { duration: 'short' });
         ctx.ui.restoreFocusToEditor(start);
         return;
       }
@@ -913,7 +913,7 @@ if (!bootstrapSetupError && editor) {
       const incomingLength = ctx.engine.getBeforeInputIncomingLength(ev);
       if (incomingLength !== null && incomingLength > available) {
         ev.preventDefault();
-        window.Notify.notifyEditor('renderer.editor.alerts.type_limit', { type: 'warn', duration: 5000 });
+        window.Notify.toast('renderer.editor.alerts.type_limit', { duration: 'short' });
         ctx.ui.restoreFocusToEditor(start);
       }
     } catch (error) {
@@ -969,7 +969,7 @@ if (!bootstrapSetupError && btnTrash) btnTrash.addEventListener('click', () => {
       onError: (error) => log.error('Text Editor clear sync failed:', error),
     });
     if (!didSend) {
-      window.Notify.notifyEditor('renderer.editor.alerts.calc_error', { type: 'error', duration: 5000 });
+      window.Notify.toast('renderer.editor.alerts.calc_error', { duration: 'short' });
     }
   }
   ctx.ui.restoreFocusToEditor();
@@ -981,7 +981,7 @@ if (!bootstrapSetupError && btnCalc) btnCalc.addEventListener('click', () => {
     onError: (error) => log.error('Text Editor apply sync failed:', error),
   });
   if (!didSend) {
-    window.Notify.notifyEditor('renderer.editor.alerts.calc_error', { type: 'error', duration: 5000 });
+    window.Notify.toast('renderer.editor.alerts.calc_error', { duration: 'short' });
     ctx.ui.restoreFocusToEditor();
   }
 });
@@ -1042,7 +1042,7 @@ if (!bootstrapSetupError && spellcheckToggle) {
         preferenceEnabled: previousEnabled,
         available: previousAvailable,
       });
-      window.Notify.notifyEditor('renderer.editor.alerts.spellcheck_save_failed', { type: 'error' });
+      window.Notify.toast('renderer.editor.alerts.spellcheck_save_failed');
     }
   });
 }

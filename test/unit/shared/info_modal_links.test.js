@@ -173,7 +173,7 @@ function createHarness() {
         event.preventDefault();
         return true;
       },
-      notifyMain(key) { notifications.push(key); },
+      alert(key) { notifications.push(key); },
     },
     addEventListener(type, handler) {
       if (!windowListeners.has(type)) windowListeners.set(type, []);
@@ -338,7 +338,7 @@ test('Info screenshot activation diagnoses an unavailable image source', () => {
 test('Info link unavailability is diagnosed even if notification throws', () => {
   const harness = createHarness();
   harness.bind();
-  harness.window.Notify.notifyMain = () => { throw new Error('notification failed'); };
+  harness.window.Notify.alert = () => { throw new Error('notification failed'); };
   const link = harness.createLink('appdoc:license');
 
   harness.container.dispatch('click', { target: link });

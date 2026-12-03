@@ -113,7 +113,7 @@ function createHarness({ missingElementIds = [] } = {}) {
           initialFocus.focus();
         },
         deactivateModalFocus() {},
-        notifyMain(key) {
+        alert(key) {
           notifiedKeys.push(key);
         },
         registerCustomPrompt(name, handler) {

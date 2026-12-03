@@ -1043,7 +1043,7 @@
           } catch (error) {
             log.error('Batch planning start validation failed unexpectedly:', error);
             if (!terminationRequested || !window.TextExtractionEntry.isTerminationAttempt()) {
-              window.Notify.notifyMain('renderer.text_extraction.alerts.start_error');
+              window.Notify.alert('renderer.text_extraction.alerts.start_error');
             }
             canStart = false;
           } finally {

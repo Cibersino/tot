@@ -569,10 +569,10 @@ function createEditorScriptHarness({
         },
       },
       Notify: {
-        notifyEditor(...args) {
+        toast(...args) {
           notifyEditorCalls.push(args);
         },
-        notifyMain(key) {
+        alert(key) {
           notifyMainCalls.push(key);
           if (notifyMainError) throw notifyMainError;
         },
@@ -1487,7 +1487,6 @@ test('editor displays the narrow native-shortcut font persistence failure notice
 
   assert.deepEqual(JSON.parse(JSON.stringify(harness.notifyEditorCalls)), [[
     'renderer.editor.alerts.font_size_save_failed',
-    { type: 'error' },
   ]]);
 });
 
@@ -1506,7 +1505,6 @@ test('editor restores spellcheck after a strict persistence failure and shows on
   ]);
   assert.deepEqual(JSON.parse(JSON.stringify(harness.notifyEditorCalls)), [[
     'renderer.editor.alerts.spellcheck_save_failed',
-    { type: 'error' },
   ]]);
 });
 

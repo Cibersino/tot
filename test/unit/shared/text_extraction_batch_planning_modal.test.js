@@ -353,7 +353,7 @@ function createHarness({ missingElementIds = [] } = {}) {
           event.preventDefault();
           return true;
         },
-        notifyMain() {},
+        alert() {},
         registerCustomPrompt(name, handler) {
           registeredPromptNames.push(name);
           this[name] = handler;

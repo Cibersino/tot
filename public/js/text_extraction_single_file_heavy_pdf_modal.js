@@ -313,7 +313,7 @@
           await onRevealGeneratedPdf();
         } catch (error) {
           log.error('Single-file heavy modal reveal failed:', error);
-          if (!dismissedForTermination || !window.TextExtractionEntry.isTerminationAttempt()) window.Notify.notifyMain('renderer.text_extraction.alerts.generated_pdf_reveal_failed');
+          if (!dismissedForTermination || !window.TextExtractionEntry.isTerminationAttempt()) window.Notify.alert('renderer.text_extraction.alerts.generated_pdf_reveal_failed');
         } finally {
           revealPending = false;
           // btnReveal is reused by later prompts; stale completions must not update it.

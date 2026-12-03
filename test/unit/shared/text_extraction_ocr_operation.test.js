@@ -24,7 +24,7 @@ function createHarness() {
   const window = {
     getLogger: () => log,
     Notify: {
-      notifyMain: (key) => notifications.push(key),
+      alert: (key) => notifications.push(key),
       promptTextExtractionOcrActivationDisclosure() { prompts += 1; return disclosure.promise; },
     },
   };

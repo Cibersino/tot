@@ -285,7 +285,7 @@ function createHarness() {
           modalOpeners.delete(modal);
           if (opener) opener.focus();
         },
-        notifyMain(key) {
+        alert(key) {
           notifiedKeys.push(key);
         },
         registerCustomPrompt(name, handler) {

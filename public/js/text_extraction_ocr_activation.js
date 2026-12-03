@@ -97,7 +97,7 @@
       activationFlow = getActivationFlow();
     } catch (error) {
       log.error('OCR activation flow unavailable for Preferences menu:', error);
-      if (!(deps && deps.isTerminationAttempt())) window.Notify.notifyMain('renderer.text_extraction.alerts.ocr.activation_failed');
+      if (!(deps && deps.isTerminationAttempt())) window.Notify.alert('renderer.text_extraction.alerts.ocr.activation_failed');
       return {
         ok: false,
         state: 'failure',
@@ -113,7 +113,7 @@
       });
     } catch (error) {
       log.error('OCR activation flow failed for Preferences menu:', error);
-      if (!(deps && deps.isTerminationAttempt())) window.Notify.notifyMain('renderer.text_extraction.alerts.ocr.activation_failed');
+      if (!(deps && deps.isTerminationAttempt())) window.Notify.alert('renderer.text_extraction.alerts.ocr.activation_failed');
       return {
         ok: false,
         state: 'failure',
@@ -126,12 +126,12 @@
     }
 
     if (activationResult && activationResult.code === 'modal_busy') {
-      if (!(deps && deps.isTerminationAttempt())) window.Notify.toastMain('renderer.main.alerts.modal_action_blocked', { type: 'info' });
+      if (!(deps && deps.isTerminationAttempt())) window.Notify.toast('renderer.main.alerts.modal_action_blocked', { duration: 'long' });
       return activationResult;
     }
 
     if (activationResult && activationResult.ok === true) {
-      if (!(deps && deps.isTerminationAttempt())) window.Notify.notifyMain(mapMenuActivationAlertKey(activationResult));
+      if (!(deps && deps.isTerminationAttempt())) window.Notify.alert(mapMenuActivationAlertKey(activationResult));
       return activationResult;
     }
 
@@ -141,7 +141,7 @@
       return activationResult;
     }
 
-    if (!(deps && deps.isTerminationAttempt())) window.Notify.notifyMain(mapMenuActivationAlertKey(activationResult));
+    if (!(deps && deps.isTerminationAttempt())) window.Notify.alert(mapMenuActivationAlertKey(activationResult));
     return activationResult || {
       ok: false,
       state: 'failure',

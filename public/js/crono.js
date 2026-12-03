@@ -252,21 +252,21 @@
         result = await electronAPI.setCronoElapsed(msRounded);
       } catch (error) {
         log.warn('Manual elapsed edit outcome could not be confirmed:', error);
-        window.Notify.toastMain('renderer.main.alerts.crono_edit_indeterminate', { type: 'warn' });
+        window.Notify.toast('renderer.main.alerts.crono_edit_indeterminate', { duration: 'long' });
         return null;
       }
       if (result && result.status === 'accepted') return msRounded;
       if (result && result.status === 'rejected') {
-        window.Notify.toastMain('renderer.main.alerts.crono_edit_rejected', { type: 'warn' });
+        window.Notify.toast('renderer.main.alerts.crono_edit_rejected', { duration: 'long' });
         return null;
       }
       log.warn('Manual elapsed edit outcome could not be confirmed:', result);
-      window.Notify.toastMain('renderer.main.alerts.crono_edit_indeterminate', { type: 'warn' });
+      window.Notify.toast('renderer.main.alerts.crono_edit_indeterminate', { duration: 'long' });
       return null;
     }
 
     log.warn('[crono] setCronoElapsed unavailable; manual elapsed edit ignored');
-    window.Notify.toastMain('renderer.main.alerts.crono_edit_rejected', { type: 'warn' });
+    window.Notify.toast('renderer.main.alerts.crono_edit_rejected', { duration: 'long' });
     return null;
   }
 

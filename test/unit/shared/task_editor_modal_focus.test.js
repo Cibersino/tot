@@ -353,8 +353,8 @@ function createHarness(options = {}) {
         modalOpeners.delete(modal);
         if (opener) opener.focus();
       },
-      confirmMain() { return true; },
-      notifyEditor(key) { notifications.push(key); },
+      confirm() { return true; },
+      toast(key) { notifications.push(key); },
     },
     TaskEditorColumnLayout: options.taskEditorColumnLayout === undefined
       ? {

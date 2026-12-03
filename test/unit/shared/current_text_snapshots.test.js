@@ -14,10 +14,28 @@ function loadSnapshotsModule({
   getCurrentWpm = null,
   saveResult = { ok: true },
   loadResult = { ok: true },
+  realToast = false,
 } = {}) {
   const saveCalls = [];
   const toastCalls = [];
   const logCalls = [];
+  const timers = [];
+  const elements = new Map();
+  function createElement() {
+    return {
+      children: [], dataset: {}, parentNode: null,
+      appendChild(child) {
+        child.parentNode = this;
+        this.children.push(child);
+        if (child.id) elements.set(child.id, child);
+      },
+      removeChild(child) {
+        this.children.splice(this.children.indexOf(child), 1);
+        child.parentNode = null;
+      },
+    };
+  }
+  const body = createElement();
   const sandbox = {
     window: {
       getLogger() {
@@ -28,6 +46,7 @@ function loadSnapshotsModule({
           warn(...args) {
             logCalls.push({ level: 'warn', args });
           },
+          warnOnce() {},
           error(...args) {
             logCalls.push({ level: 'error', args });
           },
@@ -41,7 +60,7 @@ function loadSnapshotsModule({
           }
           return promptResult;
         },
-        toastMain(key, options) {
+        toast(key, options) {
           toastCalls.push({ key, options });
         },
       },
@@ -55,10 +74,22 @@ function loadSnapshotsModule({
         },
       },
     },
+    document: { body, createElement, getElementById: (id) => elements.get(id) || null },
+    setTimeout(handler, delay) { timers.push({ handler, delay }); },
+    alert() {},
+    confirm() { return true; },
     console,
   };
 
   vm.createContext(sandbox);
+  if (realToast) {
+    const prompt = sandbox.window.Notify.promptSnapshotSave;
+    sandbox.window.RendererI18n = { msgRenderer: (key) => key };
+    sandbox.window.requestAnimationFrame = (handler) => handler();
+    const notifySource = fs.readFileSync(path.resolve(__dirname, '../../../public/js/notify.js'), 'utf8');
+    vm.runInContext(notifySource, sandbox, { filename: 'public/js/notify.js' });
+    sandbox.window.Notify.registerCustomPrompt('promptSnapshotSave', prompt);
+  }
   const source = fs.readFileSync(
     path.resolve(__dirname, '../../../public/js/current_text_snapshots.js'),
     'utf8'
@@ -69,8 +100,24 @@ function loadSnapshotsModule({
   if (typeof getCurrentWpm === 'function') {
     snapshots.configure({ getCurrentWpm });
   }
-  return { snapshots, saveCalls, toastCalls, logCalls };
+  return { snapshots, saveCalls, toastCalls, logCalls, body, timers };
 }
+
+test('truncated snapshot load presents success and warning concurrently for the short duration', async () => {
+  const { snapshots, body, timers } = loadSnapshotsModule({ realToast: true, loadResult: { ok: true, truncated: true } });
+  await snapshots.loadSnapshot();
+  const container = body.children[0];
+  assert.deepEqual(container.children.map((toast) => toast.textContent), [
+    'renderer.snapshots.alerts.load_success',
+    'renderer.snapshots.alerts.truncated',
+  ]);
+  assert.deepEqual(timers.map(({ delay }) => delay), [4500, 4500]);
+  assert.deepEqual(container.children.map((toast) => toast.dataset.state), ['visible', 'visible']);
+  timers.slice(0, 2).forEach(({ handler }) => handler());
+  assert.deepEqual(container.children.map((toast) => toast.dataset.state), ['closing', 'closing']);
+  timers.slice(2).forEach(({ handler }) => handler());
+  assert.equal(container.children.length, 0);
+});
 
 test('a blocked snapshot prompt reports busy without saving or reporting cancellation', async () => {
   const { snapshots, saveCalls, toastCalls } = loadSnapshotsModule({
@@ -120,7 +167,7 @@ test('manual snapshot prompt failure reports save failure instead of cancellatio
   assert.deepEqual(saveCalls, []);
   assert.deepEqual(JSON.parse(JSON.stringify(toastCalls)), [{
     key: 'renderer.snapshots.alerts.save_error',
-    options: { type: 'error' },
+    options: { duration: 'long' },
   }]);
   assert.equal(logCalls.filter(({ level }) => level === 'error').length, 1);
 });
@@ -182,7 +229,7 @@ test('manual snapshot save logs an invalid falsey IPC result while preserving th
   assert.equal(result, null);
   assert.deepEqual(JSON.parse(JSON.stringify(toastCalls)), [{
     key: 'renderer.snapshots.alerts.save_error',
-    options: { type: 'error' },
+    options: { duration: 'long' },
   }]);
   assert.deepEqual(logCalls.filter(({ level }) => level === 'error'), [{
     level: 'error',
@@ -198,7 +245,7 @@ test('manual snapshot load logs an invalid falsey IPC result while preserving th
   assert.equal(result, null);
   assert.deepEqual(JSON.parse(JSON.stringify(toastCalls)), [{
     key: 'renderer.snapshots.alerts.load_error',
-    options: { type: 'error' },
+    options: { duration: 'long' },
   }]);
   assert.deepEqual(logCalls.filter(({ level }) => level === 'error'), [{
     level: 'error',
@@ -227,11 +274,11 @@ test('manual snapshot operations reject malformed responses with operation-speci
   assert.deepEqual(loadResult, { code: 'CONFIRM_DENIED' });
   assert.deepEqual(JSON.parse(JSON.stringify(saveHarness.toastCalls)), [{
     key: 'renderer.snapshots.alerts.save_error',
-    options: { type: 'error' },
+    options: { duration: 'long' },
   }]);
   assert.deepEqual(JSON.parse(JSON.stringify(loadHarness.toastCalls)), [{
     key: 'renderer.snapshots.alerts.load_error',
-    options: { type: 'error' },
+    options: { duration: 'long' },
   }]);
   assert.deepEqual(JSON.parse(JSON.stringify(saveHarness.logCalls.filter(({ level }) => level === 'error'))), [{
     level: 'error',
@@ -264,11 +311,11 @@ test('manual snapshot operations log malformed failure envelopes while using gen
   assert.deepEqual(loadResult, { ok: false, code: 123 });
   assert.deepEqual(JSON.parse(JSON.stringify(saveHarness.toastCalls)), [{
     key: 'renderer.snapshots.alerts.save_error',
-    options: { type: 'error' },
+    options: { duration: 'long' },
   }]);
   assert.deepEqual(JSON.parse(JSON.stringify(loadHarness.toastCalls)), [{
     key: 'renderer.snapshots.alerts.load_error',
-    options: { type: 'error' },
+    options: { duration: 'long' },
   }]);
   assert.deepEqual(JSON.parse(JSON.stringify(saveHarness.logCalls.filter(({ level }) => level === 'error'))), [{
     level: 'error',

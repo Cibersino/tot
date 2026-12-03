@@ -10,6 +10,7 @@ function loadNotify({
   document: documentOverride = {},
   logger = null,
   alertHandler = () => {},
+  confirmHandler = () => true,
   setTimeoutHandler = (handler) => {
     if (typeof handler === 'function') handler();
     return 0;
@@ -37,9 +38,7 @@ function loadNotify({
     },
     document: documentOverride,
     alert: alertHandler,
-    confirm() {
-      return true;
-    },
+    confirm: confirmHandler,
     setTimeout: setTimeoutHandler,
     clearTimeout() {},
   };
@@ -86,7 +85,7 @@ function createRendererLoggerHarness() {
   };
 }
 
-function createToastHarness() {
+function createToastHarness({ logger = null } = {}) {
   const elementsById = new Map();
   const pendingTimers = [];
 
@@ -125,8 +124,9 @@ function createToastHarness() {
   };
   const notify = loadNotify({
     document,
-    setTimeoutHandler(handler) {
-      pendingTimers.push(handler);
+    logger,
+    setTimeoutHandler(handler, delay) {
+      pendingTimers.push({ handler, delay });
       return pendingTimers.length;
     },
     windowOverrides: {
@@ -285,6 +285,18 @@ test('notify registerCustomPrompt owns public prompt registration and rejects co
   );
 });
 
+test('alert and confirm resolve parameters and synchronously preserve the decision', () => {
+  const calls = [];
+  const notify = loadNotify({
+    alertHandler: (message) => calls.push(['alert', message]),
+    confirmHandler: (message) => { calls.push(['confirm', message]); return false; },
+    windowOverrides: { RendererI18n: { msgRenderer: (key, params) => `${key}:${params.value}` } },
+  });
+  assert.equal(notify.alert('notice', { value: 1 }), undefined);
+  assert.equal(notify.confirm('choice', { value: 2 }), false);
+  assert.deepEqual(calls, [['alert', 'notice:1'], ['confirm', 'choice:2']]);
+});
+
 test('notify registerCustomPrompt validates prompt names and handlers', () => {
   const notify = loadNotify();
 
@@ -301,18 +313,19 @@ test('notify registerCustomPrompt validates prompt names and handlers', () => {
 test('notify toasts expose semantic state without inline presentation', () => {
   const harness = createToastHarness();
 
-  harness.notify.toastEditorText('Saved', { type: 'info', duration: 4500 });
+  harness.notify.toast('Saved');
 
   const container = harness.body.children[0];
   const toast = container.children[0];
-  assert.equal(container.id, 'totEditorToastContainer');
+  assert.equal(container.id, 'totToastContainer');
   assert.equal(container.className, 'tot-toast-container');
   assert.equal(container.dataset.position, 'top-right');
   assert.equal(toast.className, 'tot-toast');
-  assert.equal(toast.dataset.type, 'info');
+  assert.equal(toast.dataset.type, undefined);
   assert.equal(toast.dataset.state, 'visible');
   assert.deepEqual(toast.style, {});
   assert.equal(harness.pendingTimers.length, 1);
+  assert.equal(harness.pendingTimers[0].delay, 4500);
 });
 
 test('toast fallback preserves a resolved main message including interpolation', () => {
@@ -330,15 +343,16 @@ test('toast fallback preserves a resolved main message including interpolation',
     },
   });
 
-  notify.toastMain('renderer.reading_test.entry.import.import_summary', {
+  notify.toast('renderer.reading_test.entry.import.import_summary', {
     params: { imported: 3 },
   });
 
   assert.deepEqual(alerts, ['renderer.reading_test.entry.import.import_summary: 3']);
 });
 
-test('toastEditorText fallback does not treat display text as an i18n key', () => {
+test('toast fallback does not resolve an already resolved message again', () => {
   const alerts = [];
+  const resolved = [];
   const notify = loadNotify({
     alertHandler(message) {
       alerts.push(message);
@@ -346,15 +360,29 @@ test('toastEditorText fallback does not treat display text as an i18n key', () =
     windowOverrides: {
       RendererI18n: {
         msgRenderer(key) {
-          return key === 'renderer.already_resolved' ? 'incorrectly re-resolved' : key;
+          resolved.push(key);
+          return 'renderer.already_resolved';
         },
       },
     },
   });
 
-  notify.toastEditorText('renderer.already_resolved');
+  notify.toast('renderer.source');
 
   assert.deepEqual(alerts, ['renderer.already_resolved']);
+  assert.deepEqual(resolved, ['renderer.source']);
+});
+
+test('toast duration standards, valid exceptions and invalid inputs have defined timing', () => {
+  const warnings = [];
+  const harness = createToastHarness({ logger: { warn: (...args) => warnings.push(args), warnOnce() {}, error() {} } });
+  for (const duration of ['long', 1234, 0, -1, Infinity, null, 'invalid', 2147483648]) {
+    harness.notify.toast('Message', { duration });
+  }
+  assert.deepEqual(harness.pendingTimers.map(({ delay }) => delay), [9000, 1234, 4500, 4500, 4500, 4500, 4500, 4500]);
+  assert.equal(harness.body.children.length, 1);
+  assert.equal(harness.body.children[0].children.length, 8);
+  assert.equal(warnings.length, 6);
 });
 
 test('toast stylesheet owns the modal-safe visual contract and the Arial font change', () => {

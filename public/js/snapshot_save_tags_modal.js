@@ -278,7 +278,7 @@
       log.warn(
         'Snapshot-tag preference bridge unavailable; snapshot-tag prompt cancelled.'
       );
-      if (!suppressExtractionCommunication(options)) window.Notify.notifyMain(MANAGER_UNAVAILABLE_ALERT_KEY);
+      if (!suppressExtractionCommunication(options)) window.Notify.alert(MANAGER_UNAVAILABLE_ALERT_KEY);
       return null;
     }
 
@@ -292,7 +292,7 @@
       log.error('Snapshot-tag preferences load failed; snapshot-tag prompt cancelled:', error);
     }
 
-    if (!suppressExtractionCommunication(options)) window.Notify.notifyMain(MANAGER_UNAVAILABLE_ALERT_KEY);
+    if (!suppressExtractionCommunication(options)) window.Notify.alert(MANAGER_UNAVAILABLE_ALERT_KEY);
     return null;
   }
 
@@ -301,7 +301,7 @@
       log.warn(
         'Snapshot-tag preference bridge unavailable; cannot persist snapshot-tag preferences.'
       );
-      if (!suppressExtractionCommunication(options)) window.Notify.notifyMain(MANAGER_UNAVAILABLE_ALERT_KEY);
+      if (!suppressExtractionCommunication(options)) window.Notify.alert(MANAGER_UNAVAILABLE_ALERT_KEY);
       return null;
     }
 
@@ -315,7 +315,7 @@
       log.error('Snapshot-tag preferences save failed:', error);
     }
 
-    if (!suppressExtractionCommunication(options)) window.Notify.notifyMain(MANAGER_UNAVAILABLE_ALERT_KEY);
+    if (!suppressExtractionCommunication(options)) window.Notify.alert(MANAGER_UNAVAILABLE_ALERT_KEY);
     return null;
   }
 
@@ -1081,7 +1081,7 @@
                 iconName: 'trash',
                 onClick: () => {
                   if (option.origin === 'default') {
-                    const confirmed = window.Notify.confirmMain(
+                    const confirmed = window.Notify.confirm(
                       'renderer.snapshots.manager.confirm_hide_default',
                       { label: option.label }
                     );
@@ -1095,7 +1095,7 @@
                     return;
                   }
 
-                  const confirmed = window.Notify.confirmMain(
+                  const confirmed = window.Notify.confirm(
                     'renderer.snapshots.manager.confirm_delete_custom',
                     { label: option.label }
                   );

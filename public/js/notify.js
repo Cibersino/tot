@@ -7,7 +7,7 @@
 // Responsibilities:
 // - Resolve renderer i18n keys to displayable text.
 // - Show blocking alerts and confirms for renderer notices.
-// - Show toast notifications for main and Text Editor contexts.
+// - Show transient toast notifications across renderer contexts.
 // - Own stack-aware renderer modal focus containment and per-open restoration.
 // - Provide a small, stable window.Notify surface for callers.
 
@@ -30,39 +30,27 @@
     return RendererI18n.msgRenderer(key, params);
   }
 
-  const TOAST_POSITIONS = new Set([
-    'top-right',
-    'bottom-right',
-    'top-left',
-    'bottom-left'
-  ]);
-
-  function normalizeToastPosition(position) {
-    return TOAST_POSITIONS.has(position) ? position : 'top-right';
-  }
-
-  function ensureToastContainer(containerId, position) {
-    let container = document.getElementById(containerId);
+  function ensureToastContainer() {
+    let container = document.getElementById('totToastContainer');
     if (!container) {
       container = document.createElement('div');
-      container.id = containerId;
+      container.id = 'totToastContainer';
       container.className = 'tot-toast-container';
       document.body.appendChild(container);
     }
-    container.dataset.position = normalizeToastPosition(position);
+    container.dataset.position = 'top-right';
     return container;
   }
 
-  function toastText(text, { containerId = 'totToastContainer', position = 'top-right', duration = 4500, type = 'info' } = {}) {
+  function toastText(text, duration) {
     if (!document || !document.body) {
       throw new Error('[notify] toastText unavailable: document/body not ready.');
     }
 
     const msg = (typeof text === 'string') ? text : String(text);
-    const container = ensureToastContainer(containerId, position);
+    const container = ensureToastContainer();
     const toast = document.createElement('div');
     toast.className = 'tot-toast';
-    toast.dataset.type = type;
     toast.dataset.state = 'entering';
     toast.textContent = msg;
 
@@ -81,7 +69,6 @@
       setTimeout(showToast, 0);
     }
 
-    const safeDuration = Number.isFinite(duration) ? Math.max(0, duration) : 4500;
     const removeToast = () => {
       toast.dataset.state = 'closing';
       setTimeout(() => {
@@ -89,11 +76,7 @@
       }, 250);
     };
 
-    if (safeDuration === 0) {
-      removeToast();
-    } else {
-      setTimeout(removeToast, safeDuration);
-    }
+    setTimeout(removeToast, duration);
   }
 
   // =============================================================================
@@ -374,7 +357,7 @@
   // =============================================================================
   // Dialog helpers and public entry points
   // =============================================================================
-  function notifyMain(key, params = {}) {
+  function alertNotice(key, params = {}) {
     const msg = resolveText(key, params);
     alertText(msg);
   }
@@ -384,7 +367,7 @@
     alert(text);
   }
 
-  function confirmMain(key, params = {}) {
+  function confirmNotice(key, params = {}) {
     const msg = resolveText(key, params);
     return confirm(msg);
   }
@@ -403,43 +386,27 @@
     notifyApi[promptName] = handler;
   }
 
-  function toastMain(key, { type = 'info', duration = 9000, params = {} } = {}) {
+  function toast(key, { duration = 'short', params = {} } = {}) {
+    let durationMs;
+    if (duration === 'short') {
+      durationMs = 4500;
+    } else if (duration === 'long') {
+      durationMs = 9000;
+    } else if (Number.isFinite(duration) && duration > 0 && duration <= 2147483647) {
+      durationMs = duration;
+    } else {
+      log.warn('Invalid toast duration; using short duration:', duration);
+      durationMs = 4500;
+    }
     const msg = resolveText(key, params);
     try {
-      toastText(msg, { containerId: 'totMainToastContainer', position: 'top-right', type, duration });
+      toastText(msg, durationMs);
     } catch (error) {
-      log.warn('toastMain failed; falling back to alert:', error);
+      log.warn('Toast presentation failed; falling back to alert:', error);
       try {
         alertText(msg);
       } catch (error) {
-        log.error('toastMain fallback failed:', error);
-      }
-    }
-  }
-
-  function toastEditorText(text, { type = 'info', duration = 4500 } = {}) {
-    try {
-      toastText(text, { containerId: 'totEditorToastContainer', position: 'top-right', type, duration });
-    } catch (error) {
-      log.warn('toastEditorText failed; falling back to alert:', error);
-      try {
-        alertText(text);
-      } catch (error) {
-        log.error('toastEditorText fallback failed:', error);
-      }
-    }
-  }
-
-  function notifyEditor(key, { type = 'info', duration = 4500, params = {} } = {}) {
-    const msg = resolveText(key, params);
-    try {
-      toastEditorText(msg, { type, duration });
-    } catch (error) {
-      log.warn('notifyEditor failed; falling back to notifyMain:', error);
-      try {
-        notifyMain(key);
-      } catch (error) {
-        log.error('notifyEditor fallback failed:', error);
+        log.error('Toast alert fallback failed:', error);
       }
     }
   }
@@ -450,14 +417,12 @@
   const notifyApi = {
     activateModalFocus,
     claimModalEscape,
-    confirmMain,
+    confirm: confirmNotice,
     deactivateModalFocus,
     isTopModal,
-    notifyMain,
-    notifyEditor,
+    alert: alertNotice,
     registerCustomPrompt,
-    toastMain,
-    toastEditorText
+    toast
   };
   window.Notify = notifyApi;
 })();

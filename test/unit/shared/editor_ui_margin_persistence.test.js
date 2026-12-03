@@ -72,7 +72,7 @@ function createHarness({ editorAPI } = {}) {
       };
     },
     Notify: {
-      notifyEditor(...args) {
+      toast(...args) {
         editorToastCalls.push(args);
       },
     },
@@ -246,7 +246,6 @@ test('persistEditorFontSizePx restores the optimistic size and shows one failure
   assert.equal(harness.state.editorFontSizePx, 20);
   assert.deepEqual(JSON.parse(JSON.stringify(harness.editorToastCalls)), [[
     'renderer.editor.alerts.font_size_save_failed',
-    { type: 'error' },
   ]]);
 });
 
@@ -305,14 +304,12 @@ test('persistEditorMaximizedTextWidthPx retains a reset width and warns when Mai
   assert.equal(harness.documentElement.style.values['--editor-maximized-text-width'], '960px');
   assert.deepEqual(JSON.parse(JSON.stringify(harness.editorToastCalls)), [[
     'renderer.editor.alerts.maximized_text_width_not_persisted',
-    { type: 'warn' },
   ]]);
 
   assert.equal(await harness.ui.resetEditorMaximizedTextWidth(), true);
   assert.equal(attempts, 2);
   assert.deepEqual(JSON.parse(JSON.stringify(harness.editorToastCalls)), [[
     'renderer.editor.alerts.maximized_text_width_not_persisted',
-    { type: 'warn' },
   ]]);
 });
 
@@ -344,6 +341,5 @@ test('gutter dragging retains its new width and warns when Main reports failed d
   assert.equal(harness.state.maximizedTextWidthPx, draggedWidth);
   assert.deepEqual(JSON.parse(JSON.stringify(harness.editorToastCalls)), [[
     'renderer.editor.alerts.maximized_text_width_not_persisted',
-    { type: 'warn' },
   ]]);
 });

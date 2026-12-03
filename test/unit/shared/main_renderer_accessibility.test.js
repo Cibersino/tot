@@ -456,13 +456,13 @@ async function createRendererHarness({
       },
       deactivateModalFocus() {},
       isTopModal() { return true; },
-      notifyMain(key) {
+      alert(key) {
         notifications.push(key);
-        notificationCalls.push({ key, method: 'notifyMain' });
+        notificationCalls.push({ key, method: 'alert' });
       },
-      toastMain(key) {
+      toast(key) {
         notifications.push(key);
-        notificationCalls.push({ key, method: 'toastMain' });
+        notificationCalls.push({ key, method: 'toast' });
       },
       ...notifyOverrides,
     }),
@@ -1089,7 +1089,7 @@ test('main startup defers an unexpected spellcheck availability failure notice u
   assert.deepEqual(harness.notifications, ['renderer.main.alerts.spellcheck_availability_failed']);
   assert.deepEqual(harness.notificationCalls, [{
     key: 'renderer.main.alerts.spellcheck_availability_failed',
-    method: 'toastMain',
+    method: 'toast',
   }]);
 });
 
@@ -1118,7 +1118,7 @@ test('main startup discloses a default-preset catalog failure only after READY',
   assert.deepEqual(harness.notifications, ['renderer.presets.alerts.catalog_load_partial']);
   assert.deepEqual(harness.notificationCalls, [{
     key: 'renderer.presets.alerts.catalog_load_partial',
-    method: 'notifyMain',
+    method: 'alert',
   }]);
 });
 
@@ -1134,7 +1134,7 @@ test('main startup distinguishes a complete default-preset catalog failure', asy
   assert.deepEqual(harness.notifications, ['renderer.presets.alerts.catalog_load_complete']);
   assert.deepEqual(harness.notificationCalls, [{
     key: 'renderer.presets.alerts.catalog_load_complete',
-    method: 'notifyMain',
+    method: 'alert',
   }]);
   assert.deepEqual(harness.errors, []);
 });
@@ -1158,20 +1158,21 @@ test('main renderer keeps stopwatch controls named without visual tooltips acros
   assert.deepEqual(harness.errors, []);
 });
 
-test('main renderer delivers Help tips through Notify toastMain', async () => {
-  const toastKeys = [];
+test('main renderer delivers Help tips through Notify toast', async () => {
+  const toastCalls = [];
   const notifyKeys = [];
   const harness = await createRendererHarness({
     notifyOverrides: {
-      notifyMain(key) { notifyKeys.push(key); },
-      toastMain(key) { toastKeys.push(key); },
+      alert(key) { notifyKeys.push(key); },
+      toast(key, options) { toastCalls.push({ key, options }); },
     },
   });
 
   harness.getElement('btnHelp').dispatch('click');
 
-  assert.equal(toastKeys.length, 1);
-  assert.match(toastKeys[0], /^renderer\.tips\.tip\d+$/);
+  assert.equal(toastCalls.length, 1);
+  assert.match(toastCalls[0].key, /^renderer\.tips\.tip\d+$/);
+  assert.equal(toastCalls[0].options.duration, 'long');
   assert.deepEqual(notifyKeys, []);
   assert.deepEqual(harness.errors, []);
 });
@@ -1189,7 +1190,7 @@ test('Help selects blank individual tips and avoids immediately repeating a sele
   const toastKeys = [];
   const harness = await createRendererHarness({
     getHelpTips: () => ({ tip2: '', tip10: '   ', other: 'Ignored' }),
-    notifyOverrides: { toastMain: (key) => toastKeys.push(key) },
+    notifyOverrides: { toast: (key) => toastKeys.push(key) },
   });
   harness.getElement('btnHelp').dispatch('click');
   harness.getElement('btnHelp').dispatch('click');
@@ -1201,7 +1202,7 @@ test('Help selects blank individual tips and avoids immediately repeating a sele
 test('Help passes a numbered tip with a non-string value to the normal notification path', async () => {
   const harness = await createRendererHarness({ getHelpTips: () => ({ tip3: null }) });
   harness.getElement('btnHelp').dispatch('click');
-  assert.deepEqual(harness.notificationCalls, [{ key: 'renderer.tips.tip3', method: 'toastMain' }]);
+  assert.deepEqual(harness.notificationCalls, [{ key: 'renderer.tips.tip3', method: 'toast' }]);
 });
 
 test('Main stays usable when reading-test registration fails and the session is inactive or unknown', async () => {
@@ -1271,8 +1272,8 @@ test('main renderer logs Help-tip toast failures without a feature-local dialog 
   const notifyKeys = [];
   const harness = await createRendererHarness({
     notifyOverrides: {
-      notifyMain(key) { notifyKeys.push(key); },
-      toastMain(key) {
+      alert(key) { notifyKeys.push(key); },
+      toast(key) {
         toastKeys.push(key);
         throw toastFailure;
       },
@@ -1802,7 +1803,7 @@ test('OCR consumers use the renderer resolver contract and report every unavaila
   const notifications = [];
   const window = {
     getLogger: () => ({ debug() {}, info() {}, warn() {}, error() {} }),
-    Notify: { notifyMain(key) { notifications.push(key); } },
+    Notify: { alert(key) { notifications.push(key); } },
   };
   const context = vm.createContext({ window, console });
   for (const name of [
@@ -2097,7 +2098,7 @@ test('real logo action honors Main readiness and reports an admitted opening fai
   logo.dispatch('click');
   await flushAsyncWork();
   assert.deepEqual(openedUrls, ['https://totapp.org/']);
-  assert.deepEqual(harness.notificationCalls, [{ key: 'renderer.info.external.blocked', method: 'notifyMain' }]);
+  assert.deepEqual(harness.notificationCalls, [{ key: 'renderer.info.external.blocked', method: 'alert' }]);
 });
 
 test('speed presets become visible with their localized accessible name after startup translation', async () => {

@@ -52,41 +52,41 @@
   function handleSaveResult(result) {
     if (!isSnapshotIpcResult(result)) {
       log.error('Snapshot save IPC returned an invalid result:', result);
-      window.Notify.toastMain(TOAST_KEYS.saveError, { type: 'error' });
+      window.Notify.toast(TOAST_KEYS.saveError, { duration: 'long' });
       return;
     }
     if (result.ok !== true) {
       const code = result.code;
       if (code === 'CANCELLED') return;
       if (code === 'PATH_OUTSIDE_SNAPSHOTS') {
-        window.Notify.toastMain(TOAST_KEYS.outside, { type: 'warn' });
+        window.Notify.toast(TOAST_KEYS.outside, { duration: 'long' });
         return;
       }
-      window.Notify.toastMain(TOAST_KEYS.saveError, { type: 'error' });
+      window.Notify.toast(TOAST_KEYS.saveError, { duration: 'long' });
       return;
     }
-    window.Notify.toastMain(TOAST_KEYS.saveSuccess, { type: 'info', duration: 2500 });
+    window.Notify.toast(TOAST_KEYS.saveSuccess, { duration: 'short' });
   }
 
   function handleLoadResult(result) {
     if (!isSnapshotIpcResult(result)) {
       log.error('Snapshot load IPC returned an invalid result:', result);
-      window.Notify.toastMain(TOAST_KEYS.loadError, { type: 'error' });
+      window.Notify.toast(TOAST_KEYS.loadError, { duration: 'long' });
       return;
     }
     if (result.ok !== true) {
       const code = result.code;
       if (code === 'CANCELLED' || code === 'CONFIRM_DENIED') return;
       if (code === 'PATH_OUTSIDE_SNAPSHOTS') {
-        window.Notify.toastMain(TOAST_KEYS.outside, { type: 'warn' });
+        window.Notify.toast(TOAST_KEYS.outside, { duration: 'long' });
         return;
       }
-      window.Notify.toastMain(TOAST_KEYS.loadError, { type: 'error' });
+      window.Notify.toast(TOAST_KEYS.loadError, { duration: 'long' });
       return;
     }
-    window.Notify.toastMain(TOAST_KEYS.loadSuccess, { type: 'info', duration: 2500 });
+    window.Notify.toast(TOAST_KEYS.loadSuccess, { duration: 'short' });
     if (result.truncated) {
-      window.Notify.toastMain(TOAST_KEYS.truncated, { type: 'warn', duration: 3500 });
+      window.Notify.toast(TOAST_KEYS.truncated, { duration: 'short' });
     }
   }
 
@@ -97,13 +97,13 @@
     try {
       if (!window.electronAPI || typeof window.electronAPI.saveCurrentTextSnapshot !== 'function') {
         log.warn('saveCurrentTextSnapshot unavailable in electronAPI');
-        window.Notify.toastMain(TOAST_KEYS.unavailable, { type: 'error' });
+        window.Notify.toast(TOAST_KEYS.unavailable, { duration: 'long' });
         return { ok: false, code: 'WRITE_FAILED' };
       }
 
       const payload = await window.Notify.promptSnapshotSave({ canPresent });
       if (payload && payload.modalAdmissionBlocked === true) {
-        window.Notify.toastMain('renderer.main.alerts.modal_action_blocked', { type: 'info' });
+        window.Notify.toast('renderer.main.alerts.modal_action_blocked', { duration: 'long' });
         return { ok: false, code: 'MODAL_BUSY' };
       }
       if (!payload) {
@@ -113,7 +113,7 @@
       const normalizedTags = snapshotTagCatalog.normalizeTags(payload.tags);
       if (!normalizedTags) {
         log.error('Snapshot save prompt returned invalid tags.');
-        window.Notify.toastMain(TOAST_KEYS.saveError, { type: 'error' });
+        window.Notify.toast(TOAST_KEYS.saveError, { duration: 'long' });
         return { ok: false, code: 'INVALID_SCHEMA' };
       }
       const includeCount = payload.includeCount === true;
@@ -132,7 +132,7 @@
       if (includeReading) {
         if (typeof getCurrentWpm !== 'function') {
           log.error('Current WPM provider unavailable for snapshot reading metadata.');
-          window.Notify.toastMain(TOAST_KEYS.saveError, { type: 'error' });
+          window.Notify.toast(TOAST_KEYS.saveError, { duration: 'long' });
           return { ok: false, code: 'WRITE_FAILED' };
         }
         savePayload.wpm = getCurrentWpm();
@@ -143,7 +143,7 @@
       return saveResult;
     } catch (error) {
       log.error('snapshot save failed:', error);
-      window.Notify.toastMain(TOAST_KEYS.saveError, { type: 'error' });
+      window.Notify.toast(TOAST_KEYS.saveError, { duration: 'long' });
       return { ok: false, code: 'WRITE_FAILED', error: String(error) };
     }
   }
@@ -152,7 +152,7 @@
     try {
       if (!window.electronAPI || typeof window.electronAPI.loadCurrentTextSnapshot !== 'function') {
         log.warn('loadCurrentTextSnapshot unavailable in electronAPI');
-        window.Notify.toastMain(TOAST_KEYS.unavailable, { type: 'error' });
+        window.Notify.toast(TOAST_KEYS.unavailable, { duration: 'long' });
         return { ok: false, code: 'READ_FAILED' };
       }
       const loadResult = await window.electronAPI.loadCurrentTextSnapshot();
@@ -160,7 +160,7 @@
       return loadResult;
     } catch (error) {
       log.error('snapshot load failed:', error);
-      window.Notify.toastMain(TOAST_KEYS.loadError, { type: 'error' });
+      window.Notify.toast(TOAST_KEYS.loadError, { duration: 'long' });
       return { ok: false, code: 'READ_FAILED', error: String(error) };
     }
   }

@@ -276,7 +276,7 @@
               'openAppDoc not available; blocked app doc:',
               docKey
             );
-            window.Notify.notifyMain('renderer.info.appdoc.blocked');
+            window.Notify.alert('renderer.info.appdoc.blocked');
             return;
           }
 
@@ -285,12 +285,12 @@
               if (!result || result.ok !== true) {
                 const notificationKey = mapAppDocFailureReasonToKey(result && result.reason);
                 log.warn('App doc blocked or failed:', docKey, result);
-                window.Notify.notifyMain(notificationKey);
+                window.Notify.alert(notificationKey);
               }
             })
             .catch((error) => {
               log.warn('App doc request or result handling failed:', docKey, error);
-              window.Notify.notifyMain('renderer.info.appdoc.error');
+              window.Notify.alert('renderer.info.appdoc.error');
             });
           return;
         }
@@ -301,7 +301,7 @@
             'openExternalUrl not available; blocked navigation to:',
             resolvedHref
           );
-          window.Notify.notifyMain('renderer.info.external.blocked');
+          window.Notify.alert('renderer.info.external.blocked');
           return;
         }
 
@@ -310,12 +310,12 @@
             if (!result || result.ok !== true) {
               const notificationKey = mapExternalFailureReasonToKey(result && result.reason);
               log.warn('External URL blocked or failed:', resolvedHref, result);
-              window.Notify.notifyMain(notificationKey);
+              window.Notify.alert(notificationKey);
             }
           })
           .catch((error) => {
             log.warn('External URL request or result handling failed:', resolvedHref, error);
-            window.Notify.notifyMain('renderer.info.external.error');
+            window.Notify.alert('renderer.info.external.error');
           });
       } catch (error) {
         log.error('Error handling info modal link click:', error);

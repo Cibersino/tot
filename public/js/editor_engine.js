@@ -471,7 +471,7 @@
     }
 
     function notifyTextTruncated() {
-      window.Notify.notifyEditor('renderer.editor.alerts.text_truncated', { type: 'warn', duration: 5000 });
+      window.Notify.toast('renderer.editor.alerts.text_truncated', { duration: 'short' });
     }
 
     function notifyIfTruncated(truncated) {
@@ -536,7 +536,7 @@
           : 'renderer.editor.alerts.paste_truncated';
         const available = getInsertionCapacity();
         if (available <= 0) {
-          window.Notify.notifyEditor(limitAlertKey, { type: 'warn' });
+          window.Notify.toast(limitAlertKey);
           ctx.ui.restoreFocusToEditor();
           return { inserted: 0, truncated: false };
         }
@@ -556,7 +556,7 @@
         }
 
         if (truncated) {
-          window.Notify.notifyEditor(truncatedAlertKey, { type: 'warn', duration: 5000 });
+          window.Notify.toast(truncatedAlertKey, { duration: 'short' });
         }
 
         ctx.ui.restoreFocusToEditor();
@@ -592,13 +592,13 @@
 
         const text = String(getText(ev) || '');
         if (!text) {
-          window.Notify.notifyEditor(noTextAlertKey, { type: 'warn' });
+          window.Notify.toast(noTextAlertKey);
           ctx.ui.restoreFocusToEditor();
           return;
         }
 
         if (text.length > ctx.PASTE_ALLOW_LIMIT) {
-          window.Notify.notifyEditor(tooBigAlertKey, { type: 'warn', duration: 5000 });
+          window.Notify.toast(tooBigAlertKey, { duration: 'short' });
           ctx.ui.restoreFocusToEditor();
           return;
         }
