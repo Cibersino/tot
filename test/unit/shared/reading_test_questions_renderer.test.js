@@ -222,7 +222,6 @@ function createRendererHarness({
   rejectionHadEstablishedState = true,
   rejectionRestorationFailed = false,
   reporterThrows = false,
-  initPayloadOnSubscribe = null,
   messageOverrides = {},
   questionsCoreOverride = null,
   missingRequiredElement = '',
@@ -368,7 +367,6 @@ function createRendererHarness({
           throw onInitDataRegistrationError;
         }
         callbacks.initData = callback;
-        if (initPayloadOnSubscribe) callback(initPayloadOnSubscribe);
         if (onInitDataRegistrationError) throw onInitDataRegistrationError;
       },
       onSettingsChanged(callback) {
@@ -898,7 +896,7 @@ test('Questions continues percentage processing when a translation omits its pla
   assert.ok(missingPlaceholderTemplates.includes('Chance'));
 });
 
-test('Questions stops replay work when settings-listener registration throws', async () => {
+test('Questions ignores init after settings-listener registration throws', async () => {
   const questionPayload = {
     developerEmail: 'support@example.test',
     questions: [{
@@ -909,9 +907,9 @@ test('Questions stops replay work when settings-listener registration throws', a
   };
   const registrationError = new Error('settings listener registration failed');
   const harness = createRendererHarness({
-    initPayloadOnSubscribe: questionPayload,
     onSettingsChangedRegistrationError: registrationError,
   });
+  harness.callbacks.initData(questionPayload);
   await flushRendererWork();
 
   assert.equal(harness.getGetSettingsCalls(), 0);
@@ -936,13 +934,11 @@ test('Questions contains synchronous init-listener registration failures', async
   const scenarios = [
     { name: 'before callback acceptance', onInitDataThrowBeforeRegister: true },
     { name: 'after callback retention', deliverPayloadAfterFailure: true },
-    { name: 'after replay delivery', replayPayload: true },
   ];
 
   for (const scenario of scenarios) {
     const registrationError = new Error(`init listener registration failed ${scenario.name}`);
     const harness = createRendererHarness({
-      initPayloadOnSubscribe: scenario.replayPayload ? questionPayload : null,
       onInitDataRegistrationError: registrationError,
       onInitDataThrowBeforeRegister: !!scenario.onInitDataThrowBeforeRegister,
     });
@@ -1128,22 +1124,22 @@ test('Questions renders a later valid payload while the language remains unchang
   assert.deepEqual(harness.translationRequests, ['en', 'en', 'en']);
 });
 
-test('Questions treats an initial-settings failure after replay establishment as recoverable', async () => {
+test('Questions treats an init render transition failure as recoverable after initial settings', async () => {
   const harness = createRendererHarness({
     rejectBeforeApplyLanguage: 'en',
     rejectTransitionRequestNumber: 2,
-    initPayloadOnSubscribe: {
-      developerEmail: 'support@example.test',
-      questions: [{
-        id: 'q1',
-        prompt: 'Question one?',
-        correctOptionId: 'a',
-        options: [
-          { id: 'a', text: 'Answer A' },
-          { id: 'b', text: 'Answer B' },
-        ],
-      }],
-    },
+  });
+  harness.callbacks.initData({
+    developerEmail: 'support@example.test',
+    questions: [{
+      id: 'q1',
+      prompt: 'Question one?',
+      correctOptionId: 'a',
+      options: [
+        { id: 'a', text: 'Answer A' },
+        { id: 'b', text: 'Answer B' },
+      ],
+    }],
   });
 
   await flushRendererWork();

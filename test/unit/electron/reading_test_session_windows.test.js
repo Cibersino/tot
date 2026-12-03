@@ -301,6 +301,7 @@ test('question and result modal windows register while live and deregister on cl
   assert.deepEqual(lifecycle, [['created', questionsWin]]);
   questionsWin.emit('ready-to-show');
   assert.equal(questionsWin.isVisible(), true);
+  await new Promise((resolve) => setImmediate(resolve));
   assert.equal(questionsWin.getSent()[0].channel, 'reading-test-questions-init');
   questionsWin.emit('closed');
   assert.deepEqual(await questionsPromise, { ok: true });
@@ -358,6 +359,7 @@ test('question and result modal windows ignore and diagnose throwing optional li
     developerEmail: 'support@example.test',
   });
   questionsWin.emit('ready-to-show');
+  await new Promise((resolve) => setImmediate(resolve));
   questionsWin.emit('closed');
   assert.deepEqual(await questionsPromise, { ok: true });
   assert.equal(questionsWin.isVisible(), true);
@@ -383,6 +385,78 @@ test('question and result modal windows ignore and diagnose throwing optional li
       'Reading-test result window close registration failed (ignored):',
     ]
   );
+});
+
+test('questions window shows at ready-to-show and sends after document load in either order', async (t) => {
+  for (const loadFirst of [false, true]) {
+    const win = createModalWindowDouble();
+    let resolveLoad;
+    win.loadFile = () => new Promise((resolve) => { resolveLoad = resolve; });
+    const windows = loadFreshReadingTestSessionWindows(t, { BrowserWindow: function BrowserWindowDouble() { return win; } });
+    const questions = [{ id: 'q1' }];
+    const result = windows.openQuestionsWindow(questions, {
+      resolveMainWindow: () => createWindowDouble(), log: { warn() {} }, developerEmail: 'support@example.test',
+    });
+    if (loadFirst) {
+      resolveLoad();
+      await new Promise((resolve) => setImmediate(resolve));
+      assert.deepEqual(win.getSent(), []);
+    }
+    win.emit('ready-to-show');
+    assert.equal(win.isVisible(), true);
+    if (!loadFirst) {
+      assert.deepEqual(win.getSent(), []);
+      resolveLoad();
+    }
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.deepEqual(win.getSent(), [{ channel: 'reading-test-questions-init', payload: { developerEmail: 'support@example.test', questions } }]);
+    win.emit('closed');
+    assert.deepEqual(await result, { ok: true });
+  }
+});
+
+test('questions init is not sent after closing while document load is pending', async (t) => {
+  const win = createModalWindowDouble();
+  let resolveLoad;
+  win.loadFile = () => new Promise((resolve) => { resolveLoad = resolve; });
+  const windows = loadFreshReadingTestSessionWindows(t, { BrowserWindow: function BrowserWindowDouble() { return win; } });
+  const result = windows.openQuestionsWindow([{ id: 'q1' }], {
+    resolveMainWindow: () => createWindowDouble(), log: { warn() {} },
+  });
+  win.emit('ready-to-show');
+  win.emit('closed');
+  assert.deepEqual(await result, { ok: true });
+  resolveLoad();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(win.getSent(), []);
+});
+
+test('questions window preserves load and init-send failure outcomes', async (t) => {
+  for (const failure of ['load-before-show', 'load-after-show', 'send']) {
+    const win = createModalWindowDouble();
+    let resolveLoad;
+    let rejectLoad;
+    let closeCount = 0;
+    const warnings = [];
+    win.loadFile = () => new Promise((resolve, reject) => { resolveLoad = resolve; rejectLoad = reject; });
+    win.close = () => { closeCount += 1; win.destroyed = true; win.emit('closed'); };
+    if (failure === 'send') win.webContents.send = () => { throw new Error('send failed'); };
+    const windows = loadFreshReadingTestSessionWindows(t, { BrowserWindow: function BrowserWindowDouble() { return win; } });
+    const result = windows.openQuestionsWindow([{ id: 'q1' }], {
+      resolveMainWindow: () => createWindowDouble(), log: { warn(...args) { warnings.push(args); } },
+    });
+    if (failure !== 'load-before-show') win.emit('ready-to-show');
+    if (failure.startsWith('load')) rejectLoad(new Error('load failed'));
+    else resolveLoad();
+    assert.deepEqual(await result, {
+      ok: false, code: failure.startsWith('load') ? 'QUESTIONS_WINDOW_LOAD_FAILED' : 'QUESTIONS_WINDOW_INIT_FAILED',
+    });
+    if (failure === 'load-before-show') win.emit('ready-to-show');
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(closeCount, 1);
+    assert.match(warnings[0][0], failure.startsWith('load') ? /load failed/u : /init failed/u);
+    assert.deepEqual(win.getSent(), []);
+  }
 });
 
 test('result window shows at ready-to-show and sends after document load in either order', async (t) => {

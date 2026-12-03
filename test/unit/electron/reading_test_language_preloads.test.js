@@ -87,6 +87,42 @@ test('result init is live-only and subscriptions are independently removable', (
   assert.equal(received.length, 3);
 });
 
+test('questions init is live-only and subscriptions are independently removable', () => {
+  const harness = loadPreload('electron/reading_test_questions_preload.js', 'readingTestQuestionsAPI');
+  const received = [];
+  const callback = (payload) => received.push(payload);
+  harness.emit('reading-test-questions-init', { questions: ['early'] });
+  const unsubscribeFirst = harness.api.onInitData(callback);
+  const unsubscribeSecond = harness.api.onInitData(callback);
+  assert.deepEqual(received, []);
+  harness.emit('reading-test-questions-init', { questions: ['live'] });
+  assert.deepEqual(received, [{ questions: ['live'] }, { questions: ['live'] }]);
+  unsubscribeFirst();
+  harness.emit('reading-test-questions-init', { questions: ['next'] });
+  assert.deepEqual(received, [{ questions: ['live'] }, { questions: ['live'] }, { questions: ['next'] }]);
+  unsubscribeSecond();
+  harness.emit('reading-test-questions-init', { questions: ['late'] });
+  assert.equal(received.length, 3);
+});
+
+test('questions subscriptions isolate callback errors and reject invalid callbacks', () => {
+  const harness = loadPreload('electron/reading_test_questions_preload.js', 'readingTestQuestionsAPI');
+  for (const [key, channel] of [['onInitData', 'reading-test-questions-init'], ['onSettingsChanged', 'settings-updated']]) {
+    const callbackError = new Error(`${key} failed`);
+    const received = [];
+    const invalidUnsubscribe = harness.api[key](null);
+    assert.equal(typeof invalidUnsubscribe, 'function');
+    invalidUnsubscribe();
+    const unsubscribeThrowing = harness.api[key](() => { throw callbackError; });
+    const unsubscribeReceiving = harness.api[key]((payload) => received.push(payload));
+    harness.emit(channel, { value: key });
+    assert.deepEqual(received, [{ value: key }]);
+    assert.ok(harness.errors.some((entry) => entry[1] === callbackError));
+    unsubscribeThrowing();
+    unsubscribeReceiving();
+  }
+});
+
 for (const [relativePath, apiName] of [
   ['electron/reading_test_questions_preload.js', 'readingTestQuestionsAPI'],
   ['electron/reading_test_result_preload.js', 'readingTestResultAPI'],

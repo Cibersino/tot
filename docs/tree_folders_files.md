@@ -302,7 +302,7 @@ tot/
 - `electron/language_preload.js` — Preload de la ventana de idioma; expone `window.languageAPI` para leer el idioma y las opciones seleccionables del catálogo, y para solicitar una selección. Solo comunica `language-selected` cuando main acepta el ID.
 - `electron/flotante_preload.js` — Preload del Cronómetro Flotante.
 - `electron/text_time_calculator_preload.js` — Preload de la Calculadora rápida: expone `window.textTimeCalculatorAPI` (`getSettings`, `onSettingsChanged`) hacia `public/text_time_calculator.js`.
-- `electron/reading_test_questions_preload.js` — Preload del modal de preguntas del reading speed test; expone `window.readingTestQuestionsAPI` y bufferiza/reproduce el payload init del cuestionario.
+- `electron/reading_test_questions_preload.js` — Preload del modal de preguntas del reading speed test; expone `window.readingTestQuestionsAPI` y entrega el payload init mediante una suscripción en vivo.
 - `electron/reading_test_result_preload.js` — Preload del modal de resultado del reading speed test; expone `window.readingTestResultAPI` y entrega el payload init mediante una suscripción en vivo.
 
 **Renderer (UI / ventanas):**
