@@ -3,27 +3,31 @@
 
 const { contextBridge, ipcRenderer } = require('electron');
 
+function subscribe(channel, cb, callbackErrorMessage, unsubscribeErrorMessage) {
+  const listener = (_event, payload) => {
+    try {
+      cb(payload);
+    } catch (error) {
+      console.error(callbackErrorMessage, error);
+    }
+  };
+  ipcRenderer.on(channel, listener);
+  return () => {
+    try {
+      ipcRenderer.removeListener(channel, listener);
+    } catch (error) {
+      console.error(unsubscribeErrorMessage, error);
+    }
+  };
+}
 
 const api = {
   reportRendererI18nFailure: (payload) => ipcRenderer.send('renderer-i18n-failed', payload),
   // Receive status updates from main (channel is now 'crono-state')
-  onState: (cb) => {
-    const wrapper = (_e, state) => {
-      try {
-        cb(state);
-      } catch (error) {
-        console.error(error);
-      }
-    };
-    ipcRenderer.on('crono-state', wrapper);
-    return () => {
-      try {
-        ipcRenderer.removeListener('crono-state', wrapper);
-      } catch (error) {
-        console.error('removeListener error (crono-state):', error);
-      }
-    };
-  },
+  onState: (cb) => subscribe(
+    'crono-state', cb, 'Floating Stopwatch state callback failed:',
+    'Floating Stopwatch state listener removal failed (ignored):'
+  ),
 
   // Send a toggle or reset command to main.
   sendCommand: (cmd) => {
@@ -32,23 +36,10 @@ const api = {
 
   // Get settings to know the language (reuses handler from main)
   getSettings: () => ipcRenderer.invoke('get-settings'),
-  onSettingsChanged: (cb) => {
-    const listener = (_e, settings) => {
-      try {
-        cb(settings);
-      } catch (error) {
-        console.error('settings callback error:', error);
-      }
-    };
-    ipcRenderer.on('settings-updated', listener);
-    return () => {
-      try {
-        ipcRenderer.removeListener('settings-updated', listener);
-      } catch (error) {
-        console.error('removeListener error (settings-updated):', error);
-      }
-    };
-  }
+  onSettingsChanged: (cb) => subscribe(
+    'settings-updated', cb, 'settings callback error:',
+    'Floating Stopwatch settings listener removal failed (ignored):'
+  )
 };
 
 contextBridge.exposeInMainWorld('flotanteAPI', api);
