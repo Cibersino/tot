@@ -59,17 +59,27 @@ const api = {
   // Reliable init hook
   onInit,
 
-  // Edit preset (main will handle confirmation + silent delete + creation)
+  // Main handles confirmation and preset replacement.
   editPreset: (originalName, newPreset) =>
     ipcRenderer.invoke('edit-preset', { originalName, newPreset }),
 
   getSettings: () => ipcRenderer.invoke('get-settings'),
   onSettingsChanged: (cb) => {
     const listener = (_e, settings) => {
-      try { cb(settings); } catch (error) { console.error('settings callback error:', error); }
+      try {
+        cb(settings);
+      } catch (error) {
+        console.error('settings callback error:', error);
+      }
     };
     ipcRenderer.on('settings-updated', listener);
-    return () => { try { ipcRenderer.removeListener('settings-updated', listener); } catch (error) { console.error('removeListener error (settings-updated):', error); } };
+    return () => {
+      try {
+        ipcRenderer.removeListener('settings-updated', listener);
+      } catch (error) {
+        console.error('removeListener error (settings-updated):', error);
+      }
+    };
   },
 };
 
