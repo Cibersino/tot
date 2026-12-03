@@ -32,11 +32,12 @@ body {
   width: 100%;
 }
 
-.text-time-calculator__target-row {
+.text-time-calculator__target-row,
+.text-time-calculator__row {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: 76px 160px;
+  column-gap: 12px;
   align-items: center;
-  gap: 8px;
 }
 
 .text-time-calculator__target-label,
@@ -52,21 +53,13 @@ body {
 }
 
 .text-time-calculator__row {
-  display: grid;
-  grid-template-columns: 76px minmax(0, 1fr);
-  column-gap: 12px;
   row-gap: 4px;
-  align-items: center;
 }
 
 .text-time-calculator__row-control,
 .text-time-calculator__target-combobox,
 .text-time-calculator__field {
   width: 100%;
-}
-
-.text-time-calculator__target-combobox {
-  min-width: 0;
 }
 
 .text-time-calculator__row-control {
@@ -144,8 +137,11 @@ body {
   pointer-events: none;
 }
 
-.text-time-calculator__output {
+.text-time-calculator__output:not([hidden]) {
   display: inline-flex;
+}
+
+.text-time-calculator__output {
   align-items: center;
   width: 100%;
   min-height: 30px;
