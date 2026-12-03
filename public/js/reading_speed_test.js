@@ -390,11 +390,11 @@
   function refreshPoolEntriesFromResult(result) {
     if (!isPayloadObject(result) || typeof result.ok !== 'boolean') {
       log.error('Reading-test entry-flow result invalid:', result);
-      window.Notify.notifyMain('renderer.reading_test.alerts.pool_error');
+      window.Notify.alert('renderer.reading_test.alerts.pool_error');
       return false;
     }
     if (result.ok !== true) {
-      window.Notify.notifyMain(
+      window.Notify.alert(
         typeof result.guidanceKey === 'string'
           ? result.guidanceKey
           : 'renderer.reading_test.alerts.pool_error'
@@ -403,11 +403,11 @@
     }
     if (typeof result.canOpen !== 'boolean') {
       log.error('Reading-test entry-flow result missing canOpen flag:', result);
-      window.Notify.notifyMain('renderer.reading_test.alerts.pool_error');
+      window.Notify.alert('renderer.reading_test.alerts.pool_error');
       return false;
     }
     if (!result.canOpen) {
-      window.Notify.notifyMain(
+      window.Notify.alert(
         typeof result.guidanceKey === 'string'
           ? result.guidanceKey
           : 'renderer.reading_test.alerts.precondition_blocked'
@@ -420,7 +420,7 @@
       || typeof result.showBundledEntries !== 'boolean'
       || typeof result.entryEmptyState !== 'string') {
       log.error('Reading-test entry-flow success payload invalid:', result);
-      window.Notify.notifyMain('renderer.reading_test.alerts.pool_error');
+      window.Notify.alert('renderer.reading_test.alerts.pool_error');
       return false;
     }
 
@@ -439,7 +439,7 @@
       log.warn(
         'getReadingTestEntryData unavailable; reading speed test entry flow skipped.'
       );
-      window.Notify.notifyMain('renderer.reading_test.alerts.unavailable');
+      window.Notify.alert('renderer.reading_test.alerts.unavailable');
       return null;
     }
 
@@ -447,7 +447,7 @@
       return await getEntryData();
     } catch (error) {
       log.error('Reading-test entry data request failed:', error);
-      window.Notify.notifyMain('renderer.reading_test.alerts.pool_error');
+      window.Notify.alert('renderer.reading_test.alerts.pool_error');
       return null;
     }
   }
@@ -489,7 +489,7 @@
   async function openEntryFlow() {
     if (stabilizing || isSessionActive()) return;
     if (!stateSubscriptionEstablished || !noticeSubscriptionEstablished) {
-      window.Notify.notifyMain('renderer.reading_test.alerts.unavailable');
+      window.Notify.alert('renderer.reading_test.alerts.unavailable');
       return;
     }
 
@@ -497,7 +497,7 @@
     if (!result) return;
 
     if (isSessionActive() || !canOpenEntry()) {
-      window.Notify.toastMain('renderer.main.alerts.modal_action_blocked', { type: 'info' });
+      window.Notify.toast('renderer.main.alerts.modal_action_blocked', { duration: 'long' });
       return;
     }
 
@@ -506,7 +506,7 @@
     }
 
     if (isSessionActive() || !canOpenEntry()) {
-      window.Notify.toastMain('renderer.main.alerts.modal_action_blocked', { type: 'info' });
+      window.Notify.toast('renderer.main.alerts.modal_action_blocked', { duration: 'long' });
       return;
     }
 
@@ -526,7 +526,7 @@
   async function handleResetPool() {
     if (stabilizing || isSessionActive()) return;
 
-    const confirmed = window.Notify.confirmMain(
+    const confirmed = window.Notify.confirm(
       'renderer.reading_test.entry.reset_confirm'
     );
     if (!confirmed) return;
@@ -536,7 +536,7 @@
       log.warn(
         'resetReadingTestPool unavailable; pool reset skipped.'
       );
-      window.Notify.notifyMain('renderer.reading_test.alerts.unavailable');
+      window.Notify.alert('renderer.reading_test.alerts.unavailable');
       return;
     }
 
@@ -551,7 +551,7 @@
       }
     } catch (error) {
       log.error('Reading-test pool reset failed:', error);
-      window.Notify.notifyMain('renderer.reading_test.alerts.pool_error');
+      window.Notify.alert('renderer.reading_test.alerts.pool_error');
     }
 
     setStabilizing(false);
@@ -560,15 +560,8 @@
   function notifyImportSummary(result) {
     if (!result || result.ok !== true || result.canceled) return;
 
-    const totalFailed = (Number(result.failedValidation) || 0)
-      + (Number(result.failedArchiveEntries) || 0)
-      + (Number(result.failedWrites) || 0);
-    const toastType = (Number(result.imported) || 0) > 0
-      ? 'info'
-      : (totalFailed > 0 || (Number(result.skippedDuplicates) || 0) > 0 ? 'warn' : 'info');
-
-    window.Notify.toastMain('renderer.reading_test.entry.import.import_summary', {
-      type: toastType,
+    window.Notify.toast('renderer.reading_test.entry.import.import_summary', {
+      duration: 'long',
       params: {
         imported: Number(result.imported) || 0,
         skippedDuplicates: Number(result.skippedDuplicates) || 0,
@@ -587,7 +580,7 @@
       log.warn(
         'importReadingTestPoolFiles unavailable; reading-test pool import skipped.'
       );
-      window.Notify.notifyMain('renderer.reading_test.alerts.unavailable');
+      window.Notify.alert('renderer.reading_test.alerts.unavailable');
       return;
     }
 
@@ -598,13 +591,13 @@
       if (!isPayloadObject(result) || typeof result.ok !== 'boolean') {
         setStabilizing(false);
         log.error('Reading-test pool import result invalid:', result);
-        window.Notify.notifyMain('renderer.reading_test.alerts.pool_import_failed');
+        window.Notify.alert('renderer.reading_test.alerts.pool_import_failed');
         return;
       }
 
       if (result.ok !== true) {
         setStabilizing(false);
-        window.Notify.notifyMain(
+        window.Notify.alert(
           typeof result.guidanceKey === 'string'
             ? result.guidanceKey
             : 'renderer.reading_test.alerts.pool_import_failed'
@@ -622,12 +615,12 @@
       await refreshEntryDataAfterPoolMutation();
       notifyImportSummary(result);
       if (result.partialSuccess === true && typeof result.warningGuidanceKey === 'string') {
-        window.Notify.notifyMain(result.warningGuidanceKey);
+        window.Notify.alert(result.warningGuidanceKey);
       }
     } catch (error) {
       setStabilizing(false);
       log.error('Reading-test pool import failed unexpectedly:', error);
-      window.Notify.notifyMain('renderer.reading_test.alerts.pool_import_failed');
+      window.Notify.alert('renderer.reading_test.alerts.pool_import_failed');
     }
   }
 
@@ -639,7 +632,7 @@
       log.warn(
         'setReadingTestShowBundledEntries unavailable; reading-test bundled visibility toggle skipped.'
       );
-      window.Notify.notifyMain('renderer.reading_test.alerts.unavailable');
+      window.Notify.alert('renderer.reading_test.alerts.unavailable');
       render();
       return;
     }
@@ -660,7 +653,7 @@
     } catch (error) {
       showBundledEntries = previousShowBundledEntries;
       log.error('Reading-test bundled visibility update failed:', error);
-      window.Notify.notifyMain('renderer.reading_test.alerts.pool_error');
+      window.Notify.alert('renderer.reading_test.alerts.pool_error');
     }
 
     setStabilizing(false);
@@ -682,7 +675,7 @@
       log.warn(
         'openExternalUrl unavailable; reading-test external link open failed (ignored).'
       );
-      window.Notify.notifyMain('renderer.info.external.blocked');
+      window.Notify.alert('renderer.info.external.blocked');
       return;
     }
 
@@ -691,21 +684,21 @@
         .then((result) => {
           if (!isPayloadObject(result) || typeof result.ok !== 'boolean') {
             log.error('Reading-test pool external link result invalid:', result);
-            window.Notify.notifyMain('renderer.info.external.error');
+            window.Notify.alert('renderer.info.external.error');
             return;
           }
           if (result.ok !== true) {
-            window.Notify.notifyMain(mapExternalFailureReasonToKey(result.reason));
+            window.Notify.alert(mapExternalFailureReasonToKey(result.reason));
             log.warn('Reading-test pool external link blocked or failed:', DRIVE_FOLDER_URL, result);
           }
         })
         .catch((error) => {
           log.error('Reading-test pool external link request failed:', error);
-          window.Notify.notifyMain('renderer.info.external.error');
+          window.Notify.alert('renderer.info.external.error');
         });
     } catch (error) {
       log.error('Reading-test pool external link request failed:', error);
-      window.Notify.notifyMain('renderer.info.external.error');
+      window.Notify.alert('renderer.info.external.error');
     }
   }
 
@@ -718,11 +711,11 @@
 
       if (!isPayloadObject(result) || typeof result.ok !== 'boolean') {
         log.error('Reading-test start result invalid:', result);
-        window.Notify.notifyMain('renderer.reading_test.alerts.start_failed');
+        window.Notify.alert('renderer.reading_test.alerts.start_failed');
         return;
       }
       if (result.ok !== true) {
-        window.Notify.notifyMain(
+        window.Notify.alert(
           typeof result.guidanceKey === 'string'
             ? result.guidanceKey
             : 'renderer.reading_test.alerts.start_failed'
@@ -734,7 +727,7 @@
     } catch (error) {
       setStabilizing(false);
       log.error('Reading-test start failed unexpectedly:', error);
-      window.Notify.notifyMain('renderer.reading_test.alerts.start_failed');
+      window.Notify.alert('renderer.reading_test.alerts.start_failed');
     }
   }
 
@@ -743,7 +736,7 @@
     if (stabilizing || isSessionActive() || filterState.eligibleCount < 1) return;
 
     if (currentTextAvailable) {
-      const confirmed = window.Notify.confirmMain(
+      const confirmed = window.Notify.confirm(
         'renderer.reading_test.entry.start_random_confirm'
       );
       if (!confirmed) return;
@@ -754,7 +747,7 @@
       log.warn(
         'startReadingTest unavailable; reading speed test start skipped.'
       );
-      window.Notify.notifyMain('renderer.reading_test.alerts.unavailable');
+      window.Notify.alert('renderer.reading_test.alerts.unavailable');
       return;
     }
 
@@ -770,7 +763,7 @@
       log.warn(
         'startReadingTest unavailable; current-text reading speed test start skipped.'
       );
-      window.Notify.notifyMain('renderer.reading_test.alerts.unavailable');
+      window.Notify.alert('renderer.reading_test.alerts.unavailable');
       return;
     }
 
@@ -821,10 +814,10 @@
     const type = typeof notice.type === 'string' ? notice.type : 'info';
     const params = isPayloadObject(notice.params) ? notice.params : {};
     if (type === 'info') {
-      window.Notify.toastMain(notice.key, { type: 'info', params });
+      window.Notify.toast(notice.key, { duration: 'long', params });
       return;
     }
-    window.Notify.notifyMain(notice.key, params);
+    window.Notify.alert(notice.key, params);
   }
 
   function installIpcSubscriptions() {

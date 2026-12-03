@@ -221,7 +221,7 @@ function createHarness({
         }),
       },
       Notify: {
-        notifyEditor(key, options) {
+        toast(key, options) {
           notifyCalls.push({ key, options });
         },
       },
@@ -668,8 +668,7 @@ test('replace-current timeout shows a toast in the find window', async () => {
   assert.deepEqual(harness.replaceCurrentCalls, ['cambio']);
   assert.equal(harness.notifyCalls.length, 1);
   assert.equal(harness.notifyCalls[0].key, 'renderer.editor.editor_find.replace_timeout');
-  assert.equal(harness.notifyCalls[0].options.type, 'error');
-  assert.equal(harness.notifyCalls[0].options.duration, 5000);
+  assert.equal(harness.notifyCalls[0].options.duration, 'short');
 });
 
 test('replace-all timeout shows a toast in the find window', async () => {
@@ -694,8 +693,7 @@ test('replace-all timeout shows a toast in the find window', async () => {
   assert.deepEqual(harness.replaceAllCalls, ['cambio']);
   assert.equal(harness.notifyCalls.length, 1);
   assert.equal(harness.notifyCalls[0].key, 'renderer.editor.editor_find.replace_timeout');
-  assert.equal(harness.notifyCalls[0].options.type, 'error');
-  assert.equal(harness.notifyCalls[0].options.duration, 5000);
+  assert.equal(harness.notifyCalls[0].options.duration, 'short');
 });
 
 test('an admitted replace timeout does not publish after terminal Find failure', async () => {

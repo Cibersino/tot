@@ -261,7 +261,7 @@
           await onRevealGeneratedPdf();
         } catch (error) {
           log.error('Reveal saved generated PDF failed:', error);
-          if (!dismissedForTermination || !window.TextExtractionEntry.isTerminationAttempt()) window.Notify.notifyMain('renderer.text_extraction.alerts.generated_pdf_reveal_failed');
+          if (!dismissedForTermination || !window.TextExtractionEntry.isTerminationAttempt()) window.Notify.alert('renderer.text_extraction.alerts.generated_pdf_reveal_failed');
         } finally {
           revealPending = false;
           btnRevealSavedPdf.disabled = false;

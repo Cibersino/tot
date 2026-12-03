@@ -157,7 +157,7 @@
         ev.preventDefault();
         const opened = await openPrivacyPolicy();
         if (!opened && !settled) {
-          window.Notify.notifyMain('renderer.info.appdoc.error');
+          window.Notify.alert('renderer.info.appdoc.error');
         }
       };
       const onWindowKeyDown = (ev) => {

@@ -132,11 +132,11 @@ function createEnvironment(ids) {
       modalOpeners.delete(modal);
       if (opener) opener.focus();
     },
-    confirmMain() {
+    confirm() {
       return true;
     },
-    notifyMain() {},
-    toastMain() {},
+    alert() {},
+    toast() {},
   };
 
   const window = {
@@ -188,7 +188,7 @@ function createBrowserExtensionEnvironment(openExternalUrl) {
   const notifications = [];
   const logs = [];
   env.elements.browserExtensionModal.setAttribute('aria-hidden', 'true');
-  env.window.Notify.notifyMain = (key) => notifications.push(key);
+  env.window.Notify.alert = (key) => notifications.push(key);
   env.window.Notify.claimModalEscape = (event) => event.key === 'Escape';
   env.window.getLogger = () => ({
     warn(...args) { logs.push({ level: 'warn', args }); },
@@ -259,7 +259,7 @@ test('browser-extension configuration rejects invalid admission without installi
     get() { providerReads += 1; return provider; },
   });
   env.elements.browserExtensionModal.setAttribute('aria-hidden', 'true');
-  env.window.Notify.notifyMain = (key) => notices.push(key);
+  env.window.Notify.alert = (key) => notices.push(key);
   env.run('../../../public/js/browser_extension_modal.js');
   const extension = env.window.BrowserExtensionModal;
   for (const hasBlockingModalOpen of [undefined, null, false, 'invalid']) {
@@ -573,7 +573,7 @@ function createReadingTestEnvironment({ registration = 'success', noticeRegistra
   env.elements.readingTestEntryModal.setAttribute('aria-hidden', 'true');
   env.window.ReadingTestFiltersCore = require('../../../public/js/lib/reading_test_filters_core');
   env.window.SnapshotTagCatalog = require('../../../public/js/lib/snapshot_tag_catalog');
-  env.window.Notify.notifyMain = (key) => notices.push(key);
+  env.window.Notify.alert = (key) => notices.push(key);
   env.window.getLogger = () => ({
     debug() {},
     warn(...args) { warnings.push(args); },
@@ -620,12 +620,26 @@ async function flushReadingTestWork() {
   await new Promise((resolve) => setImmediate(resolve));
 }
 
+test('reading-test notice type retains feature-owned toast and alert routing', () => {
+  const env = createReadingTestEnvironment();
+  const calls = [];
+  env.window.Notify.toast = (key, options) => calls.push({ method: 'toast', key, options });
+  env.window.Notify.alert = (key, params) => calls.push({ method: 'alert', key, params });
+  env.window.ReadingSpeedTestUi.configure({ canOpenEntry: () => true });
+  env.emitNotice({ key: 'info.key', type: 'info', params: { count: 2 } });
+  env.emitNotice({ key: 'warning.key', type: 'warn', params: { count: 3 } });
+  assert.deepEqual(JSON.parse(JSON.stringify(calls)), [
+    { method: 'toast', key: 'info.key', options: { duration: 'long', params: { count: 2 } } },
+    { method: 'alert', key: 'warning.key', params: { count: 3 } },
+  ]);
+});
+
 test('a late reading test entry request leaves the current modal in control', async () => {
   const env = createReadingTestEnvironment();
   let resolveEntry;
   let allowed = true;
   const notices = [];
-  env.window.Notify.toastMain = (key) => notices.push(key);
+  env.window.Notify.toast = (key) => notices.push(key);
   env.window.electronAPI.getReadingTestEntryData = () => new Promise((resolve) => { resolveEntry = resolve; });
   env.window.ReadingSpeedTestUi.configure({ canOpenEntry: () => allowed });
   await flushReadingTestWork();

@@ -228,7 +228,7 @@
     } catch (error) {
       log.warn('Selection persistence failed:', error);
       if (notifyOnPersistenceFailure) {
-        window.Notify.toastMain('renderer.main.alerts.preset_selection_persistence_failed', { type: 'warn' });
+        window.Notify.toast('renderer.main.alerts.preset_selection_persistence_failed', { duration: 'long' });
       }
       if (rollbackSelection && rollbackSelection.name !== selected.name) {
         applyPresetSelection(rollbackSelection, { combobox, presetDescription });

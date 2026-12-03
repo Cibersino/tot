@@ -244,7 +244,7 @@ function createHarness({
         },
       },
       Notify: {
-        notifyMain(key) { notifications.push(key); },
+        alert(key) { notifications.push(key); },
       },
       close() {
         closeCalls += 1;

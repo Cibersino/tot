@@ -271,7 +271,7 @@
           return;
         }
         if (res && res.code === 'CANCELLED') return;
-        window.Notify.notifyMain('renderer.presets.alerts.edit_error');
+        window.Notify.alert('renderer.presets.alerts.edit_error');
         log.error('Preset modal editPreset response failed:', res);
         return;
       }
@@ -281,7 +281,7 @@
         window.close();
         return;
       }
-      window.Notify.notifyMain('renderer.presets.alerts.create_error');
+      window.Notify.alert('renderer.presets.alerts.create_error');
       log.error('Preset modal createPreset response failed:', res);
     }
 
@@ -395,12 +395,12 @@
       const desc = (descEl.value || '').trim();
 
       if (!name) {
-        window.Notify.notifyMain('renderer.presets.alerts.name_empty');
+        window.Notify.alert('renderer.presets.alerts.name_empty');
         return null;
       }
 
       if (!Number.isFinite(wpm) || wpm < WPM_MIN || wpm > WPM_MAX) {
-        window.Notify.notifyMain('renderer.presets.alerts.wpm_invalid', {
+        window.Notify.alert('renderer.presets.alerts.wpm_invalid', {
           min: WPM_MIN,
           max: WPM_MAX
         });
@@ -437,7 +437,7 @@
       try {
         await savePreset(preset);
       } catch (error) {
-        window.Notify.notifyMain('renderer.presets.alerts.process_error');
+        window.Notify.alert('renderer.presets.alerts.process_error');
         log.error('Preset modal save action failed:', error);
       }
     });

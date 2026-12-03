@@ -81,7 +81,7 @@
         const api = window.electronAPI;
         if (!api || typeof api.openExternalUrl !== 'function') {
           log.warn('openExternalUrl unavailable; main logo external link open failed (ignored).');
-          window.Notify.notifyMain('renderer.info.external.error');
+          window.Notify.alert('renderer.info.external.error');
           return;
         }
 
@@ -90,13 +90,13 @@
           result = await api.openExternalUrl(config.url);
         } catch (error) {
           log.error('Main logo external URL request failed:', config.url, error);
-          window.Notify.notifyMain('renderer.info.external.error');
+          window.Notify.alert('renderer.info.external.error');
           return;
         }
 
         if (!result || result.ok !== true) {
           log.warn('Main logo external URL blocked or failed:', config.url, result);
-          window.Notify.notifyMain(result && result.ok === false && result.reason === 'blocked'
+          window.Notify.alert(result && result.ok === false && result.reason === 'blocked'
             ? 'renderer.info.external.blocked'
             : 'renderer.info.external.error');
         }

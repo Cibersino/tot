@@ -141,7 +141,7 @@ function createHarness({ languageDirection = 'ltr' } = {}) {
         },
       },
       Notify: {
-        toastMain(key) {
+        toast(key) {
           notifications.push(key);
         },
       },

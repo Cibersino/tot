@@ -22,7 +22,7 @@ function loadRendererCrono(t) {
       RendererIcons: {
         applyIconToElement() {},
       },
-      Notify: { toastMain: (...args) => notifications.push(args) },
+      Notify: { toast: (...args) => notifications.push(args) },
       StopwatchTimeCore: {
         createStopwatchTimeUtils,
       },

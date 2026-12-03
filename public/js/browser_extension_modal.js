@@ -106,7 +106,7 @@
     if (interactionLocked || isModalOpen()) return;
     if (hasBlockingModalOpen()) {
       log.warn('Browser extension modal open blocked because the main window has a blocking dialog or operation.');
-      window.Notify.notifyMain('renderer.browser_extension.alerts.modal_open_blocked');
+      window.Notify.alert('renderer.browser_extension.alerts.modal_open_blocked');
       return;
     }
 
@@ -125,7 +125,7 @@
       log.warn(
         'openExternalUrl unavailable; browser extension external link open failed (ignored).'
       );
-      window.Notify.notifyMain('renderer.info.external.blocked');
+      window.Notify.alert('renderer.info.external.blocked');
       return;
     }
 
@@ -134,22 +134,22 @@
         .then((result) => {
           if (!result || typeof result.ok !== 'boolean') {
             log.error('Browser extension external link result invalid:', result);
-            window.Notify.notifyMain('renderer.info.external.error');
+            window.Notify.alert('renderer.info.external.error');
             return;
           }
           if (result.ok === true) {
             return;
           }
-          window.Notify.notifyMain(mapExternalFailureReasonToKey(result.reason));
+          window.Notify.alert(mapExternalFailureReasonToKey(result.reason));
           log.warn('Browser extension external link blocked or failed:', CHROME_WEB_STORE_URL, result);
         })
         .catch((error) => {
           log.error('Browser extension external link request failed:', error);
-          window.Notify.notifyMain('renderer.info.external.error');
+          window.Notify.alert('renderer.info.external.error');
         });
     } catch (error) {
       log.error('Browser extension external link request failed:', error);
-      window.Notify.notifyMain('renderer.info.external.error');
+      window.Notify.alert('renderer.info.external.error');
     }
   }
 

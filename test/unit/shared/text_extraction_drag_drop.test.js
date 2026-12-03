@@ -41,7 +41,7 @@ function createHarness() {
     document,
     window: {
       Notify: {
-        notifyMain() {},
+        alert() {},
       },
       RendererI18n: {
         tRenderer(key) {

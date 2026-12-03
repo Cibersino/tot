@@ -181,10 +181,7 @@
     function showSaveFailureWarning() {
       if (saveWarningActive) return;
       saveWarningActive = true;
-      window.Notify.notifyEditor('renderer.tasks.alerts.column_layout_save_error', {
-        type: 'warn',
-        duration: 6000,
-      });
+      window.Notify.toast('renderer.tasks.alerts.column_layout_save_error', { duration: 'long' });
     }
 
     async function persistSnapshot(snapshot) {

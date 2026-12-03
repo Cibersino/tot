@@ -340,11 +340,11 @@ function createHarness({
           event.preventDefault();
           return true;
         },
-        confirmMain(key, params) {
+        confirm(key, params) {
           confirmCalls.push({ key, params });
           return confirmResult;
         },
-        notifyMain(key) {
+        alert(key) {
           notifications.push(key);
         },
         registerCustomPrompt(name, handler) {
@@ -1139,7 +1139,7 @@ test('snapshot save tags modal suppresses inline create when a normalized match 
   await promptPromise;
 });
 
-test('snapshot tag manager hides defaults through window.Notify.confirmMain and persists the result', async () => {
+test('snapshot tag manager hides defaults through window.Notify.confirm and persists the result', async () => {
   const harness = createHarness();
 
   const managerPromise = harness.promptManager({ initialPreferences: null });

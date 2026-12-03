@@ -59,10 +59,10 @@ function createHarness({
         MAX_CLIPBOARD_REPEAT: 100,
       },
       Notify: {
-        notifyMain(key) {
+        alert(key) {
           notifications.push(key);
         },
-        toastMain(key) {
+        toast(key) {
           toasts.push(key);
         },
         async promptTextExtractionPdfOptions(options) {

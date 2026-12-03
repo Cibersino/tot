@@ -455,7 +455,7 @@
         log.warn(
           'editorAPI.setEditorFontSizePx missing; Text Editor text-size update ignored.'
         );
-        window.Notify.notifyEditor('renderer.editor.alerts.font_size_save_failed', { type: 'error' });
+        window.Notify.toast('renderer.editor.alerts.font_size_save_failed');
         return false;
       }
 
@@ -475,7 +475,7 @@
       } catch (error) {
         log.error('Error updating Text Editor font size setting:', error);
         setLocalEditorFontSizePx(previousFontSizePx);
-        window.Notify.notifyEditor('renderer.editor.alerts.font_size_save_failed', { type: 'error' });
+        window.Notify.toast('renderer.editor.alerts.font_size_save_failed');
         return false;
       }
     }
@@ -509,9 +509,8 @@
           throw new Error(result && result.error ? String(result.error) : 'unknown');
         }
         if (result.persisted === false) {
-          window.Notify.notifyEditor(
-            'renderer.editor.alerts.maximized_text_width_not_persisted',
-            { type: 'warn' }
+          window.Notify.toast(
+            'renderer.editor.alerts.maximized_text_width_not_persisted'
           );
         }
         return true;

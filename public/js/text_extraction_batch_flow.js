@@ -842,7 +842,7 @@
           });
         } catch (error) {
           log.error('Batch unit tags dialog failed:', error);
-          if (!isTerminationAttempt()) window.Notify.notifyMain('renderer.text_extraction.alerts.batch_tags_error');
+          if (!isTerminationAttempt()) window.Notify.alert('renderer.text_extraction.alerts.batch_tags_error');
           return;
         }
         if (!nextTags) return;
@@ -906,11 +906,11 @@
   function resolvePreconditionFailure(preconditions) {
     if (!preconditions || preconditions.ok === false) {
       log.error('Batch precondition check failed:', preconditions);
-      if (!isTerminationAttempt()) window.Notify.notifyMain('renderer.text_extraction.alerts.precondition_error');
+      if (!isTerminationAttempt()) window.Notify.alert('renderer.text_extraction.alerts.precondition_error');
       return true;
     }
     if (!preconditions.canStart) {
-      if (!isTerminationAttempt()) window.Notify.notifyMain(preconditions.guidanceKey || 'renderer.text_extraction.alerts.precondition_blocked');
+      if (!isTerminationAttempt()) window.Notify.alert(preconditions.guidanceKey || 'renderer.text_extraction.alerts.precondition_blocked');
       return true;
     }
     return false;
@@ -944,7 +944,7 @@
         unavailableMessage: 'checkTextExtractionOcrAvailability unavailable; batch OCR start check cannot continue.',
       });
       if (!checkTextExtractionOcrAvailability) {
-        if (!isTerminationAttempt()) window.Notify.notifyMain('renderer.text_extraction.alerts.start_error');
+        if (!isTerminationAttempt()) window.Notify.alert('renderer.text_extraction.alerts.start_error');
         return false;
       }
 
@@ -953,7 +953,7 @@
         availabilityResult = await checkTextExtractionOcrAvailability();
       } catch (error) {
         log.error('Batch OCR availability check failed unexpectedly:', error);
-        if (!isTerminationAttempt()) window.Notify.notifyMain('renderer.text_extraction.alerts.start_error');
+        if (!isTerminationAttempt()) window.Notify.alert('renderer.text_extraction.alerts.start_error');
         return false;
       }
 
@@ -963,7 +963,7 @@
           code: availabilityResult && availabilityResult.code ? availabilityResult.code : '',
           state: availabilityResult && availabilityResult.state ? availabilityResult.state : '',
         });
-        if (!isTerminationAttempt()) window.Notify.notifyMain(mapBatchOcrBlockedAlertKey(availabilityResult));
+        if (!isTerminationAttempt()) window.Notify.alert(mapBatchOcrBlockedAlertKey(availabilityResult));
         return false;
       }
     }
@@ -972,7 +972,7 @@
       unavailableMessage: 'getCurrentText unavailable; batch overwrite confirmation check cannot continue.',
     });
     if (!getCurrentText) {
-      if (!isTerminationAttempt()) window.Notify.notifyMain('renderer.text_extraction.alerts.start_error');
+      if (!isTerminationAttempt()) window.Notify.alert('renderer.text_extraction.alerts.start_error');
       return false;
     }
 
@@ -981,7 +981,7 @@
       currentText = String(await getCurrentText() || '');
     } catch (error) {
       log.error('Batch current-text check failed unexpectedly:', error);
-      if (!isTerminationAttempt()) window.Notify.notifyMain('renderer.text_extraction.alerts.start_error');
+      if (!isTerminationAttempt()) window.Notify.alert('renderer.text_extraction.alerts.start_error');
       return false;
     }
 
@@ -989,7 +989,7 @@
     if (currentText.trim().length < 1) {
       return true;
     }
-    return window.Notify.confirmMain('renderer.text_extraction.alerts.overwrite_confirm');
+    return window.Notify.confirm('renderer.text_extraction.alerts.overwrite_confirm');
   }
 
   // =============================================================================
@@ -1476,7 +1476,7 @@
       || !enterTextExtractionProcessingSession
       || !updateTextExtractionProcessingSession
       || !exitTextExtractionProcessingSession) {
-      if (!isTerminationAttempt()) window.Notify.notifyMain('renderer.text_extraction.alerts.start_error');
+      if (!isTerminationAttempt()) window.Notify.alert('renderer.text_extraction.alerts.start_error');
       return;
     }
 
@@ -1520,7 +1520,7 @@
       if (!sessionEnterThrew) {
         log.error('Batch processing session start failed:', sessionEnterResult);
       }
-      if (!isTerminationAttempt()) window.Notify.notifyMain(sessionEnterResult && sessionEnterResult.code === 'ALREADY_ACTIVE'
+      if (!isTerminationAttempt()) window.Notify.alert(sessionEnterResult && sessionEnterResult.code === 'ALREADY_ACTIVE'
         ? 'renderer.text_extraction.alerts.operation_in_progress'
         : 'renderer.text_extraction.alerts.execution_error');
       return;
@@ -1863,18 +1863,18 @@
             unavailableMessage: 'revealTextExtractionGeneratedPdf unavailable; reveal action disabled.',
           });
           if (!revealTextExtractionGeneratedPdf) {
-            if (!isTerminationAttempt()) window.Notify.notifyMain('renderer.text_extraction.alerts.generated_pdf_reveal_failed');
+            if (!isTerminationAttempt()) window.Notify.alert('renderer.text_extraction.alerts.generated_pdf_reveal_failed');
             return;
           }
           try {
             const revealResult = await revealTextExtractionGeneratedPdf({ artifactPath });
             if (!revealResult || revealResult.ok !== true) {
               log.warn('revealTextExtractionGeneratedPdf failed (ignored):', revealResult);
-              if (!isTerminationAttempt()) window.Notify.notifyMain('renderer.text_extraction.alerts.generated_pdf_reveal_failed');
+              if (!isTerminationAttempt()) window.Notify.alert('renderer.text_extraction.alerts.generated_pdf_reveal_failed');
             }
           } catch (error) {
             log.warn('revealTextExtractionGeneratedPdf failed (ignored):', error);
-            if (!isTerminationAttempt()) window.Notify.notifyMain('renderer.text_extraction.alerts.generated_pdf_reveal_failed');
+            if (!isTerminationAttempt()) window.Notify.alert('renderer.text_extraction.alerts.generated_pdf_reveal_failed');
           }
         },
         onOpenSnapshotsFolder: openSnapshotsFolder,
@@ -1886,7 +1886,7 @@
       textExtractionStatusUi.endAbortFinalization();
       syncMainInteractionLockUi();
       log.error('Batch final report prompt failed:', error);
-      if (!isTerminationAttempt()) window.Notify.notifyMain('renderer.text_extraction.alerts.final_report_error');
+      if (!isTerminationAttempt()) window.Notify.alert('renderer.text_extraction.alerts.final_report_error');
     }
   }
 
@@ -1934,7 +1934,7 @@
       unavailableMessage: 'checkTextExtractionPreconditions unavailable; batch entrypoint skipped.',
     });
     if (!checkTextExtractionPreconditions) {
-      if (!isTerminationAttempt()) window.Notify.notifyMain('renderer.text_extraction.alerts.precondition_error');
+      if (!isTerminationAttempt()) window.Notify.alert('renderer.text_extraction.alerts.precondition_error');
       return;
     }
 
@@ -1943,7 +1943,7 @@
       preconditions = await checkTextExtractionPreconditions();
     } catch (error) {
       log.error('Batch precondition check failed unexpectedly:', error);
-      if (!isTerminationAttempt()) window.Notify.notifyMain('renderer.text_extraction.alerts.precondition_error');
+      if (!isTerminationAttempt()) window.Notify.alert('renderer.text_extraction.alerts.precondition_error');
       return;
     }
     if (resolvePreconditionFailure(preconditions)) {
@@ -1954,7 +1954,7 @@
 
     const inputs = await preparePlanInputs(normalizedFilePaths);
     if (!inputs) {
-      if (!isTerminationAttempt()) window.Notify.notifyMain('renderer.text_extraction.alerts.prepare_error');
+      if (!isTerminationAttempt()) window.Notify.alert('renderer.text_extraction.alerts.prepare_error');
       return;
     }
 
@@ -1969,7 +1969,7 @@
       });
     } catch (error) {
       log.error('Batch planning prompt failed:', error);
-      if (!isTerminationAttempt()) window.Notify.notifyMain('renderer.text_extraction.alerts.planning_modal_error');
+      if (!isTerminationAttempt()) window.Notify.alert('renderer.text_extraction.alerts.planning_modal_error');
       return;
     }
     if (!plannerDecision || plannerDecision.action !== 'start') {

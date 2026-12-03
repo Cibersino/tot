@@ -505,7 +505,7 @@
           await onRevealGeneratedPdf(target.getAttribute('data-artifact-path') || '');
         } catch (error) {
           log.error('Generated PDF reveal failed (ignored):', error);
-          if (!dismissedForTermination || !window.TextExtractionEntry.isTerminationAttempt()) window.Notify.notifyMain('renderer.text_extraction.alerts.generated_pdf_reveal_failed');
+          if (!dismissedForTermination || !window.TextExtractionEntry.isTerminationAttempt()) window.Notify.alert('renderer.text_extraction.alerts.generated_pdf_reveal_failed');
         }
       };
       const onCopy = async () => {

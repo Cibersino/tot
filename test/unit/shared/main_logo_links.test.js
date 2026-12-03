@@ -42,7 +42,7 @@ function loadMainLogoLinksHarness() {
   ]);
   const sandbox = {
     window: {
-      Notify: { notifyMain(key) { notifications.push(key); } },
+      Notify: { alert(key) { notifications.push(key); } },
       getLogger() {
         return {
           debug() {},

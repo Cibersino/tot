@@ -84,7 +84,7 @@ function createHarness({ languageDirection = 'rtl', electronAPI } = {}) {
   const sandbox = {
     window: {
       Notify: {
-        notifyMain(key) {
+        alert(key) {
           notifications.push(key);
         },
         activateModalFocus(_modal, { initialFocus }) {

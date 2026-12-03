@@ -151,7 +151,7 @@ function createHarness({
         };
       },
       Notify: {
-        notifyEditor(...args) { notifyEditorCalls.push(args); },
+        toast(...args) { notifyEditorCalls.push(args); },
       },
     },
     document,
