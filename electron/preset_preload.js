@@ -36,7 +36,7 @@ function onInit(cb) {
   }
 
   const unsubscribe = subscribe(
-    'preset-init', cb, 'preset-init callback error:', 'preset-init unsubscribe error:'
+    'preset-init', cb, 'preset-init callback error:', 'preset-init unsubscribe failed (ignored):'
   );
 
   // Deliver the latest early init synchronously; subsequent inits arrive through the live listener.
@@ -63,7 +63,7 @@ const api = {
 
   getSettings: () => ipcRenderer.invoke('get-settings'),
   onSettingsChanged: (cb) => subscribe(
-    'settings-updated', cb, 'settings callback error:', 'removeListener error (settings-updated):'
+    'settings-updated', cb, 'settings callback error:', 'preset settings unsubscribe failed (ignored):'
   ),
 };
 

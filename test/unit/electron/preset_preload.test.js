@@ -112,6 +112,6 @@ test('preset unsubscribe errors are isolated and diagnosed', () => {
   const failure = new Error('remove failed');
   ipcRenderer.removeListener = () => { throw failure; };
   assert.doesNotThrow(stop);
-  assert.equal(errors[0][0], 'preset-init unsubscribe error:');
+  assert.equal(errors[0][0], 'preset-init unsubscribe failed (ignored):');
   assert.equal(errors[0][1], failure);
 });
