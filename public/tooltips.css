@@ -8,6 +8,8 @@
   --tot-tooltip-background: #2f2a20;
   --tot-tooltip-color: #fef9eb;
   --tot-tooltip-border: #6c6049;
+
+  /* Shadows */
   --tot-tooltip-shadow: 0 3px 10px rgb(47 42 32 / 0.24);
 
   /* Typography */
@@ -28,7 +30,7 @@
   z-index: 2147483647;
   box-sizing: border-box;
   inline-size: max-content;
-  max-inline-size: min(320px, calc(100vw - 16px));
+  max-inline-size: min(320px, calc(100vw - 16px)); /* Match the presenter's 8px viewport margin on both sides. */
   padding: var(--tot-tooltip-padding);
   border: 1px solid var(--tot-tooltip-border);
   border-radius: var(--tot-tooltip-radius);
