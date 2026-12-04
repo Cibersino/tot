@@ -5,9 +5,9 @@
 /* Design tokens */
 :root {
   /* Colors */
-  --tot-toast-background: #fff2cf;
-  --tot-toast-color: #111111;
-  --tot-toast-border: 1px solid rgba(0, 0, 0, 0.15);
+  --tot-toast-background: #fef9eb;
+  --tot-toast-color: #2f2a20;
+  --tot-toast-border: rgb(0 0 0 / 0.12);
   --tot-toast-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
 
   /* Typography */
@@ -47,7 +47,7 @@
   max-width: min(var(--tot-toast-max-width), 100%);
   margin: 0;
   padding: var(--tot-toast-padding);
-  border: var(--tot-toast-border);
+  border: 1px solid var(--tot-toast-border);
   border-radius: var(--tot-toast-radius);
   box-shadow: var(--tot-toast-shadow);
   background: var(--tot-toast-background);
