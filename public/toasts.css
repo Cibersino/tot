@@ -8,6 +8,8 @@
   --tot-toast-background: #fef9eb;
   --tot-toast-color: #2f2a20;
   --tot-toast-border: rgb(0 0 0 / 0.12);
+
+  /* Shadows */
   --tot-toast-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
 
   /* Typography */
@@ -22,7 +24,7 @@
   --tot-toast-padding: 10px 12px;
   --tot-toast-radius: 8px;
 
-  /* Motion and layering */
+  /* Motion */
   --tot-toast-transition: 0.2s;
   --tot-toast-translate-y: 6px;
 }
@@ -57,7 +59,7 @@
   transform: translateY(var(--tot-toast-translate-y));
   transition: opacity var(--tot-toast-transition) ease, transform var(--tot-toast-transition) ease;
   pointer-events: none;
-  white-space: pre-line;
+  white-space: pre-line; /* Localized toast messages may contain intentional line breaks. */
   word-break: break-word;
 }
 
