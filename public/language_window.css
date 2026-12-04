@@ -3,6 +3,17 @@
    Owner boundary: language picker shell, filter, list, and status messaging only. */
 
 :root {
+  --app-primary-bg: #fdf6e3;
+  --text-color: #2f2a20;
+  --text-soft: #6c6049;
+  --warning-text: #8b1e1e;
+  --field-bg: #fff;
+  --field-border: #b8ae9c;
+  --input-disabled-bg: #ece4d2;
+  --focus-ring: rgb(30 130 230 / 0.5);
+  --selector-active-bg: #f0f0f0;
+  --selector-selected-bg: #d6ebf8;
+  --selector-selected-accent: #0078D4;
   --font-ui: Arial, sans-serif;
   --font-size-root: 16px;
   --font-size-2: 0.75rem;
@@ -10,6 +21,8 @@
   --font-size-10: 1.125rem;
   --line-height-default: 1.2;
   --line-height-solid: 1;
+  --direct-entry-field-padding: 0 6px;
+  --text-entry-field-height: 30px;
   --field-radius: 4px;
 }
 
@@ -32,8 +45,8 @@ body {
   line-height: var(--line-height-default);
   margin: 0;
   padding: 16px;
-  color: #222;
-  background: #f5f5f5;
+  color: var(--text-color);
+  background: var(--app-primary-bg);
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -82,27 +95,32 @@ body {
 
 #langFilter {
   width: 100%;
-  padding: 8px 10px;
+  height: var(--text-entry-field-height);
+  padding: var(--direct-entry-field-padding);
   font-family: inherit;
   font-size: var(--font-size-7);
   line-height: var(--line-height-solid);
   border-radius: var(--field-radius);
-  border: 1px solid #bbb;
-  background: #fff;
-  color: #222;
+  border: 1px solid var(--field-border);
+  background: var(--field-bg);
+  color: inherit;
 }
 
-#langFilter:focus-visible {
-  outline: 2px solid #2b78ff;
-  outline-offset: 1px;
+#langFilter::placeholder {
+  opacity: 0.75;
+}
+
+#langFilter:disabled {
+  background: var(--input-disabled-bg);
+  cursor: not-allowed;
 }
 
 .lang-list {
   width: 100%;
   flex: 1 0 140px;
-  border: 1px solid #bbb;
-  border-radius: 6px;
-  background: #fff;
+  border: 1px solid var(--field-border);
+  border-radius: var(--field-radius);
+  background: var(--field-bg);
   overflow-y: auto;
   padding: 4px;
   display: flex;
@@ -116,8 +134,10 @@ body {
 }
 
 .lang-item {
-  padding: 8px 10px;
+  padding: 4px 6px;
+  border-inline-start: 3px solid transparent;
   font-size: var(--font-size-7);
+  line-height: var(--line-height-solid);
 }
 
 .lang-item {
@@ -131,24 +151,31 @@ body {
   justify-content: space-between;
 }
 
-.lang-item:hover {
-  background: #f2f2f2;
+.lang-item[aria-selected="true"] {
+  background: var(--selector-selected-bg);
+  border-inline-start-color: var(--selector-selected-accent);
+  font-weight: 600;
 }
 
+.lang-item:hover {
+  background: var(--selector-active-bg);
+}
+
+#langFilter:focus-visible,
 .lang-item:focus-visible {
-  outline: 2px solid #2b78ff;
-  outline-offset: 1px;
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 
 /* Status and helper copy */
 .lang-tag {
   font-size: var(--font-size-2);
-  color: #666;
+  color: var(--text-soft);
 }
 
 .note {
   font-size: var(--font-size-2);
-  color: #666;
+  color: var(--text-soft);
   text-align: center;
   width: 100%;
 }
@@ -159,5 +186,5 @@ body {
 }
 
 .status.is-error {
-  color: #b00020;
+  color: var(--warning-text);
 }

@@ -544,6 +544,5 @@ test('markup owns bilingual semantics without adding a visible filter label', ()
   assert.doesNotMatch(languageWindowSource, /Applying language|Unable to change language|No matches/);
 
   assert.match(stylesheet, /\.language-visually-hidden\s*{/);
-  assert.doesNotMatch(stylesheet, /\.lang-item\[aria-selected=/);
   assert.doesNotMatch(stylesheet, /\.lang-empty/);
 });
