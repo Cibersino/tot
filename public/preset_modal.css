@@ -23,6 +23,7 @@
   --line-height-default: 1.2;
   --line-height-solid: 1;
   --direct-entry-field-padding: 0 6px;
+  --preset-window-padding: 16px;
   --text-entry-field-height: 30px;
   --numeric-value-field-height: 26px;
   --control-height-md: 30px;
@@ -41,13 +42,14 @@ html {
 body {
   font-family: var(--font-ui);
   line-height: var(--line-height-default);
-  margin: 12px;
+  margin: 0;
+  padding: var(--preset-window-padding);
   background: var(--app-primary-bg);
   color: var(--text-color);
 }
 
 body > h1 {
-  margin: 18px 0;
+  margin: 0 0 16px;
   font-size: var(--font-size-10);
   font-weight: 600;
 }
@@ -55,9 +57,13 @@ body > h1 {
 /* Form layout */
 label {
   display: block;
-  margin-top: 10px;
+  margin-top: 0;
   font-size: var(--font-size-7);
   font-weight: 600;
+}
+
+label + label {
+  margin-top: 12px;
 }
 
 input[type="text"],
@@ -119,8 +125,11 @@ input[type="number"] {
 
 /* Actions and helper copy */
 .buttons {
-  margin-top: 12px;
-  text-align: right;
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 16px;
 }
 
 .buttons button {
@@ -130,7 +139,7 @@ input[type="number"] {
   box-sizing: border-box;
   min-width: 110px;
   height: var(--control-height-md);
-  margin-left: 8px;
+  margin: 0;
   padding: 0 8px;
   border: 1px solid var(--button-border);
   border-radius: var(--button-radius);
@@ -169,7 +178,7 @@ input[type="number"] {
   font-size: var(--font-size-3);
   font-variant-numeric: tabular-nums;
   color: var(--text-soft);
-  margin-top: 4px;
+  margin-top: 6px;
 }
 
 @media (prefers-reduced-motion: reduce) {
