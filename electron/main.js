@@ -1276,7 +1276,7 @@ function createPresetWindow(initialData) {
 
   presetWin = new BrowserWindow({
     width: 460,
-    height: 410,
+    height: 405,
     useContentSize: true,
     resizable: false,
     minimizable: false,
