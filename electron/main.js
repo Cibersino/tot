@@ -1367,7 +1367,8 @@ function createLanguageWindow() {
   try {
     langWin = new BrowserWindow({
       width: 420,
-      height: 360,
+      height: 400,
+      useContentSize: true,
       resizable: false,
       minimizable: false,
       maximizable: false,
