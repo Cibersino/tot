@@ -24,6 +24,7 @@ function loadSnapshotsModule({
   function createElement() {
     return {
       children: [], dataset: {}, parentNode: null,
+      getAnimations() { return []; },
       appendChild(child) {
         child.parentNode = this;
         this.children.push(child);
@@ -85,7 +86,7 @@ function loadSnapshotsModule({
   if (realToast) {
     const prompt = sandbox.window.Notify.promptSnapshotSave;
     sandbox.window.RendererI18n = { msgRenderer: (key) => key };
-    sandbox.window.requestAnimationFrame = (handler) => handler();
+    sandbox.window.getComputedStyle = () => ({ getPropertyValue: () => '0' });
     const notifySource = fs.readFileSync(path.resolve(__dirname, '../../../public/js/notify.js'), 'utf8');
     vm.runInContext(notifySource, sandbox, { filename: 'public/js/notify.js' });
     sandbox.window.Notify.registerCustomPrompt('promptSnapshotSave', prompt);
@@ -114,8 +115,6 @@ test('truncated snapshot load presents success and warning concurrently for the 
   assert.deepEqual(timers.map(({ delay }) => delay), [4500, 4500]);
   assert.deepEqual(container.children.map((toast) => toast.dataset.state), ['visible', 'visible']);
   timers.slice(0, 2).forEach(({ handler }) => handler());
-  assert.deepEqual(container.children.map((toast) => toast.dataset.state), ['closing', 'closing']);
-  timers.slice(2).forEach(({ handler }) => handler());
   assert.equal(container.children.length, 0);
 });
 

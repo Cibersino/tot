@@ -15,6 +15,7 @@ function loadNotify({
     if (typeof handler === 'function') handler();
     return 0;
   },
+  clearTimeoutHandler = () => {},
   windowOverrides = {},
 } = {}) {
   const sandbox = {
@@ -40,7 +41,7 @@ function loadNotify({
     alert: alertHandler,
     confirm: confirmHandler,
     setTimeout: setTimeoutHandler,
-    clearTimeout() {},
+    clearTimeout: clearTimeoutHandler,
   };
 
   vm.createContext(sandbox);
@@ -85,7 +86,7 @@ function createRendererLoggerHarness() {
   };
 }
 
-function createToastHarness({ logger = null } = {}) {
+function createToastHarness({ logger = null, animations = () => [] } = {}) {
   const elementsById = new Map();
   const pendingTimers = [];
 
@@ -99,6 +100,7 @@ function createToastHarness({ logger = null } = {}) {
       parentNode: null,
       style: {},
       textContent: '',
+      getAnimations() { return animations(this); },
       appendChild(child) {
         child.parentNode = this;
         children.push(child);
@@ -126,13 +128,16 @@ function createToastHarness({ logger = null } = {}) {
     document,
     logger,
     setTimeoutHandler(handler, delay) {
-      pendingTimers.push({ handler, delay });
-      return pendingTimers.length;
+      const timer = { handler, delay };
+      pendingTimers.push(timer);
+      return timer;
+    },
+    clearTimeoutHandler(timer) {
+      const index = pendingTimers.indexOf(timer);
+      if (index >= 0) pendingTimers.splice(index, 1);
     },
     windowOverrides: {
-      requestAnimationFrame(handler) {
-        handler();
-      },
+      getComputedStyle() { return { getPropertyValue() { return '0'; } }; },
     },
   });
 
@@ -327,6 +332,99 @@ test('notify toasts expose semantic state without inline presentation', () => {
   assert.equal(harness.pendingTimers[0].delay, 4500);
 });
 
+function controlledToastTransition(toast, property) {
+  let resolve;
+  let reject;
+  const finished = new Promise((resolvePromise, rejectPromise) => {
+    resolve = resolvePromise;
+    reject = rejectPromise;
+  });
+  return {
+    transitionProperty: property,
+    effect: { target: toast, getComputedTiming: () => ({ endTime: 200 }) },
+    playbackRate: 1,
+    finished,
+    resolve,
+    cancel() { reject(new Error('transition canceled')); },
+  };
+}
+
+test('toast waits for entrance and exit transitions, including a canceled transform', async () => {
+  const phases = [];
+  const harness = createToastHarness({
+    animations(toast) {
+      const transitions = ['opacity', 'transform'].map((property) => controlledToastTransition(toast, property));
+      phases.push(transitions);
+      return transitions;
+    },
+  });
+  harness.notify.toast('Message', { duration: 1 });
+  const toast = harness.body.children[0].children[0];
+  assert.equal(toast.dataset.state, 'visible');
+  assert.deepEqual(harness.pendingTimers.map(({ delay }) => delay), [1200]);
+
+  phases[0][1].cancel();
+  await new Promise(setImmediate);
+  assert.deepEqual(harness.pendingTimers.map(({ delay }) => delay), [1200]);
+  phases[0][0].resolve();
+  await new Promise(setImmediate);
+  assert.deepEqual(harness.pendingTimers.map(({ delay }) => delay), [1]);
+
+  harness.pendingTimers.shift().handler();
+  assert.equal(toast.dataset.state, 'closing');
+  assert.equal(toast.parentNode.children.length, 1);
+  phases[1][0].resolve();
+  await new Promise(setImmediate);
+  assert.equal(toast.parentNode.children.length, 1);
+  phases[1][1].resolve();
+  await new Promise(setImmediate);
+  assert.equal(toast.parentNode, null);
+  assert.equal(harness.pendingTimers.length, 0);
+});
+
+test('stalled toast transitions recover without allowing stale completion to reverse state', async () => {
+  const phases = [];
+  const warnings = [];
+  const harness = createToastHarness({
+    logger: { warn: (...args) => warnings.push(args), warnOnce() {}, error() {} },
+    animations(toast) {
+      const transition = controlledToastTransition(toast, 'opacity');
+      phases.push(transition);
+      return [transition];
+    },
+  });
+  harness.notify.toast('Message', { duration: 1 });
+  const toast = harness.body.children[0].children[0];
+  harness.pendingTimers.shift().handler();
+  assert.deepEqual(harness.pendingTimers.map(({ delay }) => delay), [1]);
+  harness.pendingTimers.shift().handler();
+  assert.equal(toast.dataset.state, 'closing');
+  await new Promise(setImmediate);
+  assert.equal(toast.dataset.state, 'closing');
+  harness.pendingTimers.shift().handler();
+  await new Promise(setImmediate);
+  assert.equal(toast.parentNode, null);
+  assert.equal(warnings.length, 2);
+});
+
+test('a toast detached during entrance does not schedule its display timer', async () => {
+  let transition;
+  const harness = createToastHarness({
+    animations(toast) {
+      transition = controlledToastTransition(toast, 'opacity');
+      return [transition];
+    },
+  });
+  harness.notify.toast('Message');
+  const container = harness.body.children[0];
+  const toast = container.children[0];
+  container.removeChild(toast);
+  transition.resolve();
+  await new Promise(setImmediate);
+  assert.equal(harness.pendingTimers.length, 0);
+  assert.equal(container.children.length, 0);
+});
+
 test('toast fallback preserves a resolved main message including interpolation', () => {
   const alerts = [];
   const notify = loadNotify({
@@ -404,6 +502,7 @@ test('toast stylesheet owns the modal-safe visual contract and the Arial font ch
   assert.match(stylesheet, /z-index:\s*1111/);
   assert.doesNotMatch(stylesheet, /Segoe UI|Tahoma/);
   assert.match(stylesheet, /\.tot-toast\[data-state="visible"\]/);
+  assert.match(stylesheet, /@media \(prefers-reduced-motion: reduce\)[\s\S]*transform:\s*none;[\s\S]*transition:\s*opacity var\(--tot-toast-transition\) ease;/);
 });
 
 test('toast stylesheet loads only in the current toast-rendering windows', () => {

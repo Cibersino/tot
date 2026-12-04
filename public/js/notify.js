@@ -41,6 +41,38 @@
     return container;
   }
 
+  function afterToastTransitions(toast, phase, complete) {
+    const transitions = toast.getAnimations().filter((animation) =>
+      animation.effect.target === toast &&
+      (animation.transitionProperty === 'opacity' || animation.transitionProperty === 'transform')
+    );
+    if (transitions.length === 0) {
+      complete();
+      return;
+    }
+
+    // Allow delayed transitions to finish, but do not retain a stalled toast indefinitely.
+    const maxTime = Math.max(...transitions.map((animation) => {
+      const endTime = animation.effect.getComputedTiming().endTime;
+      const time = endTime / Math.abs(animation.playbackRate);
+      return Number.isFinite(time) ? time : 60000;
+    }));
+    const watchdogDelay = Math.min(60000, Math.max(1000, maxTime + 1000));
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(watchdog);
+      complete();
+    };
+    const watchdog = setTimeout(() => {
+      log.warn('Toast transition did not settle; continuing lifecycle:', phase);
+      for (const transition of transitions) transition.cancel();
+      finish();
+    }, watchdogDelay);
+    Promise.allSettled(transitions.map((animation) => animation.finished)).then(finish);
+  }
+
   function toastText(text, duration) {
     if (!document || !document.body) {
       throw new Error('[notify] toastText unavailable: document/body not ready.');
@@ -54,28 +86,21 @@
     toast.textContent = msg;
 
     container.appendChild(toast);
-
-    const showToast = () => {
-      toast.dataset.state = 'visible';
-    };
-    if (typeof window.requestAnimationFrame === 'function') {
-      window.requestAnimationFrame(showToast);
-    } else {
-      log.warnOnce(
-        'notify.toast.request-animation-frame-unavailable',
-        'Toast presentation: requestAnimationFrame unavailable; using setTimeout fallback.'
-      );
-      setTimeout(showToast, 0);
-    }
-
-    const removeToast = () => {
-      toast.dataset.state = 'closing';
+    // Establish the entering style before switching states so CSS can transition it.
+    window.getComputedStyle(toast).getPropertyValue('opacity');
+    toast.dataset.state = 'visible';
+    afterToastTransitions(toast, 'entering', () => {
+      if (!toast.parentNode) return;
       setTimeout(() => {
-        if (toast.parentNode) toast.parentNode.removeChild(toast);
-      }, 250);
-    };
-
-    setTimeout(removeToast, duration);
+        if (!toast.parentNode || toast.dataset.state !== 'visible') return;
+        toast.dataset.state = 'closing';
+        afterToastTransitions(toast, 'closing', () => {
+          if (toast.parentNode && toast.dataset.state === 'closing') {
+            toast.parentNode.removeChild(toast);
+          }
+        });
+      }, duration);
+    });
   }
 
   // =============================================================================

@@ -72,4 +72,13 @@
   transform: translateY(var(--tot-toast-translate-y));
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .tot-toast,
+  .tot-toast[data-state="visible"],
+  .tot-toast[data-state="closing"] {
+    transform: none;
+    transition: opacity var(--tot-toast-transition) ease;
+  }
+}
+
 /* End of public/toasts.css */
