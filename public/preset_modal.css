@@ -3,6 +3,17 @@
    Owner boundary: preset modal shell, fields, counter, and actions only. */
 
 :root {
+  --app-primary-bg: #fdf6e3;
+  --field-bg: #fff;
+  --input-disabled-bg: #ece4d2;
+  --button-bg: #fff;
+  --button-hover-bg: #f4f4f4;
+  --focus-ring: rgb(30 130 230 / 0.5);
+  --text-color: #2f2a20;
+  --text-soft: #6c6049;
+  --field-border: #b8ae9c;
+  --button-border: #cfcfcf;
+  --button-hover-shadow: 0 1px 0 rgb(0 0 0 / 0.03);
   --font-ui: Arial, sans-serif;
   --font-size-root: 16px;
   --font-size-3: 0.8125rem;
@@ -18,6 +29,8 @@
   --numeric-value-field-width-compact: 60px;
   --preset-description-min-height: 84px;
   --field-radius: 4px;
+  --textarea-radius: 5px;
+  --button-radius: 5px;
 }
 
 /* Window shell */
@@ -29,6 +42,8 @@ body {
   font-family: var(--font-ui);
   line-height: var(--line-height-default);
   margin: 12px;
+  background: var(--app-primary-bg);
+  color: var(--text-color);
 }
 
 body > h1 {
@@ -42,6 +57,7 @@ label {
   display: block;
   margin-top: 10px;
   font-size: var(--font-size-7);
+  font-weight: 600;
 }
 
 input[type="text"],
@@ -51,7 +67,25 @@ textarea {
   width: 100%;
   box-sizing: border-box;
   margin-top: 4px;
+  border: 1px solid var(--field-border);
+  background: var(--field-bg);
+  color: inherit;
   font-family: inherit;
+}
+
+:where(input, textarea)::placeholder {
+  opacity: 0.75;
+}
+
+input:disabled,
+textarea:disabled {
+  background: var(--input-disabled-bg);
+  cursor: not-allowed;
+}
+
+:where(input, textarea, button):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 
 input[type="text"],
@@ -64,6 +98,7 @@ textarea {
   resize: none;
   min-height: var(--preset-description-min-height);
   padding: 8px 10px;
+  border-radius: var(--textarea-radius);
   font-size: var(--font-size-3);
   line-height: inherit;
 }
@@ -97,22 +132,54 @@ input[type="number"] {
   height: var(--control-height-md);
   margin-left: 8px;
   padding: 0 8px;
+  border: 1px solid var(--button-border);
+  border-radius: var(--button-radius);
+  box-shadow: none;
+  background: var(--button-bg);
+  color: inherit;
   font-family: var(--font-ui);
   font-size: var(--font-size-7);
   line-height: var(--line-height-solid);
+  cursor: pointer;
+  transition: background 100ms ease, transform 60ms ease, box-shadow 100ms ease;
+  user-select: none;
+}
+
+.buttons button:hover {
+  background: var(--button-hover-bg);
+  box-shadow: var(--button-hover-shadow);
+}
+
+.buttons button:active {
+  transform: translateY(1px);
+}
+
+.buttons button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .hint {
   font-size: var(--font-size-3);
-  color: #666;
+  color: var(--text-soft);
   margin-top: 6px;
 }
 
 #charCount {
   font-size: var(--font-size-3);
   font-variant-numeric: tabular-nums;
-  color: #999;
+  color: var(--text-soft);
   margin-top: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .buttons button {
+    transition: background 100ms ease, box-shadow 100ms ease;
+  }
+
+  .buttons button:active {
+    transform: none;
+  }
 }
 
 /* End of public/preset_modal.css */
