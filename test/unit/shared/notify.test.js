@@ -319,7 +319,6 @@ test('notify toasts expose semantic state without inline presentation', () => {
   const toast = container.children[0];
   assert.equal(container.id, 'totToastContainer');
   assert.equal(container.className, 'tot-toast-container');
-  assert.equal(container.dataset.position, 'top-right');
   assert.equal(toast.className, 'tot-toast');
   assert.equal(toast.dataset.type, undefined);
   assert.equal(toast.dataset.state, 'visible');
@@ -400,7 +399,7 @@ test('toast stylesheet owns the modal-safe visual contract and the Arial font ch
   assert.match(stylesheet, /--tot-toast-radius:\s*8px/);
   assert.match(stylesheet, /--tot-toast-transition:\s*0\.2s/);
   assert.match(stylesheet, /--tot-toast-translate-y:\s*6px/);
-  assert.match(stylesheet, /--tot-toast-z-index:\s*1111/);
+  assert.match(stylesheet, /z-index:\s*1111/);
   assert.doesNotMatch(stylesheet, /Segoe UI|Tahoma/);
   assert.match(stylesheet, /\.tot-toast\[data-state="visible"\]/);
 });
@@ -409,10 +408,10 @@ test('toast stylesheet loads only in the current toast-rendering windows', () =>
   const toastRenderingPages = [
     'index.html',
     'editor.html',
-    'editor_find.html',
     'task_editor.html',
   ];
   const nonToastPages = [
+    'editor_find.html',
     'preset_modal.html',
     'reading_test_questions.html',
   ];

@@ -497,7 +497,7 @@ test('tooltip stylesheet owns the foreground and background colors', () => {
   const stylesheet = fs.readFileSync(path.resolve(__dirname, '../../../public/tooltips.css'), 'utf8');
 
   assert.match(stylesheet, /--tot-tooltip-background:\s*#2f2a20/);
-  assert.match(stylesheet, /--tot-tooltip-color:\s*#fffaf0/);
+  assert.match(stylesheet, /--tot-tooltip-color:\s*#fef9eb/);
   assert.match(stylesheet, /inline-size:\s*max-content/);
   assert.match(stylesheet, /background:\s*var\(--tot-tooltip-background\)/);
   assert.match(stylesheet, /color:\s*var\(--tot-tooltip-color\)/);

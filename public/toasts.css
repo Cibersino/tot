@@ -23,55 +23,26 @@
   /* Motion and layering */
   --tot-toast-transition: 0.2s;
   --tot-toast-translate-y: 6px;
-  --tot-toast-z-index: 1111;
 }
 
 /* Shared toast container */
 .tot-toast-container {
   position: fixed;
-  z-index: var(--tot-toast-z-index);
+  z-index: 1111;
+  top: var(--tot-toast-offset);
+  right: var(--tot-toast-offset);
   display: flex;
   flex-direction: column;
+  align-items: flex-end;
   gap: var(--tot-toast-gap);
-  max-width: calc(100% - 32px);
+  max-width: calc(100% - 2 * var(--tot-toast-offset));
   pointer-events: none;
-}
-
-.tot-toast-container[data-position="top-right"] {
-  top: var(--tot-toast-offset);
-  right: var(--tot-toast-offset);
-  bottom: auto;
-  left: auto;
-  align-items: flex-end;
-}
-
-.tot-toast-container[data-position="bottom-right"] {
-  top: auto;
-  right: var(--tot-toast-offset);
-  bottom: var(--tot-toast-offset);
-  left: auto;
-  align-items: flex-end;
-}
-
-.tot-toast-container[data-position="top-left"] {
-  top: var(--tot-toast-offset);
-  right: auto;
-  bottom: auto;
-  left: var(--tot-toast-offset);
-  align-items: flex-start;
-}
-
-.tot-toast-container[data-position="bottom-left"] {
-  top: auto;
-  right: auto;
-  bottom: var(--tot-toast-offset);
-  left: var(--tot-toast-offset);
-  align-items: flex-start;
 }
 
 /* Shared toast surface */
 .tot-toast {
-  max-width: var(--tot-toast-max-width);
+  box-sizing: border-box;
+  max-width: min(var(--tot-toast-max-width), 100%);
   margin: 0;
   padding: var(--tot-toast-padding);
   border: var(--tot-toast-border);

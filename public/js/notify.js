@@ -38,7 +38,6 @@
       container.className = 'tot-toast-container';
       document.body.appendChild(container);
     }
-    container.dataset.position = 'top-right';
     return container;
   }
 

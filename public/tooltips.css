@@ -20,6 +20,9 @@
   /* Spacing */
   --tot-tooltip-padding: 6px 8px;
 
+  /* Dimensions */
+  --tot-tooltip-max-width: 320px;
+
   /* Corner radii */
   --tot-tooltip-radius: 4px;
 }
@@ -30,7 +33,7 @@
   z-index: 2147483647;
   box-sizing: border-box;
   inline-size: max-content;
-  max-inline-size: min(320px, calc(100vw - 16px)); /* Match the presenter's 8px viewport margin on both sides. */
+  max-inline-size: min(var(--tot-tooltip-max-width), calc(100vw - 16px)); /* Match the presenter's 8px viewport margin on both sides. */
   padding: var(--tot-tooltip-padding);
   border: 1px solid var(--tot-tooltip-border);
   border-radius: var(--tot-tooltip-radius);
