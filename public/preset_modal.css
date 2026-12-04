@@ -3,6 +3,7 @@
    Owner boundary: preset modal shell, fields, counter, and actions only. */
 
 :root {
+  --numeric-value-field-width-compact: 60px;
   --field-radius: 4px;
 }
 
@@ -26,6 +27,7 @@ label {
 input[type="text"],
 input[type="number"],
 textarea {
+  display: block;
   width: 100%;
   box-sizing: border-box;
   padding: 6px;
@@ -43,6 +45,7 @@ input[type="text"] {
 }
 
 input[type="number"] {
+  width: var(--numeric-value-field-width-compact);
   border-radius: var(--field-radius);
   font-variant-numeric: tabular-nums;
 }
@@ -71,3 +74,5 @@ input[type="number"] {
   color: #999;
   margin-top: 4px;
 }
+
+/* End of public/preset_modal.css */
