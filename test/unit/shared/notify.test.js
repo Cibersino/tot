@@ -391,7 +391,9 @@ test('toast stylesheet owns the modal-safe visual contract and the Arial font ch
   assert.match(stylesheet, /--tot-toast-color:\s*#111111/);
   assert.match(stylesheet, /--tot-toast-border:\s*1px solid rgba\(0, 0, 0, 0\.15\)/);
   assert.match(stylesheet, /--tot-toast-shadow:\s*0 6px 16px rgba\(0, 0, 0, 0\.18\)/);
-  assert.match(stylesheet, /--tot-toast-font:\s*13px\/1\.35 Arial, sans-serif/);
+  assert.match(stylesheet, /--tot-toast-font-family:\s*Arial, sans-serif/);
+  assert.match(stylesheet, /--tot-toast-font-size:\s*13px/);
+  assert.match(stylesheet, /--tot-toast-line-height:\s*1\.2/);
   assert.match(stylesheet, /--tot-toast-offset:\s*16px/);
   assert.match(stylesheet, /--tot-toast-gap:\s*8px/);
   assert.match(stylesheet, /--tot-toast-max-width:\s*320px/);
