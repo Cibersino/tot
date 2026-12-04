@@ -3,32 +3,53 @@
    Owner boundary: preset modal shell, fields, counter, and actions only. */
 
 :root {
+  /* Backgrounds */
   --app-primary-bg: #fdf6e3;
+
+  /* Controls */
   --field-bg: #fff;
   --input-disabled-bg: #ece4d2;
   --button-bg: #fff;
   --button-hover-bg: #f4f4f4;
   --focus-ring: rgb(30 130 230 / 0.5);
+
+  /* Text */
   --text-color: #2f2a20;
   --text-soft: #6c6049;
+
+  /* Borders */
   --field-border: #b8ae9c;
   --button-border: #cfcfcf;
+
+  /* Shadows */
   --button-hover-shadow: 0 1px 0 rgb(0 0 0 / 0.03);
+
+  /* Font families */
   --font-ui: Arial, sans-serif;
+
+  /* Font sizes */
   --font-size-root: 16px;
   --font-size-3: 0.8125rem;
   --font-size-7: 0.9375rem;
   --font-size-9: 1rem;
   --font-size-10: 1.125rem;
+
+  /* Line heights */
   --line-height-default: 1.2;
   --line-height-solid: 1;
+
+  /* Spacing */
   --direct-entry-field-padding: 0 6px;
   --preset-window-padding: 16px;
+
+  /* Dimensions */
   --text-entry-field-height: 30px;
   --numeric-value-field-height: 26px;
   --control-height-md: 30px;
   --numeric-value-field-width-compact: 60px;
   --preset-description-min-height: 84px;
+
+  /* Corner radii */
   --field-radius: 4px;
   --textarea-radius: 5px;
   --button-radius: 5px;
@@ -183,7 +204,7 @@ input[type="number"] {
 
 @media (prefers-reduced-motion: reduce) {
   .buttons button {
-    transition: background 100ms ease, box-shadow 100ms ease;
+    transition: background 100ms ease, box-shadow 100ms ease; /* Stop an active transform transition if the preference changes mid-press. */
   }
 
   .buttons button:active {
