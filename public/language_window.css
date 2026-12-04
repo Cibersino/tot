@@ -3,34 +3,49 @@
    Owner boundary: language picker shell, filter, list, and status messaging only. */
 
 :root {
+  /* Backgrounds */
   --app-primary-bg: #fdf6e3;
-  --text-color: #2f2a20;
-  --text-soft: #6c6049;
-  --warning-text: #8b1e1e;
+
+  /* Controls */
   --field-bg: #fff;
-  --field-border: #b8ae9c;
   --input-disabled-bg: #ece4d2;
   --focus-ring: rgb(30 130 230 / 0.5);
   --selector-active-bg: #f0f0f0;
   --selector-selected-bg: #d6ebf8;
   --selector-selected-accent: #0078D4;
+
+  /* Text */
+  --text-color: #2f2a20;
+  --text-soft: #6c6049;
+  --warning-text: #8b1e1e;
+
+  /* Borders */
+  --field-border: #b8ae9c;
+
+  /* Font families */
   --font-ui: Arial, sans-serif;
+
+  /* Font sizes */
   --font-size-root: 16px;
   --font-size-2: 0.75rem;
   --font-size-7: 0.9375rem;
   --font-size-10: 1.125rem;
+
+  /* Line heights */
   --line-height-default: 1.2;
   --line-height-solid: 1;
+
+  /* Spacing */
   --direct-entry-field-padding: 0 6px;
+
+  /* Dimensions */
   --text-entry-field-height: 30px;
+
+  /* Corner radii */
   --field-radius: 4px;
 }
 
 /* Window shell */
-* {
-  box-sizing: border-box;
-}
-
 html,
 body {
   height: 100%;
@@ -41,6 +56,7 @@ html {
 }
 
 body {
+  box-sizing: border-box;
   font-family: var(--font-ui);
   line-height: var(--line-height-default);
   margin: 0;
@@ -94,6 +110,7 @@ body {
 }
 
 #langFilter {
+  box-sizing: border-box;
   width: 100%;
   height: var(--text-entry-field-height);
   padding: var(--direct-entry-field-padding);
@@ -116,6 +133,7 @@ body {
 }
 
 .lang-list {
+  box-sizing: border-box;
   width: 100%;
   flex: 1 0 140px;
   border: 1px solid var(--field-border);
@@ -138,13 +156,7 @@ body {
   border-inline-start: 3px solid transparent;
   font-size: var(--font-size-7);
   line-height: var(--line-height-solid);
-}
-
-.lang-item {
   border-radius: 4px;
-}
-
-.lang-item {
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -157,6 +169,7 @@ body {
   font-weight: 600;
 }
 
+/* Hover overrides the selected background while retaining its accent and weight. */
 .lang-item:hover {
   background: var(--selector-active-bg);
 }
