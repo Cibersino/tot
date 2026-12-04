@@ -47,6 +47,8 @@ body {
 /* Filter and list controls */
 .langs {
   width: 100%;
+  max-width: 250px;
+  align-self: center;
   display: flex;
   flex-direction: column;
   flex: 1 0 auto;
