@@ -3,6 +3,13 @@
    Owner boundary: language picker shell, filter, list, and status messaging only. */
 
 :root {
+  --font-ui: Arial, sans-serif;
+  --font-size-root: 16px;
+  --font-size-2: 0.75rem;
+  --font-size-7: 0.9375rem;
+  --font-size-10: 1.125rem;
+  --line-height-default: 1.2;
+  --line-height-solid: 1;
   --field-radius: 4px;
 }
 
@@ -16,8 +23,13 @@ body {
   height: 100%;
 }
 
+html {
+  font-size: var(--font-size-root);
+}
+
 body {
-  font-family: Arial, sans-serif;
+  font-family: var(--font-ui);
+  line-height: var(--line-height-default);
   margin: 0;
   padding: 16px;
   color: #222;
@@ -40,7 +52,8 @@ body {
 
 #lang-title {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--font-size-10);
+  font-weight: 600;
   text-align: center;
 }
 
@@ -70,7 +83,9 @@ body {
 #langFilter {
   width: 100%;
   padding: 8px 10px;
-  font-size: 14px;
+  font-family: inherit;
+  font-size: var(--font-size-7);
+  line-height: var(--line-height-solid);
   border-radius: var(--field-radius);
   border: 1px solid #bbb;
   background: #fff;
@@ -102,7 +117,7 @@ body {
 
 .lang-item {
   padding: 8px 10px;
-  font-size: 14px;
+  font-size: var(--font-size-7);
 }
 
 .lang-item {
@@ -127,12 +142,12 @@ body {
 
 /* Status and helper copy */
 .lang-tag {
-  font-size: 12px;
+  font-size: var(--font-size-2);
   color: #666;
 }
 
 .note {
-  font-size: 12px;
+  font-size: var(--font-size-2);
   color: #666;
   text-align: center;
   width: 100%;
@@ -140,7 +155,7 @@ body {
 
 .status {
   margin-top: 4px;
-  min-height: 14px;
+  min-height: 1.2em;
 }
 
 .status.is-error {
