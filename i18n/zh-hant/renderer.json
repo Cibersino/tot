@@ -677,7 +677,7 @@
           "reset_pool": "重設測試文字池"
         },
         "import": {
-          "import_summary": "匯入完成。已匯入：{imported}。略過的重複項：{skippedDuplicates}。驗證失敗：{failedValidation}。壓縮檔項目失敗：{failedArchiveEntries}。寫入失敗：{failedWrites}。"
+          "import_summary": "匯入完成。\n已匯入：{imported}。\n略過的重複項：{skippedDuplicates}。\n驗證失敗：{failedValidation}。\n壓縮檔項目失敗：{failedArchiveEntries}。\n寫入失敗：{failedWrites}。"
         }
       },
       "prestart": {

@@ -677,7 +677,7 @@
           "reset_pool": "Weka upya mkusanyiko wa jaribio"
         },
         "import": {
-          "import_summary": "Uletaji umekamilika. Zilizoletwa: {imported}. Nakala rudufu zilizorukwa: {skippedDuplicates}. Zilizoshindwa uthibitishaji: {failedValidation}. Vipengee vya arkivu vilivyoshindwa: {failedArchiveEntries}. Uandishi wa faili ulioshindwa: {failedWrites}."
+          "import_summary": "Uletaji umekamilika.\nZilizoletwa: {imported}.\nNakala rudufu zilizorukwa: {skippedDuplicates}.\nZilizoshindwa uthibitishaji: {failedValidation}.\nVipengee vya arkivu vilivyoshindwa: {failedArchiveEntries}.\nUandishi wa faili ulioshindwa: {failedWrites}."
         }
       },
       "prestart": {

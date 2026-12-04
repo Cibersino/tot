@@ -677,7 +677,7 @@
           "reset_pool": "Reimposta il pool del test"
         },
         "import": {
-          "import_summary": "Importazione completata. Importati: {imported}. Duplicati saltati: {skippedDuplicates}. Validazioni fallite: {failedValidation}. Voci di archivio fallite: {failedArchiveEntries}. Scritture fallite: {failedWrites}."
+          "import_summary": "Importazione completata.\nImportati: {imported}.\nDuplicati saltati: {skippedDuplicates}.\nValidazioni fallite: {failedValidation}.\nVoci di archivio fallite: {failedArchiveEntries}.\nScritture fallite: {failedWrites}."
         }
       },
       "prestart": {

@@ -677,7 +677,7 @@
           "reset_pool": "Återställ testpool"
         },
         "import": {
-          "import_summary": "Importen är klar. Importerade: {imported}. Överhoppade dubbletter: {skippedDuplicates}. Misslyckad validering: {failedValidation}. Misslyckade arkivposter: {failedArchiveEntries}. Misslyckade skrivningar: {failedWrites}."
+          "import_summary": "Importen är klar.\nImporterade: {imported}.\nÖverhoppade dubbletter: {skippedDuplicates}.\nMisslyckad validering: {failedValidation}.\nMisslyckade arkivposter: {failedArchiveEntries}.\nMisslyckade skrivningar: {failedWrites}."
         }
       },
       "prestart": {

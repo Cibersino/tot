@@ -677,7 +677,7 @@
           "reset_pool": "Сбросить пул теста"
         },
         "import": {
-          "import_summary": "Импорт завершен. Импортировано: {imported}. Пропущено дубликатов: {skippedDuplicates}. Ошибок проверки: {failedValidation}. Ошибок элементов архива: {failedArchiveEntries}. Ошибок записи: {failedWrites}."
+          "import_summary": "Импорт завершен.\nИмпортировано: {imported}.\nПропущено дубликатов: {skippedDuplicates}.\nОшибок проверки: {failedValidation}.\nОшибок элементов архива: {failedArchiveEntries}.\nОшибок записи: {failedWrites}."
         }
       },
       "prestart": {

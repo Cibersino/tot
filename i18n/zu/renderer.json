@@ -677,7 +677,7 @@
           "reset_pool": "Setha kabusha i-pool yokuhlola"
         },
         "import": {
-          "import_summary": "Ukungenisa kuqediwe. Okungenisiwe: {imported}. Okuyizimpinda okweqiwe: {skippedDuplicates}. Ukuqinisekisa okuhlulekile: {failedValidation}. Okufakiwe efayeleni elicindezelwe okuhlulekile: {failedArchiveEntries}. Ukubhala okuhlulekile: {failedWrites}."
+          "import_summary": "Ukungenisa kuqediwe.\nOkungenisiwe: {imported}.\nOkuyizimpinda okweqiwe: {skippedDuplicates}.\nUkuqinisekisa okuhlulekile: {failedValidation}.\nOkufakiwe efayeleni elicindezelwe okuhlulekile: {failedArchiveEntries}.\nUkubhala okuhlulekile: {failedWrites}."
         }
       },
       "prestart": {

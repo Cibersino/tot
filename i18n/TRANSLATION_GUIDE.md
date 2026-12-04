@@ -3886,10 +3886,11 @@ Estados de revisión recomendados:
         },
         "import": {
           "import_summary": {
-            "es": "Importación finalizada. Importados: {imported}. Duplicados omitidos: {skippedDuplicates}. Validaciones fallidas: {failedValidation}. Entradas de archivo comprimido fallidas: {failedArchiveEntries}. Escrituras fallidas: {failedWrites}.",
-            "en": "Import finished. Imported: {imported}. Skipped duplicates: {skippedDuplicates}. Failed validation: {failedValidation}. Failed archive entries: {failedArchiveEntries}. Failed writes: {failedWrites}."
+            "es": "Importación finalizada.\nImportados: {imported}.\nDuplicados omitidos: {skippedDuplicates}.\nValidaciones fallidas: {failedValidation}.\nEntradas de archivo comprimido fallidas: {failedArchiveEntries}.\nEscrituras fallidas: {failedWrites}.",
+            "en": "Import finished.\nImported: {imported}.\nSkipped duplicates: {skippedDuplicates}.\nFailed validation: {failedValidation}.\nFailed archive entries: {failedArchiveEntries}.\nFailed writes: {failedWrites}."
             // [PROPÓSITO] Resumen posterior a importar archivos de test al pool.
             // [CONCEPTO_APP] pool del test; archivos de test
+            // [FORMATO] Conservar los saltos de línea: una introducción y una línea por cada uno de los cinco resultados; una línea puede ajustarse visualmente si es necesario.
           }
         }
       },

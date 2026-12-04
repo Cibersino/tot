@@ -677,7 +677,7 @@
           "reset_pool": "परीक्षण पूल रीसेट करें"
         },
         "import": {
-          "import_summary": "आयात पूरा हुआ। आयातित: {imported}। छोड़े गए डुप्लिकेट: {skippedDuplicates}। सत्यापन विफल: {failedValidation}। संपीड़ित फ़ाइल प्रविष्टियाँ विफल: {failedArchiveEntries}। लेखन विफल: {failedWrites}।"
+          "import_summary": "आयात पूरा हुआ।\nआयातित: {imported}।\nछोड़े गए डुप्लिकेट: {skippedDuplicates}।\nसत्यापन विफल: {failedValidation}।\nसंपीड़ित फ़ाइल प्रविष्टियाँ विफल: {failedArchiveEntries}।\nलेखन विफल: {failedWrites}।"
         }
       },
       "prestart": {

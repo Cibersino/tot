@@ -677,7 +677,7 @@
           "reset_pool": "Redefinir pool do teste"
         },
         "import": {
-          "import_summary": "Importação concluída. Importados: {imported}. Duplicados ignorados: {skippedDuplicates}. Validações com falha: {failedValidation}. Entradas de arquivo compactado com falha: {failedArchiveEntries}. Escritas com falha: {failedWrites}."
+          "import_summary": "Importação concluída.\nImportados: {imported}.\nDuplicados ignorados: {skippedDuplicates}.\nValidações com falha: {failedValidation}.\nEntradas de arquivo compactado com falha: {failedArchiveEntries}.\nEscritas com falha: {failedWrites}."
         }
       },
       "prestart": {

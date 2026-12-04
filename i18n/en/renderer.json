@@ -677,7 +677,7 @@
           "reset_pool": "Reset test pool"
         },
         "import": {
-          "import_summary": "Import finished. Imported: {imported}. Skipped duplicates: {skippedDuplicates}. Failed validation: {failedValidation}. Failed archive entries: {failedArchiveEntries}. Failed writes: {failedWrites}."
+          "import_summary": "Import finished.\nImported: {imported}.\nSkipped duplicates: {skippedDuplicates}.\nFailed validation: {failedValidation}.\nFailed archive entries: {failedArchiveEntries}.\nFailed writes: {failedWrites}."
         }
       },
       "prestart": {

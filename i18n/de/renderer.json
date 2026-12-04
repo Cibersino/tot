@@ -677,7 +677,7 @@
           "reset_pool": "Test-Pool zurücksetzen"
         },
         "import": {
-          "import_summary": "Import abgeschlossen. Importiert: {imported}. Doppelte übersprungen: {skippedDuplicates}. Fehlgeschlagene Validierungen: {failedValidation}. Fehlgeschlagene Archiv-Einträge: {failedArchiveEntries}. Fehlgeschlagene Schreibvorgänge: {failedWrites}."
+          "import_summary": "Import abgeschlossen.\nImportiert: {imported}.\nDoppelte übersprungen: {skippedDuplicates}.\nFehlgeschlagene Validierungen: {failedValidation}.\nFehlgeschlagene Archiv-Einträge: {failedArchiveEntries}.\nFehlgeschlagene Schreibvorgänge: {failedWrites}."
         }
       },
       "prestart": {

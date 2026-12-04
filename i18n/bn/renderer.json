@@ -677,7 +677,7 @@
           "reset_pool": "পরীক্ষার পুল রিসেট করুন"
         },
         "import": {
-          "import_summary": "আমদানি শেষ। আমদানি হয়েছে: {imported}। বাদ দেওয়া ডুপ্লিকেট: {skippedDuplicates}। যাচাই ব্যর্থ: {failedValidation}। আর্কাইভ এন্ট্রি ব্যর্থ: {failedArchiveEntries}। লেখা ব্যর্থ: {failedWrites}।"
+          "import_summary": "আমদানি শেষ।\nআমদানি হয়েছে: {imported}।\nবাদ দেওয়া ডুপ্লিকেট: {skippedDuplicates}।\nযাচাই ব্যর্থ: {failedValidation}।\nআর্কাইভ এন্ট্রি ব্যর্থ: {failedArchiveEntries}।\nলেখা ব্যর্থ: {failedWrites}।"
         }
       },
       "prestart": {

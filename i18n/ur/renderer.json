@@ -677,7 +677,7 @@
           "reset_pool": "ٹیسٹ پول ری سیٹ کریں"
         },
         "import": {
-          "import_summary": "درآمد مکمل۔ درآمد شدہ: {imported}۔ چھوڑے گئے ڈپلیکیٹس: {skippedDuplicates}۔ توثیق ناکام: {failedValidation}۔ ناکام آرکائیو اندراجات: {failedArchiveEntries}۔ ناکام لکھائیاں: {failedWrites}۔"
+          "import_summary": "درآمد مکمل۔\nدرآمد شدہ: {imported}۔\nچھوڑے گئے ڈپلیکیٹس: {skippedDuplicates}۔\nتوثیق ناکام: {failedValidation}۔\nناکام آرکائیو اندراجات: {failedArchiveEntries}۔\nناکام لکھائیاں: {failedWrites}۔"
         }
       },
       "prestart": {

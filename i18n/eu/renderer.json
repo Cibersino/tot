@@ -677,7 +677,7 @@
           "reset_pool": "Berrezarri testaren poola"
         },
         "import": {
-          "import_summary": "Inportazioa amaituta. Inportatuak: {imported}. Bikoiztuak saltatuta: {skippedDuplicates}. Balidazio hutsak: {failedValidation}. Konprimitutako artxiboko sarrera hutsak: {failedArchiveEntries}. Idazketa hutsak: {failedWrites}."
+          "import_summary": "Inportazioa amaituta.\nInportatuak: {imported}.\nBikoiztuak saltatuta: {skippedDuplicates}.\nBalidazio hutsak: {failedValidation}.\nKonprimitutako artxiboko sarrera hutsak: {failedArchiveEntries}.\nIdazketa hutsak: {failedWrites}."
         }
       },
       "prestart": {

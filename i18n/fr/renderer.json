@@ -677,7 +677,7 @@
           "reset_pool": "Réinitialiser le pool de test"
         },
         "import": {
-          "import_summary": "Import terminé. Importés : {imported}. Doublons ignorés : {skippedDuplicates}. Échecs de validation : {failedValidation}. Échecs d'entrées d'archive : {failedArchiveEntries}. Échecs d'écriture : {failedWrites}."
+          "import_summary": "Import terminé.\nImportés : {imported}.\nDoublons ignorés : {skippedDuplicates}.\nÉchecs de validation : {failedValidation}.\nÉchecs d'entrées d'archive : {failedArchiveEntries}.\nÉchecs d'écriture : {failedWrites}."
         }
       },
       "prestart": {

@@ -55,6 +55,7 @@
   transform: translateY(var(--tot-toast-translate-y));
   transition: opacity var(--tot-toast-transition) ease, transform var(--tot-toast-transition) ease;
   pointer-events: none;
+  white-space: pre-line;
   word-break: break-word;
 }
 

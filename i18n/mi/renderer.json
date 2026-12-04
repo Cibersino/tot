@@ -677,7 +677,7 @@
           "reset_pool": "Tautuhi anō i te pool whakamātautau"
         },
         "import": {
-          "import_summary": "Kua oti te kawemai. Kua kawemai: {imported}. Kua peke i ngā tārua: {skippedDuplicates}. I rahua te manatoko: {failedValidation}. I rahua ngā tāurunga pūranga: {failedArchiveEntries}. I rahua ngā tuhinga: {failedWrites}."
+          "import_summary": "Kua oti te kawemai.\nKua kawemai: {imported}.\nKua peke i ngā tārua: {skippedDuplicates}.\nI rahua te manatoko: {failedValidation}.\nI rahua ngā tāurunga pūranga: {failedArchiveEntries}.\nI rahua ngā tuhinga: {failedWrites}."
         }
       },
       "prestart": {

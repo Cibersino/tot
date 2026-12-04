@@ -677,7 +677,7 @@
           "reset_pool": "بازنشانی مجموعه آزمون"
         },
         "import": {
-          "import_summary": "وارد کردن پایان یافت. واردشده: {imported}. موارد تکراری ردشده: {skippedDuplicates}. اعتبارسنجی ناموفق: {failedValidation}. ورودی‌های آرشیو ناموفق: {failedArchiveEntries}. نوشتن‌های ناموفق: {failedWrites}."
+          "import_summary": "وارد کردن پایان یافت.\nواردشده: {imported}.\nموارد تکراری ردشده: {skippedDuplicates}.\nاعتبارسنجی ناموفق: {failedValidation}.\nورودی‌های آرشیو ناموفق: {failedArchiveEntries}.\nنوشتن‌های ناموفق: {failedWrites}."
         }
       },
       "prestart": {

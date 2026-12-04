@@ -677,7 +677,7 @@
           "reset_pool": "重置测试文本池"
         },
         "import": {
-          "import_summary": "导入完成。已导入：{imported}。跳过的重复项：{skippedDuplicates}。验证失败：{failedValidation}。压缩包条目失败：{failedArchiveEntries}。写入失败：{failedWrites}。"
+          "import_summary": "导入完成。\n已导入：{imported}。\n跳过的重复项：{skippedDuplicates}。\n验证失败：{failedValidation}。\n压缩包条目失败：{failedArchiveEntries}。\n写入失败：{failedWrites}。"
         }
       },
       "prestart": {

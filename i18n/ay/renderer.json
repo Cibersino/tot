@@ -677,7 +677,7 @@
           "reset_pool": "Test pool wasitat qalltaña"
         },
         "import": {
-          "import_summary": "Apaniñax tukuyata. Apanitaka: {imported}. Duplicados jaytatanaka: {skippedDuplicates}. Validación pantjatanaka: {failedValidation}. Archivo comprimido mantañan pantjatanaka: {failedArchiveEntries}. Qillqañ pantjatanaka: {failedWrites}."
+          "import_summary": "Apaniñax tukuyata.\nApanitaka: {imported}.\nDuplicados jaytatanaka: {skippedDuplicates}.\nValidación pantjatanaka: {failedValidation}.\nArchivo comprimido mantañan pantjatanaka: {failedArchiveEntries}.\nQillqañ pantjatanaka: {failedWrites}."
         }
       },
       "prestart": {

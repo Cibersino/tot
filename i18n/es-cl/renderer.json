@@ -677,7 +677,7 @@
           "reset_pool": "Rearmar el pool de archivos de prueba"
         },
         "import": {
-          "import_summary": "Terminó la importación. Entraron: {imported}. Duplicados saltados: {skippedDuplicates}. Validaciones fallidas: {failedValidation}. Entradas fallidas del comprimido: {failedArchiveEntries}. Escrituras fallidas: {failedWrites}."
+          "import_summary": "Terminó la importación.\nEntraron: {imported}.\nDuplicados saltados: {skippedDuplicates}.\nValidaciones fallidas: {failedValidation}.\nEntradas fallidas del comprimido: {failedArchiveEntries}.\nEscrituras fallidas: {failedWrites}."
         }
       },
       "prestart": {

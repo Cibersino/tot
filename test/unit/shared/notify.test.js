@@ -426,6 +426,35 @@ test('toast stylesheet loads only in the current toast-rendering windows', () =>
   });
 });
 
+test('localized reading-test import summaries separate the five results into lines', () => {
+  const i18nDir = path.resolve(__dirname, '../../../i18n');
+  const expected = ['imported', 'skippedDuplicates', 'failedValidation', 'failedArchiveEntries', 'failedWrites'].sort();
+  let summaries = 0;
+
+  for (const entry of fs.readdirSync(i18nDir, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const file = path.join(i18nDir, entry.name, 'renderer.json');
+    if (!fs.existsSync(file)) continue;
+    const bundle = JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
+    const summary = bundle.renderer?.reading_test?.entry?.import?.import_summary;
+    if (typeof summary !== 'string') continue;
+    const lines = summary.split('\n');
+    assert.equal(lines.length, 6, entry.name);
+    assert.doesNotMatch(lines[0], /\{[^}]+\}/, entry.name);
+    const placeholders = lines.slice(1).map((line) => {
+      const matches = [...line.matchAll(/\{([^}]+)\}/g)];
+      assert.equal(matches.length, 1, entry.name);
+      return matches[0][1];
+    }).sort();
+    assert.deepEqual(placeholders, expected, entry.name);
+    summaries += 1;
+  }
+
+  assert.ok(summaries > 0);
+  const stylesheet = fs.readFileSync(path.resolve(__dirname, '../../../public/toasts.css'), 'utf8');
+  assert.match(stylesheet, /white-space:\s*pre-line/);
+});
+
 test('notify modal focus falls back to plain focus and logs each failed focus option application', () => {
   const rendererLogger = createRendererLoggerHarness();
   const harness = createModalFocusHarness({ logger: rendererLogger.logger });

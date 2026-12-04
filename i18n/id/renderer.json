@@ -677,7 +677,7 @@
           "reset_pool": "Reset pool tes"
         },
         "import": {
-          "import_summary": "Impor selesai. Diimpor: {imported}. Duplikat dilewati: {skippedDuplicates}. Validasi gagal: {failedValidation}. Entri arsip gagal: {failedArchiveEntries}. Penulisan gagal: {failedWrites}."
+          "import_summary": "Impor selesai.\nDiimpor: {imported}.\nDuplikat dilewati: {skippedDuplicates}.\nValidasi gagal: {failedValidation}.\nEntri arsip gagal: {failedArchiveEntries}.\nPenulisan gagal: {failedWrites}."
         }
       },
       "prestart": {

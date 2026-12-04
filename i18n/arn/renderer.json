@@ -677,7 +677,7 @@
           "reset_pool": "Wiño llowün pepiükantun trañmawün"
         },
         "import": {
-          "import_summary": "Importación afmatuy. Koneltuy: {imported}. Duplicados no koneltuy: {skippedDuplicates}. Validación no müley: {failedValidation}. Archivo comprimido mu entradas no müley: {failedArchiveEntries}. Escrituras no müley: {failedWrites}."
+          "import_summary": "Importación afmatuy.\nKoneltuy: {imported}.\nDuplicados no koneltuy: {skippedDuplicates}.\nValidación no müley: {failedValidation}.\nArchivo comprimido mu entradas no müley: {failedArchiveEntries}.\nEscrituras no müley: {failedWrites}."
         }
       },
       "prestart": {

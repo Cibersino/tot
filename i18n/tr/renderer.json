@@ -677,7 +677,7 @@
           "reset_pool": "Test havuzunu sıfırla"
         },
         "import": {
-          "import_summary": "İçe aktarma tamamlandı. İçe aktarılan: {imported}. Atlanan yinelenenler: {skippedDuplicates}. Doğrulama başarısız: {failedValidation}. Arşiv girdisi hataları: {failedArchiveEntries}. Yazma hataları: {failedWrites}."
+          "import_summary": "İçe aktarma tamamlandı.\nİçe aktarılan: {imported}.\nAtlanan yinelenenler: {skippedDuplicates}.\nDoğrulama başarısız: {failedValidation}.\nArşiv girdisi hataları: {failedArchiveEntries}.\nYazma hataları: {failedWrites}."
         }
       },
       "prestart": {

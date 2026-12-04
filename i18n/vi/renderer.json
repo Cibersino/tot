@@ -677,7 +677,7 @@
           "reset_pool": "Đặt lại pool kiểm tra"
         },
         "import": {
-          "import_summary": "Nhập xong. Đã nhập: {imported}. Bỏ qua trùng lặp: {skippedDuplicates}. Không đạt xác thực: {failedValidation}. Mục trong gói nén lỗi: {failedArchiveEntries}. Ghi lỗi: {failedWrites}."
+          "import_summary": "Nhập xong.\nĐã nhập: {imported}.\nBỏ qua trùng lặp: {skippedDuplicates}.\nKhông đạt xác thực: {failedValidation}.\nMục trong gói nén lỗi: {failedArchiveEntries}.\nGhi lỗi: {failedWrites}."
         }
       },
       "prestart": {

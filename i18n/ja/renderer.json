@@ -677,7 +677,7 @@
           "reset_pool": "テストプールをリセット"
         },
         "import": {
-          "import_summary": "インポート完了。インポート: {imported}。重複スキップ: {skippedDuplicates}。検証失敗: {failedValidation}。圧縮ファイル内エントリ失敗: {failedArchiveEntries}。書き込み失敗: {failedWrites}。"
+          "import_summary": "インポート完了。\nインポート: {imported}。\n重複スキップ: {skippedDuplicates}。\n検証失敗: {failedValidation}。\n圧縮ファイル内エントリ失敗: {failedArchiveEntries}。\n書き込み失敗: {failedWrites}。"
         }
       },
       "prestart": {

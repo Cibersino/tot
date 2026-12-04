@@ -677,7 +677,7 @@
           "reset_pool": "Reyajiste pool tès la"
         },
         "import": {
-          "import_summary": "Enpòtasyon fini. Enpòte: {imported}. Duplicata sote: {skippedDuplicates}. Validasyon echwe: {failedValidation}. Antre achiv echwe: {failedArchiveEntries}. Ekriti echwe: {failedWrites}."
+          "import_summary": "Enpòtasyon fini.\nEnpòte: {imported}.\nDuplicata sote: {skippedDuplicates}.\nValidasyon echwe: {failedValidation}.\nAntre achiv echwe: {failedArchiveEntries}.\nEkriti echwe: {failedWrites}."
         }
       },
       "prestart": {

@@ -677,7 +677,7 @@
           "reset_pool": "إعادة ضبط مخزون الاختبار"
         },
         "import": {
-          "import_summary": "انتهى الاستيراد. المستوردة: {imported}. المكررات المتروكة: {skippedDuplicates}. فشل التحقق: {failedValidation}. إدخالات الأرشيف الفاشلة: {failedArchiveEntries}. عمليات الكتابة الفاشلة: {failedWrites}."
+          "import_summary": "انتهى الاستيراد.\nالمستوردة: {imported}.\nالمكررات المتروكة: {skippedDuplicates}.\nفشل التحقق: {failedValidation}.\nإدخالات الأرشيف الفاشلة: {failedArchiveEntries}.\nعمليات الكتابة الفاشلة: {failedWrites}."
         }
       },
       "prestart": {

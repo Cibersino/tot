@@ -677,7 +677,7 @@
           "reset_pool": "Yant’ay huñuta kutichiy"
         },
         "import": {
-          "import_summary": "Apamuy tukusqa. Apamusqa: {imported}. Iskay kuti kaqkuna saqisqa: {skippedDuplicates}. Validación pantasqa: {failedValidation}. Archivo comprimido yaykuna pantasqa: {failedArchiveEntries}. Qillqay pantasqa: {failedWrites}."
+          "import_summary": "Apamuy tukusqa.\nApamusqa: {imported}.\nIskay kuti kaqkuna saqisqa: {skippedDuplicates}.\nValidación pantasqa: {failedValidation}.\nArchivo comprimido yaykuna pantasqa: {failedArchiveEntries}.\nQillqay pantasqa: {failedWrites}."
         }
       },
       "prestart": {

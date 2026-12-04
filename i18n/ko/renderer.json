@@ -677,7 +677,7 @@
           "reset_pool": "테스트 풀 재설정"
         },
         "import": {
-          "import_summary": "가져오기가 완료되었습니다. 가져옴: {imported}. 건너뛴 중복: {skippedDuplicates}. 유효성 검사 실패: {failedValidation}. 압축 파일 항목 실패: {failedArchiveEntries}. 쓰기 실패: {failedWrites}."
+          "import_summary": "가져오기가 완료되었습니다.\n가져옴: {imported}.\n건너뛴 중복: {skippedDuplicates}.\n유효성 검사 실패: {failedValidation}.\n압축 파일 항목 실패: {failedArchiveEntries}.\n쓰기 실패: {failedWrites}."
         }
       },
       "prestart": {

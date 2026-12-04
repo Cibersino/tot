@@ -677,7 +677,7 @@
           "reset_pool": "Restablir el pool del test"
         },
         "import": {
-          "import_summary": "Importació finalitzada. Importats: {imported}. Duplicats omesos: {skippedDuplicates}. Validacions fallides: {failedValidation}. Entrades de fitxer comprimit fallides: {failedArchiveEntries}. Escriptures fallides: {failedWrites}."
+          "import_summary": "Importació finalitzada.\nImportats: {imported}.\nDuplicats omesos: {skippedDuplicates}.\nValidacions fallides: {failedValidation}.\nEntrades de fitxer comprimit fallides: {failedArchiveEntries}.\nEscriptures fallides: {failedWrites}."
         }
       },
       "prestart": {
