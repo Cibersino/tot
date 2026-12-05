@@ -6,7 +6,11 @@
 :root {
   --button-radius: 5px;
   --font-ui: Arial, sans-serif;
-  --bg: #fff;
+  --font-reading: 'Baskervville', var(--font-ui);
+  --line-height-relaxed: 1.4;
+  --text-color: #2f2a20;
+  --editor-canvas-bg: #fff;
+  --editor-writing-bg: #fafafa;
   --border: #e6e6e6;
   --toolbar-bg: #f6f6f6;
   --bottom-min-height: 52px;
@@ -52,7 +56,6 @@ body {
   height: 100%;
   margin: 0;
   padding: 0;
-  background: var(--bg);
   box-sizing: border-box;
 }
 
@@ -73,6 +76,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: 0;
+  background: var(--editor-canvas-bg);
 }
 
 /* Text Editor surface */
@@ -90,14 +94,13 @@ body {
   min-height: 0;
   width: 100%;
   grid-template-columns: minmax(0, 1fr);
-  background: var(--bg);
 }
 
 .editor-text-column {
   display: flex;
   min-width: 0;
   min-height: 0;
-  background: var(--bg);
+  background: var(--editor-writing-bg);
 }
 
 .editor-gutter {
@@ -112,14 +115,14 @@ body {
   z-index: 1;
   box-sizing: border-box;
   padding: 12px;
-  font-family: 'Baskervville', var(--font-ui);
+  font-family: var(--font-reading);
   font-size: var(--editor-font-size);
-  line-height: 1.4;
+  line-height: var(--line-height-relaxed);
   resize: none;
   border: none;
   outline: none;
-  background: #fafafa;
-  color: #2f2a20;
+  background: var(--editor-writing-bg);
+  color: var(--text-color);
   overflow: auto;
 }
 
@@ -319,7 +322,6 @@ body {
 }
 
 /* Maximized layout */
-body.editor-maximized-layout .editor-wrap,
 body.editor-maximized-layout .editor-layout {
   background: var(--editor-maximized-gutter-bg);
 }
@@ -341,7 +343,6 @@ body.editor-maximized-layout .editor-gutter {
   position: relative;
   display: block;
   min-width: 0;
-  background: var(--editor-maximized-gutter-bg);
   cursor: ew-resize;
   user-select: none;
   touch-action: none;
