@@ -114,12 +114,12 @@ body {
   padding: 12px;
   font-family: 'Baskervville', serif;
   font-size: var(--editor-font-size);
-  line-height: 1.45;
+  line-height: 1.4;
   resize: none;
   border: none;
   outline: none;
-  background: #fff;
-  color: #222;
+  background: #fafafa;
+  color: #2f2a20;
   overflow: auto;
 }
 
