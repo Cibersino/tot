@@ -9,17 +9,23 @@
   --font-reading: 'Baskervville', var(--font-ui);
   --line-height-relaxed: 1.4;
   --text-color: #2f2a20;
-  --editor-canvas-bg: #fff;
+  --app-primary-bg: #fdf6e3;
+  --app-secondary-bg: #f4ecd8;
+  --app-tertiary-bg: #fef9eb;
   --editor-writing-bg: #fafafa;
-  --border: #e6e6e6;
-  --toolbar-bg: #f6f6f6;
+  --section-border: #e9e6de;
+  --button-bg: #fff;
+  --button-border: #cfcfcf;
+  --button-hover-bg: #f4f4f4;
+  --button-hover-shadow: 0 1px 0 rgb(0 0 0 / 0.03);
+  --control-accent: #0078D4;
+  --focus-ring: rgb(30 130 230 / 0.5);
   --bottom-min-height: 52px;
   --editor-font-size: 20px;
   --editor-maximized-text-width: 960px;
   --editor-maximized-gutter-min: 40px;
-  --editor-maximized-gutter-bg: #ebebeb;
-  --editor-maximized-gutter-handle: rgba(129, 129, 129, 0.38);
-  --editor-maximized-gutter-handle-active: rgba(129, 129, 129, 0.58);
+  --editor-maximized-gutter-handle: rgb(108 96 73 / 0.38);
+  --editor-maximized-gutter-handle-active: rgb(108 96 73 / 0.58);
   --control-height-md: 30px;
   --tot-icon-size-sm: 14px;
   --tot-icon-size-md: 28px;
@@ -76,7 +82,9 @@ body {
   display: flex;
   flex-direction: column;
   gap: 0;
-  background: var(--editor-canvas-bg);
+  font-family: var(--font-ui);
+  background: var(--app-primary-bg);
+  color: var(--text-color);
 }
 
 /* Text Editor surface */
@@ -135,8 +143,8 @@ body {
   min-height: var(--bottom-min-height);
   box-sizing: border-box;
   padding: 8px 12px;
-  border-top: 1px solid var(--border);
-  background: var(--toolbar-bg);
+  border-top: 1px solid var(--section-border);
+  background: var(--app-primary-bg);
 }
 
 /* Bottom bar: left controls */
@@ -162,8 +170,8 @@ body {
   font-size: 0.9375rem;
   font-family: var(--font-ui);
   border-radius: var(--button-radius);
-  border: 1px solid #cfcfcf;
-  background: #fff;
+  border: 1px solid var(--button-border);
+  background: var(--button-bg);
   color: inherit;
   cursor: pointer;
   transition: background 100ms ease, transform 60ms ease, box-shadow 100ms ease;
@@ -200,16 +208,16 @@ body {
 }
 
 .btn-standard:hover {
-  background: #f4f4f4;
-  box-shadow: 0 1px 0 rgb(0 0 0 / 0.03);
+  background: var(--button-hover-bg);
+  box-shadow: var(--button-hover-shadow);
 }
 
 .btn-standard:active {
   transform: translateY(1px);
 }
 
-.btn-standard:focus {
-  outline: 3px solid rgb(30 130 230 / 0.12);
+:where(.bottom-bar button, .bottom-bar input[type="checkbox"]):focus-visible {
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
@@ -226,12 +234,15 @@ body {
 }
 
 /* Bottom bar: toggle labels */
+.bottom-bar input[type="checkbox"] {
+  accent-color: var(--control-accent);
+}
+
 .editor-toggle-label {
   display: inline-flex;
   align-items: center;
   gap: 2px;
   font-size: 14px;
-  color: #333;
   user-select: none;
 }
 
@@ -259,7 +270,6 @@ body {
 .editor-text-size-label,
 .editor-read-progress-label {
   font-size: 14px;
-  color: #333;
   user-select: none;
 }
 
@@ -276,8 +286,7 @@ body {
   height: 32px;
   box-sizing: border-box;
   border: 1px solid transparent;
-  background: rgba(255, 255, 255, 0.55);
-  color: #333;
+  background: var(--app-tertiary-bg);
   font-size: 13px;
   font-variant-numeric: tabular-nums;
   user-select: none;
@@ -323,7 +332,7 @@ body {
 
 /* Maximized layout */
 body.editor-maximized-layout .editor-layout {
-  background: var(--editor-maximized-gutter-bg);
+  background: var(--app-secondary-bg);
 }
 
 body.editor-maximized-layout .editor-layout {
@@ -410,6 +419,16 @@ body.editor-margin-dragging .editor-gutter::after {
     padding: 0 6px;
   }
 
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-standard {
+    transition: background 100ms ease, box-shadow 100ms ease;
+  }
+
+  .btn-standard:active {
+    transform: none;
+  }
 }
 
 /* Reading Test prestart */
