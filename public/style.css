@@ -80,7 +80,7 @@
 
   /* Font families */
   --font-ui: Arial, sans-serif;
-  --font-reading: 'Baskervville', serif;
+  --font-reading: 'Baskervville', var(--font-ui);
 
   /* Font sizes */
   --font-size-root: 16px;

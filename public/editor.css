@@ -112,7 +112,7 @@ body {
   z-index: 1;
   box-sizing: border-box;
   padding: 12px;
-  font-family: 'Baskervville', serif;
+  font-family: 'Baskervville', var(--font-ui);
   font-size: var(--editor-font-size);
   line-height: 1.4;
   resize: none;
