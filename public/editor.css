@@ -7,6 +7,13 @@
   --button-radius: 5px;
   --font-ui: Arial, sans-serif;
   --font-reading: 'Baskervville', var(--font-ui);
+  --font-size-root: 16px;
+  --font-size-1: 0.46875rem;
+  --font-size-3: 0.8125rem;
+  --font-size-4: 0.875rem;
+  --font-size-7: 0.9375rem;
+  --line-height-solid: 1;
+  --line-height-default: 1.2;
   --line-height-relaxed: 1.4;
   --text-color: #2f2a20;
   --app-primary-bg: #fdf6e3;
@@ -65,6 +72,10 @@ body {
   box-sizing: border-box;
 }
 
+html {
+  font-size: var(--font-size-root);
+}
+
 .editor-accessible-description {
   position: absolute;
   width: 1px;
@@ -83,6 +94,7 @@ body {
   flex-direction: column;
   gap: 0;
   font-family: var(--font-ui);
+  line-height: var(--line-height-default);
   background: var(--app-primary-bg);
   color: var(--text-color);
 }
@@ -166,8 +178,8 @@ body {
   box-sizing: border-box;
   padding: 0 8px;
   height: var(--control-height-md);
-  line-height: 1;
-  font-size: 0.9375rem;
+  line-height: var(--line-height-solid);
+  font-size: var(--font-size-7);
   font-family: var(--font-ui);
   border-radius: var(--button-radius);
   border: 1px solid var(--button-border);
@@ -198,8 +210,7 @@ body {
   width: calc(var(--control-height-md) / 2);
   height: calc(var(--control-height-md) / 2);
   padding: 0;
-  font-size: 0.46875rem;
-  line-height: 1;
+  font-size: var(--font-size-1);
   flex: 0 0 auto;
 }
 
@@ -242,7 +253,7 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  font-size: 14px;
+  font-size: var(--font-size-4);
   user-select: none;
 }
 
@@ -269,7 +280,7 @@ body {
 
 .editor-text-size-label,
 .editor-read-progress-label {
-  font-size: 14px;
+  font-size: var(--font-size-4);
   user-select: none;
 }
 
@@ -287,7 +298,7 @@ body {
   box-sizing: border-box;
   border: 1px solid transparent;
   background: var(--app-tertiary-bg);
-  font-size: 13px;
+  font-size: var(--font-size-3);
   font-variant-numeric: tabular-nums;
   user-select: none;
 }
@@ -392,7 +403,7 @@ body.editor-margin-dragging .editor-gutter::after {
   .editor-toggle-label,
   .editor-text-size-label,
   .editor-read-progress-label {
-    font-size: 13px;
+    font-size: var(--font-size-3);
   }
 
   .editor-text-size-controls {
