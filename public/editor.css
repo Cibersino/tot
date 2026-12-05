@@ -27,7 +27,6 @@
   --button-hover-shadow: 0 1px 0 rgb(0 0 0 / 0.03);
   --control-accent: #0078D4;
   --focus-ring: rgb(30 130 230 / 0.5);
-  --bottom-min-height: 52px;
   --editor-font-size: 20px;
   --editor-maximized-text-width: 960px;
   --editor-maximized-gutter-min: 40px;
@@ -152,7 +151,6 @@ body {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
   gap: 12px;
-  min-height: var(--bottom-min-height);
   box-sizing: border-box;
   padding: 8px 12px;
   border-top: 1px solid var(--section-border);
@@ -269,15 +267,6 @@ body {
   min-width: 0;
 }
 
-.spellcheck-label + .editor-text-size-controls {
-  margin-left: 12px;
-}
-
-/* Bottom bar: read progress */
-.editor-text-size-controls + .editor-read-progress {
-  margin-left: 12px;
-}
-
 .editor-text-size-label,
 .editor-read-progress-label {
   font-size: var(--font-size-4);
@@ -294,7 +283,7 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 32px;
+  height: var(--control-height-md);
   box-sizing: border-box;
   border: 1px solid transparent;
   background: var(--app-tertiary-bg);
@@ -337,7 +326,6 @@ body {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  align-self: end;
   justify-self: end;
 }
 
