@@ -7,6 +7,11 @@
   --field-radius: 4px;
   --button-radius: 5px;
   --font-ui: Arial, sans-serif;
+  --font-size-root: 16px;
+  --font-size-2: 0.75rem;
+  --font-size-7: 0.9375rem;
+  --line-height-default: 1.2;
+  --line-height-solid: 1;
   --control-height-md: 30px;
   --tot-icon-size-sm: 14px;
   --tot-icon-size-md: 28px;
@@ -24,6 +29,10 @@ body {
   padding: 0;
 }
 
+html {
+  font-size: var(--font-size-root);
+}
+
 .editor-find-accessible-description {
   position: absolute;
   width: 1px;
@@ -38,7 +47,8 @@ body {
 }
 
 body {
-  font-family: Arial, sans-serif;
+  font-family: var(--font-ui);
+  line-height: var(--line-height-default);
   color: #1d1d1d;
   background: rgba(241, 241, 241, 0.70);
   border: 1px solid rgba(201, 201, 201, 0.70);
@@ -111,7 +121,9 @@ body[data-expanded="false"] .replace-row {
   padding: 0 8px;
   border: 1px solid rgba(184, 184, 184, 0.62);
   border-radius: var(--field-radius);
-  font-size: 13px;
+  font-family: inherit;
+  font-size: var(--font-size-7);
+  line-height: var(--line-height-solid);
   color: #1d1d1d;
   background: rgba(255, 255, 255, 0.48);
 }
@@ -124,8 +136,8 @@ body[data-expanded="false"] .replace-row {
   box-sizing: border-box;
   padding: 0 8px;
   height: var(--control-height-md);
-  line-height: 1;
-  font-size: 0.9375rem;
+  line-height: var(--line-height-solid);
+  font-size: var(--font-size-7);
   font-family: var(--font-ui);
   border-radius: var(--button-radius);
   border: 1px solid #cfcfcf;
@@ -184,7 +196,7 @@ body[data-expanded="false"] .replace-row {
   overflow: hidden;
   text-overflow: ellipsis;
   text-align: center;
-  font-size: 12px;
+  font-size: var(--font-size-2);
   font-variant-numeric: tabular-nums;
   color: #444;
   white-space: nowrap;
