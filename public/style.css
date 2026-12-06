@@ -123,6 +123,9 @@
   /* Corner radii */
   --field-radius: 4px;
   --button-radius: 5px;
+  --section-radius: 6px;
+  --modal-panel-radius: 8px;
+  --result-highlight-radius: 6px;
 
   /* Shared styles */
   --tot-icon-size-sm: 14px;
@@ -219,7 +222,7 @@ body {
   border: 1px solid var(--section-border);
   box-shadow: var(--section-shadow);
   background: var(--app-secondary-bg);
-  border-radius: 6px;
+  border-radius: var(--section-radius);
   box-sizing: border-box;
 }
 
@@ -676,7 +679,7 @@ body {
   background: var(--app-secondary-bg);
   box-shadow: var(--modal-panel-shadow);
   border: 1px solid var(--modal-panel-border-color);
-  border-radius: 8px;
+  border-radius: var(--modal-panel-radius);
   box-sizing: border-box;
   padding: var(--framed-modal-panel-padding);
 }
@@ -1029,7 +1032,7 @@ pre#textPreview .preview-fragment--empty {
   background: var(--result-highlight-bg);
   border: 1px dashed var(--result-highlight-border);
   padding: 6px;
-  border-radius: 6px;
+  border-radius: var(--result-highlight-radius);
   margin-bottom: 6px;
 }
 
@@ -1220,7 +1223,7 @@ pre#textPreview .preview-fragment--empty {
   overflow: auto;
   background: var(--app-secondary-bg);
   border: 1px solid var(--modal-panel-border-color);
-  border-radius: 8px;
+  border-radius: var(--modal-panel-radius);
   box-shadow: var(--modal-panel-shadow);
   z-index: 1;
   padding: var(--framed-modal-panel-padding);
@@ -1322,7 +1325,7 @@ pre#textPreview .preview-fragment--empty {
   width: 540px;
   background: var(--app-secondary-bg);
   border: 1px solid var(--modal-panel-border-color);
-  border-radius: 8px;
+  border-radius: var(--modal-panel-radius);
   box-shadow: var(--modal-panel-shadow);
   z-index: 1;
   box-sizing: border-box;
@@ -1470,7 +1473,7 @@ pre#textPreview .preview-fragment--empty {
 .info-media-lightbox-media {
   --info-media-lightbox-close-gap: 6px;
   --info-media-lightbox-close-footprint: calc(
-    30px + var(--info-media-lightbox-close-gap)
+    var(--control-height-md) + var(--info-media-lightbox-close-gap)
   );
 
   position: relative;
@@ -2103,7 +2106,8 @@ body.text-extraction-drop-active .app-container {
 }
 
 .snapshot-save-tags-modal-body {
-  padding-block-end: calc(134px + 16px);
+  --snapshot-save-tags-popup-max-height: 134px;
+  padding-block-end: calc(var(--snapshot-save-tags-popup-max-height) + 16px);
 }
 
 .snapshot-save-metadata-form {
@@ -2213,7 +2217,7 @@ body.text-extraction-drop-active .app-container {
 
 /* Snapshot tag popup height is independently sized for editable tag results. */
 .snapshot-save-tags-combobox .renderer-combobox__listbox {
-  max-height: 134px;
+  max-height: var(--snapshot-save-tags-popup-max-height);
 }
 
 .snapshot-save-metrics-options {
