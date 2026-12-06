@@ -4,36 +4,57 @@
 
 /* Design tokens */
 :root {
-  --button-radius: 5px;
+  /* Backgrounds */
+  --app-primary-bg: #fdf6e3;
+  --app-secondary-bg: #f4ecd8;
+  --app-tertiary-bg: #fef9eb;
+  --editor-writing-bg: #fafafa;
+
+  /* Controls */
+  --button-bg: #fff;
+  --button-hover-bg: #f4f4f4;
+  --control-accent: #0078D4;
+  --focus-ring: rgb(30 130 230 / 0.5);
+  --editor-maximized-gutter-handle: rgb(108 96 73 / 0.38);
+  --editor-maximized-gutter-handle-active: rgb(108 96 73 / 0.58);
+
+  /* Text */
+  --text-color: #2f2a20;
+
+  /* Borders */
+  --section-border: #e9e6de;
+  --button-border: #cfcfcf;
+
+  /* Shadows */
+  --button-hover-shadow: 0 1px 0 rgb(0 0 0 / 0.03);
+
+  /* Font families */
   --font-ui: Arial, sans-serif;
   --font-reading: 'Baskervville', var(--font-ui);
+
+  /* Font sizes */
   --font-size-root: 16px;
   --font-size-1: 0.46875rem;
   --font-size-3: 0.8125rem;
   --font-size-4: 0.875rem;
   --font-size-7: 0.9375rem;
   --font-size-10: 1.125rem;
+  --editor-font-size: 20px; /* Runtime-controlled writing size. */
+
+  /* Line heights */
   --line-height-solid: 1;
   --line-height-default: 1.2;
   --line-height-relaxed: 1.4;
-  --text-color: #2f2a20;
-  --app-primary-bg: #fdf6e3;
-  --app-secondary-bg: #f4ecd8;
-  --app-tertiary-bg: #fef9eb;
-  --editor-writing-bg: #fafafa;
-  --section-border: #e9e6de;
-  --button-bg: #fff;
-  --button-border: #cfcfcf;
-  --button-hover-bg: #f4f4f4;
-  --button-hover-shadow: 0 1px 0 rgb(0 0 0 / 0.03);
-  --control-accent: #0078D4;
-  --focus-ring: rgb(30 130 230 / 0.5);
-  --editor-font-size: 20px;
-  --editor-maximized-text-width: 960px;
-  --editor-maximized-gutter-min: 40px;
-  --editor-maximized-gutter-handle: rgb(108 96 73 / 0.38);
-  --editor-maximized-gutter-handle-active: rgb(108 96 73 / 0.58);
+
+  /* Dimensions */
   --control-height-md: 30px;
+  --editor-maximized-text-width: 960px; /* Runtime-controlled preferred width. */
+  --editor-maximized-gutter-min: 40px;
+
+  /* Corner radii */
+  --button-radius: 5px;
+
+  /* Shared styles */
   --tot-icon-size-sm: 14px;
   --tot-icon-size-md: 28px;
 }
@@ -46,14 +67,6 @@
   flex: 0 0 auto;
   height: var(--tot-icon-size);
   pointer-events: none;
-}
-
-.tot-icon-slot--sm {
-  --tot-icon-size: var(--tot-icon-size-sm);
-}
-
-.tot-icon-slot--md {
-  --tot-icon-size: var(--tot-icon-size-md);
 }
 
 .tot-icon-svg {
@@ -295,10 +308,13 @@ body {
 
 .editor-text-size-value {
   border-radius: 6px;
+  padding: 0;
 }
 
 .editor-read-progress-value {
   border-radius: 6px;
+  padding: 0 8px;
+  min-width: 48px;
 }
 
 .editor-text-size-value::before,
@@ -306,20 +322,11 @@ body {
   content: attr(data-label);
 }
 
-.editor-text-size-value {
-  padding: 0;
-}
-
 .editor-read-progress {
   display: inline-flex;
   align-items: center;
   gap: 0;
   min-width: 0;
-}
-
-.editor-read-progress-value {
-  padding: 0 8px;
-  min-width: 48px;
 }
 
 /* Bottom bar: right controls */
@@ -333,9 +340,6 @@ body {
 /* Maximized layout */
 body.editor-maximized-layout .editor-layout {
   background: var(--app-secondary-bg);
-}
-
-body.editor-maximized-layout .editor-layout {
   grid-template-columns:
     minmax(var(--editor-maximized-gutter-min), 1fr)
     minmax(0, min(var(--editor-maximized-text-width), calc(100% - (var(--editor-maximized-gutter-min) * 2))))
