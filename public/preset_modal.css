@@ -40,7 +40,6 @@
 
   /* Spacing */
   --direct-entry-field-padding: 0 6px;
-  --preset-window-padding: 16px;
 
   /* Dimensions */
   --text-entry-field-height: 30px;
@@ -64,7 +63,7 @@ body {
   font-family: var(--font-ui);
   line-height: var(--line-height-default);
   margin: 0;
-  padding: var(--preset-window-padding);
+  padding: 16px;
   background: var(--app-primary-bg);
   color: var(--text-color);
 }
