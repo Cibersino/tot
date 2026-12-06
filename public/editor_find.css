@@ -2,14 +2,24 @@
    Loaded by public/editor_find.html.
    Owner boundary: dedicated find window shell and controls only. */
 
-/* Window shell */
+/* Design tokens */
 :root {
+  /* Backgrounds */
+  --find-window-bg: rgba(241, 241, 241, 0.70);
+
   /* Controls */
+  --find-field-bg: rgba(255, 255, 255, 0.48);
+  --find-field-disabled-bg: rgb(224 224 224 / 0.48);
   --button-bg: #fff;
   --button-hover-bg: #f4f4f4;
   --focus-ring: rgb(30 130 230 / 0.5);
 
+  /* Text */
+  --find-text-color: #1d1d1d;
+
   /* Borders */
+  --window-border: rgba(201, 201, 201, 0.70);
+  --find-field-border: rgba(184, 184, 184, 0.62);
   --button-border: #cfcfcf;
 
   /* Shadows */
@@ -24,22 +34,28 @@
   --font-size-7: 0.9375rem;
 
   /* Line heights */
-  --line-height-default: 1.2;
   --line-height-solid: 1;
+  --line-height-default: 1.2;
+
+  /* Spacing */
+  --direct-entry-field-padding: 0 6px;
+  --window-padding: 8px;
+  --row-gap: 6px;
+  --column-gap: 6px;
 
   /* Dimensions */
   --control-height-md: 30px;
+  --text-entry-field-height: 30px;
+  --query-min-width: 140px;
+  --status-width: 120px;
 
   /* Corner radii */
   --field-radius: 4px;
   --button-radius: 5px;
+  --window-radius: 8px;
 
   /* Shared styles */
   --tot-icon-size-md: 28px;
-}
-
-* {
-  box-sizing: border-box;
 }
 
 html,
@@ -68,12 +84,13 @@ html {
 }
 
 body {
+  box-sizing: border-box;
   font-family: var(--font-ui);
   line-height: var(--line-height-default);
-  color: #1d1d1d;
-  background: rgba(241, 241, 241, 0.70);
-  border: 1px solid rgba(201, 201, 201, 0.70);
-  border-radius: 8px;
+  color: var(--find-text-color);
+  background: var(--find-window-bg);
+  border: 1px solid var(--window-border);
+  border-radius: var(--window-radius);
   overflow: hidden;
 }
 
@@ -98,18 +115,19 @@ body {
 .find-wrap {
   display: flex;
   flex-direction: column;
+  box-sizing: border-box;
   width: 100%;
   height: 100%;
-  gap: 6px;
-  padding: 8px;
+  gap: var(--row-gap);
+  padding: var(--window-padding);
 }
 
 .find-row {
   display: grid;
-  grid-template-columns: 30px minmax(140px, 1fr) auto auto 120px 30px;
+  grid-template-columns: var(--control-height-md) minmax(var(--query-min-width), 1fr) auto auto var(--status-width) var(--control-height-md);
   align-items: center;
   min-width: 0;
-  gap: 6px;
+  gap: var(--column-gap);
 }
 
 .replace-row {
@@ -117,8 +135,8 @@ body {
   grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   min-width: 0;
-  gap: 6px;
-  padding-left: 36px;
+  gap: var(--column-gap);
+  padding-left: calc(var(--control-height-md) + var(--column-gap));
 }
 
 /* Expanded/collapsed state */
@@ -128,17 +146,18 @@ body[data-expanded="false"] .replace-row {
 
 /* Form controls */
 .find-input {
+  box-sizing: border-box;
   width: 100%;
   min-width: 0;
-  height: 30px;
-  padding: 0 8px;
-  border: 1px solid rgba(184, 184, 184, 0.62);
+  height: var(--text-entry-field-height);
+  padding: var(--direct-entry-field-padding);
+  border: 1px solid var(--find-field-border);
   border-radius: var(--field-radius);
   font-family: inherit;
   font-size: var(--font-size-7);
   line-height: var(--line-height-solid);
   color: inherit;
-  background: rgba(255, 255, 255, 0.48);
+  background: var(--find-field-bg);
 }
 
 .find-input::placeholder {
@@ -197,7 +216,7 @@ body[data-expanded="false"] .replace-row {
 }
 
 .find-input:disabled {
-  background: rgb(224 224 224 / 0.48);
+  background: var(--find-field-disabled-bg);
   cursor: not-allowed;
 }
 
@@ -208,8 +227,6 @@ body[data-expanded="false"] .replace-row {
 
 /* Window-specific controls */
 .find-status {
-  width: 120px;
-  min-width: 120px;
   overflow: hidden;
   text-overflow: ellipsis;
   text-align: center;
