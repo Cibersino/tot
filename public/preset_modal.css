@@ -98,10 +98,12 @@ textarea {
   background: var(--field-bg);
   color: inherit;
   font-family: inherit;
+  font-weight: normal;
 }
 
 :where(input, textarea)::placeholder {
-  opacity: 0.75;
+  color: inherit;
+  opacity: 0.5;
 }
 
 input:disabled,

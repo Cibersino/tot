@@ -596,9 +596,10 @@ body {
   box-sizing: border-box;
 }
 
-/* Native entry prompts keep their existing field typography and color, with a shared visual de-emphasis. */
+/* Native entry prompts follow field color, with shared visual de-emphasis. */
 :where(input, textarea)::placeholder {
-  opacity: 0.75;
+  color: inherit;
+  opacity: 0.5;
 }
 
 /* Shared editable numeric-value typography.

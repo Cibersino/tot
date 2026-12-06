@@ -124,7 +124,8 @@ body {
 }
 
 #langFilter::placeholder {
-  opacity: 0.75;
+  color: inherit;
+  opacity: 0.5;
 }
 
 #langFilter:disabled {

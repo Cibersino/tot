@@ -136,7 +136,6 @@ body[data-expanded="false"] .replace-row {
 .find-input::placeholder {
   color: inherit;
   opacity: 0.5;
-  line-height: inherit;
 }
 
 /* Shared controls */
