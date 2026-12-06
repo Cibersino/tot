@@ -4,21 +4,37 @@
 
 /* Window shell */
 :root {
-  --field-radius: 4px;
-  --button-radius: 5px;
+  /* Controls */
+  --button-bg: #fff;
+  --button-hover-bg: #f4f4f4;
+  --focus-ring: rgb(30 130 230 / 0.5);
+
+  /* Borders */
+  --button-border: #cfcfcf;
+
+  /* Shadows */
+  --button-hover-shadow: 0 1px 0 rgb(0 0 0 / 0.03);
+
+  /* Font families */
   --font-ui: Arial, sans-serif;
+
+  /* Font sizes */
   --font-size-root: 16px;
   --font-size-2: 0.75rem;
   --font-size-7: 0.9375rem;
+
+  /* Line heights */
   --line-height-default: 1.2;
   --line-height-solid: 1;
+
+  /* Dimensions */
   --control-height-md: 30px;
-  --button-bg: #fff;
-  --button-border: #cfcfcf;
-  --button-hover-bg: #f4f4f4;
-  --button-hover-shadow: 0 1px 0 rgb(0 0 0 / 0.03);
-  --focus-ring: rgb(30 130 230 / 0.5);
-  --tot-icon-size-sm: 14px;
+
+  /* Corner radii */
+  --field-radius: 4px;
+  --button-radius: 5px;
+
+  /* Shared styles */
   --tot-icon-size-md: 28px;
 }
 
@@ -69,14 +85,6 @@ body {
   flex: 0 0 auto;
   height: var(--tot-icon-size);
   pointer-events: none;
-}
-
-.tot-icon-slot--sm {
-  --tot-icon-size: var(--tot-icon-size-sm);
-}
-
-.tot-icon-slot--md {
-  --tot-icon-size: var(--tot-icon-size-md);
 }
 
 .tot-icon-svg {
