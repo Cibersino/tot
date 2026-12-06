@@ -12,7 +12,7 @@
   --selector-selected-bg: #d6ebf8;
   --selector-selected-accent: #0078D4;
   --field-bg: #fff;
-  --focus-ring: rgb(30 130 230 / 0.5);
+  --focus-ring: rgb(30 130 230 / 0.50);
 
   /* Text */
   --text-color: #2f2a20;
