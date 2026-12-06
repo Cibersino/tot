@@ -13,6 +13,11 @@
   --line-height-default: 1.2;
   --line-height-solid: 1;
   --control-height-md: 30px;
+  --button-bg: #fff;
+  --button-border: #cfcfcf;
+  --button-hover-bg: #f4f4f4;
+  --button-hover-shadow: 0 1px 0 rgb(0 0 0 / 0.03);
+  --focus-ring: rgb(30 130 230 / 0.5);
   --tot-icon-size-sm: 14px;
   --tot-icon-size-md: 28px;
 }
@@ -124,8 +129,14 @@ body[data-expanded="false"] .replace-row {
   font-family: inherit;
   font-size: var(--font-size-7);
   line-height: var(--line-height-solid);
-  color: #1d1d1d;
+  color: inherit;
   background: rgba(255, 255, 255, 0.48);
+}
+
+.find-input::placeholder {
+  color: inherit;
+  opacity: 0.5;
+  line-height: inherit;
 }
 
 /* Shared controls */
@@ -140,8 +151,8 @@ body[data-expanded="false"] .replace-row {
   font-size: var(--font-size-7);
   font-family: var(--font-ui);
   border-radius: var(--button-radius);
-  border: 1px solid #cfcfcf;
-  background: #fff;
+  border: 1px solid var(--button-border);
+  background: var(--button-bg);
   color: inherit;
   cursor: pointer;
   transition: background 100ms ease, transform 60ms ease, box-shadow 100ms ease;
@@ -164,26 +175,25 @@ body[data-expanded="false"] .replace-row {
   flex: 0 0 auto;
 }
 
-.find-input:focus-visible {
-  outline: 2px solid #2b78ff;
-  outline-offset: 1px;
-}
-
-.btn-standard:focus {
-  outline: 3px solid rgb(30 130 230 / 0.12);
+:where(.find-input, .btn-standard):focus-visible {
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
 .btn-standard:hover {
-  background: #f4f4f4;
-  box-shadow: 0 1px 0 rgb(0 0 0 / 0.03);
+  background: var(--button-hover-bg);
+  box-shadow: var(--button-hover-shadow);
 }
 
 .btn-standard:active {
   transform: translateY(1px);
 }
 
-.find-input:disabled,
+.find-input:disabled {
+  background: rgb(224 224 224 / 0.48);
+  cursor: not-allowed;
+}
+
 .btn-standard:disabled {
   opacity: 0.5;
   cursor: not-allowed;
@@ -198,8 +208,17 @@ body[data-expanded="false"] .replace-row {
   text-align: center;
   font-size: var(--font-size-2);
   font-variant-numeric: tabular-nums;
-  color: #444;
   white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-standard {
+    transition: background 100ms ease, box-shadow 100ms ease;
+  }
+
+  .btn-standard:active {
+    transform: none;
+  }
 }
 
 /* End of public/editor_find.css */
