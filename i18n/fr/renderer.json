@@ -681,7 +681,7 @@
         }
       },
       "prestart": {
-        "reminder": "Appuyez sur Play (▶) dans le Chronomètre flottant lorsque vous êtes prêt à commencer. Une fois le test démarré, n'appuyez pas sur Pause (⏸) avant d'avoir terminé votre lecture : Pause met fin au test ; elle ne met pas le chronomètre en pause. Utilisez Arrêter/Réinitialiser (⏹) uniquement si vous voulez annuler le test."
+        "reminder": "Appuyez sur Play (▶) dans le Chronomètre flottant lorsque vous êtes prêt à commencer. Une fois le test démarré, n'appuyez pas sur Pause (⏸) avant d'avoir terminé votre lecture : Pause met fin au test ; elle ne met pas le chronomètre en pause. Utilisez Arrêter (⏹) uniquement si vous voulez annuler le test."
       },
       "questions": {
         "title": "Questions de compréhension de lecture",

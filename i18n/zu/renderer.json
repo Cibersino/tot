@@ -681,7 +681,7 @@
         }
       },
       "prestart": {
-        "reminder": "Cindezela u-Play (▶) ku-Stopwatch Entantayo lapho usukulungele ukuqala. Uma ukuhlolwa sekuqalile, ungacindezeli u-Pause (⏸) uze uqede ukufunda: u-Pause uqeda ukuhlolwa; awumisi i-stopwatch. Cindezela u-Stop/Reset (⏹) kuphela uma ufuna ukukhansela ukuhlolwa."
+        "reminder": "Cindezela u-Play (▶) ku-Stopwatch Entantayo lapho usukulungele ukuqala. Uma ukuhlolwa sekuqalile, ungacindezeli u-Pause (⏸) uze uqede ukufunda: u-Pause uqeda ukuhlolwa; awumisi i-stopwatch. Cindezela u-Stop (⏹) kuphela uma ufuna ukukhansela ukuhlolwa."
       },
       "questions": {
         "title": "Imibuzo yokuqonda okufundiwe",

@@ -681,7 +681,7 @@
         }
       },
       "prestart": {
-        "reminder": "Premi Play (▶) nel Cronometro flottante quando sei pronto per iniziare. Dopo l'avvio del test, non premere Pausa (⏸) finché non hai finito di leggere: Pausa termina il test; non mette in pausa il cronometro. Premi Stop/Reimposta (⏹) solo se vuoi annullare il test."
+        "reminder": "Premi Play (▶) nel Cronometro flottante quando sei pronto per iniziare. Dopo l'avvio del test, non premere Pausa (⏸) finché non hai finito di leggere: Pausa termina il test; non mette in pausa il cronometro. Premi Stop (⏹) solo se vuoi annullare il test."
       },
       "questions": {
         "title": "Domande di comprensione del testo",

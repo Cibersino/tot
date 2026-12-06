@@ -681,7 +681,7 @@
         }
       },
       "prestart": {
-        "reminder": "Başlamaya hazır olduğunuzda Yüzen Kronometre'de Play (▶) düğmesine basın. Test başladıktan sonra okumayı bitirene kadar Pause (⏸) düğmesine basmayın: Pause testi bitirir; kronometreyi duraklatmaz. Testi iptal etmek istiyorsanız yalnızca Stop/Reset (⏹) düğmesine basın."
+        "reminder": "Başlamaya hazır olduğunuzda Yüzen Kronometre'de Play (▶) düğmesine basın. Test başladıktan sonra okumayı bitirene kadar Pause (⏸) düğmesine basmayın: Pause testi bitirir; kronometreyi duraklatmaz. Testi iptal etmek istiyorsanız yalnızca Stop (⏹) düğmesine basın."
       },
       "questions": {
         "title": "Okuduğunu Anlama Soruları",

@@ -681,7 +681,7 @@
         }
       },
       "prestart": {
-        "reminder": "Bonyeza Anza (▶) kwenye Kipima Muda Kinachoelea ukiwa tayari kuanza. Baada ya jaribio kuanza, usibonyeze Sitisha kwa muda (⏸) hadi umalize kusoma: Sitisha kwa muda humaliza jaribio; hakisitishi kipima muda kwa muda. Bonyeza Simamisha/Weka upya (⏹) tu ikiwa unataka kughairi jaribio."
+        "reminder": "Bonyeza Anza (▶) kwenye Kipima Muda Kinachoelea ukiwa tayari kuanza. Baada ya jaribio kuanza, usibonyeze Sitisha kwa muda (⏸) hadi umalize kusoma: Sitisha kwa muda humaliza jaribio; hakisitishi kipima muda kwa muda. Bonyeza Simamisha (⏹) tu ikiwa unataka kughairi jaribio."
       },
       "questions": {
         "title": "Maswali ya ufahamu wa kusoma",

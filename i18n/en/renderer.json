@@ -681,7 +681,7 @@
         }
       },
       "prestart": {
-        "reminder": "Press Play (▶) in the Floating Stopwatch when you're ready to begin. Once the test has started, do not press Pause (⏸) until you finish reading: Pause ends the test; it does not pause the stopwatch. Press Stop/Reset (⏹) only if you want to cancel the test."
+        "reminder": "Press Play (▶) in the Floating Stopwatch when you're ready to begin. Once the test has started, do not press Pause (⏸) until you finish reading: Pause ends the test; it does not pause the stopwatch. Press Stop (⏹) only if you want to cancel the test."
       },
       "questions": {
         "title": "Reading comprehension questions",

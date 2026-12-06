@@ -12,6 +12,7 @@
   --font-size-3: 0.8125rem;
   --font-size-4: 0.875rem;
   --font-size-7: 0.9375rem;
+  --font-size-10: 1.125rem;
   --line-height-solid: 1;
   --line-height-default: 1.2;
   --line-height-relaxed: 1.4;
@@ -465,10 +466,9 @@ body.reading-test-prestart-active .bottom-bar {
 .reading-test-prestart-message {
   margin: 0;
   padding: 0;
-  color: #181818;
-  font-size: clamp(15px, 2vw, 19px);
+  font-size: clamp(var(--font-size-7), 2vw, var(--font-size-10));
   font-weight: 600;
-  line-height: 1.35;
+  line-height: var(--line-height-relaxed);
   text-align: right;
   text-shadow:
     0 2px 10px rgba(255, 255, 255, 0.9),

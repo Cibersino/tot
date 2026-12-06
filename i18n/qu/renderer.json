@@ -681,7 +681,7 @@
         }
       },
       "prestart": {
-        "reminder": "Qallarinaykipaq wakichisqa kachkaspa Wayraqpi puriq pachayupaqpi Play (▶) ñit’iy. Yant’ay qallariqtin, ama Pause (⏸) ñit’iychu ñawinchayta tukunkama: Pause yant’ayta tukun; manan pachayupaqta samachinchu. Yant’ayta saqinaykipaqlla Stop/Reset (⏹) ñit’iy."
+        "reminder": "Qallarinaykipaq wakichisqa kachkaspa Wayraqpi puriq pachayupaqpi Play (▶) ñit’iy. Yant’ay qallariqtin, ama Pause (⏸) ñit’iychu ñawinchayta tukunkama: Pause yant’ayta tukun; manan pachayupaqta samachinchu. Yant’ayta saqinaykipaqlla Stop (⏹) ñit’iy."
       },
       "questions": {
         "title": "Ñawinchay hamut'ay tapukuykuna",

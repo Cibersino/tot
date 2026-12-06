@@ -681,7 +681,7 @@
         }
       },
       "prestart": {
-        "reminder": "Peze Play (▶) nan Fenèt Flòtan an lè ou pare pou kòmanse. Lè tès la kòmanse, pa peze Pause (⏸) jiskaske ou fin li: Pause fini tès la; li pa mete kwonomèt la an poz. Peze Stop/Reset (⏹) sèlman si ou vle anile tès la."
+        "reminder": "Peze Play (▶) nan Fenèt Flòtan an lè ou pare pou kòmanse. Lè tès la kòmanse, pa peze Pause (⏸) jiskaske ou fin li: Pause fini tès la; li pa mete kwonomèt la an poz. Peze Stop (⏹) sèlman si ou vle anile tès la."
       },
       "questions": {
         "title": "Kesyon konpreyansyon lekti",

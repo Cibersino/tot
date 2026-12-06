@@ -681,7 +681,7 @@
         }
       },
       "prestart": {
-        "reminder": "Drücken Sie Play (▶) in der schwebenden Stoppuhr, wenn Sie bereit sind zu beginnen. Sobald der Test gestartet ist, drücken Sie Pause (⏸) erst, wenn Sie mit dem Lesen fertig sind: Pause beendet den Test; sie pausiert die Stoppuhr nicht. Verwenden Sie Stopp/Zurücksetzen (⏹) nur, wenn Sie den Test abbrechen möchten."
+        "reminder": "Drücken Sie Play (▶) in der schwebenden Stoppuhr, wenn Sie bereit sind zu beginnen. Sobald der Test gestartet ist, drücken Sie Pause (⏸) erst, wenn Sie mit dem Lesen fertig sind: Pause beendet den Test; sie pausiert die Stoppuhr nicht. Verwenden Sie Stopp (⏹) nur, wenn Sie den Test abbrechen möchten."
       },
       "questions": {
         "title": "Fragen zum Leseverständnis",

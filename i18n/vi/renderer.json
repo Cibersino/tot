@@ -681,7 +681,7 @@
         }
       },
       "prestart": {
-        "reminder": "Nhấn Play (▶) trong Đồng hồ bấm giờ nổi khi bạn sẵn sàng bắt đầu. Sau khi bài kiểm tra đã bắt đầu, đừng nhấn Pause (⏸) cho đến khi bạn đọc xong: Pause kết thúc bài kiểm tra; nó không tạm dừng đồng hồ bấm giờ. Chỉ nhấn Stop/Reset (⏹) nếu bạn muốn hủy bài kiểm tra."
+        "reminder": "Nhấn Play (▶) trong Đồng hồ bấm giờ nổi khi bạn sẵn sàng bắt đầu. Sau khi bài kiểm tra đã bắt đầu, đừng nhấn Pause (⏸) cho đến khi bạn đọc xong: Pause kết thúc bài kiểm tra; nó không tạm dừng đồng hồ bấm giờ. Chỉ nhấn Stop (⏹) nếu bạn muốn hủy bài kiểm tra."
       },
       "questions": {
         "title": "Câu hỏi đọc hiểu",
