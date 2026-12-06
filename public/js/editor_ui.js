@@ -34,6 +34,7 @@
       editorLeftGutter,
       editorTextColumn,
       editorRightGutter,
+      editorWidthDescription,
       editor,
       btnTrash,
       calcWhileTyping,
@@ -90,7 +91,16 @@
     async function applyEditorTranslations(language) {
       applyEditorLanguage(language);
       document.title = tr('renderer.editor.title');
-      if (editor) editor.setAttribute('placeholder', tr('renderer.editor.placeholder'));
+      if (editor) {
+        editor.setAttribute('placeholder', tr('renderer.editor.placeholder'));
+        editor.setAttribute('aria-label', tr('renderer.editor.textarea_aria'));
+      }
+      if (editorRightGutter) {
+        editorRightGutter.setAttribute('aria-label', tr('renderer.editor.column_width_name'));
+      }
+      if (editorWidthDescription) {
+        editorWidthDescription.textContent = tr('renderer.editor.column_width_instructions');
+      }
       if (btnCalc) {
         const calcText = tr('renderer.editor.calc_button');
         btnCalc.setAttribute('data-label', calcText);
@@ -258,6 +268,21 @@
       }
       if (editorWrap) {
         editorWrap.setAttribute('data-maximized-layout', maximized ? 'true' : 'false');
+      }
+      if (editorRightGutter) {
+        editorRightGutter.tabIndex = maximized ? 0 : -1;
+        if (maximized && editorTextColumn) {
+          const visibleWidth = Math.round(Number(editorTextColumn.clientWidth)) || 0;
+          const stageWidth = getEditorMaximizedLayoutStageWidthPx();
+          const availableWidth = stageWidth > 0
+            ? Math.max(0, stageWidth - ctx.EDITOR_MAXIMIZED_GUTTER_MIN_PX * 2)
+            : ctx.EDITOR_MAXIMIZED_TEXT_WIDTH_MAX_PX;
+          const maximum = Math.max(visibleWidth, Math.min(ctx.EDITOR_MAXIMIZED_TEXT_WIDTH_MAX_PX, availableWidth));
+          const minimum = Math.min(visibleWidth, ctx.EDITOR_MAXIMIZED_TEXT_WIDTH_MIN_PX);
+          editorRightGutter.setAttribute('aria-valuemin', String(minimum));
+          editorRightGutter.setAttribute('aria-valuemax', String(maximum));
+          editorRightGutter.setAttribute('aria-valuenow', String(visibleWidth));
+        }
       }
       scheduleReadProgressUiUpdate();
     }
@@ -546,7 +571,6 @@
 
       if (!persist) {
         setLocalEditorMaximizedTextWidthPx(drag.initialPreferredTextWidthPx);
-        restoreFocusToEditor();
         return;
       }
 
@@ -554,8 +578,6 @@
       void persistEditorMaximizedTextWidthPx(nextTextWidthPx, {
         previousTextWidthPx: drag.initialPreferredTextWidthPx,
         skipLocalApply: true,
-      }).finally(() => {
-        restoreFocusToEditor();
       });
     }
 
@@ -570,6 +592,7 @@
       }
 
       event.preventDefault();
+      if (editorRightGutter) editorRightGutter.focus();
 
       const target = side === 'right' ? editorRightGutter : editorLeftGutter;
       const initialRenderedTextWidthPx =
@@ -646,6 +669,27 @@
       return persistEditorMaximizedTextWidthPx(ctx.EDITOR_MAXIMIZED_TEXT_WIDTH_DEFAULT_PX);
     }
 
+    function handleEditorMarginKeyDown(event) {
+      if (!state.editorWindowMaximized || state.editorMarginDrag || !editorTextColumn) return;
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        void resetEditorMaximizedTextWidth();
+        return;
+      }
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      event.preventDefault();
+      const visibleWidth = Math.round(Number(editorTextColumn.clientWidth)) || 0;
+      const delta = (event.shiftKey ? 1 : 10) * (event.key === 'ArrowRight' ? 1 : -1);
+      const nextWidth = ctx.editorMaximizedLayoutCore.clampRenderedTextWidthPx(visibleWidth + delta, {
+        stageWidthPx: getEditorMaximizedLayoutStageWidthPx(),
+        minPx: ctx.EDITOR_MAXIMIZED_TEXT_WIDTH_MIN_PX,
+        maxPx: ctx.EDITOR_MAXIMIZED_TEXT_WIDTH_MAX_PX,
+        defaultPx: ctx.EDITOR_MAXIMIZED_TEXT_WIDTH_DEFAULT_PX,
+        gutterMinPx: ctx.EDITOR_MAXIMIZED_GUTTER_MIN_PX,
+      });
+      if (nextWidth !== visibleWidth) void persistEditorMaximizedTextWidthPx(nextWidth);
+    }
+
     // =============================================================================
     // Module Surface
     // =============================================================================
@@ -676,6 +720,7 @@
       resetEditorFontSize,
       persistEditorMaximizedTextWidthPx,
       handleEditorMarginPointerDown,
+      handleEditorMarginKeyDown,
       resetEditorMaximizedTextWidth,
     };
   }

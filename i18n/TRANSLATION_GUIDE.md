@@ -2496,6 +2496,12 @@ Estados de revisión recomendados:
         "en": "Type or paste here..."
         // [CONCEPTO_APP] Editor de Texto
       },
+      "textarea_aria": {
+        "es": "Texto del editor",
+        "en": "Editor text"
+        // [PROPÓSITO] Nombre accesible del área de lectura y escritura del Editor de Texto; independiente del texto de ayuda mostrado cuando está vacía.
+        // [CONCEPTO_APP] Editor de Texto
+      },
       "calc_button": {
         "es": "Aplicar",
         "en": "Apply"
@@ -2556,6 +2562,19 @@ Estados de revisión recomendados:
         // [PROPÓSITO] Label del progreso porcentual de lectura dentro del editor, no una métrica de extracción.
         // [CONCEPTO_APP] Editor de Texto
         // [NO_CONFUNDIR] `Read` aquí es participio/progreso ya leído, no una acción o imperativo de leer.
+      },
+      "column_width_name": {
+        "es": "Ancho de la columna de texto",
+        "en": "Text column width"
+        // [PROPÓSITO] Nombre accesible del separador que ajusta el ancho de la columna central del Editor de Texto maximizado.
+        // [CONCEPTO_APP] Editor de Texto
+      },
+      "column_width_instructions": {
+        "es": "Usa las flechas izquierda y derecha para ajustar el ancho. Mantén Mayús para ajustes finos. Pulsa Intro para restablecerlo.",
+        "en": "Use Left and Right Arrow to adjust the width. Hold Shift for fine adjustments. Press Enter to reset."
+        // [PROPÓSITO] Descripción accesible del separador: las flechas ajustan el ancho, Mayús/Shift permite ajustes finos e Intro/Enter lo restablece.
+        // [CONCEPTO_APP] Editor de Texto
+        // [NO_CONFUNDIR] El control ajusta el ancho de la columna completa; no cambia el tamaño de la fuente.
       },
       "clear": {
         "es": "Vaciar",

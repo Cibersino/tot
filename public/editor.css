@@ -383,6 +383,15 @@ body.editor-margin-dragging .editor-gutter::after {
   background: var(--editor-maximized-gutter-handle-active);
 }
 
+body.editor-maximized-layout .editor-gutter-right:focus-visible {
+  outline: none;
+}
+
+body.editor-maximized-layout .editor-gutter-right:focus-visible::after {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
 /* Reduced-width layout */
 @media (max-width: 560px) {
   #editorArea {

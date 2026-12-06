@@ -79,7 +79,7 @@ function createElement(id = '') {
   };
 }
 
-function createEditorUiHarness({ resolveDirection = () => 'ltr' } = {}) {
+function createEditorUiHarness({ resolveDirection = () => 'ltr', translate = () => '' } = {}) {
   const documentElement = {
     style: {
       values: {},
@@ -156,7 +156,7 @@ function createEditorUiHarness({ resolveDirection = () => 'ltr' } = {}) {
     EDITOR_FONT_SIZE_STEP_PX: 2,
     editorMaximizedLayoutCore: require('../../../public/js/lib/editor_maximized_layout_core'),
     rendererI18n: {
-      tRenderer() { return ''; },
+      tRenderer: translate,
       msgRenderer(_path, params = {}) { return String(params.value ?? ''); },
       resolveUserTextDirection: resolveDirection,
       getLocaleTag(language) { return String(language || 'en'); },
@@ -291,6 +291,7 @@ function createEditorScriptHarness({
   const consoleErrors = [];
   const spellcheckStateCalls = [];
   const fontSizeCalls = [];
+  const gutterCalls = [];
   const normalInteractionCalls = [];
   const syncCanonicalTextSyncControlCalls = [];
   const notifyEditorCalls = [];
@@ -313,6 +314,7 @@ function createEditorScriptHarness({
     editorLeftGutter: createElement('editorLeftGutter'),
     editorTextColumn: createElement('editorTextColumn'),
     editorRightGutter: createElement('editorRightGutter'),
+    editorWidthDescription: createElement('editorWidthDescription'),
     editorArea: createElement('editorArea'),
     btnTrash: createElement('btnTrash'),
     calcWhileTyping: Object.assign(createElement('calcWhileTyping'), { checked: true }),
@@ -391,6 +393,9 @@ function createEditorScriptHarness({
       EditorMaximizedLayoutCore: {
         clampPreferredTextWidthPx(value, options = {}) {
           return Number(value) || options.defaultPx || 960;
+        },
+        clampRenderedTextWidthPx(value) {
+          return Number(value) || 960;
         },
         computeNextPreferredTextWidthPxFromDrag() {
           return 960;
@@ -485,8 +490,9 @@ function createEditorScriptHarness({
             async decreaseEditorFontSize() {},
             async increaseEditorFontSize() {},
             async resetEditorFontSize() {},
-            handleEditorMarginPointerDown() {},
-            async resetEditorMaximizedTextWidth() {},
+            handleEditorMarginPointerDown(_event, side) { gutterCalls.push(`pointer:${side}`); },
+            handleEditorMarginKeyDown(event) { gutterCalls.push(`key:${event.key}`); },
+            async resetEditorMaximizedTextWidth() { gutterCalls.push('reset'); },
           };
         },
       },
@@ -698,6 +704,7 @@ function createEditorScriptHarness({
     evaluationError,
     spellcheckStateCalls,
     fontSizeCalls,
+    gutterCalls,
     normalInteractionCalls,
     syncCanonicalTextSyncControlCalls,
     notifyEditorCalls,
@@ -727,6 +734,17 @@ async function bootstrapEditorScriptHarness(options = {}) {
   return harness;
 }
 
+test('editor wires both pointer gutters and resets but only the right gutter handles keys', async () => {
+  const harness = await bootstrapEditorScriptHarness();
+  harness.elements.editorLeftGutter.dispatch('pointerdown');
+  harness.elements.editorRightGutter.dispatch('pointerdown');
+  harness.elements.editorLeftGutter.dispatch('dblclick');
+  harness.elements.editorRightGutter.dispatch('dblclick');
+  harness.elements.editorLeftGutter.dispatch('keydown', { key: 'ArrowLeft' });
+  harness.elements.editorRightGutter.dispatch('keydown', { key: 'ArrowRight' });
+  assert.deepEqual(harness.gutterCalls, ['pointer:left', 'pointer:right', 'reset', 'reset', 'key:ArrowRight']);
+});
+
 test('editor UI applies resolved direction to the textarea surface', () => {
   const harness = createEditorUiHarness({
     resolveDirection(value) {
@@ -744,6 +762,21 @@ test('editor UI applies resolved direction to the textarea surface', () => {
   const direction = harness.ui.updateEditorTextDirection();
   assert.equal(direction, 'ltr');
   assert.equal(harness.editor.getAttribute('dir'), 'ltr');
+});
+
+test('editor textarea keeps its accessible name independent of its placeholder across languages', async () => {
+  let bundle = require('../../../i18n/en/renderer.json');
+  const harness = createEditorUiHarness({
+    translate(key) { return key.split('.').reduce((value, part) => value && value[part], bundle) || ''; },
+  });
+  await harness.ui.applyEditorTranslations('en');
+  assert.equal(harness.editor.getAttribute('aria-label'), 'Editor text');
+  assert.equal(harness.editor.getAttribute('placeholder'), 'Type or paste here...');
+  bundle = require('../../../i18n/es/renderer.json');
+  await harness.ui.applyEditorTranslations('es');
+  assert.equal(harness.editor.getAttribute('aria-label'), 'Texto del editor');
+  assert.equal(harness.editor.getAttribute('placeholder'), 'Escribe o pega aquí...');
+  assert.equal(harness.editor.getAttribute('aria-describedby'), null);
 });
 
 test('editor UI focuses the document beginning and lets Reading Test prestart take overlay focus', () => {
