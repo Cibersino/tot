@@ -345,6 +345,7 @@ function validateEditorBootstrapRequirements() {
     btnTextSizeReset,
     bottomBar,
     readingTestPrestartOverlay,
+    readingTestPrestartMessage,
   ];
   if (requiredDom.some((element) => !element)) {
     throw new Error('[editor] required Text Editor DOM unavailable; cannot continue');

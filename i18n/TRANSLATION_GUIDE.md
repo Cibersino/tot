@@ -3914,6 +3914,12 @@ Estados de revisión recomendados:
         }
       },
       "prestart": {
+        "title": {
+          "es": "Preparación del test de lectura",
+          "en": "Reading test preparation"
+          // [PROPÓSITO] Nombre accesible del diálogo previo al inicio; el recordatorio visible es su descripción independiente.
+          // [CONCEPTO_APP] test de lectura
+        },
         "reminder": {
           "es": "Pulsa Play (▶) en el Cronómetro Flotante cuando estés listo para empezar. Una vez que el test haya empezado, no pulses Pausa (⏸) hasta terminar de leer: Pausa termina el test; no pone el cronómetro en pausa. Pulsa Detener (⏹) solo para cancelar el test.",
           "en": "Press Play (▶) in the Floating Stopwatch when you're ready to begin. Once the test has started, do not press Pause (⏸) until you finish reading: Pause ends the test; it does not pause the stopwatch. Press Stop (⏹) only if you want to cancel the test."

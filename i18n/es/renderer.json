@@ -684,6 +684,7 @@
         }
       },
       "prestart": {
+        "title": "Preparación del test de lectura",
         "reminder": "Pulsa Play (▶) en el Cronómetro Flotante cuando estés listo para empezar. Una vez que el test haya empezado, no pulses Pausa (⏸) hasta terminar de leer: Pausa termina el test; no pone el cronómetro en pausa. Pulsa Detener (⏹) solo para cancelar el test."
       },
       "questions": {

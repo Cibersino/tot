@@ -1006,6 +1006,8 @@ function createEditorWindow(options = {}) {
 
   try {
     editorFindMain.attachEditorWindow(editorWin, {
+      isPrestartActive: () => !!readingTestSessionController
+        && readingTestSessionController.getState().stage === 'arming',
       shortcutActions: editorState.getTextSizeShortcutActions({
         getEditorWindow: () => editorWin,
       }),

@@ -69,6 +69,8 @@
     }
 
     const tr = (path) => tRenderer(path);
+    let normalInteractionAvailable = false;
+    let readingTestPrestartActive = false;
 
     // =============================================================================
     // Translation And Document Helpers
@@ -138,6 +140,9 @@
       if (readingTestPrestartMessage) {
         readingTestPrestartMessage.textContent = tr('renderer.reading_test.prestart.reminder');
       }
+      if (readingTestPrestartOverlay) {
+        readingTestPrestartOverlay.setAttribute('aria-label', tr('renderer.reading_test.prestart.title'));
+      }
       if (btnTextSizeDecrease) {
         const decreaseText = tr('renderer.editor.decrease_text_size');
         btnTextSizeDecrease.setAttribute('aria-label', decreaseText);
@@ -180,21 +185,23 @@
       if (btnCalc) btnCalc.disabled = !!(calcWhileTyping && calcWhileTyping.checked);
     }
 
-    function setNormalInteractionAvailable(available) {
-      const isAvailable = available === true;
+    function syncInteractionRegions() {
       const interactionRegions = [editorWrap, bottomBar];
-
       interactionRegions.forEach((region) => {
         if (!region) return;
-        region.inert = !isAvailable;
-        region.setAttribute('aria-busy', isAvailable ? 'false' : 'true');
+        region.inert = !normalInteractionAvailable || readingTestPrestartActive;
+        region.setAttribute('aria-busy', normalInteractionAvailable ? 'false' : 'true');
       });
+    }
 
+    function setNormalInteractionAvailable(available) {
+      normalInteractionAvailable = available === true;
+      syncInteractionRegions();
       if (editor) {
-        editor.disabled = !isAvailable;
+        editor.disabled = !normalInteractionAvailable;
       }
 
-      if (!isAvailable) return;
+      if (!normalInteractionAvailable) return;
 
       setLocalSpellcheckState({
         preferenceEnabled: state.spellcheckEnabled,
@@ -413,7 +420,7 @@
       if (!editor) return;
 
       try {
-        editor.focus();
+        if (!readingTestPrestartActive) editor.focus();
       } catch (error) {
         log.warn('Failed to focus Text Editor at startup (ignored):', error);
       }
@@ -423,10 +430,14 @@
 
     function setReadingTestPrestartVisible(visible) {
       if (!readingTestPrestartOverlay) return;
+      if (visible === readingTestPrestartActive) return;
+      const overlayHasFocus = readingTestPrestartOverlay.contains(document.activeElement);
+      readingTestPrestartActive = visible;
       document.body.classList.toggle('reading-test-prestart-active', !!visible);
-      readingTestPrestartOverlay.setAttribute('aria-hidden', visible ? 'false' : 'true');
+      syncInteractionRegions();
 
       if (visible) {
+        readingTestPrestartOverlay.setAttribute('aria-hidden', 'false');
         positionEditorAtTop();
         try {
           readingTestPrestartOverlay.focus();
@@ -438,6 +449,18 @@
         }
         return;
       }
+      if (overlayHasFocus) {
+        const target = normalInteractionAvailable && editor ? editor : document.body;
+        try {
+          target.focus({ preventScroll: true });
+        } catch (error) {
+          log.warn('Failed to move focus from Reading-test prestart overlay:', error);
+        }
+        if (readingTestPrestartOverlay.contains(document.activeElement)) {
+          document.activeElement.blur();
+        }
+      }
+      readingTestPrestartOverlay.setAttribute('aria-hidden', 'true');
       setTimeout(() => {
         positionEditorAtTop();
       }, 0);
