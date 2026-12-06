@@ -684,6 +684,7 @@
         }
       },
       "prestart": {
+        "title": "Preparação para o teste de leitura",
         "reminder": "Pressione Play (▶) no Cronômetro Flutuante quando estiver pronto para começar. Depois que o teste começar, não pressione Pausa (⏸) até terminar a leitura: Pausa encerra o teste; ela não pausa o cronômetro. Pressione Parar (⏹) somente se quiser cancelar o teste."
       },
       "questions": {

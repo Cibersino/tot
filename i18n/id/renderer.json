@@ -684,6 +684,7 @@
         }
       },
       "prestart": {
+        "title": "Persiapan tes membaca",
         "reminder": "Tekan Play (▶) di Stopwatch Mengambang saat Anda siap mulai. Setelah tes dimulai, jangan tekan Pause (⏸) sebelum selesai membaca: Pause mengakhiri tes; bukan menjeda stopwatch. Tekan Stop (⏹) hanya jika ingin membatalkan tes."
       },
       "questions": {

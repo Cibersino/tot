@@ -684,6 +684,7 @@
         }
       },
       "prestart": {
+        "title": "Förberedelse inför lästestet",
         "reminder": "Tryck på Play (▶) i det flytande stoppuret när du är redo att börja. När testet har startat ska du inte trycka på Pause (⏸) förrän du har läst färdigt: Pause avslutar testet; det pausar inte stoppuret. Tryck på Stop (⏹) endast om du vill avbryta testet."
       },
       "questions": {

@@ -684,6 +684,7 @@
         }
       },
       "prestart": {
+        "title": "Ñawinchay yant’aypaq wakichikuy",
         "reminder": "Qallarinaykipaq wakichisqa kachkaspa Wayraqpi puriq pachayupaqpi Play (▶) ñit’iy. Yant’ay qallariqtin, ama Pause (⏸) ñit’iychu ñawinchayta tukunkama: Pause yant’ayta tukun; manan pachayupaqta samachinchu. Yant’ayta saqinaykipaqlla Stop (⏹) ñit’iy."
       },
       "questions": {

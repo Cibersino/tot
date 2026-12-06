@@ -684,6 +684,7 @@
         }
       },
       "prestart": {
+        "title": "Te whakarite mō te whakamātautau pānui",
         "reminder": "Pēhia te Play (▶) i te Matawā Mānu ina rite koe ki te tīmata. Kia tīmata te whakamātautau, kaua e pēhi Pause (⏸) kia mutu rā anō tō pānui: ka whakamutu te Pause i te whakamātautau; kāore e whakatā i te matawā. Pēhia Stop (⏹) anake mēnā e hiahia ana koe ki te whakakore i te whakamātautau."
       },
       "questions": {

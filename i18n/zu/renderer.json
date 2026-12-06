@@ -684,6 +684,7 @@
         }
       },
       "prestart": {
+        "title": "Ukulungiselela ukuhlolwa kokufunda",
         "reminder": "Cindezela u-Play (▶) ku-Stopwatch Entantayo lapho usukulungele ukuqala. Uma ukuhlolwa sekuqalile, ungacindezeli u-Pause (⏸) uze uqede ukufunda: u-Pause uqeda ukuhlolwa; awumisi i-stopwatch. Cindezela u-Stop (⏹) kuphela uma ufuna ukukhansela ukuhlolwa."
       },
       "questions": {

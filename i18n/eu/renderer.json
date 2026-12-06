@@ -684,6 +684,7 @@
         }
       },
       "prestart": {
+        "title": "Irakurketa-testaren prestaketa",
         "reminder": "Sakatu Play (▶) Leiho Flotatzailean hasteko prest zaudenean. Testa hasi ondoren, ez sakatu Pausa (⏸) irakurtzen amaitu arte: Pausak testa amaitzen du; ez du kronometroa pausatzen. Sakatu Gelditu (⏹) testa bertan behera utzi nahi baduzu soilik."
       },
       "questions": {

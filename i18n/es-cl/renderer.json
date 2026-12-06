@@ -684,6 +684,7 @@
         }
       },
       "prestart": {
+        "title": "Preparación del test de lectura",
         "reminder": "Aprieta Play (▶) en el Cronómetro Porfiado cuando estís listo pa' empezar. Una vez que el test haya partido, no apretís Pausa (⏸) hasta terminar de leer: Pausa termina el test; no deja el cronómetro en pausa. Aprieta Detener (⏹) solo si querís cancelar el test."
       },
       "questions": {

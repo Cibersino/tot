@@ -684,6 +684,7 @@
         }
       },
       "prestart": {
+        "title": "Preparació del test de lectura",
         "reminder": "Prem Play (▶) a la Finestra Flotant quan estiguis a punt per començar. Un cop el test hagi començat, no premis Pausa (⏸) fins que acabis de llegir: Pausa acaba el test; no posa el cronòmetre en pausa. Prem Aturar (⏹) només per cancel·lar el test."
       },
       "questions": {

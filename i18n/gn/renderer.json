@@ -684,6 +684,7 @@
         }
       },
       "prestart": {
+        "title": "Ñembosako’i moñe’ẽ ñeha’ãrã",
         "reminder": "Reñepyrũ hag̃ua reime vove, eity Play (▶) Cronómetro ovevýiva-pe. Ñeha’ã oñepyrũ rire, ani eity Pause (⏸) remohu’ã meve moñe’ẽ: Pause omohu’ã ñeha’ã; nomombytu’úi cronómetro. Eity Stop (⏹) reheja hag̃ua ñeha’ã añoite."
       },
       "questions": {

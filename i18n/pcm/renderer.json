@@ -684,6 +684,7 @@
         }
       },
       "prestart": {
+        "title": "Getting ready for di reading test",
         "reminder": "Press Play (▶) for di Floating Stopwatch when you ready to start. Once di test don start, no press Pause (⏸) until you finish reading: Pause ends di test; e no pause di stopwatch. Press Stop (⏹) only if you wan cancel di test."
       },
       "questions": {
