@@ -342,6 +342,7 @@
     "editor": {
       "title": "toT — Testu osoa",
       "placeholder": "Idatzi edo itsatsi hemen...",
+      "textarea_aria": "Editoreko testua",
       "calc_button": "KALK/GORDE",
       "calc_while_typing": "Auto",
       "spellcheck": "Ortografia",
@@ -350,6 +351,8 @@
       "increase_text_size": "Handitu testuaren tamaina",
       "reset_text_size": "Berrezarri testuaren tamaina",
       "read_progress_label": "Irakurria",
+      "column_width_name": "Testu-zutabearen zabalera",
+      "column_width_instructions": "Erabili ezkerreko eta eskuineko gezi-teklak zabalera doitzeko. Mantendu Shift tekla sakatuta doikuntza finak egiteko. Sakatu Enter zabalera berrezartzeko.",
       "clear": "Hustu",
       "help": {
         "apply": "Aplikatu editoreko testua uneko testu gisa",

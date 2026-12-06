@@ -342,6 +342,7 @@
     "editor": {
       "title": "toT — Phuqhata qillqata",
       "placeholder": "Akan qillqt’am jan ukax k’askacham...",
+      "textarea_aria": "Qillqa askichirin qillqatapa",
       "calc_button": "JAKHU/IMAÑA",
       "calc_while_typing": "Auto",
       "spellcheck": "Qillqa chiqachaña",
@@ -350,6 +351,8 @@
       "increase_text_size": "Qillqa tamaño jach’achaña",
       "reset_text_size": "Qillqa tamaño kutt’ayaña",
       "read_progress_label": "Ullata",
+      "column_width_name": "Qillqata suk’apan anchopa",
+      "column_width_instructions": "Ch’iqa ukhamarak kupi flecha teclanakampi ancho mayjt’ayam. Jisk’a mayjt’awinakatakix Shift tecla limt’ata katxaruñamawa. Ancho kutt’ayañatakix Enter limt’am.",
       "clear": "Pichhaña",
       "help": {
         "apply": "Qillqa askichiri qillqata jichha qillqatajama apnaqaña",

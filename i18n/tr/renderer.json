@@ -342,6 +342,7 @@
     "editor": {
       "title": "toT — Tam metin",
       "placeholder": "Buraya yazın veya yapıştırın...",
+      "textarea_aria": "Düzenleyici metni",
       "calc_button": "HESAPLA/KAYDET",
       "calc_while_typing": "Otomatik",
       "spellcheck": "Yazım denetimi",
@@ -350,6 +351,8 @@
       "increase_text_size": "Metin boyutunu büyüt",
       "reset_text_size": "Metin boyutunu sıfırla",
       "read_progress_label": "Okundu",
+      "column_width_name": "Metin sütununun genişliği",
+      "column_width_instructions": "Genişliği ayarlamak için Sol ve Sağ Ok tuşlarını kullanın. İnce ayarlar için Shift tuşunu basılı tutun. Genişliği sıfırlamak için Enter tuşuna basın.",
       "clear": "Temizle",
       "help": {
         "apply": "Düzenleyici metnini geçerli metin olarak uygula",

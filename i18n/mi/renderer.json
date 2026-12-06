@@ -342,6 +342,7 @@
     "editor": {
       "title": "toT — Kuputuhi katoa",
       "placeholder": "Patohia, whakapirihia rānei ki konei...",
+      "textarea_aria": "Kuputuhi o te etita",
       "calc_button": "TATAU/TIAKI",
       "calc_while_typing": "Aunoa",
       "spellcheck": "Taki takikupu",
@@ -350,6 +351,8 @@
       "increase_text_size": "Whakanui i te rahi kuputuhi",
       "reset_text_size": "Whakahoki i te rahi kuputuhi",
       "read_progress_label": "Kua pānuitia",
+      "column_width_name": "Te whānui o te tīwae kuputuhi",
+      "column_width_instructions": "Whakamahia ngā pātuhi pere mauī me te pere matau hei whakatika i te whānui. Puritia te pātuhi Shift mō ngā whakatikatika ririki. Pēhia te pātuhi Enter hei whakahoki i te whānui ki tōna uara taunoa.",
       "clear": "Ūkui",
       "help": {
         "apply": "Hoatu te kuputuhi o te etita hei kuputuhi onāianei",

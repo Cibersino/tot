@@ -342,6 +342,7 @@
     "editor": {
       "title": "toT — Tèks konplè",
       "placeholder": "Ekri oswa kole isit la...",
+      "textarea_aria": "Tèks editè a",
       "calc_button": "CALC/SAVE",
       "calc_while_typing": "Oto",
       "spellcheck": "Òtograf",
@@ -350,6 +351,8 @@
       "increase_text_size": "Ogmante gwosè tèks la",
       "reset_text_size": "Reyajiste gwosè tèks la",
       "read_progress_label": "Li",
+      "column_width_name": "Lajè kolòn tèks la",
+      "column_width_instructions": "Sèvi ak touch flèch agoch ak adwat pou ajiste lajè a. Kenbe touch Shift la peze pou fè ti ajisteman. Peze Enter pou reyajiste lajè a.",
       "clear": "Vide",
       "help": {
         "apply": "Aplike tèks editè a kòm tèks aktyèl la",

@@ -342,6 +342,7 @@
     "editor": {
       "title": "toT — Toàn bộ văn bản",
       "placeholder": "Nhập hoặc dán vào đây...",
+      "textarea_aria": "Văn bản trong trình chỉnh sửa",
       "calc_button": "TÍNH/LƯU",
       "calc_while_typing": "Tự động",
       "spellcheck": "Kiểm tra chính tả",
@@ -350,6 +351,8 @@
       "increase_text_size": "Tăng cỡ chữ",
       "reset_text_size": "Đặt lại cỡ chữ",
       "read_progress_label": "Đã đọc",
+      "column_width_name": "Chiều rộng cột văn bản",
+      "column_width_instructions": "Dùng phím mũi tên trái và phải để điều chỉnh chiều rộng. Giữ Shift để tinh chỉnh. Nhấn Enter để đặt lại chiều rộng.",
       "clear": "Xóa",
       "help": {
         "apply": "Áp dụng văn bản trong trình chỉnh sửa làm văn bản hiện tại",

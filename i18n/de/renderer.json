@@ -342,6 +342,7 @@
     "editor": {
       "title": "toT — Vollständiger Text",
       "placeholder": "Hier eingeben oder einfügen...",
+      "textarea_aria": "Editor-Text",
       "calc_button": "CALC/SAVE",
       "calc_while_typing": "Auto",
       "spellcheck": "Rechtschreibung",
@@ -350,6 +351,8 @@
       "increase_text_size": "Textgröße vergrößern",
       "reset_text_size": "Textgröße zurücksetzen",
       "read_progress_label": "Gelesen",
+      "column_width_name": "Breite der Textspalte",
+      "column_width_instructions": "Verwenden Sie die linke und rechte Pfeiltaste, um die Breite anzupassen. Halten Sie die Umschalttaste für Feineinstellungen gedrückt. Drücken Sie die Eingabetaste, um die Breite zurückzusetzen.",
       "clear": "Löschen",
       "help": {
         "apply": "Editor-Text als aktuellen Text übernehmen",

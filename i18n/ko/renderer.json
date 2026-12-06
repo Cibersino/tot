@@ -342,6 +342,7 @@
     "editor": {
       "title": "toT — 전체 텍스트",
       "placeholder": "여기에 입력하거나 붙여넣으세요...",
+      "textarea_aria": "편집기 텍스트",
       "calc_button": "계산/저장",
       "calc_while_typing": "자동",
       "spellcheck": "맞춤법 검사",
@@ -350,6 +351,8 @@
       "increase_text_size": "텍스트 크기 늘리기",
       "reset_text_size": "텍스트 크기 재설정",
       "read_progress_label": "읽음",
+      "column_width_name": "텍스트 열 너비",
+      "column_width_instructions": "왼쪽 및 오른쪽 방향키로 너비를 조절하세요. 미세하게 조절하려면 Shift 키를 누른 채 조작하세요. 너비를 재설정하려면 Enter 키를 누르세요.",
       "clear": "비우기",
       "help": {
         "apply": "편집기 텍스트를 현재 텍스트로 적용",

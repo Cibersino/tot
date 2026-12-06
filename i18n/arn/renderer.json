@@ -342,6 +342,7 @@
     "editor": {
       "title": "toT — Kom wirin",
       "placeholder": "Wiringe faw...",
+      "textarea_aria": "Wirin azümwe ñi wirin",
       "calc_button": "CALC/SAVE",
       "calc_while_typing": "Auto",
       "spellcheck": "Küme wirintukun",
@@ -350,6 +351,8 @@
       "increase_text_size": "Fütrakünun wirin",
       "reset_text_size": "Wiño püneal wirin",
       "read_progress_label": "Chillkatun",
+      "column_width_name": "Wirin columna ñi ancho",
+      "column_width_instructions": "Pünege pu flecha wele ka man püle ñi weyulkünual ancho. Nüngükünunge Shift pichi pichi adkünüal. Nüngünge Enter wiño elual ancho.",
       "clear": "Lifün",
       "help": {
         "apply": "Wirin azümwe ñi wirin fachi wirin mew apólge",

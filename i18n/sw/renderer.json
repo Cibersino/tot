@@ -342,6 +342,7 @@
     "editor": {
       "title": "toT — Kihariri cha Maandishi",
       "placeholder": "Andika au bandika hapa...",
+      "textarea_aria": "Maandishi ya kihariri",
       "calc_button": "Tumia",
       "calc_while_typing": "Otomatiki",
       "spellcheck": "Ukaguzi wa tahajia",
@@ -350,6 +351,8 @@
       "increase_text_size": "Ongeza ukubwa wa maandishi",
       "reset_text_size": "Rejesha ukubwa wa maandishi",
       "read_progress_label": "Imesomwa",
+      "column_width_name": "Upana wa safu wima ya maandishi",
+      "column_width_instructions": "Tumia vitufe vya vishale vya kushoto na kulia kurekebisha upana. Shikilia kitufe cha Shift kwa marekebisho madogo. Bonyeza Enter kurejesha upana wa awali.",
       "clear": "Futa",
       "help": {
         "apply": "Tumia maandishi ya kihariri kama maandishi ya sasa",

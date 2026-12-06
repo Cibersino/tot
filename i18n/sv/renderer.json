@@ -342,6 +342,7 @@
     "editor": {
       "title": "toT — Fullständig text",
       "placeholder": "Skriv eller klistra in här...",
+      "textarea_aria": "Editorns text",
       "calc_button": "BERÄKNA/SPARA",
       "calc_while_typing": "Auto",
       "spellcheck": "Stavningskontroll",
@@ -350,6 +351,8 @@
       "increase_text_size": "Öka textstorlek",
       "reset_text_size": "Återställ textstorlek",
       "read_progress_label": "Läst",
+      "column_width_name": "Textkolumnens bredd",
+      "column_width_instructions": "Använd vänster- och högerpiltangenterna för att justera bredden. Håll ned Shift för finjusteringar. Tryck på Enter för att återställa bredden.",
       "clear": "Rensa",
       "help": {
         "apply": "Använd editorns text som aktuell text",

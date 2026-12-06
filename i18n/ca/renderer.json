@@ -342,6 +342,7 @@
     "editor": {
       "title": "toT — Text complet",
       "placeholder": "Escriu o enganxa aquí...",
+      "textarea_aria": "Text de l’editor",
       "calc_button": "CALC/DESA",
       "calc_while_typing": "Auto",
       "spellcheck": "Ortografia",
@@ -350,6 +351,8 @@
       "increase_text_size": "Augmentar la mida del text",
       "reset_text_size": "Restablir la mida del text",
       "read_progress_label": "Llegit",
+      "column_width_name": "Amplada de la columna de text",
+      "column_width_instructions": "Fes servir les fletxes esquerra i dreta per ajustar l’amplada. Mantén premuda la tecla Maj per fer ajustos fins. Prem Retorn per restablir-la.",
       "clear": "Buidar",
       "help": {
         "apply": "Aplica el text de l’editor com a text actual",

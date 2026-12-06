@@ -342,6 +342,7 @@
     "editor": {
       "title": "toT — متن کامل",
       "placeholder": "اینجا بنویسید یا بچسبانید...",
+      "textarea_aria": "متن ویرایشگر",
       "calc_button": "محاسبه/ذخیره",
       "calc_while_typing": "خودکار",
       "spellcheck": "بررسی املا",
@@ -350,6 +351,8 @@
       "increase_text_size": "افزایش اندازه متن",
       "reset_text_size": "بازنشانی اندازه متن",
       "read_progress_label": "خوانده‌شده",
+      "column_width_name": "عرض ستون متن",
+      "column_width_instructions": "برای تنظیم عرض از کلیدهای جهت‌نمای چپ و راست استفاده کنید. برای تنظیمات دقیق، کلید Shift را نگه دارید. برای بازنشانی عرض، کلید Enter را فشار دهید.",
       "clear": "پاک کردن",
       "help": {
         "apply": "متن ویرایشگر را به عنوان متن فعلی اعمال کن",

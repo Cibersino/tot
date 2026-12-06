@@ -342,6 +342,7 @@
     "editor": {
       "title": "toT — 完整文本",
       "placeholder": "在此输入或粘贴...",
+      "textarea_aria": "编辑器文本",
       "calc_button": "计算/保存",
       "calc_while_typing": "自动",
       "spellcheck": "拼写检查",
@@ -350,6 +351,8 @@
       "increase_text_size": "增大文本大小",
       "reset_text_size": "重置文本大小",
       "read_progress_label": "已读",
+      "column_width_name": "文本列宽度",
+      "column_width_instructions": "使用左、右方向键调整宽度。按住 Shift 键进行微调。按 Enter 键重置宽度。",
       "clear": "清空",
       "help": {
         "apply": "将编辑器文本应用为当前文本",

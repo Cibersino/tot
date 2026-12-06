@@ -342,6 +342,7 @@
     "editor": {
       "title": "toT — Testo completo",
       "placeholder": "Incolla o digita qui il tuo testo...",
+      "textarea_aria": "Testo dell’editor",
       "calc_button": "CALC/SAVE",
       "calc_while_typing": "Auto",
       "spellcheck": "Ortografia",
@@ -350,6 +351,8 @@
       "increase_text_size": "Aumenta dimensione del testo",
       "reset_text_size": "Reimposta dimensione del testo",
       "read_progress_label": "Letto",
+      "column_width_name": "Larghezza della colonna di testo",
+      "column_width_instructions": "Usa i tasti freccia sinistra e destra per regolare la larghezza. Tieni premuto Maiusc per regolazioni di precisione. Premi Invio per ripristinarla.",
       "clear": "Svuota",
       "help": {
         "apply": "Applica il testo dell’editor come testo attuale",

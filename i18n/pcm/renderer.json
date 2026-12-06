@@ -342,6 +342,7 @@
     "editor": {
       "title": "toT — Full text",
       "placeholder": "Type or paste here...",
+      "textarea_aria": "Editor text",
       "calc_button": "CALC/SAVE",
       "calc_while_typing": "Auto",
       "spellcheck": "Spellcheck",
@@ -350,6 +351,8 @@
       "increase_text_size": "Increase text size",
       "reset_text_size": "Reset text size",
       "read_progress_label": "Read",
+      "column_width_name": "Width of di text column",
+      "column_width_instructions": "Use di Left and Right Arrow keys to adjust di width. Hold Shift to make small adjustments. Press Enter to reset di width.",
       "clear": "Clear am",
       "help": {
         "apply": "Use di editor text as di current text",

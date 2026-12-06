@@ -342,6 +342,7 @@
     "editor": {
       "title": "toT — पूरा पाठ",
       "placeholder": "यहाँ लिखें या चिपकाएँ...",
+      "textarea_aria": "एडिटर का टेक्स्ट",
       "calc_button": "गणना/सहेजें",
       "calc_while_typing": "ऑटो",
       "spellcheck": "वर्तनी",
@@ -350,6 +351,8 @@
       "increase_text_size": "पाठ आकार बढ़ाएँ",
       "reset_text_size": "पाठ आकार रीसेट करें",
       "read_progress_label": "पढ़ा गया",
+      "column_width_name": "टेक्स्ट कॉलम की चौड़ाई",
+      "column_width_instructions": "चौड़ाई समायोजित करने के लिए बाईं और दाईं तीर कुंजियों का उपयोग करें। सूक्ष्म समायोजन के लिए Shift दबाकर रखें। चौड़ाई रीसेट करने के लिए Enter दबाएँ।",
       "clear": "खाली करें",
       "help": {
         "apply": "एडिटर के टेक्स्ट को वर्तमान टेक्स्ट के रूप में लागू करें",

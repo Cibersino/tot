@@ -342,6 +342,7 @@
     "editor": {
       "title": "toT — Texte complet",
       "placeholder": "Tapez ou collez ici...",
+      "textarea_aria": "Texte de l’éditeur",
       "calc_button": "CALC/SAVE",
       "calc_while_typing": "Auto",
       "spellcheck": "Orthographe",
@@ -350,6 +351,8 @@
       "increase_text_size": "Augmenter la taille du texte",
       "reset_text_size": "Réinitialiser la taille du texte",
       "read_progress_label": "Lu",
+      "column_width_name": "Largeur de la colonne de texte",
+      "column_width_instructions": "Utilisez les touches fléchées gauche et droite pour ajuster la largeur. Maintenez la touche Maj enfoncée pour effectuer des réglages fins. Appuyez sur Entrée pour rétablir la largeur initiale.",
       "clear": "Vider",
       "help": {
         "apply": "Appliquer le texte de l’éditeur comme texte actuel",

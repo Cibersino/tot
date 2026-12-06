@@ -342,6 +342,7 @@
     "editor": {
       "title": "toT — Editor de Texto",
       "placeholder": "Cole ou digite seu texto aqui...",
+      "textarea_aria": "Texto do editor",
       "calc_button": "Aplicar",
       "calc_while_typing": "Auto",
       "spellcheck": "Ortografia",
@@ -350,6 +351,8 @@
       "increase_text_size": "Aumentar tamanho do texto",
       "reset_text_size": "Restaurar tamanho do texto",
       "read_progress_label": "Lido",
+      "column_width_name": "Largura da coluna de texto",
+      "column_width_instructions": "Use as teclas de seta para a esquerda e para a direita para ajustar a largura. Mantenha Shift pressionado para ajustes finos. Pressione Enter para restaurá-la.",
       "clear": "Limpar",
       "help": {
         "apply": "Aplicar o texto do editor como texto atual",

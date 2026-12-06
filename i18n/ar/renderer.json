@@ -342,6 +342,7 @@
     "editor": {
       "title": "toT — النص الكامل",
       "placeholder": "اكتب أو الصق هنا...",
+      "textarea_aria": "نص المحرر",
       "calc_button": "احسب/احفظ",
       "calc_while_typing": "تلقائي",
       "spellcheck": "التدقيق الإملائي",
@@ -350,6 +351,8 @@
       "increase_text_size": "تكبير حجم النص",
       "reset_text_size": "إعادة ضبط حجم النص",
       "read_progress_label": "المقروء",
+      "column_width_name": "عرض عمود النص",
+      "column_width_instructions": "استخدم مفتاحي السهم الأيسر والأيمن لضبط العرض. اضغط باستمرار على Shift لإجراء تعديلات دقيقة. اضغط على Enter لإعادة ضبط العرض.",
       "clear": "مسح",
       "help": {
         "apply": "تطبيق نص المحرر كنص حالي",

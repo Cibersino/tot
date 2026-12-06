@@ -342,6 +342,7 @@
     "editor": {
       "title": "toT — Umbhalo ophelele",
       "placeholder": "Bhala noma unamathisele lapha...",
+      "textarea_aria": "Umbhalo womhleli",
       "calc_button": "BALA/GCINA",
       "calc_while_typing": "Okuzenzakalelayo",
       "spellcheck": "Ukuhlola isipelingi",
@@ -350,6 +351,8 @@
       "increase_text_size": "Khulisa usayizi wombhalo",
       "reset_text_size": "Buyisela usayizi wombhalo",
       "read_progress_label": "Kufundiwe",
+      "column_width_name": "Ububanzi bekholomu yombhalo",
+      "column_width_instructions": "Sebenzisa izinkinobho zemicibisholo yangakwesobunxele neyangakwesokudla ukuze ulungise ububanzi. Bamba inkinobho ethi Shift ukuze wenze izinguquko ezincane. Cindezela u-Enter ukuze ubuyisele ububanzi esimweni sokuqala.",
       "clear": "Sula",
       "help": {
         "apply": "Sebenzisa umbhalo womhleli njengombhalo wamanje",
