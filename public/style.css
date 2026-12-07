@@ -111,7 +111,6 @@
   /* Dimensions */
   --modal-max-height: 85vh;
   --control-height-md: 30px;
-  --combobox-trigger-height: 30px;
   --numeric-value-field-height: 26px;
   --numeric-value-field-height-compact: 22px;
   --text-entry-field-height: 30px;
@@ -474,52 +473,7 @@ body {
   transform: translateX(20px);
 }
 
-/* Comboboxes */
-.presets-combobox .renderer-combobox__input,
-.presets-combobox .renderer-combobox__listbox,
-.text-extraction-batch-plan-route-combobox .renderer-combobox__input,
-.text-extraction-batch-plan-route-combobox .renderer-combobox__listbox,
-.text-extraction-batch-plan-unit-combobox .renderer-combobox__input,
-.text-extraction-batch-plan-unit-combobox .renderer-combobox__listbox,
-.snapshot-save-tags-combobox .renderer-combobox__input,
-.snapshot-save-tags-combobox .renderer-combobox__listbox {
-  border: 1px solid var(--field-border);
-  border-radius: var(--field-radius);
-  background: var(--field-bg);
-}
-
-/* Shared main-window combobox trigger mechanics.
-   RendererCombobox inputs fill and inherit from their feature-owned hosts;
-   host sizing, alignment, and mode affordances remain local. */
-.presets-combobox .renderer-combobox__input,
-.text-extraction-batch-plan-route-combobox .renderer-combobox__input,
-.text-extraction-batch-plan-unit-combobox .renderer-combobox__input,
-.snapshot-save-tags-combobox .renderer-combobox__input {
-  width: 100%;
-  height: var(--combobox-trigger-height);
-  padding: var(--combobox-content-padding);
-  box-sizing: border-box;
-  font-family: inherit;
-  font-size: inherit;
-  line-height: var(--line-height-solid);
-  color: inherit;
-}
-
-/* Shared main-window combobox popup geometry.
-   RendererCombobox listboxes anchor and stack within their feature-owned hosts;
-   maximum heights remain with their local popup variants. */
-.presets-combobox .renderer-combobox__listbox,
-.text-extraction-batch-plan-route-combobox .renderer-combobox__listbox,
-.text-extraction-batch-plan-unit-combobox .renderer-combobox__listbox,
-.snapshot-save-tags-combobox .renderer-combobox__listbox {
-  top: 100%;
-  inset-inline: 0;
-  overflow-y: auto;
-  box-sizing: border-box;
-  z-index: 2;
-  box-shadow: var(--combobox-popup-shadow);
-}
-
+/* Combobox presentation is shared; feature popup heights and states remain local. */
 /* Preset popup height is independently sized for preset-option browsing. */
 .presets-combobox .renderer-combobox__listbox {
   max-height: 160px;
@@ -527,52 +481,6 @@ body {
 
 .presets-combobox .renderer-combobox__input:disabled {
   background: var(--input-disabled-bg);
-}
-
-/* Shared main-window combobox select-mode affordance.
-   The data-mode contract reserves trigger space for a decorative arrow;
-   editable comboboxes remain arrowless. */
-.presets-combobox[data-mode="select"] .renderer-combobox__input,
-.text-extraction-batch-plan-route-combobox[data-mode="select"] .renderer-combobox__input,
-.text-extraction-batch-plan-unit-combobox[data-mode="select"] .renderer-combobox__input {
-  padding-inline-end: 24px;
-}
-
-.presets-combobox[data-mode="select"]::after,
-.text-extraction-batch-plan-route-combobox[data-mode="select"]::after,
-.text-extraction-batch-plan-unit-combobox[data-mode="select"]::after {
-  content: "▾";
-  position: absolute;
-  top: 50%;
-  inset-inline-end: 8px;
-  transform: translateY(-50%);
-  pointer-events: none;
-}
-
-.presets-combobox .renderer-combobox__option,
-.text-extraction-batch-plan-route-combobox .renderer-combobox__option,
-.text-extraction-batch-plan-unit-combobox .renderer-combobox__option,
-.snapshot-save-tags-combobox .renderer-combobox__option {
-  padding: var(--combobox-content-padding);
-  line-height: var(--line-height-solid);
-  border-inline-start: 3px solid transparent;
-}
-
-.presets-combobox .renderer-combobox__option[aria-selected="true"],
-.text-extraction-batch-plan-route-combobox .renderer-combobox__option[aria-selected="true"],
-.text-extraction-batch-plan-unit-combobox .renderer-combobox__option[aria-selected="true"],
-.snapshot-save-tags-combobox .renderer-combobox__option[aria-selected="true"] {
-  border-inline-start-color: var(--selector-selected-accent);
-  background: var(--selector-selected-bg);
-  font-weight: 600;
-}
-
-/* Active navigation intentionally takes precedence over the selected background. */
-.presets-combobox .renderer-combobox__option.is-active,
-.text-extraction-batch-plan-route-combobox .renderer-combobox__option.is-active,
-.text-extraction-batch-plan-unit-combobox .renderer-combobox__option.is-active,
-.snapshot-save-tags-combobox .renderer-combobox__option.is-active {
-  background: var(--selector-active-bg);
 }
 
 /* Shared native direct-entry field primitive.
@@ -1009,7 +917,6 @@ pre#textPreview .preview-fragment--empty {
 .presets-combobox {
   width: 260px;
   flex: none;
-  font-size: var(--font-size-7);
 }
 
 /* Preset description */
@@ -1754,11 +1661,6 @@ body.text-extraction-drop-active .app-container {
   max-height: 160px;
 }
 
-.text-extraction-batch-plan-route-combobox,
-.text-extraction-batch-plan-unit-combobox {
-  font-size: var(--font-size-7);
-}
-
 .text-extraction-batch-plan-route-combobox {
   width: 100px;
   flex: none;
@@ -1871,7 +1773,7 @@ body.text-extraction-drop-active .app-container {
 .text-extraction-batch-plan-route-fixed {
   display: inline-flex;
   align-items: center;
-  height: var(--combobox-trigger-height);
+  height: var(--control-height-md);
   font-size: var(--font-size-7);
   color: var(--text-soft);
 }
@@ -2209,7 +2111,6 @@ body.text-extraction-drop-active .app-container {
 
 .snapshot-save-tags-combobox {
   width: 100%;
-  font-size: var(--font-size-7);
 }
 
 .snapshot-save-tags-combobox .renderer-combobox__option[data-variant="create"] {

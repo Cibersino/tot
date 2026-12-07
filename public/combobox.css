@@ -1,13 +1,43 @@
 /* Shared renderer combobox styles.
    Loaded by public/index.html and public/text_time_calculator.html.
-   Owner boundary: shared combobox structure, state mechanics, and popup behavior only. */
+   Owner boundary: shared combobox structure, presentation, and interaction states.
+   Consuming documents supply design tokens and contextual layout and popup heights. */
 
 .renderer-combobox {
   position: relative;
+  font-size: var(--font-size-7);
+}
+
+.renderer-combobox__input,
+.renderer-combobox__listbox {
+  border: 1px solid var(--field-border);
+  border-radius: var(--field-radius);
+  background: var(--field-bg);
 }
 
 .renderer-combobox__input {
+  width: 100%;
+  height: var(--control-height-md);
+  padding: var(--combobox-content-padding);
+  box-sizing: border-box;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: var(--line-height-solid);
+  color: inherit;
   cursor: text;
+}
+
+.renderer-combobox[data-mode="select"] .renderer-combobox__input {
+  padding-inline-end: 24px;
+}
+
+.renderer-combobox[data-mode="select"]::after {
+  content: "▾";
+  position: absolute;
+  top: 50%;
+  inset-inline-end: 8px;
+  transform: translateY(-50%);
+  pointer-events: none;
 }
 
 .renderer-combobox[data-mode="select"] .renderer-combobox__input:not(:disabled) {
@@ -20,6 +50,12 @@
 
 .renderer-combobox__listbox {
   position: absolute;
+  top: 100%;
+  inset-inline: 0;
+  overflow-y: auto;
+  box-sizing: border-box;
+  z-index: 2;
+  box-shadow: var(--combobox-popup-shadow);
 }
 
 .renderer-combobox__listbox[hidden] {
@@ -27,7 +63,21 @@
 }
 
 .renderer-combobox__option {
+  padding: var(--combobox-content-padding);
+  line-height: var(--line-height-solid);
+  border-inline-start: 3px solid transparent;
   cursor: default;
+}
+
+.renderer-combobox__option[aria-selected="true"] {
+  border-inline-start-color: var(--selector-selected-accent);
+  background: var(--selector-selected-bg);
+  font-weight: 600;
+}
+
+/* Active navigation takes precedence over the selected background. */
+.renderer-combobox__option.is-active {
+  background: var(--selector-active-bg);
 }
 
 .renderer-combobox__option.is-disabled {
