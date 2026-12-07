@@ -8,6 +8,8 @@
   /* Backgrounds */
   --app-primary-bg: #fdf6e3;
   --app-tertiary-bg: #fef9eb;
+  --app-warning-bg: #fff2cf;
+  --result-highlight-bg: #ffb6c1;
 
   /* Controls */
   --button-bg: #fff;
@@ -17,12 +19,16 @@
 
   /* Text */
   --text-color: #2f2a20;
+  --text-soft: #6c6049;
+  --warning-text: #8b1e1e;
   --link-resource: #245b89;
   --link-resource-hover: #163b5a;
 
   /* Borders */
   --button-border: #cfcfcf;
   --group-border-color: rgb(0 0 0 / 0.1);
+  --warning-border-color: rgb(141 107 25 / 0.25);
+  --result-highlight-border: #e6c07a;
 
   /* Shadows */
   --button-hover-shadow: 0 1px 0 rgb(0 0 0 / 0.03);
@@ -33,6 +39,7 @@
   /* Font sizes */
   --font-size-root: 16px;
   --font-size-7: 0.9375rem;
+  --font-size-9: 1rem;
   --font-size-10: 1.125rem;
 
   /* Line heights */
@@ -154,19 +161,20 @@ body {
 .reading-test-questions__card {
   box-sizing: border-box;
   padding: 12px;
-  border: 1px solid rgba(0, 0, 0, 0.12);
+  border: 1px solid var(--group-border-color);
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.66);
+  background: var(--app-tertiary-bg);
 }
 
 .reading-test-questions__card h2 {
   margin: 0;
-  font-size: 0.98rem;
+  font-size: var(--font-size-9);
+  font-weight: 600;
 }
 
 .reading-test-questions__card p {
   margin: 8px 0 0;
-  line-height: 1.4;
+  line-height: var(--line-height-relaxed);
 }
 
 .reading-test-questions__feedback-link {
@@ -204,23 +212,23 @@ body {
 }
 
 .reading-test-questions__message[data-tone="warn"] {
-  background: #fff2cf;
-  border-color: rgba(141, 107, 25, 0.25);
+  background: var(--app-warning-bg);
+  border-color: var(--warning-border-color);
+  color: var(--warning-text);
 }
 
 .reading-test-questions__message[data-tone="info"] {
   padding: 12px 14px;
-  background: #e6f6ea;
-  border-color: rgba(49, 122, 67, 0.28);
-  color: #1f5a2d;
-  font-size: 1.05rem;
+  background: var(--result-highlight-bg);
+  border-color: var(--result-highlight-border);
+  font-size: var(--font-size-10);
   font-weight: 700;
 }
 
 .reading-test-questions__message[data-tone="note"] {
-  background: #eef3ff;
-  border-color: rgba(36, 91, 137, 0.25);
-  color: #21486d;
+  border: 0;
+  background: transparent;
+  color: var(--text-soft);
 }
 
 .reading-test-questions__message[data-tone="error"] {
