@@ -54,28 +54,15 @@
   /* Spacing */
   --editor-writing-padding: 12px;
   --editor-writing-padding-compact: 10px;
-  --bottom-bar-padding: 8px 12px;
-  --bottom-bar-padding-compact: 6px;
-  --bottom-bar-gap: 12px;
-  --bottom-bar-gap-compact: 8px;
-  --editor-gutter-handle-top-offset: max(18px, 5vh);
-  --editor-gutter-handle-top-offset-compact: 12px;
-  --editor-gutter-handle-inner-inset: 12px;
-  --prestart-overlay-padding: 0 60px 140px 0;
 
   /* Dimensions */
   --control-height-md: 30px;
   --editor-maximized-text-width: 960px; /* Runtime-controlled preferred width. */
   --editor-maximized-gutter-min: 40px;
-  --editor-gutter-handle-width: 3px;
-  --editor-gutter-handle-height: clamp(56px, 18vh, 160px);
-  --editor-gutter-handle-height-compact: 72px;
-  --prestart-panel-max-width: min(420px, calc(100vw - 32px));
 
   /* Corner radii */
   --button-radius: 5px;
-  --editor-text-size-value-radius: 6px;
-  --editor-read-progress-value-radius: 6px;
+  --editor-value-radius: 6px;
 
   /* Shared styles */
   --tot-icon-size-sm: 14px;
@@ -191,8 +178,8 @@ body {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
-  gap: var(--bottom-bar-gap);
-  padding: var(--bottom-bar-padding);
+  gap: 12px;
+  padding: 8px 12px;
   border-top: 1px solid var(--section-border);
   background: var(--app-primary-bg);
 }
@@ -333,12 +320,12 @@ body {
 }
 
 .editor-text-size-value {
-  border-radius: var(--editor-text-size-value-radius);
+  border-radius: var(--editor-value-radius);
   padding: 0;
 }
 
 .editor-read-progress-value {
-  border-radius: var(--editor-read-progress-value-radius);
+  border-radius: var(--editor-value-radius);
   padding: 0 8px;
   min-width: 48px;
 }
@@ -365,6 +352,7 @@ body {
 
 /* Maximized layout */
 body.editor-maximized-layout .editor-layout {
+  --editor-gutter-handle-inner-inset: 12px;
   background: var(--app-secondary-bg);
   grid-template-columns:
     minmax(var(--editor-maximized-gutter-min), 1fr)
@@ -388,9 +376,9 @@ body.editor-maximized-layout .editor-gutter {
 body.editor-maximized-layout .editor-gutter::after {
   content: '';
   display: block;
-  width: var(--editor-gutter-handle-width);
-  height: var(--editor-gutter-handle-height);
-  margin-top: var(--editor-gutter-handle-top-offset);
+  width: 3px;
+  height: clamp(56px, 18vh, 160px);
+  margin-top: max(18px, 5vh);
   border-radius: 999px;
   background: var(--editor-maximized-gutter-handle);
   transition: background 120ms ease-out;
@@ -442,13 +430,13 @@ body.editor-maximized-layout .editor-gutter-right:focus-visible::after {
   }
 
   body.editor-maximized-layout .editor-gutter::after {
-    margin-top: var(--editor-gutter-handle-top-offset-compact);
-    height: var(--editor-gutter-handle-height-compact);
+    margin-top: 12px;
+    height: 72px;
   }
 
   .bottom-bar {
-    padding: var(--bottom-bar-padding-compact);
-    gap: var(--bottom-bar-gap-compact);
+    padding: 6px;
+    gap: 8px;
   }
 
   .editor-read-progress-value {
@@ -481,7 +469,7 @@ body.reading-test-prestart-active .bottom-bar {
   display: flex;
   align-items: flex-end;
   justify-content: flex-end;
-  padding: var(--prestart-overlay-padding);
+  padding: 0 60px 140px 0;
   background: transparent;
   opacity: 0;
   pointer-events: none;
@@ -497,7 +485,7 @@ body.reading-test-prestart-active .bottom-bar {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  max-width: var(--prestart-panel-max-width);
+  max-width: min(420px, calc(100vw - 32px));
 }
 
 .reading-test-prestart-message {
