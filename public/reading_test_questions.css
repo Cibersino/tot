@@ -159,7 +159,6 @@ body {
 }
 
 .reading-test-questions__card {
-  box-sizing: border-box;
   padding: 12px;
   border: 1px solid var(--group-border-color);
   border-radius: 8px;
