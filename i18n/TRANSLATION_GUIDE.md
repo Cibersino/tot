@@ -863,6 +863,7 @@ Estados de revisión recomendados:
         "time_label": {
           "es": "⏱ Tiempo estimado de lectura: ",
           "en": "⏱ Estimated reading time: "
+          // [PROPÓSITO] Etiqueta compacta del resultado principal. Procurar no superar los 30 caracteres. Si es necesario, puede omitirse la referencia explícita al carácter estimativo del tiempo de lectura.
           // [CONCEPTO_APP] tiempo estimado de lectura
           // [PROTEGIDO] `⏱`
         },
@@ -3909,7 +3910,7 @@ Estados de revisión recomendados:
             "en": "Import finished.\nImported: {imported}.\nSkipped duplicates: {skippedDuplicates}.\nFailed validation: {failedValidation}.\nFailed archive entries: {failedArchiveEntries}.\nFailed writes: {failedWrites}."
             // [PROPÓSITO] Resumen posterior a importar archivos de test al pool.
             // [CONCEPTO_APP] pool del test; archivos de test
-            // [FORMATO] Conservar los saltos de línea: una introducción y una línea por cada uno de los cinco resultados; una línea puede ajustarse visualmente si es necesario.
+            // [PROTEGIDO] Conservar los saltos de línea: una introducción y una línea por cada uno de los cinco resultados; una línea puede ajustarse visualmente si es necesario.
           }
         }
       },
@@ -3963,8 +3964,7 @@ Estados de revisión recomendados:
         "summary_aria": {
           "es": "Resumen del test",
           "en": "Test summary"
-          // [PROPÓSITO] Nombre accesible de la región de resumen de preguntas; no hay un encabezado visible equivalente que pueda nombrarla.
-          // [CATEGORÍA_SEMÁNTICA] name; consumidor: región `.reading-test-questions__meta`.
+          // [PROPÓSITO] Nombre accesible (categoría `name`) de la región de resumen de preguntas (`.reading-test-questions__meta`); no hay un encabezado visible equivalente que pueda nombrarla.
         },
         "question_heading": {
           "es": "{number}. {prompt}",
@@ -4025,8 +4025,7 @@ Estados de revisión recomendados:
         "summary_aria": {
           "es": "Resumen del test",
           "en": "Test summary"
-          // [PROPÓSITO] Nombre accesible de la región de resumen del resultado; no hay un encabezado visible equivalente que pueda nombrarla.
-          // [CATEGORÍA_SEMÁNTICA] name; consumidor: región `.reading-test-result__meta`.
+          // [PROPÓSITO] Nombre accesible (categoría `name`) de la región de resumen del resultado (`.reading-test-result__meta`); no hay un encabezado visible equivalente que pueda nombrarla.
         },
         "continue_button": {
           "es": "Continuar",

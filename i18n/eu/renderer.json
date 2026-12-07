@@ -13,7 +13,7 @@
       },
       "results": {
         "title": "ZENBAKETAREN EMAITZAK",
-        "time_label": "⏱ Irakurtzeko denbora estimatua: ",
+        "time_label": "⏱ Irakurketa-denbora: ",
         "words": "Hitzak: {n}",
         "chars_no_space": "Karaktereak (zuriunerik gabe): {n}",
         "chars": "Karaktereak: {n}",
