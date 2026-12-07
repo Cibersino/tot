@@ -2,18 +2,42 @@
    Loaded by public/reading_test_result.html.
    Owner boundary: reading test result layout, hero summary, and actions only. */
 
+/* Design tokens */
+:root {
+
+  /* Backgrounds */
+  --app-primary-bg: #fdf6e3;
+
+  /* Text */
+  --text-color: #2f2a20;
+
+  /* Font families */
+  --font-ui: Arial, sans-serif;
+
+  /* Font sizes */
+  --font-size-root: 16px;
+
+  /* Line heights */
+  --line-height-default: 1.2;
+}
+
 /* Window shell */
+html {
+  font-size: var(--font-size-root);
+}
+
 body {
   margin: 0;
-  font-family: Arial, sans-serif;
-  background: #f7f1e3;
-  color: #2f2a20;
+  font-family: var(--font-ui);
+  line-height: var(--line-height-default);
+  background: var(--app-primary-bg);
+  color: var(--text-color);
 }
 
 /* Window layout */
 .reading-test-result {
   box-sizing: border-box;
-  padding: 18px;
+  padding: 16px;
 }
 
 /* Header */
@@ -112,10 +136,6 @@ body {
 
 /* Responsive adjustments */
 @media (max-width: 560px) {
-  .reading-test-result {
-    padding: 14px;
-  }
-
   .reading-test-result__hero-value {
     font-size: 2rem;
   }
