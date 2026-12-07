@@ -56,14 +56,23 @@
 
 html,
 body {
-  width: 100%;
   height: 100%;
-  margin: 0;
-  padding: 0;
 }
 
 html {
   font-size: var(--font-size-root);
+}
+
+body {
+  margin: 0;
+  box-sizing: border-box;
+  font-family: var(--font-ui);
+  line-height: var(--line-height-default);
+  color: var(--find-text-color);
+  background: var(--find-window-bg);
+  border: 1px solid var(--window-border);
+  border-radius: var(--window-radius);
+  overflow: hidden;
 }
 
 .editor-find-accessible-description {
@@ -77,17 +86,6 @@ html {
   clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
-}
-
-body {
-  box-sizing: border-box;
-  font-family: var(--font-ui);
-  line-height: var(--line-height-default);
-  color: var(--find-text-color);
-  background: var(--find-window-bg);
-  border: 1px solid var(--window-border);
-  border-radius: var(--window-radius);
-  overflow: hidden;
 }
 
 .tot-icon-slot {
