@@ -2,18 +2,6 @@
    Loaded by public/flotante.html.
    Owner boundary: Floating Stopwatch shell, timer readout, and local controls only. */
 
-html,
-body {
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  padding: 0;
-  background: transparent;
-  overflow: hidden;
-  -webkit-user-select: none;
-  user-select: none;
-}
-
 /* Design tokens */
 :root {
 
@@ -37,6 +25,20 @@ body {
   --tot-icon-size-md: 28px;
 }
 
+/* Document canvas */
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  overflow: hidden;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Runtime icons */
 .tot-icon-slot {
   --tot-icon-size: var(--tot-icon-size-md);
   display: inline-flex;
@@ -58,6 +60,7 @@ body {
   overflow: visible;
 }
 
+/* Floating window layout */
 .flotante-root {
   display: flex;
   align-items: center;
@@ -82,6 +85,7 @@ body {
   text-align: left;
 }
 
+/* Stopwatch controls */
 .controls {
   display: flex;
   gap: 6px;
@@ -98,10 +102,6 @@ body {
   transition: transform 60ms ease;
   box-shadow: none;
   user-select: none;
-}
-
-.btn-standard[hidden] {
-  display: none;
 }
 
 .btn-standard--big {
@@ -128,6 +128,7 @@ body {
   cursor: not-allowed;
 }
 
+/* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
   .btn-standard {
     transition: none;
