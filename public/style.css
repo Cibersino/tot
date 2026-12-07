@@ -1167,7 +1167,7 @@ pre#textPreview .preview-fragment--empty {
   display: flex;
   align-items: center;
   gap: 4px;
-  height: 30px;
+  height: var(--control-height-md);
   margin-inline-start: auto;
   flex: 0 0 auto;
 }
@@ -1439,6 +1439,7 @@ pre#textPreview .preview-fragment--empty {
 
 /* The media lightbox stacks above the info modal that launches it. */
 .info-media-lightbox {
+  --info-media-lightbox-padding: 16px;
   position: fixed;
   inset: 0;
   z-index: 1010;
@@ -1446,7 +1447,7 @@ pre#textPreview .preview-fragment--empty {
   font-size: var(--font-size-9);
   align-items: center;
   justify-content: center;
-  padding: 16px;
+  padding: var(--info-media-lightbox-padding);
   box-sizing: border-box;
 }
 
@@ -1467,7 +1468,7 @@ pre#textPreview .preview-fragment--empty {
   align-items: center;
   justify-content: center;
   width: 100%;
-  max-height: calc(100vh - 32px);
+  max-height: calc(100vh - 2 * var(--info-media-lightbox-padding));
 }
 
 .info-media-lightbox-media {
@@ -1487,7 +1488,7 @@ pre#textPreview .preview-fragment--empty {
 .info-media-lightbox-image {
   display: block;
   max-width: 100%;
-  max-height: calc(100vh - 32px);
+  max-height: calc(100vh - 2 * var(--info-media-lightbox-padding));
   width: auto;
   height: auto;
   object-fit: contain;
@@ -2207,7 +2208,7 @@ body.text-extraction-drop-active .app-container {
 }
 
 .snapshot-save-tags-combobox {
-  width: 200px;
+  width: 100%;
   font-size: var(--font-size-7);
 }
 
