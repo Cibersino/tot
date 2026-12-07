@@ -37,6 +37,7 @@
 
   /* Spacing */
   --direct-entry-field-padding: 0 6px;
+  --language-option-padding: 4px 6px;
 
   /* Dimensions */
   --text-entry-field-height: 30px;
@@ -153,7 +154,7 @@ body {
 }
 
 .lang-item {
-  padding: 4px 6px;
+  padding: var(--language-option-padding);
   border-inline-start: 3px solid transparent;
   font-size: var(--font-size-7);
   line-height: var(--line-height-solid);
@@ -196,7 +197,7 @@ body {
 
 .status {
   margin-top: 4px;
-  min-height: 1.2em;
+  min-height: calc(1em * var(--line-height-default));
 }
 
 .status.is-error {
