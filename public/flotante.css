@@ -14,10 +14,31 @@ body {
   user-select: none;
 }
 
+/* Design tokens */
 :root {
-  --button-radius: 5px;
+
+  /* Backgrounds */
+  --floating-stopwatch-bg: rgba(20, 20, 20, 0.45);
+
+  /* Text */
+  --text-color: #fff;
+
+  /* Effects */
+  --floating-stopwatch-blur: 6px;
+
+  /* Font families */
   --font-ui: Arial, sans-serif;
+
+  /* Font sizes */
+  --floating-stopwatch-value-font-size: 24px;
+
+  /* Dimensions */
   --control-height-md: 30px;
+
+  /* Corner radii */
+  --button-radius: 5px;
+
+  /* Shared styles */
   --tot-icon-size-sm: 14px;
   --tot-icon-size-md: 28px;
 }
@@ -56,17 +77,17 @@ body {
   height: 70px;
   padding: 14px;
   box-sizing: border-box;
-  background: rgba(20, 20, 20, 0.45);
+  background: var(--floating-stopwatch-bg);
   border-radius: 10px;
-  backdrop-filter: blur(6px);
-  color: #fff;
+  backdrop-filter: blur(var(--floating-stopwatch-blur));
+  color: var(--text-color);
   font-family: system-ui, sans-serif;
   -webkit-app-region: drag; /* Whole shell stays draggable by default. */
 }
 
 .crono {
   width: 106px;
-  font-size: 24px;
+  font-size: var(--floating-stopwatch-value-font-size);
   font-variant-numeric: tabular-nums;
   text-align: left;
 }
@@ -108,7 +129,6 @@ body {
   border: none;
   border-radius: 6px;
   background: rgba(255, 255, 255, 0.07);
-  color: #fff;
   -webkit-app-region: no-drag;
 }
 
