@@ -359,29 +359,7 @@ body {
 
 /* Shared component systems */
 
-/* Buttons */
-.btn-standard {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  padding: 0 8px;
-  height: var(--control-height-md);
-  line-height: var(--line-height-solid);
-  font-size: var(--font-size-7);
-  font-family: var(--font-ui);
-  border-radius: var(--button-radius);
-  border: 1px solid var(--button-border);
-  background: var(--button-bg);
-  color: inherit;
-  cursor: pointer;
-  transition: background 100ms ease, transform 60ms ease, box-shadow 100ms ease;
-  box-shadow: none;
-  user-select: none;
-}
-
 /* Shared hidden-state overrides */
-.btn-standard[hidden],
 .controls-row[hidden],
 .controls-processing[hidden],
 .text-extraction-pdf-options-modal-range-fields[hidden],
@@ -390,43 +368,6 @@ body {
 .text-extraction-pdf-options-modal-validation[hidden],
 .text-extraction-apply-modal-saved-pdf[hidden] {
   display: none;
-}
-
-.btn-standard--square {
-  width: var(--control-height-md);
-  flex: 0 0 auto;
-}
-
-.btn-standard--half-width {
-  width: calc(var(--control-height-md) / 2);
-  padding: 0;
-  flex: 0 0 auto;
-}
-
-.btn-standard--square-half {
-  width: calc(var(--control-height-md) / 2);
-  height: calc(var(--control-height-md) / 2);
-  padding: 0;
-  font-size: var(--font-size-1);
-  flex: 0 0 auto;
-}
-
-.btn-standard--square-half .tot-icon-slot {
-  --tot-icon-size: var(--tot-icon-size-sm);
-}
-
-.btn-standard:where(:enabled):hover {
-  background: var(--button-hover-bg);
-  box-shadow: var(--button-hover-shadow);
-}
-
-.btn-standard:where(:enabled):active {
-  transform: translateY(1px);
-}
-
-.btn-standard:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
 }
 
 /* Switches */
@@ -2435,17 +2376,12 @@ body.text-extraction-drop-active .app-container {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .btn-standard {
-    transition: background 100ms ease, box-shadow 100ms ease;
-  }
-
   .startup-splash__spinner,
   .editor-loader,
   .text-extraction-processing-placeholder-fill {
     animation: none;
   }
 
-  .btn-standard:where(:enabled):active,
   .browser-extension-modal-store-link:hover {
     transform: none;
   }

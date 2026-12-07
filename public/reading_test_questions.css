@@ -239,48 +239,7 @@ body {
 }
 
 .reading-test-questions__actions button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
   min-width: 130px;
-  height: var(--control-height-md);
-  padding: 0 8px;
-  border: 1px solid var(--button-border);
-  border-radius: var(--button-radius);
-  box-shadow: none;
-  background: var(--button-bg);
-  color: inherit;
-  font-family: var(--font-ui);
-  font-size: var(--font-size-7);
-  line-height: var(--line-height-solid);
-  cursor: pointer;
-  transition: background 100ms ease, transform 60ms ease, box-shadow 100ms ease;
-  user-select: none;
-}
-
-.reading-test-questions__actions button:enabled:hover {
-  background: var(--button-hover-bg);
-  box-shadow: var(--button-hover-shadow);
-}
-
-.reading-test-questions__actions button:enabled:active {
-  transform: translateY(1px);
-}
-
-.reading-test-questions__actions button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .reading-test-questions__actions button {
-    transition: background 100ms ease, box-shadow 100ms ease;
-  }
-
-  .reading-test-questions__actions button:enabled:active {
-    transform: none;
-  }
 }
 
 /* Responsive adjustments */

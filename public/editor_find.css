@@ -160,63 +160,13 @@ body[data-expanded="false"] .replace-row {
   opacity: 0.5;
 }
 
-/* Shared controls */
-.btn-standard {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  padding: 0 8px;
-  height: var(--control-height-md);
-  line-height: var(--line-height-solid);
-  font-size: var(--font-size-7);
-  font-family: var(--font-ui);
-  border-radius: var(--button-radius);
-  border: 1px solid var(--button-border);
-  background: var(--button-bg);
-  color: inherit;
-  cursor: pointer;
-  transition: background 100ms ease, transform 60ms ease, box-shadow 100ms ease;
-  box-shadow: none;
-  user-select: none;
-}
-
-.btn-standard[hidden] {
-  display: none;
-}
-
-.btn-standard--square {
-  width: var(--control-height-md);
-  flex: 0 0 auto;
-}
-
-.btn-standard--half-width {
-  width: calc(var(--control-height-md) / 2);
-  padding: 0;
-  flex: 0 0 auto;
-}
-
 :where(.find-input, .btn-standard):focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
-.btn-standard:where(:enabled):hover {
-  background: var(--button-hover-bg);
-  box-shadow: var(--button-hover-shadow);
-}
-
-.btn-standard:where(:enabled):active {
-  transform: translateY(1px);
-}
-
 .find-input:disabled {
   background: var(--find-field-disabled-bg);
-  cursor: not-allowed;
-}
-
-.btn-standard:disabled {
-  opacity: 0.5;
   cursor: not-allowed;
 }
 
@@ -228,16 +178,6 @@ body[data-expanded="false"] .replace-row {
   font-size: var(--font-size-2);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .btn-standard {
-    transition: background 100ms ease, box-shadow 100ms ease;
-  }
-
-  .btn-standard:where(:enabled):active {
-    transform: none;
-  }
 }
 
 /* End of public/editor_find.css */

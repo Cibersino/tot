@@ -157,39 +157,8 @@ input[type="number"] {
 }
 
 .buttons button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
   min-width: 110px;
-  height: var(--control-height-md);
   margin: 0;
-  padding: 0 8px;
-  border: 1px solid var(--button-border);
-  border-radius: var(--button-radius);
-  box-shadow: none;
-  background: var(--button-bg);
-  color: inherit;
-  font-family: var(--font-ui);
-  font-size: var(--font-size-7);
-  line-height: var(--line-height-solid);
-  cursor: pointer;
-  transition: background 100ms ease, transform 60ms ease, box-shadow 100ms ease;
-  user-select: none;
-}
-
-.buttons button:where(:enabled):hover {
-  background: var(--button-hover-bg);
-  box-shadow: var(--button-hover-shadow);
-}
-
-.buttons button:where(:enabled):active {
-  transform: translateY(1px);
-}
-
-.buttons button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
 }
 
 .hint {
@@ -203,16 +172,6 @@ input[type="number"] {
   font-variant-numeric: tabular-nums;
   color: var(--text-soft);
   margin-top: 6px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .buttons button {
-    transition: background 100ms ease, box-shadow 100ms ease; /* Stop an active transform transition if the preference changes mid-press. */
-  }
-
-  .buttons button:where(:enabled):active {
-    transform: none;
-  }
 }
 
 /* End of public/preset_modal.css */

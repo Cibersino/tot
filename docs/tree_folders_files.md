@@ -234,6 +234,7 @@ tot/
 │ │ ├── wpm_controls.js
 │ │ └── wpm_curve.js
 │ ├── third_party_licenses/        # {licencias/notices versionados de terceros redistribuidos}
+│ ├── buttons.css
 │ ├── combobox.css
 │ ├── editor.css
 │ ├── editor.html
@@ -452,6 +453,10 @@ Estos módulos encapsulan lógica compartida del lado UI; `public/renderer.js` s
 - `public/js/editor_engine.js` — Módulo de lógica/sync del Editor de Texto: helpers de selección e inserción, `replace current/all`, sincronización con main, truncation handling, paste/drop y aplicación de updates externos.
 - `public/js/notify.js` — Owner compartido de la API renderer `window.Notify`: resuelve copy i18n, gestiona alert/confirm, toasts y foco/restauración de modals; `public/toasts.css` define los tokens, posicionamiento, superficie y estados visuales de los toasts authored.
 - `public/js/log.js` — Logger del renderer (política de logs del lado UI).
+
+### 3.1) Estilos compartidos de botones
+
+- `public/buttons.css` — Presentación, variantes y estados de la familia `btn-standard`, incluidos los ajustes de movimiento reducido. La cargan Main, Task Editor, Text Editor, Find/Replace, Preset y las ventanas de preguntas y resultado del reading test; cada ventana aporta sus tokens y conserva sus reglas de foco y layout. El Cronómetro Flotante mantiene su implementación local.
 
 ### 4) i18n (estructura y responsabilidades)
 
