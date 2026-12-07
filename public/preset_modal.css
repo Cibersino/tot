@@ -178,12 +178,12 @@ input[type="number"] {
   user-select: none;
 }
 
-.buttons button:hover {
+.buttons button:where(:enabled):hover {
   background: var(--button-hover-bg);
   box-shadow: var(--button-hover-shadow);
 }
 
-.buttons button:active {
+.buttons button:where(:enabled):active {
   transform: translateY(1px);
 }
 
@@ -210,7 +210,7 @@ input[type="number"] {
     transition: background 100ms ease, box-shadow 100ms ease; /* Stop an active transform transition if the preference changes mid-press. */
   }
 
-  .buttons button:active {
+  .buttons button:where(:enabled):active {
     transform: none;
   }
 }

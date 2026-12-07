@@ -415,12 +415,12 @@ body {
   --tot-icon-size: var(--tot-icon-size-sm);
 }
 
-.btn-standard:hover {
+.btn-standard:where(:enabled):hover {
   background: var(--button-hover-bg);
   box-shadow: var(--button-hover-shadow);
 }
 
-.btn-standard:active {
+.btn-standard:where(:enabled):active {
   transform: translateY(1px);
 }
 
@@ -853,7 +853,7 @@ pre#textPreview .preview-fragment--empty {
   background: var(--abort-button-bg);
 }
 
-.text-extraction-processing-bar #btnTextExtractionAbort:hover {
+.text-extraction-processing-bar #btnTextExtractionAbort:where(:enabled):hover {
   background: var(--abort-button-hover-bg);
 }
 
@@ -2435,13 +2435,17 @@ body.text-extraction-drop-active .app-container {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .btn-standard {
+    transition: background 100ms ease, box-shadow 100ms ease;
+  }
+
   .startup-splash__spinner,
   .editor-loader,
   .text-extraction-processing-placeholder-fill {
     animation: none;
   }
 
-  .btn-standard:active,
+  .btn-standard:where(:enabled):active,
   .browser-extension-modal-store-link:hover {
     transform: none;
   }

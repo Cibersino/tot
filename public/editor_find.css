@@ -203,12 +203,12 @@ body[data-expanded="false"] .replace-row {
   outline-offset: 2px;
 }
 
-.btn-standard:hover {
+.btn-standard:where(:enabled):hover {
   background: var(--button-hover-bg);
   box-shadow: var(--button-hover-shadow);
 }
 
-.btn-standard:active {
+.btn-standard:where(:enabled):active {
   transform: translateY(1px);
 }
 
@@ -237,7 +237,7 @@ body[data-expanded="false"] .replace-row {
     transition: background 100ms ease, box-shadow 100ms ease;
   }
 
-  .btn-standard:active {
+  .btn-standard:where(:enabled):active {
     transform: none;
   }
 }

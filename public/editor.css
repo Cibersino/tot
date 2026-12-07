@@ -244,12 +244,12 @@ body {
   --tot-icon-size: var(--tot-icon-size-sm);
 }
 
-.btn-standard:hover {
+.btn-standard:where(:enabled):hover {
   background: var(--button-hover-bg);
   box-shadow: var(--button-hover-shadow);
 }
 
-.btn-standard:active {
+.btn-standard:where(:enabled):active {
   transform: translateY(1px);
 }
 
@@ -452,7 +452,7 @@ body.editor-maximized-layout .editor-gutter-right:focus-visible::after {
     transition: background 100ms ease, box-shadow 100ms ease;
   }
 
-  .btn-standard:active {
+  .btn-standard:where(:enabled):active {
     transform: none;
   }
 }

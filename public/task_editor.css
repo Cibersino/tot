@@ -200,12 +200,12 @@ body {
   flex: 0 0 auto;
 }
 
-.btn-standard:hover {
+.btn-standard:where(:enabled):hover {
   background: var(--button-hover-bg);
   box-shadow: var(--button-hover-shadow);
 }
 
-.btn-standard:active {
+.btn-standard:where(:enabled):active {
   transform: translateY(1px);
 }
 
@@ -782,7 +782,11 @@ body.is-resizing {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .btn-standard:active {
+  .btn-standard {
+    transition: background 100ms ease, box-shadow 100ms ease;
+  }
+
+  .btn-standard:where(:enabled):active {
     transform: none;
   }
 }
