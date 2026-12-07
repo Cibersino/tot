@@ -8,17 +8,36 @@
   /* Backgrounds */
   --app-primary-bg: #fdf6e3;
 
+  /* Controls */
+  --button-bg: #fff;
+  --button-hover-bg: #f4f4f4;
+  --focus-ring: rgb(30 130 230 / 0.5);
+
   /* Text */
   --text-color: #2f2a20;
+
+  /* Borders */
+  --button-border: #cfcfcf;
+
+  /* Shadows */
+  --button-hover-shadow: 0 1px 0 rgb(0 0 0 / 0.03);
 
   /* Font families */
   --font-ui: Arial, sans-serif;
 
   /* Font sizes */
   --font-size-root: 16px;
+  --font-size-7: 0.9375rem;
 
   /* Line heights */
+  --line-height-solid: 1;
   --line-height-default: 1.2;
+
+  /* Dimensions */
+  --control-height-md: 30px;
+
+  /* Corner radii */
+  --button-radius: 5px;
 }
 
 /* Window shell */
@@ -32,6 +51,11 @@ body {
   line-height: var(--line-height-default);
   background: var(--app-primary-bg);
   color: var(--text-color);
+}
+
+:where(button):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 
 /* Window layout */
@@ -130,8 +154,43 @@ body {
 }
 
 .reading-test-result__actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
   min-width: 130px;
-  padding: 7px 12px;
+  height: var(--control-height-md);
+  padding: 0 8px;
+  border: 1px solid var(--button-border);
+  border-radius: var(--button-radius);
+  box-shadow: none;
+  background: var(--button-bg);
+  color: inherit;
+  font-family: var(--font-ui);
+  font-size: var(--font-size-7);
+  line-height: var(--line-height-solid);
+  cursor: pointer;
+  transition: background 100ms ease, transform 60ms ease, box-shadow 100ms ease;
+  user-select: none;
+}
+
+.reading-test-result__actions button:hover {
+  background: var(--button-hover-bg);
+  box-shadow: var(--button-hover-shadow);
+}
+
+.reading-test-result__actions button:active {
+  transform: translateY(1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reading-test-result__actions button {
+    transition: background 100ms ease, box-shadow 100ms ease;
+  }
+
+  .reading-test-result__actions button:active {
+    transform: none;
+  }
 }
 
 /* Responsive adjustments */
