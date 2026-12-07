@@ -9,14 +9,14 @@
 // - Load main-process translations through the declared language graph.
 // - Expose helpers for native dialog text resolution used by other main-side modules.
 // - Build and install the native application menu from translated labels.
-// - Gate menu dispatch when main-window interaction is intentionally locked.
+// - Gate ordinary menu dispatch when main-window interaction is intentionally locked.
 // - Forward approved renderer-handled menu actions via 'menu-click'.
 
 // =============================================================================
 // Imports (external modules)
 // =============================================================================
 
-const { app, BrowserWindow, Menu } = require('electron');
+const { app, Menu } = require('electron');
 const fs = require('fs');
 const path = require('path');
 
@@ -186,9 +186,10 @@ function getDialogTexts(lang) {
  * @param {string} lang - Required language code (e.g. 'es', 'en').
  * @param {object} opts
  * @param {Function} opts.resolveMainWindow - Resolves the target window for 'menu-click'.
- * @param {Function} opts.isMenuEnabled - Returns whether menu actions should dispatch.
+ * @param {Function} opts.isMenuEnabled - Returns whether ordinary menu actions should dispatch.
  * @param {Function} opts.getMenuBlockReason - Provides the reason when menu actions are blocked.
  * @param {Function} opts.onOpenLanguage - Opens the language selection window.
+ * @param {Function} opts.toggleDevTools - Toggles DevTools independently of ordinary interaction locks.
  */
 function buildAppMenu(lang, opts) {
     if (typeof lang !== 'string' || !lang.trim()) {
@@ -203,6 +204,7 @@ function buildAppMenu(lang, opts) {
         'isMenuEnabled',
         'getMenuBlockReason',
         'onOpenLanguage',
+        'toggleDevTools',
     ];
     for (const callbackName of requiredCallbacks) {
         if (typeof opts[callbackName] !== 'function') {
@@ -221,6 +223,7 @@ function buildAppMenu(lang, opts) {
         isMenuEnabled,
         getMenuBlockReason,
         onOpenLanguage,
+        toggleDevTools,
     } = opts;
 
     const sendProcessingLockNotice = () => {
@@ -276,34 +279,6 @@ function buildAppMenu(lang, opts) {
         sendProcessingLockNotice();
         return false;
     };
-
-    const resolveDevTarget = () => {
-        const focused = BrowserWindow.getFocusedWindow();
-        const resolvedMain = resolveMainWindow();
-        if (focused && !focused.isDestroyed()) return focused;
-        if (resolvedMain && !resolvedMain.isDestroyed()) return resolvedMain;
-        return null;
-    };
-
-    const createDevMenuActionItem = (labelKey, actionId, accelerator, actionLabel, runOnTarget) => ({
-        label: resolveMenuLabel(menuTexts, labelKey),
-        accelerator,
-        click: () => {
-            if (!canDispatchMenuAction(actionId)) return;
-
-            const target = resolveDevTarget();
-            if (!target) {
-                log.warn(`${actionLabel} failed (ignored): no target window`);
-                return;
-            }
-
-            try {
-                runOnTarget(target);
-            } catch (error) {
-                log.warn(`${actionLabel} failed (ignored):`, error);
-            }
-        },
-    });
 
     // Send a menu action to the renderer.
     // If the window is missing/closing, we drop the action and log the failure (best-effort IPC).
@@ -437,13 +412,11 @@ function buildAppMenu(lang, opts) {
         menuTemplate.push({
             label: resolveMenuLabel(menuTexts, 'desarrollo'),
             submenu: [
-                createDevMenuActionItem(
-                    'toggle_devtools',
-                    'dev.toggleDevTools',
-                    'Ctrl+Shift+I',
-                    'toggleDevTools',
-                    (target) => target.webContents.toggleDevTools()
-                ),
+                {
+                    label: resolveMenuLabel(menuTexts, 'toggle_devtools'),
+                    accelerator: 'Ctrl+Shift+I',
+                    click: toggleDevTools,
+                },
             ],
         });
     }

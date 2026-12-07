@@ -565,6 +565,7 @@ function buildAppMenu() {
     onOpenLanguage: () => createLanguageWindow(),
     isMenuEnabled: () => isMainMenuInteractive(),
     getMenuBlockReason: () => getMainInteractionBlockReason(),
+    toggleDevTools,
   });
   menuInstalled = true;
 }
@@ -748,6 +749,24 @@ function terminateAfterStartupRegistrationFailure(error, operation, admittedLang
   });
 }
 
+function toggleDevTools() {
+  if (app.isPackaged) return;
+
+  try {
+    const focused = BrowserWindow.getFocusedWindow();
+    const target = hasLiveWebContents(focused)
+      ? focused
+      : (hasLiveWebContents(mainWin) ? mainWin : null);
+    if (!target) {
+      log.warn('DevTools toggle ignored: no live target window.');
+      return;
+    }
+    target.webContents.toggleDevTools();
+  } catch (error) {
+    log.warn('DevTools toggle failed (ignored):', error);
+  }
+}
+
 /**
  * Developer-only global shortcuts (disabled in packaged builds).
  * Used for quick inspection during development.
@@ -756,18 +775,7 @@ function registerDevShortcuts() {
   if (app.isPackaged) return;
 
   try {
-    const resolveTargetWindow = () => {
-      const focused = BrowserWindow.getFocusedWindow();
-      if (isAliveWindow(focused)) return focused;
-      if (isAliveWindow(mainWin)) return mainWin;
-      return null;
-    };
-
-    const registered = globalShortcut.register('CommandOrControl+Shift+I', () => {
-      if (!guardMainUserAction('shortcut.devtools', 'DevTools shortcut ignored (pre-READY).')) return;
-      const targetWin = resolveTargetWindow();
-      if (targetWin) targetWin.webContents.toggleDevTools();
-    });
+    const registered = globalShortcut.register('CommandOrControl+Shift+I', toggleDevTools);
     if (!registered) log.warn('Development DevTools shortcut registration failed (ignored).');
   } catch (error) {
     log.warn('Error registering development shortcuts:', error);

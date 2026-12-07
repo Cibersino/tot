@@ -25,7 +25,7 @@ function countFunctionCalls(source, functionName) {
   return [...source.matchAll(callPattern)].length;
 }
 
-function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferences, onSend = () => undefined, onQuit = () => undefined, processingController = null, readingTestController = null, development = false, shortcutRegistered = true, windowDriver = null, initialLanguage = 'en', nativeDialogTexts = null, realTermination = false }) {
+function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferences, onSend = () => undefined, onQuit = () => undefined, processingController = null, extractionController = null, readingTestController = null, development = false, shortcutRegistered = true, windowDriver = null, initialLanguage = 'en', nativeDialogTexts = null, realTermination = false }) {
   const sentEvents = [];
   const listeners = new Map();
   const handlers = new Map();
@@ -39,6 +39,8 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
   let publicationOptions = null;
   let menuDependencies = null;
   let discloseEditorStartupFailure = null;
+  let focusedWindow;
+  let menuOptions;
   const noop = () => undefined;
   const logger = {
     debug: noop,
@@ -60,6 +62,7 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
           sentEvents.push(args);
         },
         toggleDevTools: noop,
+        isDestroyed: () => this.destroyed === true,
       };
       if (realTermination) {
         const contents = new EventEmitter();
@@ -76,7 +79,7 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
     }
 
     static getFocusedWindow() {
-      return mainWindow;
+      return focusedWindow === undefined ? mainWindow : focusedWindow;
     }
 
     isDestroyed() {
@@ -164,7 +167,7 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
     }],
     ['./language_resources', { initialize: noop }],
     ['./menu_builder', {
-      buildAppMenu: (language) => menuLanguages.push(language),
+      buildAppMenu: (language, options) => { menuLanguages.push(language); menuOptions = options; },
       initializeDefaultMainTranslations: noop,
       getDialogTexts: () => nativeDialogTexts,
       resolveDialogText: require('../../../electron/menu_builder').resolveDialogText,
@@ -195,11 +198,11 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
       createController: (options) => {
         discloseEditorStartupFailure = options.showStartupFailureDisclosure;
         return {
-          hasLiveWebContents: (window) => !!window && !window.isDestroyed(),
+          hasLiveWebContents: require('../../../electron/editor_window_lifecycle').hasLiveWebContents,
           isAliveWindow: (window) => !!window && !window.isDestroyed(),
         };
       },
-      hasLiveWebContents: (window) => !!window && !window.isDestroyed(),
+      hasLiveWebContents: require('../../../electron/editor_window_lifecycle').hasLiveWebContents,
       isAliveWindow: (window) => !!window && !window.isDestroyed(),
     }],
     ['./reading_test_pool', { synchronizeBundledPoolContent: () => ({ ok: true }) }],
@@ -260,8 +263,9 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
     './text_extraction_platform/text_extraction_processing_mode_ipc',
   ]) {
     modules.set(request, { createController: () => (
-      request === './current_text_processing_state_ipc' && processingController
-        ? processingController : { isActive: () => false }
+      request === './current_text_processing_state_ipc'
+        ? (processingController || { isActive: () => false })
+        : (extractionController || { isActive: () => false })
     ), registerIpc: noop });
   }
 
@@ -292,6 +296,8 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
     menuLanguages,
     nativeDialogCalls,
     menuDependencies,
+    getMenuOptions: () => menuOptions,
+    setFocusedWindow: (window) => { focusedWindow = window; },
     discloseEditorStartupFailure,
     setAdmittedLanguage: (language) => { admittedSettings.language = language; },
     getMainWindow: () => (windowDriver ? windowDriver.getMainWindow() : mainWindow),
@@ -689,7 +695,7 @@ test('required renderer startup failure settles the initial request before manag
   assert.equal(harness.sentEvents.some(([channel]) => channel === 'startup:ready'), false);
 });
 
-test('development shortcuts retain DevTools without registering reload shortcuts', () => {
+test('development shortcut toggles DevTools before READY without registering reload shortcuts', () => {
   const harness = createMainDecoratorHarness({
     decorateSpellcheck: (settings) => settings,
     getSnapshotTagPreferences: () => ({}),
@@ -697,13 +703,94 @@ test('development shortcuts retain DevTools without registering reload shortcuts
   });
   const mainWindow = harness.getMainWindow();
   assert.ok(mainWindow);
-  harness.listeners.get('startup:renderer-core-ready')({ sender: mainWindow.webContents });
-  harness.listeners.get('startup:splash-removed')({ sender: mainWindow.webContents });
   const operations = [];
   mainWindow.webContents.toggleDevTools = () => operations.push('toggleDevTools');
   assert.deepEqual([...harness.shortcuts.keys()], ['CommandOrControl+Shift+I']);
   harness.shortcuts.get('CommandOrControl+Shift+I')();
   assert.deepEqual(operations, ['toggleDevTools']);
+});
+
+test('both DevTools entry points use live focused and fallback windows and handle failures', () => {
+  const harness = createMainDecoratorHarness({
+    decorateSpellcheck: (settings) => settings,
+    getSnapshotTagPreferences: () => ({}),
+    development: true,
+  });
+  const calls = [];
+  const main = harness.getMainWindow();
+  main.webContents.toggleDevTools = () => calls.push('main');
+  const focused = {
+    isDestroyed: () => false,
+    webContents: { isDestroyed: () => false, toggleDevTools: () => calls.push('focused') },
+  };
+  const actions = [harness.shortcuts.get('CommandOrControl+Shift+I'), harness.getMenuOptions().toggleDevTools];
+  for (const action of actions) {
+    harness.setFocusedWindow(focused);
+    action();
+    harness.setFocusedWindow(null);
+    action();
+    focused.webContents.isDestroyed = () => true;
+    harness.setFocusedWindow(focused);
+    action();
+    focused.webContents.isDestroyed = () => false;
+  }
+  assert.deepEqual(calls, ['focused', 'main', 'main', 'focused', 'main', 'main']);
+  focused.isDestroyed = () => true;
+  actions[0]();
+  assert.equal(calls.at(-1), 'main');
+  main.destroyed = true;
+  actions[1]();
+  assert.ok(harness.warnings.some(([message]) => message === 'DevTools toggle ignored: no live target window.'));
+  main.destroyed = false;
+  main.webContents.toggleDevTools = () => { throw new Error('toggle failed'); };
+  actions[0]();
+  assert.ok(harness.warnings.some(([message, error]) => message === 'DevTools toggle failed (ignored):' && error.message === 'toggle failed'));
+});
+
+test('DevTools bypasses processing and Reading Test locks while ordinary actions remain blocked', () => {
+  let currentTextLocked = false;
+  let extractionLocked = false;
+  let readingLocked = false;
+  const harness = createMainDecoratorHarness({
+    decorateSpellcheck: (settings) => settings,
+    getSnapshotTagPreferences: () => ({}),
+    development: true,
+    processingController: { isActive: () => currentTextLocked },
+    extractionController: { isActive: () => extractionLocked },
+    readingTestController: { isInteractionLocked: () => readingLocked, getInteractionBlockReason: () => 'reading_test_session', registerIpc() {} },
+  });
+  const main = harness.getMainWindow();
+  const event = { sender: main.webContents };
+  harness.listeners.get('startup:renderer-core-ready')(event);
+  harness.listeners.get('startup:splash-removed')(event);
+  let toggles = 0;
+  main.webContents.toggleDevTools = () => { toggles += 1; };
+  for (const setLock of [
+    (value) => { currentTextLocked = value; },
+    (value) => { extractionLocked = value; },
+    (value) => { readingLocked = value; },
+  ]) {
+    setLock(true);
+    assert.equal(harness.getMenuOptions().isMenuEnabled(), false);
+    assert.equal(harness.handlers.get('crono-set-elapsed')(event, 1000).status, 'rejected');
+    harness.shortcuts.get('CommandOrControl+Shift+I')();
+    harness.getMenuOptions().toggleDevTools();
+    setLock(false);
+  }
+  assert.equal(toggles, 6);
+  assert.equal(harness.getMenuOptions().isMenuEnabled(), true);
+});
+
+test('packaged builds neither register the shortcut nor execute the shared DevTools action', () => {
+  const harness = createMainDecoratorHarness({
+    decorateSpellcheck: (settings) => settings,
+    getSnapshotTagPreferences: () => ({}),
+  });
+  let toggles = 0;
+  harness.getMainWindow().webContents.toggleDevTools = () => { toggles += 1; };
+  assert.equal(harness.shortcuts.size, 0);
+  harness.getMenuOptions().toggleDevTools();
+  assert.equal(toggles, 0);
 });
 
 test('startup failure disclosure applies blank and missing resolved dialog copy', () => {
@@ -780,6 +867,7 @@ for (const settlementFails of [false, true]) {
         terminateForApplication() { events.push('reading'); },
       },
       realTermination: true,
+      development: true,
       onQuit: () => events.push('quit'),
       onSend(channel, payload) {
         if (channel !== 'application-termination-command') return;
@@ -804,6 +892,12 @@ for (const settlementFails of [false, true]) {
     assert.deepEqual(events, ['begin', 'admit', 'settle']);
     assert.equal(processing.getState().requestId, derived.requestId);
     assert.equal(processing.getState().active, true);
+    let devToolsToggles = 0;
+    main.webContents.toggleDevTools = () => { devToolsToggles += 1; };
+    assert.equal(harness.getMenuOptions().isMenuEnabled(), false);
+    harness.shortcuts.get('CommandOrControl+Shift+I')();
+    harness.getMenuOptions().toggleDevTools();
+    assert.equal(devToolsToggles, 2);
     pendingSettlement(!settlementFails);
     await new Promise((resolve) => setImmediate(resolve));
     if (settlementFails) {
