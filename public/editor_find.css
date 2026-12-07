@@ -39,15 +39,10 @@
 
   /* Spacing */
   --direct-entry-field-padding: 0 6px;
-  --window-padding: 8px;
-  --row-gap: 6px;
-  --column-gap: 6px;
 
   /* Dimensions */
   --control-height-md: 30px;
   --text-entry-field-height: 30px;
-  --query-min-width: 140px;
-  --status-width: 120px;
 
   /* Corner radii */
   --field-radius: 4px;
@@ -113,18 +108,19 @@ body {
 
 /* Window layout */
 .find-wrap {
+  --column-gap: 6px;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
   width: 100%;
   height: 100%;
-  gap: var(--row-gap);
-  padding: var(--window-padding);
+  gap: 6px;
+  padding: 8px;
 }
 
 .find-row {
   display: grid;
-  grid-template-columns: var(--control-height-md) minmax(var(--query-min-width), 1fr) auto auto var(--status-width) var(--control-height-md);
+  grid-template-columns: var(--control-height-md) minmax(140px, 1fr) auto auto 120px var(--control-height-md);
   align-items: center;
   min-width: 0;
   gap: var(--column-gap);
