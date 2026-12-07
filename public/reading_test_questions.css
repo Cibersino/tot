@@ -202,9 +202,8 @@ body {
   display: none;
   padding: 10px 12px;
   line-height: 1.4;
-  border: 1px solid rgba(0, 0, 0, 0.12);
+  border: 1px solid;
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.72);
 }
 
 .reading-test-questions__message[data-visible="true"] {
@@ -227,7 +226,6 @@ body {
 
 .reading-test-questions__message[data-tone="note"] {
   border: 0;
-  background: transparent;
   color: var(--text-soft);
 }
 
