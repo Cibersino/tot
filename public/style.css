@@ -2127,6 +2127,11 @@ body.text-extraction-drop-active .app-container {
   gap: 8px;
 }
 
+.snapshot-save-metadata-form[hidden],
+.snapshot-save-metrics-options[hidden] {
+  display: none;
+}
+
 .snapshot-save-metrics-option {
   display: inline-flex;
   align-items: center;
