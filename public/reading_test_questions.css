@@ -210,7 +210,8 @@ body {
   display: block;
 }
 
-.reading-test-questions__message[data-tone="warn"] {
+.reading-test-questions__message[data-tone="warn"],
+.reading-test-questions__message[data-tone="error"] {
   background: var(--app-warning-bg);
   border-color: var(--warning-border-color);
   color: var(--warning-text);
@@ -227,11 +228,6 @@ body {
 .reading-test-questions__message[data-tone="note"] {
   border: 0;
   color: var(--text-soft);
-}
-
-.reading-test-questions__message[data-tone="error"] {
-  background: #ffe3de;
-  border-color: rgba(154, 54, 37, 0.22);
 }
 
 /* Footer actions */
