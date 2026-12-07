@@ -200,7 +200,7 @@ body {
 .reading-test-questions__message {
   display: none;
   padding: 10px 12px;
-  line-height: 1.4;
+  line-height: var(--line-height-relaxed);
   border: 1px solid;
   border-radius: 8px;
 }
