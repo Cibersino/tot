@@ -2,7 +2,9 @@
    Loaded by public/language_window.html.
    Owner boundary: language picker shell, filter, list, and status messaging only. */
 
+/* Design tokens */
 :root {
+
   /* Backgrounds */
   --app-primary-bg: #fdf6e3;
 
