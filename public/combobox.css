@@ -10,7 +10,7 @@
   cursor: text;
 }
 
-.renderer-combobox[data-mode="select"] .renderer-combobox__input {
+.renderer-combobox[data-mode="select"] .renderer-combobox__input:not(:disabled) {
   cursor: default;
 }
 
