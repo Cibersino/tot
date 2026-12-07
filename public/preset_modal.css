@@ -2,6 +2,7 @@
    Loaded by public/preset_modal.html.
    Owner boundary: preset modal shell, fields, counter, and actions only. */
 
+/* Design tokens */
 :root {
   /* Backgrounds */
   --app-primary-bg: #fdf6e3;
@@ -35,23 +36,23 @@
   --font-size-10: 1.125rem;
 
   /* Line heights */
-  --line-height-default: 1.2;
   --line-height-solid: 1;
+  --line-height-default: 1.2;
 
   /* Spacing */
   --direct-entry-field-padding: 0 6px;
 
   /* Dimensions */
-  --text-entry-field-height: 30px;
-  --numeric-value-field-height: 26px;
   --control-height-md: 30px;
+  --numeric-value-field-height: 26px;
+  --text-entry-field-height: 30px;
   --numeric-value-field-width-compact: 60px;
   --preset-description-min-height: 84px;
 
   /* Corner radii */
   --field-radius: 4px;
-  --textarea-radius: 5px;
   --button-radius: 5px;
+  --textarea-radius: 5px;
 }
 
 /* Window shell */
