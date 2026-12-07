@@ -2010,7 +2010,6 @@ body.text-extraction-drop-active .app-container {
 
 .snapshot-save-tags-modal-body {
   --snapshot-save-tags-popup-max-height: 134px;
-  padding-block-end: calc(var(--snapshot-save-tags-popup-max-height) + 16px);
 }
 
 .snapshot-save-metadata-form {
