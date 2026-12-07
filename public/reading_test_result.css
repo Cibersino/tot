@@ -34,8 +34,7 @@
   --font-size-7: 0.9375rem;
   --font-size-9: 1rem;
   --font-size-10: 1.125rem;
-  --reading-result-value-font-size: 2.4rem;
-  --reading-result-value-font-size-compact: 2rem;
+  --reading-result-value-font-size: 2rem;
 
   /* Line heights */
   --line-height-solid: 1;
@@ -68,7 +67,6 @@ body {
 
 /* Window layout */
 .reading-test-result {
-  box-sizing: border-box;
   padding: 16px;
 }
 
@@ -109,8 +107,7 @@ body {
 }
 
 .reading-test-result__summary-card {
-  box-sizing: border-box;
-  padding: 10px 14px;
+  padding: 10px 12px;
   border: 1px solid var(--group-border-color);
   border-radius: 8px;
   background: var(--app-tertiary-bg);
@@ -196,16 +193,5 @@ body {
 
   .reading-test-result__actions button:active {
     transform: none;
-  }
-}
-
-/* Responsive adjustments */
-@media (max-width: 560px) {
-  .reading-test-result__hero-value {
-    font-size: var(--reading-result-value-font-size-compact);
-  }
-
-  .reading-test-result__summary-card {
-    padding: 10px 12px;
   }
 }
