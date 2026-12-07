@@ -389,16 +389,17 @@ function bindFlotanteControls() {
     window.flotanteAPI.sendCommand({ cmd: 'reset' });
   });
 
-  // Local keyboard: when the window has focus
+  // Local shortcuts apply only while the Floating Stopwatch has focus.
   window.addEventListener('keydown', (ev) => {
-    if (flotanteTerminal) return;
-    if (ev.code === 'Space' || ev.key === ' ' || ev.key === 'Enter') {
-      ev.preventDefault();
-      window.flotanteAPI.sendCommand({ cmd: 'toggle' });
-    } else if (ev.key === 'r' || ev.key === 'R' || ev.key === 'Escape') {
-      // 'r' or Escape -> reset (Escape can close flotante; choose 'r')
-      window.flotanteAPI.sendCommand({ cmd: 'reset' });
-    }
+    if (flotanteTerminal || ev.defaultPrevented || ev.isComposing || ev.repeat) return;
+    if (!ev.ctrlKey || !ev.shiftKey || ev.altKey || ev.metaKey || ev.getModifierState('AltGraph')) return;
+
+    const isToggle = ev.key.toLowerCase() === 'p';
+    const isReset = ev.key === 'Backspace';
+    if ((!isToggle && !isReset) || (isToggle ? btnToggle.disabled : btnReset.disabled)) return;
+
+    ev.preventDefault();
+    window.flotanteAPI.sendCommand({ cmd: isToggle ? 'toggle' : 'reset' });
   });
 }
 
