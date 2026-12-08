@@ -373,7 +373,6 @@
 
     const entryActionsDisabled = stabilizing || isSessionActive();
     showBundledCheckbox.disabled = entryActionsDisabled;
-    getMoreFilesLink.setAttribute('aria-disabled', entryActionsDisabled ? 'true' : 'false');
     importButton.disabled = entryActionsDisabled;
     resetButton.disabled = entryActionsDisabled;
     btnStart.disabled = entryActionsDisabled || filterState.eligibleCount < 1;
@@ -666,8 +665,6 @@
     if (event && typeof event.preventDefault === 'function') {
       event.preventDefault();
     }
-    if (stabilizing || isSessionActive()) return;
-
     const openExternalUrl = readElectronMethod('openExternalUrl');
     if (!openExternalUrl) {
       log.warn(

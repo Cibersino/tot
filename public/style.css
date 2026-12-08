@@ -2309,12 +2309,6 @@ body.text-extraction-drop-active .app-container {
   color: var(--link-resource-hover);
 }
 
-.reading-test-entry-modal-link[aria-disabled="true"] {
-  pointer-events: none;
-  opacity: 0.6;
-  cursor: default;
-}
-
 .reading-test-entry-modal-groups {
   display: grid;
   gap: 12px;
