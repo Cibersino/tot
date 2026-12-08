@@ -50,6 +50,34 @@ test('resolves only declared identifiers and declared aliases', () => {
   assert.equal(languageResourceGraph.resolveLanguageId(graph, 'fr-CA'), null);
 });
 
+test('validates and preserves search metadata without changing identity resolution', () => {
+  const catalog = structuredClone(languageCatalog);
+  const simplified = catalog.languages.find((node) => node.id === 'zh-Hans');
+  const traditional = catalog.languages.find((node) => node.id === 'zh-Hant');
+  simplified.searchTerms = [' Mandarin ', 'mandarín', 'mandarín'];
+  traditional.searchTerms = ['mandarín'];
+  const searchGraph = languageResourceGraph.validateCatalog(catalog, { defaultLanguage: 'en' });
+  const descriptor = languageResourceGraph.getDescriptor(searchGraph, 'zh-Hans');
+  assert.deepEqual(descriptor.searchTerms, ['Mandarin', 'mandarín', 'mandarín']);
+  assert.equal(Object.isFrozen(descriptor.searchTerms), true);
+  simplified.searchTerms.push('new');
+  assert.equal(descriptor.searchTerms.length, 3);
+  assert.deepEqual(languageResourceGraph.getDescriptor(searchGraph, 'zh-Hant').searchTerms, ['mandarín']);
+  assert.equal(languageResourceGraph.resolveLanguageId(searchGraph, 'mandarín'), null);
+  assert.deepEqual(languageResourceGraph.getDescriptor(searchGraph, 'es-CL').searchTerms, []);
+});
+
+test('rejects malformed search metadata', () => {
+  for (const searchTerms of [null, 'Arabic', [null], ['  '], [3]]) {
+    const catalog = structuredClone(languageCatalog);
+    catalog.languages[0].searchTerms = searchTerms;
+    assert.throws(
+      () => languageResourceGraph.validateCatalog(catalog, { defaultLanguage: 'en' }),
+      /searchTerms must be an array of non-empty strings for ar/
+    );
+  }
+});
+
 test('retains independently declared application, locale, OCR, scope, and resource identities', () => {
   const catalog = structuredClone(languageCatalog);
   catalog.languages.push({
@@ -63,6 +91,7 @@ test('retains independently declared application, locale, OCR, scope, and resour
     selectable: false,
     label: 'Français (Canada)',
     aliases: [],
+    searchTerms: [],
   });
 
   const catalogGraph = languageResourceGraph.validateCatalog(catalog, {
@@ -81,6 +110,7 @@ test('retains independently declared application, locale, OCR, scope, and resour
     selectable: false,
     label: 'Français (Canada)',
     aliases: [],
+    searchTerms: [],
   });
   assert.deepEqual(
     languageResourceGraph.getParentChain(catalogGraph, descriptor.id).map((node) => node.id),
@@ -109,6 +139,7 @@ test('rejects unsafe directories, parent cycles, and identifier/alias collisions
       selectable: false,
       label: 'Français (Canada)',
       aliases: [],
+      searchTerms: [],
     },
     {
       id: 'de-CH',
@@ -121,6 +152,7 @@ test('rejects unsafe directories, parent cycles, and identifier/alias collisions
       selectable: false,
       label: 'Deutsch (Schweiz)',
       aliases: [],
+      searchTerms: [],
     }
   );
   assert.throws(

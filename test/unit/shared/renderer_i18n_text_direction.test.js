@@ -133,6 +133,7 @@ function createHarness(uiDirection = 'ltr', options = {}) {
     selectable: true,
     label: id,
     aliases: [],
+    searchTerms: [],
   }));
   languages.push({
     id: 'fr-CA',
@@ -145,6 +146,7 @@ function createHarness(uiDirection = 'ltr', options = {}) {
     selectable: true,
     label: 'fr-CA',
     aliases: [],
+    searchTerms: [],
   });
   const testCatalog = { schemaVersion: 1, languages };
   const suppliedFetch = fetchImpl || (async () => ({ ok: false, text: async () => '' }));

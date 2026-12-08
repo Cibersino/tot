@@ -2002,6 +2002,7 @@ ipcMain.handle('get-available-languages', async () => {
       id: descriptor.id,
       label: descriptor.label,
       localeTag: descriptor.localeTag,
+      searchTerms: descriptor.searchTerms,
     }));
   } catch (error) {
     log.error('Required language catalog unavailable for Language Window:', error);

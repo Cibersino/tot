@@ -25,7 +25,7 @@ function countFunctionCalls(source, functionName) {
   return [...source.matchAll(callPattern)].length;
 }
 
-function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferences, onSend = () => undefined, onQuit = () => undefined, processingController = null, extractionController = null, readingTestController = null, development = false, shortcutRegistered = true, windowDriver = null, initialLanguage = 'en', nativeDialogTexts = null, realTermination = false }) {
+function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferences, getSelectableLanguages = () => [], onSend = () => undefined, onQuit = () => undefined, processingController = null, extractionController = null, readingTestController = null, development = false, shortcutRegistered = true, windowDriver = null, initialLanguage = 'en', nativeDialogTexts = null, realTermination = false }) {
   const sentEvents = [];
   const listeners = new Map();
   const handlers = new Map();
@@ -165,7 +165,7 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
       saveJsonDirect: noop,
       saveJsonStrict: noop,
     }],
-    ['./language_resources', { initialize: noop }],
+    ['./language_resources', { initialize: noop, getSelectableLanguages }],
     ['./menu_builder', {
       buildAppMenu: (language, options) => { menuLanguages.push(language); menuOptions = options; },
       initializeDefaultMainTranslations: noop,
@@ -472,6 +472,24 @@ test('ordinary floating open uses default placement and reuses the existing wind
     assert.equal(floating.bounds.y, 200);
     assert.equal(floating.setBoundsCalls.length, 0);
   }
+});
+
+test('available-language IPC projects selectable graph search metadata', async () => {
+  const graphApi = require('../../../public/js/lib/language_resource_graph');
+  const catalog = require('../../../i18n/languages.json');
+  const graph = graphApi.validateCatalog(catalog, { defaultLanguage: 'en' });
+  const harness = createMainDecoratorHarness({
+    decorateSpellcheck: (settings) => settings,
+    getSnapshotTagPreferences: () => ({}),
+    getSelectableLanguages: () => graphApi.getSelectableLanguages(graph),
+  });
+  const available = await harness.handlers.get('get-available-languages')();
+  assert.equal(available.length, graphApi.getSelectableLanguages(graph).length);
+  assert.equal(available.some((language) => language.id === 'es-CL'), false);
+  const chinese = available.find((language) => language.id === 'zh-Hans');
+  assert.deepEqual(Object.keys(chinese).sort(), ['id', 'label', 'localeTag', 'searchTerms']);
+  assert.equal(chinese.label, '中文 (简体)');
+  assert.ok(chinese.searchTerms.includes('mandarín'));
 });
 
 test('menu construction reads the admitted language at startup and runtime', () => {

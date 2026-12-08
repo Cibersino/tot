@@ -16,7 +16,7 @@ function loadLanguagePreload() {
       invoked.push({ channel, payload });
       if (channel === 'get-current-language') return Promise.resolve('ar');
       if (channel === 'get-available-languages') {
-        return Promise.resolve([{ tag: 'ar', label: 'العربية' }]);
+        return Promise.resolve([{ id: 'ar', label: 'العربية', localeTag: 'ar', searchTerms: ['árabe', 'Arabic'] }]);
       }
       return Promise.resolve({ ok: true, language: payload });
     },
@@ -65,7 +65,7 @@ test('language preload exposes narrow reads for available and current languages'
     { channel: 'get-available-languages', payload: undefined },
     { channel: 'get-current-language', payload: undefined },
   ]);
-  assert.deepEqual(availableLanguages, [{ tag: 'ar', label: 'العربية' }]);
+  assert.deepEqual(availableLanguages, [{ id: 'ar', label: 'العربية', localeTag: 'ar', searchTerms: ['árabe', 'Arabic'] }]);
   assert.equal(currentLanguage, 'ar');
 });
 

@@ -32,6 +32,7 @@ test('snapshot language defaults match the shipped-language manifest and default
       selectable: true,
       label: 'Kiswahili',
       aliases: [],
+      searchTerms: ['suajili'],
     }
   );
   const swRenderer = JSON.parse(fs.readFileSync(

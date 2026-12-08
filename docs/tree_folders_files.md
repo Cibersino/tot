@@ -460,7 +460,7 @@ Estos módulos encapsulan lógica compartida del lado UI; `public/renderer.js` s
 
 ### 4) i18n (estructura y responsabilidades)
 
-- `i18n/languages.json` — Fuente de verdad del grafo: IDs de aplicación, raíces/overlays, padres, directorios de recursos, locale/OCR, scopes, visibilidad y etiquetas.
+- `i18n/languages.json` — Fuente de verdad del grafo: IDs de aplicación, raíces/overlays, padres, directorios de recursos, locale/OCR, scopes, visibilidad, etiquetas y términos alternativos exclusivos de búsqueda.
 - `i18n/<resourceDirectory>/main.json` — Textos main fusionados por la cadena del grafo; solo el recurso `DEFAULT_LANG` es requerido.
 - `i18n/<resourceDirectory>/renderer.json` — Textos renderer fusionados por la cadena del grafo; solo el recurso `DEFAULT_LANG` es requerido.
 - `i18n/<resourceDirectory>/numberFormat.json` — Formato numérico completo elegido desde el recurso válido más cercano de la cadena; no se fusionan separadores.
