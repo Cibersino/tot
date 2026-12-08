@@ -1471,7 +1471,7 @@ Record each test as Pass/Fail. If Fail, file an issue and reference it in the ru
 - After using Find, **Ctrl+Z** undoes the last real edit (not “selection movement” from Find), and the text remains intact.
 
 #### REG-EDITOR-07 Spellcheck toggle + persistence
-**Goal:** the editor spellcheck toggle applies immediately and persists.
+**Goal:** spellcheck is limited to the editor textarea; its toggle applies immediately and persists.
 1. Set the app language to a spellcheck-supported UI language such as `English` or `Español`.
 2. Open editor and confirm the spellcheck checkbox is present.
 3. Type a short line with at least one obvious misspelling and one ordinary word.
@@ -1479,6 +1479,7 @@ Record each test as Pass/Fail. If Fail, file an issue and reference it in the ru
 5. Re-check spellcheck.
 6. Close and reopen the editor.
 7. Close and relaunch the app, then reopen the editor.
+8. With spellcheck enabled, enter an obvious misspelling in Language Window search, Editor Find and Replace, a task name or comment, and a snapshot tag picker or new tag field. Repeat with the editor preference disabled.
 
 **Expected:**
 - The spellcheck toggle is visible and interactive in the editor bottom bar.
@@ -1486,6 +1487,7 @@ Record each test as Pass/Fail. If Fail, file an issue and reference it in the ru
 - When the current app language resolves to a supported Electron dictionary, obvious misspellings are underlined only while spellcheck is enabled.
 - On clean/default settings, the toggle starts enabled.
 - The toggle state persists across editor reopen and app restart.
+- None of the other fields shows spellcheck underlines in either preference state.
 
 #### REG-EDITOR-08 Spellcheck follows app language and rejects OS fallback for unsupported app tags
 **Goal:** editor spellcheck follows the active app language rather than the OS locale.

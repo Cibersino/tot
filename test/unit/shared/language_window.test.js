@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { DOMParser } = require('@xmldom/xmldom');
 const languageResourceGraph = require('../../../public/js/lib/language_resource_graph');
 const languageCatalog = require('../../../i18n/languages.json');
 
@@ -641,18 +642,39 @@ test('markup owns bilingual semantics without adding a visible filter label', ()
     path.resolve(__dirname, '../../../public/language_window.css'),
     'utf8'
   );
+  const document = new DOMParser({ errorHandler: { warning: () => {} } }).parseFromString(html, 'text/html');
+  const title = document.getElementById('lang-title');
+  const filterLabel = document.getElementById('lang-filter-label');
+  const filter = document.getElementById('langFilter');
+  const list = document.getElementById('langList');
+  const status = document.getElementById('statusLine');
+  const noMatches = document.getElementById('languageStatusNoMatches');
+  const assertBilingualText = (element, spanish, english) => {
+    assert.ok(element);
+    const spans = Array.from(element.getElementsByTagName('span'));
+    const normalizedText = (node) => node.textContent.replace(/\s+/g, ' ').trim();
+    assert.ok(spans.some((span) => span.getAttribute('lang') === 'es' && normalizedText(span) === spanish));
+    assert.ok(spans.some((span) => span.getAttribute('lang') === 'en' && normalizedText(span) === english));
+    assert.equal(normalizedText(element), `${spanish} / ${english}`);
+  };
 
-  assert.match(html, /<html lang="es">/);
-  assert.match(html, /id="lang-title"[^>]*><span lang="es">Seleccione idioma<\/span> \/ <span lang="en">Select language<\/span>/);
-  assert.match(html, /id="lang-filter-label"[^>]*class="language-visually-hidden"/);
-  assert.match(html, /id="langFilter"[^>]*placeholder="Buscar \/ Search"[\s\S]*?aria-labelledby="lang-filter-label"[^>]*aria-controls="langList"/);
-  assert.match(html, /id="langList"[^>]*role="listbox"[\s\S]*?aria-labelledby="lang-list-label"/);
-  assert.match(html, /id="statusLine"[^>]*role="status"[^>]*aria-live="polite"[^>]*aria-atomic="true"/);
-  assert.match(html, /<span lang="es">Sin coincidencias<\/span> \/ <span lang="en">No matches<\/span>/);
-  assert.doesNotMatch(html, /<label\b/);
+  assert.equal(document.documentElement.tagName, 'html');
+  assert.equal(document.documentElement.getAttribute('lang'), 'es');
+  assertBilingualText(title, 'Seleccione idioma', 'Select language');
+  assert.ok(filterLabel.getAttribute('class').split(/\s+/).includes('language-visually-hidden'));
+  assert.equal(filter.getAttribute('placeholder'), 'Buscar / Search');
+  assert.equal(filter.getAttribute('aria-labelledby'), 'lang-filter-label');
+  assert.equal(filter.getAttribute('aria-controls'), 'langList');
+  assert.equal(list.getAttribute('role'), 'listbox');
+  assert.equal(list.getAttribute('aria-labelledby'), 'lang-list-label');
+  assert.equal(status.getAttribute('role'), 'status');
+  assert.equal(status.getAttribute('aria-live'), 'polite');
+  assert.equal(status.getAttribute('aria-atomic'), 'true');
+  assertBilingualText(noMatches, 'Sin coincidencias', 'No matches');
+  assert.equal(document.getElementsByTagName('label').length, 0);
   assert.doesNotMatch(html, /tooltips\.(?:css|js)/);
-  assert.doesNotMatch(html, /id="langFilter"[^>]*aria-label=/);
-  assert.doesNotMatch(html, /id="langList"[^>]*aria-label=/);
+  assert.equal(filter.hasAttribute('aria-label'), false);
+  assert.equal(list.hasAttribute('aria-label'), false);
   assert.doesNotMatch(languageWindowSource, /Applying language|Unable to change language|No matches/);
 
   assert.match(stylesheet, /\.language-visually-hidden\s*{/);
