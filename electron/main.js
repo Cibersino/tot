@@ -565,6 +565,7 @@ function buildAppMenu() {
     onOpenLanguage: () => createLanguageWindow(),
     isMenuEnabled: () => isMainMenuInteractive(),
     getMenuBlockReason: () => getMainInteractionBlockReason(),
+    toggleDevTools,
   });
   menuInstalled = true;
 }
@@ -748,6 +749,24 @@ function terminateAfterStartupRegistrationFailure(error, operation, admittedLang
   });
 }
 
+function toggleDevTools() {
+  if (app.isPackaged) return;
+
+  try {
+    const focused = BrowserWindow.getFocusedWindow();
+    const target = hasLiveWebContents(focused)
+      ? focused
+      : (hasLiveWebContents(mainWin) ? mainWin : null);
+    if (!target) {
+      log.warn('DevTools toggle ignored: no live target window.');
+      return;
+    }
+    target.webContents.toggleDevTools();
+  } catch (error) {
+    log.warn('DevTools toggle failed (ignored):', error);
+  }
+}
+
 /**
  * Developer-only global shortcuts (disabled in packaged builds).
  * Used for quick inspection during development.
@@ -756,18 +775,7 @@ function registerDevShortcuts() {
   if (app.isPackaged) return;
 
   try {
-    const resolveTargetWindow = () => {
-      const focused = BrowserWindow.getFocusedWindow();
-      if (isAliveWindow(focused)) return focused;
-      if (isAliveWindow(mainWin)) return mainWin;
-      return null;
-    };
-
-    const registered = globalShortcut.register('CommandOrControl+Shift+I', () => {
-      if (!guardMainUserAction('shortcut.devtools', 'DevTools shortcut ignored (pre-READY).')) return;
-      const targetWin = resolveTargetWindow();
-      if (targetWin) targetWin.webContents.toggleDevTools();
-    });
+    const registered = globalShortcut.register('CommandOrControl+Shift+I', toggleDevTools);
     if (!registered) log.warn('Development DevTools shortcut registration failed (ignored).');
   } catch (error) {
     log.warn('Error registering development shortcuts:', error);
@@ -1006,6 +1014,8 @@ function createEditorWindow(options = {}) {
 
   try {
     editorFindMain.attachEditorWindow(editorWin, {
+      isPrestartActive: () => !!readingTestSessionController
+        && readingTestSessionController.getState().stage === 'arming',
       shortcutActions: editorState.getTextSizeShortcutActions({
         getEditorWindow: () => editorWin,
       }),
@@ -1190,7 +1200,7 @@ function createTextTimeCalculatorWindow() {
   }
 
   textTimeCalculatorWin = new BrowserWindow({
-    width: 360,
+    width: 308,
     height: 240,
     useContentSize: true,
     resizable: false,
@@ -1276,7 +1286,8 @@ function createPresetWindow(initialData) {
 
   presetWin = new BrowserWindow({
     width: 460,
-    height: 410,
+    height: 405,
+    useContentSize: true,
     resizable: false,
     minimizable: false,
     maximizable: false,
@@ -1366,7 +1377,8 @@ function createLanguageWindow() {
   try {
     langWin = new BrowserWindow({
       width: 420,
-      height: 360,
+      height: 400,
+      useContentSize: true,
       resizable: false,
       minimizable: false,
       maximizable: false,

@@ -7,6 +7,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none';" />
   <title>Nuevo preset</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="buttons.css" />
   <link rel="stylesheet" href="preset_modal.css" />
 </head>
 
@@ -48,8 +49,14 @@
   <div class="hint">Los presets personalizados se guardan en la configuración del usuario.</div>
 
   <div class="buttons">
-    <button id="btnCancel">Cancelar</button>
-    <button id="btnSave">Guardar</button>
+    <button
+      id="btnCancel"
+      class="btn-standard"
+    >Cancelar</button>
+    <button
+      id="btnSave"
+      class="btn-standard"
+    >Guardar</button>
   </div>
 
   <script src="js/log.js"></script>

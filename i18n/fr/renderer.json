@@ -342,6 +342,7 @@
     "editor": {
       "title": "toT — Texte complet",
       "placeholder": "Tapez ou collez ici...",
+      "textarea_aria": "Texte de l’éditeur",
       "calc_button": "CALC/SAVE",
       "calc_while_typing": "Auto",
       "spellcheck": "Orthographe",
@@ -350,6 +351,8 @@
       "increase_text_size": "Augmenter la taille du texte",
       "reset_text_size": "Réinitialiser la taille du texte",
       "read_progress_label": "Lu",
+      "column_width_name": "Largeur de la colonne de texte",
+      "column_width_instructions": "Utilisez les touches fléchées gauche et droite pour ajuster la largeur. Maintenez la touche Maj enfoncée pour effectuer des réglages fins. Appuyez sur Entrée pour rétablir la largeur initiale.",
       "clear": "Vider",
       "help": {
         "apply": "Appliquer le texte de l’éditeur comme texte actuel",
@@ -677,11 +680,12 @@
           "reset_pool": "Réinitialiser le pool de test"
         },
         "import": {
-          "import_summary": "Import terminé. Importés : {imported}. Doublons ignorés : {skippedDuplicates}. Échecs de validation : {failedValidation}. Échecs d'entrées d'archive : {failedArchiveEntries}. Échecs d'écriture : {failedWrites}."
+          "import_summary": "Import terminé.\nImportés : {imported}.\nDoublons ignorés : {skippedDuplicates}.\nÉchecs de validation : {failedValidation}.\nÉchecs d'entrées d'archive : {failedArchiveEntries}.\nÉchecs d'écriture : {failedWrites}."
         }
       },
       "prestart": {
-        "reminder": "Appuyez sur Play (▶) dans le Chronomètre flottant lorsque vous êtes prêt à commencer. Une fois le test démarré, n'appuyez pas sur Pause (⏸) avant d'avoir terminé votre lecture : Pause met fin au test ; elle ne met pas le chronomètre en pause. Utilisez Arrêter/Réinitialiser (⏹) uniquement si vous voulez annuler le test."
+        "title": "Préparation au test de lecture",
+        "reminder": "Appuyez sur Play (▶) dans le Chronomètre flottant lorsque vous êtes prêt à commencer. Une fois le test démarré, n'appuyez pas sur Pause (⏸) avant d'avoir terminé votre lecture : Pause met fin au test ; elle ne met pas le chronomètre en pause. Utilisez Arrêter (⏹) uniquement si vous voulez annuler le test."
       },
       "questions": {
         "title": "Questions de compréhension de lecture",

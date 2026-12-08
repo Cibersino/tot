@@ -342,6 +342,7 @@
     "editor": {
       "title": "toT — Tèks konplè",
       "placeholder": "Ekri oswa kole isit la...",
+      "textarea_aria": "Tèks editè a",
       "calc_button": "CALC/SAVE",
       "calc_while_typing": "Oto",
       "spellcheck": "Òtograf",
@@ -350,6 +351,8 @@
       "increase_text_size": "Ogmante gwosè tèks la",
       "reset_text_size": "Reyajiste gwosè tèks la",
       "read_progress_label": "Li",
+      "column_width_name": "Lajè kolòn tèks la",
+      "column_width_instructions": "Sèvi ak touch flèch agoch ak adwat pou ajiste lajè a. Kenbe touch Shift la peze pou fè ti ajisteman. Peze Enter pou reyajiste lajè a.",
       "clear": "Vide",
       "help": {
         "apply": "Aplike tèks editè a kòm tèks aktyèl la",
@@ -677,11 +680,12 @@
           "reset_pool": "Reyajiste pool tès la"
         },
         "import": {
-          "import_summary": "Enpòtasyon fini. Enpòte: {imported}. Duplicata sote: {skippedDuplicates}. Validasyon echwe: {failedValidation}. Antre achiv echwe: {failedArchiveEntries}. Ekriti echwe: {failedWrites}."
+          "import_summary": "Enpòtasyon fini.\nEnpòte: {imported}.\nDuplicata sote: {skippedDuplicates}.\nValidasyon echwe: {failedValidation}.\nAntre achiv echwe: {failedArchiveEntries}.\nEkriti echwe: {failedWrites}."
         }
       },
       "prestart": {
-        "reminder": "Peze Play (▶) nan Fenèt Flòtan an lè ou pare pou kòmanse. Lè tès la kòmanse, pa peze Pause (⏸) jiskaske ou fin li: Pause fini tès la; li pa mete kwonomèt la an poz. Peze Stop/Reset (⏹) sèlman si ou vle anile tès la."
+        "title": "Preparasyon pou tès lekti a",
+        "reminder": "Peze Play (▶) nan Fenèt Flòtan an lè ou pare pou kòmanse. Lè tès la kòmanse, pa peze Pause (⏸) jiskaske ou fin li: Pause fini tès la; li pa mete kwonomèt la an poz. Peze Stop (⏹) sèlman si ou vle anile tès la."
       },
       "questions": {
         "title": "Kesyon konpreyansyon lekti",

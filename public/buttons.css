@@ -1,0 +1,77 @@
+/* Shared renderer standard button styles.
+   Loaded by renderer window documents that render standard buttons.
+   Owner boundary: button structure, presentation, variants, and visual interaction states.
+   Consuming documents supply design tokens and retain contextual layout and focus styling. */
+
+.btn-standard {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: 0 8px;
+  height: var(--control-height-md);
+  line-height: var(--line-height-solid);
+  font-size: var(--font-size-7);
+  font-family: var(--font-ui);
+  border-radius: var(--button-radius);
+  border: 1px solid var(--button-border);
+  background: var(--button-bg);
+  color: inherit;
+  cursor: pointer;
+  transition: background 100ms ease, transform 60ms ease, box-shadow 100ms ease;
+  box-shadow: none;
+  user-select: none;
+}
+
+.btn-standard[hidden] {
+  display: none;
+}
+
+.btn-standard--square {
+  width: var(--control-height-md);
+  flex: 0 0 auto;
+}
+
+.btn-standard--half-width {
+  width: calc(var(--control-height-md) / 2);
+  padding: 0;
+  flex: 0 0 auto;
+}
+
+.btn-standard--square-half {
+  width: calc(var(--control-height-md) / 2);
+  height: calc(var(--control-height-md) / 2);
+  padding: 0;
+  font-size: var(--font-size-1);
+  flex: 0 0 auto;
+}
+
+.btn-standard--square-half .tot-icon-slot {
+  --tot-icon-size: var(--tot-icon-size-sm);
+}
+
+.btn-standard:where(:enabled):hover {
+  background: var(--button-hover-bg);
+  box-shadow: var(--button-hover-shadow);
+}
+
+.btn-standard:where(:enabled):active {
+  transform: translateY(1px);
+}
+
+.btn-standard:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-standard {
+    transition: background 100ms ease, box-shadow 100ms ease;
+  }
+
+  .btn-standard:where(:enabled):active {
+    transform: none;
+  }
+}
+
+/* End of public/buttons.css */

@@ -50,6 +50,7 @@ function createElementDouble() {
   return {
     attributes: {},
     style: createStyleRecorder(),
+    focus() {},
     setAttribute(name, value) {
       this.attributes[name] = String(value);
     },

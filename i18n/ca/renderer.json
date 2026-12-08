@@ -342,6 +342,7 @@
     "editor": {
       "title": "toT — Text complet",
       "placeholder": "Escriu o enganxa aquí...",
+      "textarea_aria": "Text de l’editor",
       "calc_button": "CALC/DESA",
       "calc_while_typing": "Auto",
       "spellcheck": "Ortografia",
@@ -350,6 +351,8 @@
       "increase_text_size": "Augmentar la mida del text",
       "reset_text_size": "Restablir la mida del text",
       "read_progress_label": "Llegit",
+      "column_width_name": "Amplada de la columna de text",
+      "column_width_instructions": "Fes servir les fletxes esquerra i dreta per ajustar l’amplada. Mantén premuda la tecla Maj per fer ajustos fins. Prem Retorn per restablir-la.",
       "clear": "Buidar",
       "help": {
         "apply": "Aplica el text de l’editor com a text actual",
@@ -677,11 +680,12 @@
           "reset_pool": "Restablir el pool del test"
         },
         "import": {
-          "import_summary": "Importació finalitzada. Importats: {imported}. Duplicats omesos: {skippedDuplicates}. Validacions fallides: {failedValidation}. Entrades de fitxer comprimit fallides: {failedArchiveEntries}. Escriptures fallides: {failedWrites}."
+          "import_summary": "Importació finalitzada.\nImportats: {imported}.\nDuplicats omesos: {skippedDuplicates}.\nValidacions fallides: {failedValidation}.\nEntrades de fitxer comprimit fallides: {failedArchiveEntries}.\nEscriptures fallides: {failedWrites}."
         }
       },
       "prestart": {
-        "reminder": "Prem Play (▶) a la Finestra Flotant quan estiguis a punt per començar. Un cop el test hagi començat, no premis Pausa (⏸) fins que acabis de llegir: Pausa acaba el test; no posa el cronòmetre en pausa. Prem Aturar/Reiniciar (⏹) només per cancel·lar el test."
+        "title": "Preparació del test de lectura",
+        "reminder": "Prem Play (▶) a la Finestra Flotant quan estiguis a punt per començar. Un cop el test hagi començat, no premis Pausa (⏸) fins que acabis de llegir: Pausa acaba el test; no posa el cronòmetre en pausa. Prem Aturar (⏹) només per cancel·lar el test."
       },
       "questions": {
         "title": "Preguntes de comprensió lectora",

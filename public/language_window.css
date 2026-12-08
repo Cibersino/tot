@@ -2,57 +2,101 @@
    Loaded by public/language_window.html.
    Owner boundary: language picker shell, filter, list, and status messaging only. */
 
+/* Design tokens */
 :root {
+
+  /* Backgrounds */
+  --app-primary-bg: #fdf6e3;
+
+  /* Controls */
+  --selector-active-bg: #f0f0f0;
+  --selector-selected-bg: #d6ebf8;
+  --selector-selected-accent: #0078D4;
+  --field-bg: #fff;
+  --input-disabled-bg: #ece4d2;
+  --focus-ring: rgb(30 130 230 / 0.5);
+
+  /* Text */
+  --text-color: #2f2a20;
+  --text-soft: #6c6049;
+  --warning-text: #8b1e1e;
+
+  /* Borders */
+  --field-border: #b8ae9c;
+
+  /* Font families */
+  --font-ui: Arial, sans-serif;
+
+  /* Font sizes */
+  --font-size-root: 16px;
+  --font-size-2: 0.75rem;
+  --font-size-7: 0.9375rem;
+  --font-size-10: 1.125rem;
+
+  /* Line heights */
+  --line-height-solid: 1;
+  --line-height-default: 1.2;
+
+  /* Spacing */
+  --direct-entry-field-padding: 0 6px;
+  --language-option-padding: 4px 6px;
+
+  /* Dimensions */
+  --text-entry-field-height: 30px;
+
+  /* Corner radii */
   --field-radius: 4px;
 }
 
 /* Window shell */
-* {
-  box-sizing: border-box;
-}
-
 html,
 body {
   height: 100%;
 }
 
+html {
+  font-size: var(--font-size-root);
+}
+
 body {
-  font-family: Arial, sans-serif;
+  box-sizing: border-box;
+  font-family: var(--font-ui);
+  line-height: var(--line-height-default);
   margin: 0;
   padding: 16px;
-  color: #222;
-  background: #f5f5f5;
+  color: var(--text-color);
+  background: var(--app-primary-bg);
   display: flex;
-  align-items: center;
-  justify-content: center;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
 }
 
 /* Window layout */
 .center {
   width: 100%;
-  max-width: 360px;
-  background: #fff;
-  border: 1px solid #ddd;
-  border-radius: 12px;
-  padding: 16px;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  flex: 1 0 auto;
+  align-items: stretch;
   gap: 12px;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.06);
 }
 
 #lang-title {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--font-size-10);
+  font-weight: 600;
   text-align: center;
 }
 
 /* Filter and list controls */
 .langs {
   width: 100%;
+  max-width: 250px;
+  align-self: center;
   display: flex;
   flex-direction: column;
+  flex: 1 0 auto;
   gap: 8px;
 }
 
@@ -69,26 +113,36 @@ body {
 }
 
 #langFilter {
+  box-sizing: border-box;
   width: 100%;
-  padding: 8px 10px;
-  font-size: 14px;
+  height: var(--text-entry-field-height);
+  padding: var(--direct-entry-field-padding);
+  font-family: inherit;
+  font-size: var(--font-size-7);
+  line-height: var(--line-height-solid);
   border-radius: var(--field-radius);
-  border: 1px solid #bbb;
-  background: #fff;
-  color: #222;
+  border: 1px solid var(--field-border);
+  background: var(--field-bg);
+  color: inherit;
 }
 
-#langFilter:focus-visible {
-  outline: 2px solid #2b78ff;
-  outline-offset: 1px;
+#langFilter::placeholder {
+  color: inherit;
+  opacity: 0.5;
+}
+
+#langFilter:disabled {
+  background: var(--input-disabled-bg);
+  cursor: not-allowed;
 }
 
 .lang-list {
+  box-sizing: border-box;
   width: 100%;
-  height: 140px;
-  border: 1px solid #bbb;
-  border-radius: 6px;
-  background: #fff;
+  flex: 1 0 140px;
+  border: 1px solid var(--field-border);
+  border-radius: var(--field-radius);
+  background: var(--field-bg);
   overflow-y: auto;
   padding: 4px;
   display: flex;
@@ -102,48 +156,54 @@ body {
 }
 
 .lang-item {
-  padding: 8px 10px;
-  font-size: 14px;
-}
-
-.lang-item {
+  padding: var(--language-option-padding);
+  border-inline-start: 3px solid transparent;
+  font-size: var(--font-size-7);
+  line-height: var(--line-height-solid);
   border-radius: 4px;
-}
-
-.lang-item {
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
 
-.lang-item:hover {
-  background: #f2f2f2;
+.lang-item[aria-selected="true"] {
+  background: var(--selector-selected-bg);
+  border-inline-start-color: var(--selector-selected-accent);
+  font-weight: 600;
 }
 
+/* Hover overrides the selected background while retaining its accent and weight. */
+.lang-item:hover {
+  background: var(--selector-active-bg);
+}
+
+#langFilter:focus-visible,
 .lang-item:focus-visible {
-  outline: 2px solid #2b78ff;
-  outline-offset: 1px;
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 
 /* Status and helper copy */
 .lang-tag {
-  font-size: 12px;
-  color: #666;
+  font-size: var(--font-size-2);
+  color: var(--text-soft);
 }
 
 .note {
-  font-size: 12px;
-  color: #666;
+  font-size: var(--font-size-2);
+  color: var(--text-soft);
   text-align: center;
   width: 100%;
 }
 
 .status {
   margin-top: 4px;
-  min-height: 14px;
+  min-height: calc(1em * var(--line-height-default));
 }
 
 .status.is-error {
-  color: #b00020;
+  color: var(--warning-text);
 }
+
+/* End of public/language_window.css */

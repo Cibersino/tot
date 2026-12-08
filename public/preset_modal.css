@@ -2,72 +2,176 @@
    Loaded by public/preset_modal.html.
    Owner boundary: preset modal shell, fields, counter, and actions only. */
 
+/* Design tokens */
 :root {
+
+  /* Backgrounds */
+  --app-primary-bg: #fdf6e3;
+
+  /* Controls */
+  --field-bg: #fff;
+  --input-disabled-bg: #ece4d2;
+  --button-bg: #fff;
+  --button-hover-bg: #f4f4f4;
+  --focus-ring: rgb(30 130 230 / 0.5);
+
+  /* Text */
+  --text-color: #2f2a20;
+  --text-soft: #6c6049;
+
+  /* Borders */
+  --field-border: #b8ae9c;
+  --button-border: #cfcfcf;
+
+  /* Shadows */
+  --button-hover-shadow: 0 1px 0 rgb(0 0 0 / 0.03);
+
+  /* Font families */
+  --font-ui: Arial, sans-serif;
+
+  /* Font sizes */
+  --font-size-root: 16px;
+  --font-size-3: 0.8125rem;
+  --font-size-7: 0.9375rem;
+  --font-size-9: 1rem;
+  --font-size-10: 1.125rem;
+
+  /* Line heights */
+  --line-height-solid: 1;
+  --line-height-default: 1.2;
+
+  /* Spacing */
+  --direct-entry-field-padding: 0 6px;
+
+  /* Dimensions */
+  --control-height-md: 30px;
+  --numeric-value-field-height: 26px;
+  --text-entry-field-height: 30px;
+  --numeric-value-field-width-compact: 60px;
+  --preset-description-min-height: 84px;
+
+  /* Corner radii */
   --field-radius: 4px;
+  --button-radius: 5px;
+  --textarea-radius: 5px;
 }
 
 /* Window shell */
+html {
+  font-size: var(--font-size-root);
+}
+
 body {
-  font-family: Arial, sans-serif;
-  margin: 12px;
+  font-family: var(--font-ui);
+  line-height: var(--line-height-default);
+  margin: 0;
+  padding: 16px;
+  background: var(--app-primary-bg);
+  color: var(--text-color);
 }
 
 body > h1 {
-  margin: 18px 0;
-  font-size: 18px;
+  margin: 0 0 16px;
+  font-size: var(--font-size-10);
+  font-weight: 600;
 }
 
 /* Form layout */
 label {
   display: block;
-  margin-top: 10px;
+  margin-top: 0;
+  font-size: var(--font-size-7);
+  font-weight: 600;
+}
+
+label + label {
+  margin-top: 12px;
 }
 
 input[type="text"],
 input[type="number"],
 textarea {
+  display: block;
   width: 100%;
   box-sizing: border-box;
-  padding: 6px;
   margin-top: 4px;
-  font-size: 14px;
+  border: 1px solid var(--field-border);
+  background: var(--field-bg);
+  color: inherit;
+  font-family: inherit;
+  font-weight: normal;
+}
+
+:where(input, textarea)::placeholder {
+  color: inherit;
+  opacity: 0.5;
+}
+
+input:disabled,
+textarea:disabled {
+  background: var(--input-disabled-bg);
+  cursor: not-allowed;
+}
+
+:where(input, textarea, button):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+input[type="text"],
+input[type="number"] {
+  padding: var(--direct-entry-field-padding);
+  line-height: var(--line-height-solid);
 }
 
 textarea {
   resize: none;
-  height: 64px;
+  min-height: var(--preset-description-min-height);
+  padding: 8px 10px;
+  border-radius: var(--textarea-radius);
+  font-size: var(--font-size-3);
+  line-height: inherit;
 }
 
 input[type="text"] {
+  height: var(--text-entry-field-height);
+  font-size: var(--font-size-7);
   border-radius: var(--field-radius);
 }
 
 input[type="number"] {
+  width: var(--numeric-value-field-width-compact);
+  height: var(--numeric-value-field-height);
+  font-size: var(--font-size-9);
   border-radius: var(--field-radius);
   font-variant-numeric: tabular-nums;
 }
 
 /* Actions and helper copy */
 .buttons {
-  margin-top: 12px;
-  text-align: right;
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 16px;
 }
 
 .buttons button {
   min-width: 110px;
-  margin-left: 8px;
-  padding: 6px 10px;
+  margin: 0;
 }
 
 .hint {
-  font-size: 12px;
-  color: #666;
+  font-size: var(--font-size-3);
+  color: var(--text-soft);
   margin-top: 6px;
 }
 
 #charCount {
-  font-size: 12px;
+  font-size: var(--font-size-3);
   font-variant-numeric: tabular-nums;
-  color: #999;
-  margin-top: 4px;
+  color: var(--text-soft);
+  margin-top: 6px;
 }
+
+/* End of public/preset_modal.css */

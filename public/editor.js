@@ -188,6 +188,7 @@ const editorLayout = document.getElementById('editorLayout');
 const editorLeftGutter = document.getElementById('editorLeftGutter');
 const editorTextColumn = document.getElementById('editorTextColumn');
 const editorRightGutter = document.getElementById('editorRightGutter');
+const editorWidthDescription = document.getElementById('editorWidthDescription');
 const editor = document.getElementById('editorArea');
 const btnTrash = document.getElementById('btnTrash');
 const calcWhileTyping = document.getElementById('calcWhileTyping');
@@ -241,6 +242,7 @@ function createEditorContext() {
       editorLeftGutter,
       editorTextColumn,
       editorRightGutter,
+      editorWidthDescription,
       editor,
       btnTrash,
       calcWhileTyping,
@@ -305,6 +307,7 @@ function validateEditorBootstrapRequirements() {
   requireBootstrapMethod(ctx.editorAPI, 'sendReplaceResponse', 'editorAPI');
   requireBootstrapMethod(ctx.editorAPI, 'getEditorState', 'editorAPI');
   requireBootstrapMethod(editorMaximizedLayoutCore, 'clampPreferredTextWidthPx', 'EditorMaximizedLayoutCore');
+  requireBootstrapMethod(editorMaximizedLayoutCore, 'clampRenderedTextWidthPx', 'EditorMaximizedLayoutCore');
   requireBootstrapMethod(
     editorMaximizedLayoutCore,
     'computeNextPreferredTextWidthPxFromDrag',
@@ -330,6 +333,7 @@ function validateEditorBootstrapRequirements() {
     editorLeftGutter,
     editorTextColumn,
     editorRightGutter,
+    editorWidthDescription,
     editor,
     btnTrash,
     calcWhileTyping,
@@ -341,6 +345,7 @@ function validateEditorBootstrapRequirements() {
     btnTextSizeReset,
     bottomBar,
     readingTestPrestartOverlay,
+    readingTestPrestartMessage,
   ];
   if (requiredDom.some((element) => !element)) {
     throw new Error('[editor] required Text Editor DOM unavailable; cannot continue');
@@ -610,6 +615,9 @@ function registerEditorMarginGutter(gutter, side) {
       log.error('Error resetting Text Editor maximized text width:', error);
     });
   });
+  if (side === 'right') {
+    gutter.addEventListener('keydown', (event) => ctx.ui.handleEditorMarginKeyDown(event));
+  }
 }
 
 // =============================================================================

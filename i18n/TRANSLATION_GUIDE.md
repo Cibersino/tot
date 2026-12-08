@@ -863,6 +863,7 @@ Estados de revisión recomendados:
         "time_label": {
           "es": "⏱ Tiempo estimado de lectura: ",
           "en": "⏱ Estimated reading time: "
+          // [PROPÓSITO] Etiqueta compacta del resultado principal. Procurar no superar los 30 caracteres. Si es necesario, puede omitirse la referencia explícita al carácter estimativo del tiempo de lectura.
           // [CONCEPTO_APP] tiempo estimado de lectura
           // [PROTEGIDO] `⏱`
         },
@@ -2496,6 +2497,12 @@ Estados de revisión recomendados:
         "en": "Type or paste here..."
         // [CONCEPTO_APP] Editor de Texto
       },
+      "textarea_aria": {
+        "es": "Texto del editor",
+        "en": "Editor text"
+        // [PROPÓSITO] Nombre accesible del área de lectura y escritura del Editor de Texto; independiente del texto de ayuda mostrado cuando está vacía.
+        // [CONCEPTO_APP] Editor de Texto
+      },
       "calc_button": {
         "es": "Aplicar",
         "en": "Apply"
@@ -2556,6 +2563,19 @@ Estados de revisión recomendados:
         // [PROPÓSITO] Label del progreso porcentual de lectura dentro del editor, no una métrica de extracción.
         // [CONCEPTO_APP] Editor de Texto
         // [NO_CONFUNDIR] `Read` aquí es participio/progreso ya leído, no una acción o imperativo de leer.
+      },
+      "column_width_name": {
+        "es": "Ancho de la columna de texto",
+        "en": "Text column width"
+        // [PROPÓSITO] Nombre accesible del separador que ajusta el ancho de la columna central del Editor de Texto maximizado.
+        // [CONCEPTO_APP] Editor de Texto
+      },
+      "column_width_instructions": {
+        "es": "Usa las flechas izquierda y derecha para ajustar el ancho. Mantén Mayús para ajustes finos. Pulsa Intro para restablecerlo.",
+        "en": "Use Left and Right Arrow to adjust the width. Hold Shift for fine adjustments. Press Enter to reset."
+        // [PROPÓSITO] Descripción accesible del separador: las flechas ajustan el ancho, Mayús/Shift permite ajustes finos e Intro/Enter lo restablece.
+        // [CONCEPTO_APP] Editor de Texto
+        // [NO_CONFUNDIR] El control ajusta el ancho de la columna completa; no cambia el tamaño de la fuente.
       },
       "clear": {
         "es": "Vaciar",
@@ -3886,17 +3906,24 @@ Estados de revisión recomendados:
         },
         "import": {
           "import_summary": {
-            "es": "Importación finalizada. Importados: {imported}. Duplicados omitidos: {skippedDuplicates}. Validaciones fallidas: {failedValidation}. Entradas de archivo comprimido fallidas: {failedArchiveEntries}. Escrituras fallidas: {failedWrites}.",
-            "en": "Import finished. Imported: {imported}. Skipped duplicates: {skippedDuplicates}. Failed validation: {failedValidation}. Failed archive entries: {failedArchiveEntries}. Failed writes: {failedWrites}."
+            "es": "Importación finalizada.\nImportados: {imported}.\nDuplicados omitidos: {skippedDuplicates}.\nValidaciones fallidas: {failedValidation}.\nEntradas de archivo comprimido fallidas: {failedArchiveEntries}.\nEscrituras fallidas: {failedWrites}.",
+            "en": "Import finished.\nImported: {imported}.\nSkipped duplicates: {skippedDuplicates}.\nFailed validation: {failedValidation}.\nFailed archive entries: {failedArchiveEntries}.\nFailed writes: {failedWrites}."
             // [PROPÓSITO] Resumen posterior a importar archivos de test al pool.
             // [CONCEPTO_APP] pool del test; archivos de test
+            // [PROTEGIDO] Conservar los saltos de línea: una introducción y una línea por cada uno de los cinco resultados; una línea puede ajustarse visualmente si es necesario.
           }
         }
       },
       "prestart": {
+        "title": {
+          "es": "Preparación del test de lectura",
+          "en": "Reading test preparation"
+          // [PROPÓSITO] Nombre accesible del diálogo previo al inicio; el recordatorio visible es su descripción independiente.
+          // [CONCEPTO_APP] test de lectura
+        },
         "reminder": {
-          "es": "Pulsa Play (▶) en el Cronómetro Flotante cuando estés listo para empezar. Una vez que el test haya empezado, no pulses Pausa (⏸) hasta terminar de leer: Pausa termina el test; no pone el cronómetro en pausa. Pulsa Detener/Restablecer (⏹) solo para cancelar el test.",
-          "en": "Press Play (▶) in the Floating Stopwatch when you're ready to begin. Once the test has started, do not press Pause (⏸) until you finish reading: Pause ends the test; it does not pause the stopwatch. Press Stop/Reset (⏹) only if you want to cancel the test."
+          "es": "Pulsa Play (▶) en el Cronómetro Flotante cuando estés listo para empezar. Una vez que el test haya empezado, no pulses Pausa (⏸) hasta terminar de leer: Pausa termina el test; no pone el cronómetro en pausa. Pulsa Detener (⏹) solo para cancelar el test.",
+          "en": "Press Play (▶) in the Floating Stopwatch when you're ready to begin. Once the test has started, do not press Pause (⏸) until you finish reading: Pause ends the test; it does not pause the stopwatch. Press Stop (⏹) only if you want to cancel the test."
           // [PROPÓSITO] Instrucción previa al test: el usuario debe iniciar la medición con Play en el Cronómetro Flotante; Pausa termina el test.
           // [CONCEPTO_APP] Test de velocidad de lectura; Cronómetro Flotante
           // [PROTEGIDO] `▶`; `⏸`; `⏹`
@@ -3937,8 +3964,7 @@ Estados de revisión recomendados:
         "summary_aria": {
           "es": "Resumen del test",
           "en": "Test summary"
-          // [PROPÓSITO] Nombre accesible de la región de resumen de preguntas; no hay un encabezado visible equivalente que pueda nombrarla.
-          // [CATEGORÍA_SEMÁNTICA] name; consumidor: región `.reading-test-questions__meta`.
+          // [PROPÓSITO] Nombre accesible (categoría `name`) de la región de resumen de preguntas (`.reading-test-questions__meta`); no hay un encabezado visible equivalente que pueda nombrarla.
         },
         "question_heading": {
           "es": "{number}. {prompt}",
@@ -3999,8 +4025,7 @@ Estados de revisión recomendados:
         "summary_aria": {
           "es": "Resumen del test",
           "en": "Test summary"
-          // [PROPÓSITO] Nombre accesible de la región de resumen del resultado; no hay un encabezado visible equivalente que pueda nombrarla.
-          // [CATEGORÍA_SEMÁNTICA] name; consumidor: región `.reading-test-result__meta`.
+          // [PROPÓSITO] Nombre accesible (categoría `name`) de la región de resumen del resultado (`.reading-test-result__meta`); no hay un encabezado visible equivalente que pueda nombrarla.
         },
         "continue_button": {
           "es": "Continuar",

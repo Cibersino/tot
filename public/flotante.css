@@ -2,26 +2,38 @@
    Loaded by public/flotante.html.
    Owner boundary: Floating Stopwatch shell, timer readout, and local controls only. */
 
-html,
-body {
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  padding: 0;
-  background: transparent;
-  overflow: hidden;
-  -webkit-user-select: none;
-  user-select: none;
-}
-
+/* Design tokens */
 :root {
-  --button-radius: 5px;
-  --font-ui: Arial, sans-serif;
-  --control-height-md: 30px;
-  --tot-icon-size-sm: 14px;
+
+  /* Backgrounds */
+  --floating-stopwatch-bg: rgba(20, 20, 20, 0.45);
+
+  /* Controls */
+  --floating-stopwatch-button-bg: rgba(255, 255, 255, 0.07);
+  --focus-ring: rgb(255 255 255 / 0.5);
+
+  /* Text */
+  --text-color: #fff;
+
+  /* Effects */
+  --floating-stopwatch-blur: 6px;
+
+  /* Font sizes */
+  --floating-stopwatch-value-font-size: 24px;
+
+  /* Shared styles */
   --tot-icon-size-md: 28px;
 }
 
+/* Document canvas */
+body {
+  margin: 0;
+  background: transparent;
+  overflow: hidden;
+  user-select: none;
+}
+
+/* Runtime icons */
 .tot-icon-slot {
   --tot-icon-size: var(--tot-icon-size-md);
   display: inline-flex;
@@ -30,10 +42,6 @@ body {
   flex: 0 0 auto;
   height: var(--tot-icon-size);
   pointer-events: none;
-}
-
-.tot-icon-slot--sm {
-  --tot-icon-size: var(--tot-icon-size-sm);
 }
 
 .tot-icon-slot--md {
@@ -47,6 +55,7 @@ body {
   overflow: visible;
 }
 
+/* Floating window layout */
 .flotante-root {
   display: flex;
   align-items: center;
@@ -56,21 +65,22 @@ body {
   height: 70px;
   padding: 14px;
   box-sizing: border-box;
-  background: rgba(20, 20, 20, 0.45);
+  background: var(--floating-stopwatch-bg);
   border-radius: 10px;
-  backdrop-filter: blur(6px);
-  color: #fff;
+  backdrop-filter: blur(var(--floating-stopwatch-blur));
+  color: var(--text-color);
   font-family: system-ui, sans-serif;
   -webkit-app-region: drag; /* Whole shell stays draggable by default. */
 }
 
 .crono {
   width: 106px;
-  font-size: 24px;
+  font-size: var(--floating-stopwatch-value-font-size);
   font-variant-numeric: tabular-nums;
   text-align: left;
 }
 
+/* Stopwatch controls */
 .controls {
   display: flex;
   gap: 6px;
@@ -82,23 +92,11 @@ body {
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  padding: 0 8px;
-  height: var(--control-height-md);
-  line-height: 1;
-  font-size: 0.9375rem;
-  font-family: var(--font-ui);
-  border-radius: var(--button-radius);
-  border: 1px solid #cfcfcf;
-  background: #fff;
   color: inherit;
   cursor: pointer;
-  transition: background 100ms ease, transform 60ms ease, box-shadow 100ms ease;
+  transition: transform 60ms ease;
   box-shadow: none;
   user-select: none;
-}
-
-.btn-standard[hidden] {
-  display: none;
 }
 
 .btn-standard--big {
@@ -107,27 +105,16 @@ body {
   padding: 0;
   border: none;
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.07);
-  color: #fff;
+  background: var(--floating-stopwatch-button-bg);
   -webkit-app-region: no-drag;
 }
 
-.btn-standard:hover {
-  background: #f4f4f4;
-  box-shadow: 0 1px 0 rgb(0 0 0 / 0.03);
-}
-
-.btn-standard--big:hover {
-  background: rgba(255, 255, 255, 0.07);
-  box-shadow: none;
-}
-
-.btn-standard:active {
+.btn-standard:where(:enabled):active {
   transform: translateY(1px);
 }
 
-.btn-standard:focus {
-  outline: 3px solid rgb(30 130 230 / 0.12);
+.btn-standard:focus-visible {
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
@@ -135,3 +122,16 @@ body {
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .btn-standard {
+    transition: none;
+  }
+
+  .btn-standard:where(:enabled):active {
+    transform: none;
+  }
+}
+
+/* End of public/flotante.css */

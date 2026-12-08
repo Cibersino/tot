@@ -342,6 +342,7 @@
     "editor": {
       "title": "toT — Teks lengkap",
       "placeholder": "Ketik atau tempel di sini...",
+      "textarea_aria": "Teks editor",
       "calc_button": "HITUNG/SIMPAN",
       "calc_while_typing": "Otomatis",
       "spellcheck": "Pemeriksa ejaan",
@@ -350,6 +351,8 @@
       "increase_text_size": "Perbesar ukuran teks",
       "reset_text_size": "Reset ukuran teks",
       "read_progress_label": "Dibaca",
+      "column_width_name": "Lebar kolom teks",
+      "column_width_instructions": "Gunakan tombol panah kiri dan kanan untuk menyesuaikan lebar. Tahan Shift untuk penyesuaian halus. Tekan Enter untuk mereset lebar.",
       "clear": "Kosongkan",
       "help": {
         "apply": "Terapkan teks editor sebagai teks saat ini",
@@ -677,11 +680,12 @@
           "reset_pool": "Reset pool tes"
         },
         "import": {
-          "import_summary": "Impor selesai. Diimpor: {imported}. Duplikat dilewati: {skippedDuplicates}. Validasi gagal: {failedValidation}. Entri arsip gagal: {failedArchiveEntries}. Penulisan gagal: {failedWrites}."
+          "import_summary": "Impor selesai.\nDiimpor: {imported}.\nDuplikat dilewati: {skippedDuplicates}.\nValidasi gagal: {failedValidation}.\nEntri arsip gagal: {failedArchiveEntries}.\nPenulisan gagal: {failedWrites}."
         }
       },
       "prestart": {
-        "reminder": "Tekan Play (▶) di Stopwatch Mengambang saat Anda siap mulai. Setelah tes dimulai, jangan tekan Pause (⏸) sebelum selesai membaca: Pause mengakhiri tes; bukan menjeda stopwatch. Tekan Stop/Reset (⏹) hanya jika ingin membatalkan tes."
+        "title": "Persiapan tes membaca",
+        "reminder": "Tekan Play (▶) di Stopwatch Mengambang saat Anda siap mulai. Setelah tes dimulai, jangan tekan Pause (⏸) sebelum selesai membaca: Pause mengakhiri tes; bukan menjeda stopwatch. Tekan Stop (⏹) hanya jika ingin membatalkan tes."
       },
       "questions": {
         "title": "Pertanyaan Pemahaman Bacaan",

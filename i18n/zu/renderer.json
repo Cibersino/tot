@@ -13,7 +13,7 @@
       },
       "results": {
         "title": "IMIPHUMELA YOKUBALA",
-        "time_label": "⏱ Isikhathi sokufunda esilinganisiwe: ",
+        "time_label": "⏱ Isikhathi sokufunda: ",
         "words": "Amagama: {n}",
         "chars_no_space": "Izinhlamvu (ngaphandle kwezikhala): {n}",
         "chars": "Izinhlamvu: {n}",
@@ -342,6 +342,7 @@
     "editor": {
       "title": "toT — Umbhalo ophelele",
       "placeholder": "Bhala noma unamathisele lapha...",
+      "textarea_aria": "Umbhalo womhleli",
       "calc_button": "BALA/GCINA",
       "calc_while_typing": "Okuzenzakalelayo",
       "spellcheck": "Ukuhlola isipelingi",
@@ -350,6 +351,8 @@
       "increase_text_size": "Khulisa usayizi wombhalo",
       "reset_text_size": "Buyisela usayizi wombhalo",
       "read_progress_label": "Kufundiwe",
+      "column_width_name": "Ububanzi bekholomu yombhalo",
+      "column_width_instructions": "Sebenzisa izinkinobho zemicibisholo yangakwesobunxele neyangakwesokudla ukuze ulungise ububanzi. Bamba inkinobho ethi Shift ukuze wenze izinguquko ezincane. Cindezela u-Enter ukuze ubuyisele ububanzi esimweni sokuqala.",
       "clear": "Sula",
       "help": {
         "apply": "Sebenzisa umbhalo womhleli njengombhalo wamanje",
@@ -677,11 +680,12 @@
           "reset_pool": "Setha kabusha i-pool yokuhlola"
         },
         "import": {
-          "import_summary": "Ukungenisa kuqediwe. Okungenisiwe: {imported}. Okuyizimpinda okweqiwe: {skippedDuplicates}. Ukuqinisekisa okuhlulekile: {failedValidation}. Okufakiwe efayeleni elicindezelwe okuhlulekile: {failedArchiveEntries}. Ukubhala okuhlulekile: {failedWrites}."
+          "import_summary": "Ukungenisa kuqediwe.\nOkungenisiwe: {imported}.\nOkuyizimpinda okweqiwe: {skippedDuplicates}.\nUkuqinisekisa okuhlulekile: {failedValidation}.\nOkufakiwe efayeleni elicindezelwe okuhlulekile: {failedArchiveEntries}.\nUkubhala okuhlulekile: {failedWrites}."
         }
       },
       "prestart": {
-        "reminder": "Cindezela u-Play (▶) ku-Stopwatch Entantayo lapho usukulungele ukuqala. Uma ukuhlolwa sekuqalile, ungacindezeli u-Pause (⏸) uze uqede ukufunda: u-Pause uqeda ukuhlolwa; awumisi i-stopwatch. Cindezela u-Stop/Reset (⏹) kuphela uma ufuna ukukhansela ukuhlolwa."
+        "title": "Ukulungiselela ukuhlolwa kokufunda",
+        "reminder": "Cindezela u-Play (▶) ku-Stopwatch Entantayo lapho usukulungele ukuqala. Uma ukuhlolwa sekuqalile, ungacindezeli u-Pause (⏸) uze uqede ukufunda: u-Pause uqeda ukuhlolwa; awumisi i-stopwatch. Cindezela u-Stop (⏹) kuphela uma ufuna ukukhansela ukuhlolwa."
       },
       "questions": {
         "title": "Imibuzo yokuqonda okufundiwe",

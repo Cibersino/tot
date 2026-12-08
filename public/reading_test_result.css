@@ -2,24 +2,79 @@
    Loaded by public/reading_test_result.html.
    Owner boundary: reading test result layout, hero summary, and actions only. */
 
+/* Design tokens */
+:root {
+
+  /* Backgrounds */
+  --app-primary-bg: #fdf6e3;
+  --app-tertiary-bg: #fef9eb;
+  --result-highlight-bg: #ffb6c1;
+
+  /* Controls */
+  --button-bg: #fff;
+  --button-hover-bg: #f4f4f4;
+  --focus-ring: rgb(30 130 230 / 0.5);
+
+  /* Text */
+  --text-color: #2f2a20;
+
+  /* Borders */
+  --button-border: #cfcfcf;
+  --group-border-color: rgb(0 0 0 / 0.1);
+  --result-highlight-border: #e6c07a;
+
+  /* Shadows */
+  --button-hover-shadow: 0 1px 0 rgb(0 0 0 / 0.03);
+
+  /* Font families */
+  --font-ui: Arial, sans-serif;
+
+  /* Font sizes */
+  --font-size-root: 16px;
+  --font-size-7: 0.9375rem;
+  --font-size-9: 1rem;
+  --font-size-10: 1.125rem;
+  --reading-result-value-font-size: 2rem;
+
+  /* Line heights */
+  --line-height-solid: 1;
+  --line-height-default: 1.2;
+
+  /* Dimensions */
+  --control-height-md: 30px;
+
+  /* Corner radii */
+  --button-radius: 5px;
+}
+
 /* Window shell */
+html {
+  font-size: var(--font-size-root);
+}
+
 body {
   margin: 0;
-  font-family: Arial, sans-serif;
-  background: #f7f1e3;
-  color: #2f2a20;
+  font-family: var(--font-ui);
+  line-height: var(--line-height-default);
+  background: var(--app-primary-bg);
+  color: var(--text-color);
+}
+
+:where(button):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 
 /* Window layout */
 .reading-test-result {
-  box-sizing: border-box;
-  padding: 18px;
+  padding: 16px;
 }
 
 /* Header */
 .reading-test-result__header h1 {
   margin: 0;
-  font-size: 1.3rem;
+  font-size: var(--font-size-10);
+  font-weight: 600;
 }
 
 /* Result hero */
@@ -27,25 +82,23 @@ body {
   margin-top: 16px;
   padding: 18px;
   text-align: center;
-  border: 1px solid rgba(49, 122, 67, 0.2);
+  border: 1px solid var(--result-highlight-border);
   border-radius: 10px;
-  background: linear-gradient(180deg, rgba(230, 246, 234, 0.96), rgba(210, 237, 218, 0.96));
+  background: var(--result-highlight-bg);
 }
 
 .reading-test-result__hero-label {
   margin: 0;
-  font-size: 0.98rem;
+  font-size: var(--font-size-9);
   font-weight: 600;
-  color: #285f37;
 }
 
 .reading-test-result__hero-value {
   margin: 10px 0 0;
-  font-size: 2.4rem;
+  font-size: var(--reading-result-value-font-size);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  line-height: 1;
-  color: #1f5a2d;
+  line-height: var(--line-height-solid);
 }
 
 /* Summary card */
@@ -54,18 +107,16 @@ body {
 }
 
 .reading-test-result__summary-card {
-  box-sizing: border-box;
-  padding: 10px 14px;
-  border: 1px solid rgba(0, 0, 0, 0.12);
+  padding: 10px 12px;
+  border: 1px solid var(--group-border-color);
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.66);
+  background: var(--app-tertiary-bg);
 }
 
 .reading-test-result__summary-line {
   margin: 0;
-  font-size: 0.98rem;
+  font-size: var(--font-size-9);
   line-height: 1.35;
-  color: #4a4338;
   text-align: center;
 }
 
@@ -107,20 +158,6 @@ body {
 
 .reading-test-result__actions button {
   min-width: 130px;
-  padding: 7px 12px;
 }
 
-/* Responsive adjustments */
-@media (max-width: 560px) {
-  .reading-test-result {
-    padding: 14px;
-  }
-
-  .reading-test-result__hero-value {
-    font-size: 2rem;
-  }
-
-  .reading-test-result__summary-card {
-    padding: 10px 12px;
-  }
-}
+/* End of public/reading_test_result.css */

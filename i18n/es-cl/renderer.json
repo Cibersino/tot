@@ -342,6 +342,7 @@
     "editor": {
       "title": "toT — El texto completito",
       "placeholder": "Escribe o pega la custión aquí...",
+      "textarea_aria": "Texto del editor",
       "calc_button": "Aplicar",
       "calc_while_typing": "Auto",
       "spellcheck": "Ortografía",
@@ -350,6 +351,8 @@
       "increase_text_size": "Agrandar el texto",
       "reset_text_size": "Dejar el tamaño como estaba",
       "read_progress_label": "Leído",
+      "column_width_name": "Ancho de la columna de texto",
+      "column_width_instructions": "Usa las flechas izquierda y derecha para ajustar el ancho. Mantén apretada la tecla Shift para ajustes finos. Aprieta Enter para dejarlo como estaba.",
       "clear": "Pitiarse too",
       "help": {
         "apply": "Usar el texto del editor como texto actual",
@@ -677,11 +680,12 @@
           "reset_pool": "Rearmar el pool de archivos de prueba"
         },
         "import": {
-          "import_summary": "Terminó la importación. Entraron: {imported}. Duplicados saltados: {skippedDuplicates}. Validaciones fallidas: {failedValidation}. Entradas fallidas del comprimido: {failedArchiveEntries}. Escrituras fallidas: {failedWrites}."
+          "import_summary": "Terminó la importación.\nEntraron: {imported}.\nDuplicados saltados: {skippedDuplicates}.\nValidaciones fallidas: {failedValidation}.\nEntradas fallidas del comprimido: {failedArchiveEntries}.\nEscrituras fallidas: {failedWrites}."
         }
       },
       "prestart": {
-        "reminder": "Aprieta Play (▶) en el Cronómetro Porfiado cuando estís listo pa' empezar. Una vez que el test haya partido, no apretís Pausa (⏸) hasta terminar de leer: Pausa termina el test; no deja el cronómetro en pausa. Aprieta Detener/Reiniciar (⏹) solo si querís cancelar el test."
+        "title": "Preparación del test de lectura",
+        "reminder": "Aprieta Play (▶) en el Cronómetro Porfiado cuando estís listo pa' empezar. Una vez que el test haya partido, no apretís Pausa (⏸) hasta terminar de leer: Pausa termina el test; no deja el cronómetro en pausa. Aprieta Detener (⏹) solo si querís cancelar el test."
       },
       "questions": {
         "title": "Preguntas de comprensión lectora",

@@ -69,10 +69,14 @@
   --task-name-field-height: 40px;
   --task-table-field-height: 26px;
   --library-search-field-height: 30px;
+  --comment-input-min-height: 132px;
 
   /* Corner radii */
   --field-radius: 4px;
   --button-radius: 5px;
+  --textarea-radius: 5px;
+  --task-section-radius: 8px;
+  --modal-panel-radius: 8px;
 
   /* Shared styles */
   --tot-icon-size-md: 28px;
@@ -160,56 +164,6 @@ body {
   overflow: visible;
 }
 
-/* Shared controls */
-.btn-standard {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  padding: 0 8px;
-  height: var(--control-height-md);
-  line-height: var(--line-height-solid);
-  font-size: var(--font-size-7);
-  font-family: var(--font-ui);
-  border: 1px solid var(--button-border);
-  border-radius: var(--button-radius);
-  background: var(--button-bg);
-  color: inherit;
-  cursor: pointer;
-  transition: background 100ms ease, transform 60ms ease, box-shadow 100ms ease;
-  box-shadow: none;
-  user-select: none;
-}
-
-.btn-standard[hidden] {
-  display: none;
-}
-
-.btn-standard--square {
-  width: var(--control-height-md);
-  flex: 0 0 auto;
-}
-
-.btn-standard--half-width {
-  width: calc(var(--control-height-md) / 2);
-  padding: 0;
-  flex: 0 0 auto;
-}
-
-.btn-standard:hover {
-  background: var(--button-hover-bg);
-  box-shadow: var(--button-hover-shadow);
-}
-
-.btn-standard:active {
-  transform: translateY(1px);
-}
-
-.btn-standard:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
 /* Shared UI family inheritance for text-entry controls. */
 #taskNameInput,
 .task-table input,
@@ -237,9 +191,10 @@ body {
   color: inherit;
 }
 
-/* Native entry prompts keep their existing field typography and color, with a shared visual de-emphasis. */
+/* Native entry prompts follow field color, with shared visual de-emphasis. */
 :where(input, textarea)::placeholder {
-  opacity: 0.75;
+  color: inherit;
+  opacity: 0.5;
 }
 
 /* Top row */
@@ -256,7 +211,7 @@ body {
   padding: 8px 12px;
   border: 1px solid var(--structural-border);
   background: var(--app-secondary-bg);
-  border-radius: 8px;
+  border-radius: var(--task-section-radius);
   box-shadow: var(--section-shadow);
   width: 115px;
   flex: none;
@@ -289,7 +244,7 @@ body {
   padding: 8px 10px;
   background: var(--app-secondary-bg);
   border: 1px solid var(--structural-border);
-  border-radius: 8px;
+  border-radius: var(--task-section-radius);
   box-shadow: var(--section-shadow);
   flex: 1 1 auto;
 }
@@ -349,7 +304,7 @@ body {
   flex: 1;
   overflow: auto;
   border: 1px solid var(--structural-border);
-  border-radius: 8px;
+  border-radius: var(--task-section-radius);
   background: var(--app-tertiary-bg);
   box-shadow: var(--section-shadow);
 }
@@ -423,10 +378,11 @@ body {
 }
 
 .col-resizer {
+  --column-resizer-width: 6px;
   position: absolute;
   top: 0;
-  left: -3px;
-  width: 6px;
+  left: calc(var(--column-resizer-width) / -2);
+  width: var(--column-resizer-width);
   height: 100%;
   cursor: col-resize;
   user-select: none;
@@ -478,7 +434,7 @@ body.is-resizing {
 .modal-panel {
   position: relative;
   background: var(--app-secondary-bg);
-  border-radius: 8px;
+  border-radius: var(--modal-panel-radius);
   border: 1px solid var(--modal-panel-border-color);
   z-index: 1;
   padding: var(--framed-modal-panel-padding);
@@ -678,9 +634,9 @@ body.is-resizing {
 /* Comment modal content */
 #commentInput {
   width: 100%;
-  min-height: 132px;
+  min-height: var(--comment-input-min-height);
   line-height: inherit;
-  border-radius: 5px;
+  border-radius: var(--textarea-radius);
   padding: 8px 10px;
   resize: none;
 }
@@ -773,12 +729,6 @@ body.is-resizing {
 .library-empty {
   color: var(--text-soft);
   font-size: var(--font-size-3);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .btn-standard:active {
-    transform: none;
-  }
 }
 
 /* End of public/task_editor.css */

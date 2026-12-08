@@ -4,19 +4,68 @@
 
 /* Design tokens */
 :root {
-  --button-radius: 5px;
+
+  /* Backgrounds */
+  --app-primary-bg: #fdf6e3;
+  --app-secondary-bg: #f4ecd8;
+  --app-tertiary-bg: #fef9eb;
+  --editor-writing-bg: #fafafa;
+
+  /* Controls */
+  --button-bg: #fff;
+  --button-hover-bg: #f4f4f4;
+  --control-accent: #0078D4;
+  --focus-ring: rgb(30 130 230 / 0.5);
+  --editor-maximized-gutter-handle: rgb(108 96 73 / 0.38);
+  --editor-maximized-gutter-handle-active: rgb(108 96 73 / 0.58);
+
+  /* Text */
+  --text-color: #2f2a20;
+
+  /* Borders */
+  --section-border: #e9e6de;
+  --button-border: #cfcfcf;
+
+  /* Shadows */
+  --button-hover-shadow: 0 1px 0 rgb(0 0 0 / 0.03);
+  --editor-column-shadow: 0 0 0 1px rgba(0, 0, 0, 0.04), 0 12px 28px rgba(0, 0, 0, 0.06);
+  --prestart-message-shadow: 0 2px 10px rgba(255, 255, 255, 0.9), 0 0 2px rgba(255, 255, 255, 0.95);
+
+  /* Effects */
+  --prestart-blur: 8px;
+
+  /* Font families */
   --font-ui: Arial, sans-serif;
-  --bg: #fff;
-  --border: #e6e6e6;
-  --toolbar-bg: #f6f6f6;
-  --bottom-min-height: 52px;
-  --editor-font-size: 20px;
-  --editor-maximized-text-width: 960px;
-  --editor-maximized-gutter-min: 40px;
-  --editor-maximized-gutter-bg: #ebebeb;
-  --editor-maximized-gutter-handle: rgba(129, 129, 129, 0.38);
-  --editor-maximized-gutter-handle-active: rgba(129, 129, 129, 0.58);
+  --font-reading: 'Baskervville', var(--font-ui);
+
+  /* Font sizes */
+  --font-size-root: 16px;
+  --font-size-1: 0.46875rem;
+  --font-size-3: 0.8125rem;
+  --font-size-4: 0.875rem;
+  --font-size-7: 0.9375rem;
+  --font-size-10: 1.125rem;
+  --editor-font-size: 20px; /* Runtime-controlled writing size. */
+
+  /* Line heights */
+  --line-height-solid: 1;
+  --line-height-default: 1.2;
+  --line-height-relaxed: 1.4;
+
+  /* Spacing */
+  --editor-writing-padding: 12px;
+  --editor-writing-padding-compact: 10px;
+
+  /* Dimensions */
   --control-height-md: 30px;
+  --editor-maximized-text-width: 960px; /* Runtime-controlled preferred width. */
+  --editor-maximized-gutter-min: 40px;
+
+  /* Corner radii */
+  --button-radius: 5px;
+  --editor-value-radius: 6px;
+
+  /* Shared styles */
   --tot-icon-size-sm: 14px;
   --tot-icon-size-md: 28px;
 }
@@ -31,14 +80,6 @@
   pointer-events: none;
 }
 
-.tot-icon-slot--sm {
-  --tot-icon-size: var(--tot-icon-size-sm);
-}
-
-.tot-icon-slot--md {
-  --tot-icon-size: var(--tot-icon-size-md);
-}
-
 .tot-icon-svg {
   display: block;
   width: auto;
@@ -50,10 +91,21 @@
 html,
 body {
   height: 100%;
+}
+
+html {
+  font-size: var(--font-size-root);
+}
+
+body {
   margin: 0;
-  padding: 0;
-  background: var(--bg);
-  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  font-family: var(--font-ui);
+  line-height: var(--line-height-default);
+  background: var(--app-primary-bg);
+  color: var(--text-color);
 }
 
 .editor-accessible-description {
@@ -67,13 +119,6 @@ body {
   clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
-}
-
-body {
-  display: flex;
-  flex-direction: column;
-  min-height: 100vh;
-  gap: 0;
 }
 
 /* Text Editor surface */
@@ -91,14 +136,13 @@ body {
   min-height: 0;
   width: 100%;
   grid-template-columns: minmax(0, 1fr);
-  background: var(--bg);
 }
 
 .editor-text-column {
   display: flex;
   min-width: 0;
   min-height: 0;
-  background: var(--bg);
+  background: var(--editor-writing-bg);
 }
 
 .editor-gutter {
@@ -112,16 +156,21 @@ body {
   position: relative;
   z-index: 1;
   box-sizing: border-box;
-  padding: 12px;
-  font-family: 'Baskervville', serif;
+  padding: var(--editor-writing-padding);
+  font-family: var(--font-reading);
   font-size: var(--editor-font-size);
-  line-height: 1.45;
+  line-height: var(--line-height-relaxed);
   resize: none;
   border: none;
   outline: none;
-  background: #fff;
-  color: #222;
+  background: var(--editor-writing-bg);
+  color: var(--text-color);
   overflow: auto;
+}
+
+#editorArea::placeholder {
+  color: inherit;
+  opacity: 0.5;
 }
 
 /* Bottom bar */
@@ -130,11 +179,9 @@ body {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
   gap: 12px;
-  min-height: var(--bottom-min-height);
-  box-sizing: border-box;
   padding: 8px 12px;
-  border-top: 1px solid var(--border);
-  background: var(--toolbar-bg);
+  border-top: 1px solid var(--section-border);
+  background: var(--app-primary-bg);
 }
 
 /* Bottom bar: left controls */
@@ -148,72 +195,9 @@ body {
   min-width: 0;
 }
 
-/* Shared controls */
-.btn-standard {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  padding: 0 8px;
-  height: var(--control-height-md);
-  line-height: 1;
-  font-size: 0.9375rem;
-  font-family: var(--font-ui);
-  border-radius: var(--button-radius);
-  border: 1px solid #cfcfcf;
-  background: #fff;
-  color: inherit;
-  cursor: pointer;
-  transition: background 100ms ease, transform 60ms ease, box-shadow 100ms ease;
-  box-shadow: none;
-  user-select: none;
-}
-
-.btn-standard[hidden] {
-  display: none;
-}
-
-.btn-standard--square {
-  width: var(--control-height-md);
-  flex: 0 0 auto;
-}
-
-.btn-standard--half-width {
-  width: calc(var(--control-height-md) / 2);
-  padding: 0;
-  flex: 0 0 auto;
-}
-
-.btn-standard--square-half {
-  width: calc(var(--control-height-md) / 2);
-  height: calc(var(--control-height-md) / 2);
-  padding: 0;
-  font-size: 0.46875rem;
-  line-height: 1;
-  flex: 0 0 auto;
-}
-
-.btn-standard--square-half .tot-icon-slot {
-  --tot-icon-size: var(--tot-icon-size-sm);
-}
-
-.btn-standard:hover {
-  background: #f4f4f4;
-  box-shadow: 0 1px 0 rgb(0 0 0 / 0.03);
-}
-
-.btn-standard:active {
-  transform: translateY(1px);
-}
-
-.btn-standard:focus {
-  outline: 3px solid rgb(30 130 230 / 0.12);
+:where(.bottom-bar button, .bottom-bar input[type="checkbox"]):focus-visible {
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
-}
-
-.btn-standard:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
 }
 
 /* Bottom bar: calculate action */
@@ -224,12 +208,15 @@ body {
 }
 
 /* Bottom bar: toggle labels */
+.bottom-bar input[type="checkbox"] {
+  accent-color: var(--control-accent);
+}
+
 .editor-toggle-label {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  font-size: 14px;
-  color: #333;
+  font-size: var(--font-size-4);
   user-select: none;
 }
 
@@ -245,19 +232,9 @@ body {
   min-width: 0;
 }
 
-.spellcheck-label + .editor-text-size-controls {
-  margin-left: 12px;
-}
-
-/* Bottom bar: read progress */
-.editor-text-size-controls + .editor-read-progress {
-  margin-left: 12px;
-}
-
 .editor-text-size-label,
 .editor-read-progress-label {
-  font-size: 14px;
-  color: #333;
+  font-size: var(--font-size-4);
   user-select: none;
 }
 
@@ -271,31 +248,29 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 32px;
+  height: var(--control-height-md);
   box-sizing: border-box;
   border: 1px solid transparent;
-  background: rgba(255, 255, 255, 0.55);
-  color: #333;
-  font-size: 13px;
+  background: var(--app-tertiary-bg);
+  font-size: var(--font-size-3);
   font-variant-numeric: tabular-nums;
   user-select: none;
 }
 
 .editor-text-size-value {
-  border-radius: 6px;
+  border-radius: var(--editor-value-radius);
+  padding: 0;
 }
 
 .editor-read-progress-value {
-  border-radius: 6px;
+  border-radius: var(--editor-value-radius);
+  padding: 0 8px;
+  min-width: 48px;
 }
 
 .editor-text-size-value::before,
 .editor-read-progress-value::before {
   content: attr(data-label);
-}
-
-.editor-text-size-value {
-  padding: 0;
 }
 
 .editor-read-progress {
@@ -305,27 +280,18 @@ body {
   min-width: 0;
 }
 
-.editor-read-progress-value {
-  padding: 0 8px;
-  min-width: 48px;
-}
-
 /* Bottom bar: right controls */
 .bottom-bar .right-controls {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  align-self: end;
   justify-self: end;
 }
 
 /* Maximized layout */
-body.editor-maximized-layout .editor-wrap,
 body.editor-maximized-layout .editor-layout {
-  background: var(--editor-maximized-gutter-bg);
-}
-
-body.editor-maximized-layout .editor-layout {
+  --editor-gutter-handle-inner-inset: 12px;
+  background: var(--app-secondary-bg);
   grid-template-columns:
     minmax(var(--editor-maximized-gutter-min), 1fr)
     minmax(0, min(var(--editor-maximized-text-width), calc(100% - (var(--editor-maximized-gutter-min) * 2))))
@@ -333,16 +299,13 @@ body.editor-maximized-layout .editor-layout {
 }
 
 body.editor-maximized-layout .editor-text-column {
-  box-shadow:
-    0 0 0 1px rgba(0, 0, 0, 0.04),
-    0 12px 28px rgba(0, 0, 0, 0.06);
+  box-shadow: var(--editor-column-shadow);
 }
 
 body.editor-maximized-layout .editor-gutter {
   position: relative;
   display: block;
   min-width: 0;
-  background: var(--editor-maximized-gutter-bg);
   cursor: ew-resize;
   user-select: none;
   touch-action: none;
@@ -361,11 +324,11 @@ body.editor-maximized-layout .editor-gutter::after {
 
 body.editor-maximized-layout .editor-gutter-left::after {
   margin-left: auto;
-  margin-right: 12px;
+  margin-right: var(--editor-gutter-handle-inner-inset);
 }
 
 body.editor-maximized-layout .editor-gutter-right::after {
-  margin-left: 12px;
+  margin-left: var(--editor-gutter-handle-inner-inset);
   margin-right: auto;
 }
 
@@ -374,16 +337,25 @@ body.editor-margin-dragging .editor-gutter::after {
   background: var(--editor-maximized-gutter-handle-active);
 }
 
+body.editor-maximized-layout .editor-gutter-right:focus-visible {
+  outline: none;
+}
+
+body.editor-maximized-layout .editor-gutter-right:focus-visible::after {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
 /* Reduced-width layout */
 @media (max-width: 560px) {
   #editorArea {
-    padding: 10px;
+    padding: var(--editor-writing-padding-compact);
   }
 
   .editor-toggle-label,
   .editor-text-size-label,
   .editor-read-progress-label {
-    font-size: 13px;
+    font-size: var(--font-size-3);
   }
 
   .editor-text-size-controls {
@@ -415,7 +387,7 @@ body.editor-margin-dragging .editor-gutter::after {
 /* Reading Test prestart */
 body.reading-test-prestart-active .editor-wrap,
 body.reading-test-prestart-active .bottom-bar {
-  filter: blur(8px);
+  filter: blur(var(--prestart-blur));
 }
 
 .reading-test-prestart-overlay {
@@ -447,14 +419,13 @@ body.reading-test-prestart-active .bottom-bar {
 .reading-test-prestart-message {
   margin: 0;
   padding: 0;
-  color: #181818;
-  font-size: clamp(15px, 2vw, 19px);
+  font-size: clamp(var(--font-size-7), 2vw, var(--font-size-10));
   font-weight: 600;
-  line-height: 1.35;
+  line-height: var(--line-height-relaxed);
   text-align: right;
-  text-shadow:
-    0 2px 10px rgba(255, 255, 255, 0.9),
-    0 0 2px rgba(255, 255, 255, 0.95);
+  text-shadow: var(--prestart-message-shadow);
   text-wrap: balance;
   user-select: none;
 }
+
+/* End of public/editor.css */

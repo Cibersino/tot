@@ -342,6 +342,7 @@
     "editor": {
       "title": "toT — 完整文字",
       "placeholder": "在此輸入或貼上...",
+      "textarea_aria": "編輯器文字",
       "calc_button": "計算/儲存",
       "calc_while_typing": "自動",
       "spellcheck": "拼字檢查",
@@ -350,6 +351,8 @@
       "increase_text_size": "放大文字大小",
       "reset_text_size": "重設文字大小",
       "read_progress_label": "已讀",
+      "column_width_name": "文字欄寬度",
+      "column_width_instructions": "使用向左及向右方向鍵調整寬度。按住 Shift 鍵進行微調。按 Enter 鍵重設寬度。",
       "clear": "清除",
       "help": {
         "apply": "將編輯器文字套用為目前文字",
@@ -677,11 +680,12 @@
           "reset_pool": "重設測試文字池"
         },
         "import": {
-          "import_summary": "匯入完成。已匯入：{imported}。略過的重複項：{skippedDuplicates}。驗證失敗：{failedValidation}。壓縮檔項目失敗：{failedArchiveEntries}。寫入失敗：{failedWrites}。"
+          "import_summary": "匯入完成。\n已匯入：{imported}。\n略過的重複項：{skippedDuplicates}。\n驗證失敗：{failedValidation}。\n壓縮檔項目失敗：{failedArchiveEntries}。\n寫入失敗：{failedWrites}。"
         }
       },
       "prestart": {
-        "reminder": "準備開始時，請在浮動碼表中按 Play（▶）。測試開始後，在讀完之前不要按 Pause（⏸）：Pause 會結束測試，而不是暫停碼表。只有在想取消測試時才按 Stop/Reset（⏹）。"
+        "title": "閱讀測試準備",
+        "reminder": "準備開始時，請在浮動碼表中按 Play（▶）。測試開始後，在讀完之前不要按 Pause（⏸）：Pause 會結束測試，而不是暫停碼表。只有在想取消測試時才按 Stop（⏹）。"
       },
       "questions": {
         "title": "閱讀理解問題",

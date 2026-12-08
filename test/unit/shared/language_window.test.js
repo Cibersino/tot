@@ -520,7 +520,7 @@ test('missing optional current read and required selection bridge degrade explic
   assert.equal(harness.warnings.length, 2);
 });
 
-test('markup owns bilingual semantics without adding a visible filter label or changing layout', () => {
+test('markup owns bilingual semantics without adding a visible filter label', () => {
   const html = fs.readFileSync(
     path.resolve(__dirname, '../../../public/language_window.html'),
     'utf8'
@@ -543,11 +543,6 @@ test('markup owns bilingual semantics without adding a visible filter label or c
   assert.doesNotMatch(html, /id="langList"[^>]*aria-label=/);
   assert.doesNotMatch(languageWindowSource, /Applying language|Unable to change language|No matches/);
 
-  assert.match(stylesheet, /body\s*{[\s\S]*?padding:\s*16px;/);
-  assert.match(stylesheet, /\.center\s*{[\s\S]*?padding:\s*16px;[\s\S]*?gap:\s*12px;/);
-  assert.match(stylesheet, /\.langs\s*{[\s\S]*?gap:\s*8px;/);
-  assert.match(stylesheet, /\.lang-list\s*{[\s\S]*?height:\s*140px;/);
   assert.match(stylesheet, /\.language-visually-hidden\s*{/);
-  assert.doesNotMatch(stylesheet, /\.lang-item\[aria-selected=/);
   assert.doesNotMatch(stylesheet, /\.lang-empty/);
 });

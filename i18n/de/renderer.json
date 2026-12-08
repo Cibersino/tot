@@ -342,6 +342,7 @@
     "editor": {
       "title": "toT — Vollständiger Text",
       "placeholder": "Hier eingeben oder einfügen...",
+      "textarea_aria": "Editor-Text",
       "calc_button": "CALC/SAVE",
       "calc_while_typing": "Auto",
       "spellcheck": "Rechtschreibung",
@@ -350,6 +351,8 @@
       "increase_text_size": "Textgröße vergrößern",
       "reset_text_size": "Textgröße zurücksetzen",
       "read_progress_label": "Gelesen",
+      "column_width_name": "Breite der Textspalte",
+      "column_width_instructions": "Verwenden Sie die linke und rechte Pfeiltaste, um die Breite anzupassen. Halten Sie die Umschalttaste für Feineinstellungen gedrückt. Drücken Sie die Eingabetaste, um die Breite zurückzusetzen.",
       "clear": "Löschen",
       "help": {
         "apply": "Editor-Text als aktuellen Text übernehmen",
@@ -677,11 +680,12 @@
           "reset_pool": "Test-Pool zurücksetzen"
         },
         "import": {
-          "import_summary": "Import abgeschlossen. Importiert: {imported}. Doppelte übersprungen: {skippedDuplicates}. Fehlgeschlagene Validierungen: {failedValidation}. Fehlgeschlagene Archiv-Einträge: {failedArchiveEntries}. Fehlgeschlagene Schreibvorgänge: {failedWrites}."
+          "import_summary": "Import abgeschlossen.\nImportiert: {imported}.\nDoppelte übersprungen: {skippedDuplicates}.\nFehlgeschlagene Validierungen: {failedValidation}.\nFehlgeschlagene Archiv-Einträge: {failedArchiveEntries}.\nFehlgeschlagene Schreibvorgänge: {failedWrites}."
         }
       },
       "prestart": {
-        "reminder": "Drücken Sie Play (▶) in der schwebenden Stoppuhr, wenn Sie bereit sind zu beginnen. Sobald der Test gestartet ist, drücken Sie Pause (⏸) erst, wenn Sie mit dem Lesen fertig sind: Pause beendet den Test; sie pausiert die Stoppuhr nicht. Verwenden Sie Stopp/Zurücksetzen (⏹) nur, wenn Sie den Test abbrechen möchten."
+        "title": "Vorbereitung auf den Lesetest",
+        "reminder": "Drücken Sie Play (▶) in der schwebenden Stoppuhr, wenn Sie bereit sind zu beginnen. Sobald der Test gestartet ist, drücken Sie Pause (⏸) erst, wenn Sie mit dem Lesen fertig sind: Pause beendet den Test; sie pausiert die Stoppuhr nicht. Verwenden Sie Stopp (⏹) nur, wenn Sie den Test abbrechen möchten."
       },
       "questions": {
         "title": "Fragen zum Leseverständnis",

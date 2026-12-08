@@ -501,7 +501,17 @@ test('Floating Stopwatch admits live language settings after its initial setting
   assert.equal(elements.reset.disabled, false);
   assert.equal(typeof subscriptions.keydown, 'function');
   elements.toggle.dispatch('click');
-  subscriptions.keydown({ key: 'r' });
+  let defaultPrevented = false;
+  subscriptions.keydown({
+    key: 'Backspace',
+    ctrlKey: true,
+    shiftKey: true,
+    altKey: false,
+    metaKey: false,
+    getModifierState: () => false,
+    preventDefault() { defaultPrevented = true; },
+  });
+  assert.equal(defaultPrevented, true);
   assert.deepEqual(commandCalls.map((command) => ({ cmd: command.cmd })), [
     { cmd: 'toggle' },
     { cmd: 'reset' },

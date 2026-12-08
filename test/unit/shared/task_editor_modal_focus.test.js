@@ -1762,6 +1762,7 @@ test('Task Editor skips confirmation without changed details and retains an inva
 test('Task Editor modal markup gives every dialog an accessible name and describes its confirmation question', () => {
   const markup = fs.readFileSync(path.resolve(__dirname, '../../../public/task_editor.html'), 'utf8');
   const styles = fs.readFileSync(path.resolve(__dirname, '../../../public/task_editor.css'), 'utf8');
+  const buttonStyles = fs.readFileSync(path.resolve(__dirname, '../../../public/buttons.css'), 'utf8');
 
   assert.match(markup, /id="commentModal"[^>]*aria-labelledby="commentTitle"/);
   assert.match(markup, /id="libraryModal"[^>]*aria-labelledby="libraryTitle"/);
@@ -1784,7 +1785,8 @@ test('Task Editor modal markup gives every dialog an accessible name and describ
   assert.match(markup, /<dl class="snapshot-details-confirm-name-values">/);
   assert.match(markup, /<dl class="snapshot-details-confirm-time-values">/);
   assert.match(styles, /\.modal-actions\s*\{\s*display: flex;\s*justify-content: flex-end;\s*gap: 12px;\s*flex-wrap: wrap;\s*\}/);
-  assert.match(styles, /\.btn-standard:disabled\s*\{\s*opacity: 0\.5;\s*cursor: not-allowed;\s*\}/);
+  assert.match(markup, /<link\s+rel="stylesheet"\s+href="buttons\.css"\s*\/>[\s\S]*<link\s+rel="stylesheet"\s+href="task_editor\.css"\s*\/>/);
+  assert.match(buttonStyles, /\.btn-standard:disabled\s*\{\s*opacity: 0\.5;\s*cursor: not-allowed;\s*\}/);
   assert.match(styles, /#snapshotDetailsConfirmText\s*\{\s*font-size: var\(--font-size-9\);\s*\}/);
   assert.match(styles, /\.snapshot-source-reminder-values\s*\{\s*display: grid;\s*gap: 4px;\s*margin: 0;\s*\}/);
   assert.match(styles, /\.snapshot-source-reminder-values dd\s*\{\s*max-height: 132px;\s*box-sizing: border-box;\s*overflow: auto;\s*overflow-wrap: anywhere;\s*padding: 10px 12px;\s*border: 1px solid var\(--group-border-color\);\s*border-radius: 8px;\s*background: var\(--app-primary-bg\);\s*\}/);

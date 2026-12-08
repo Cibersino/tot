@@ -342,6 +342,7 @@
     "editor": {
       "title": "toT — Fullständig text",
       "placeholder": "Skriv eller klistra in här...",
+      "textarea_aria": "Editorns text",
       "calc_button": "BERÄKNA/SPARA",
       "calc_while_typing": "Auto",
       "spellcheck": "Stavningskontroll",
@@ -350,6 +351,8 @@
       "increase_text_size": "Öka textstorlek",
       "reset_text_size": "Återställ textstorlek",
       "read_progress_label": "Läst",
+      "column_width_name": "Textkolumnens bredd",
+      "column_width_instructions": "Använd vänster- och högerpiltangenterna för att justera bredden. Håll ned Shift för finjusteringar. Tryck på Enter för att återställa bredden.",
       "clear": "Rensa",
       "help": {
         "apply": "Använd editorns text som aktuell text",
@@ -677,11 +680,12 @@
           "reset_pool": "Återställ testpool"
         },
         "import": {
-          "import_summary": "Importen är klar. Importerade: {imported}. Överhoppade dubbletter: {skippedDuplicates}. Misslyckad validering: {failedValidation}. Misslyckade arkivposter: {failedArchiveEntries}. Misslyckade skrivningar: {failedWrites}."
+          "import_summary": "Importen är klar.\nImporterade: {imported}.\nÖverhoppade dubbletter: {skippedDuplicates}.\nMisslyckad validering: {failedValidation}.\nMisslyckade arkivposter: {failedArchiveEntries}.\nMisslyckade skrivningar: {failedWrites}."
         }
       },
       "prestart": {
-        "reminder": "Tryck på Play (▶) i det flytande stoppuret när du är redo att börja. När testet har startat ska du inte trycka på Pause (⏸) förrän du har läst färdigt: Pause avslutar testet; det pausar inte stoppuret. Tryck på Stop/Reset (⏹) endast om du vill avbryta testet."
+        "title": "Förberedelse inför lästestet",
+        "reminder": "Tryck på Play (▶) i det flytande stoppuret när du är redo att börja. När testet har startat ska du inte trycka på Pause (⏸) förrän du har läst färdigt: Pause avslutar testet; det pausar inte stoppuret. Tryck på Stop (⏹) endast om du vill avbryta testet."
       },
       "questions": {
         "title": "Läsförståelsefrågor",

@@ -342,6 +342,7 @@
     "editor": {
       "title": "toT — 전체 텍스트",
       "placeholder": "여기에 입력하거나 붙여넣으세요...",
+      "textarea_aria": "편집기 텍스트",
       "calc_button": "계산/저장",
       "calc_while_typing": "자동",
       "spellcheck": "맞춤법 검사",
@@ -350,6 +351,8 @@
       "increase_text_size": "텍스트 크기 늘리기",
       "reset_text_size": "텍스트 크기 재설정",
       "read_progress_label": "읽음",
+      "column_width_name": "텍스트 열 너비",
+      "column_width_instructions": "왼쪽 및 오른쪽 방향키로 너비를 조절하세요. 미세하게 조절하려면 Shift 키를 누른 채 조작하세요. 너비를 재설정하려면 Enter 키를 누르세요.",
       "clear": "비우기",
       "help": {
         "apply": "편집기 텍스트를 현재 텍스트로 적용",
@@ -677,11 +680,12 @@
           "reset_pool": "테스트 풀 재설정"
         },
         "import": {
-          "import_summary": "가져오기가 완료되었습니다. 가져옴: {imported}. 건너뛴 중복: {skippedDuplicates}. 유효성 검사 실패: {failedValidation}. 압축 파일 항목 실패: {failedArchiveEntries}. 쓰기 실패: {failedWrites}."
+          "import_summary": "가져오기가 완료되었습니다.\n가져옴: {imported}.\n건너뛴 중복: {skippedDuplicates}.\n유효성 검사 실패: {failedValidation}.\n압축 파일 항목 실패: {failedArchiveEntries}.\n쓰기 실패: {failedWrites}."
         }
       },
       "prestart": {
-        "reminder": "시작할 준비가 되면 플로팅 스톱워치에서 재생(▶)을 누르세요. 테스트가 시작된 뒤에는 읽기를 끝낼 때까지 일시정지(⏸)를 누르지 마세요. 일시정지는 스톱워치를 멈추는 것이 아니라 테스트를 종료합니다. 테스트를 취소하려는 경우에만 정지/재설정(⏹)을 누르세요."
+        "title": "읽기 테스트 준비",
+        "reminder": "시작할 준비가 되면 플로팅 스톱워치에서 재생(▶)을 누르세요. 테스트가 시작된 뒤에는 읽기를 끝낼 때까지 일시정지(⏸)를 누르지 마세요. 일시정지는 스톱워치를 멈추는 것이 아니라 테스트를 종료합니다. 테스트를 취소하려는 경우에만 정지(⏹)을 누르세요."
       },
       "questions": {
         "title": "독해 질문",

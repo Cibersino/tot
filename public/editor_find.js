@@ -340,9 +340,9 @@ function applyPendingFocusIntent() {
 function notifyReplaceTimeout() {
   if (findI18nTerminal) return;
   try {
-    window.Notify.toast('renderer.editor.editor_find.replace_timeout', { duration: 'short' });
+    window.Notify.alert('renderer.editor.editor_find.replace_timeout');
   } catch (error) {
-    log.warn('editor-find: replace-timeout toast failed (ignored):', error);
+    log.warn('editor-find: replace-timeout alert failed (ignored):', error);
   }
 }
 

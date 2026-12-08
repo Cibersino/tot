@@ -82,6 +82,7 @@ function createBuildAppMenuOptions(overrides = {}) {
       return '';
     },
     onOpenLanguage() {},
+    toggleDevTools() {},
     ...overrides,
   };
 }
@@ -404,6 +405,7 @@ test('buildAppMenu validates its required construction dependencies before menu 
     ['en', createBuildAppMenuOptions({ isMenuEnabled: null }), /requires opts\.isMenuEnabled to be a function/],
     ['en', createBuildAppMenuOptions({ getMenuBlockReason: false }), /requires opts\.getMenuBlockReason to be a function/],
     ['en', createBuildAppMenuOptions({ onOpenLanguage: 'open' }), /requires opts\.onOpenLanguage to be a function/],
+    ['en', createBuildAppMenuOptions({ toggleDevTools: null }), /requires opts\.toggleDevTools to be a function/],
   ];
 
   for (const [lang, opts, expectedError] of invalidCalls) {
@@ -433,6 +435,9 @@ test('buildAppMenu does not invoke required callbacks during construction', (t) 
     },
     onOpenLanguage() {
       callbackCalls.push('onOpenLanguage');
+    },
+    toggleDevTools() {
+      callbackCalls.push('toggleDevTools');
     },
   });
 
@@ -787,7 +792,7 @@ test('buildAppMenu keeps the shared top-level menu structure and links submenu o
   assert.equal(capturedTemplate[3].label, '?');
 });
 
-test('development menu exposes only Toggle DevTools and targets the focused window', (t) => {
+test('development menu dispatches Toggle DevTools independently of the ordinary menu lock', (t) => {
   const originalShowDevMenu = process.env.SHOW_DEV_MENU;
   process.env.SHOW_DEV_MENU = '1';
   t.after(() => {
@@ -799,24 +804,9 @@ test('development menu exposes only Toggle DevTools and targets the focused wind
   });
 
   const operations = [];
-  const target = {
-    isDestroyed() {
-      return false;
-    },
-    webContents: {
-      toggleDevTools() {
-        operations.push('toggleDevTools');
-      },
-    },
-  };
   let capturedTemplate = null;
   const menuBuilder = loadFreshMenuBuilder(t, {
     app: { isPackaged: false },
-    BrowserWindow: {
-      getFocusedWindow() {
-        return target;
-      },
-    },
     Menu: {
       buildFromTemplate(template) {
         capturedTemplate = template;
@@ -825,7 +815,10 @@ test('development menu exposes only Toggle DevTools and targets the focused wind
     },
   });
 
-  menuBuilder.buildAppMenu('en', createBuildAppMenuOptions());
+  menuBuilder.buildAppMenu('en', createBuildAppMenuOptions({
+    isMenuEnabled: () => false,
+    toggleDevTools: () => operations.push('toggleDevTools'),
+  }));
 
   const developmentMenu = capturedTemplate.at(-1);
   assert.deepEqual(
@@ -838,4 +831,26 @@ test('development menu exposes only Toggle DevTools and targets the focused wind
   developmentMenu.submenu.forEach(({ click }) => click());
 
   assert.deepEqual(operations, ['toggleDevTools']);
+});
+
+test('development menu remains hidden in packaged builds and without its opt-in', (t) => {
+  const originalShowDevMenu = process.env.SHOW_DEV_MENU;
+  t.after(() => {
+    if (originalShowDevMenu === undefined) delete process.env.SHOW_DEV_MENU;
+    else process.env.SHOW_DEV_MENU = originalShowDevMenu;
+  });
+  let capturedTemplate;
+  const electronApp = { isPackaged: true };
+  const menuBuilder = loadFreshMenuBuilder(t, {
+    app: electronApp,
+    Menu: { buildFromTemplate(template) { capturedTemplate = template; return {}; } },
+  });
+  process.env.SHOW_DEV_MENU = '1';
+  menuBuilder.buildAppMenu('en', createBuildAppMenuOptions());
+  assert.equal(capturedTemplate.some(({ label }) => label === 'Development'), false);
+
+  require('electron').app.isPackaged = false;
+  delete process.env.SHOW_DEV_MENU;
+  menuBuilder.buildAppMenu('en', createBuildAppMenuOptions());
+  assert.equal(capturedTemplate.some(({ label }) => label === 'Development'), false);
 });

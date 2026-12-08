@@ -342,6 +342,7 @@
     "editor": {
       "title": "toT — Jehai henyhẽva",
       "placeholder": "Ehai térã emboja ko’ápe...",
+      "textarea_aria": "Jehai myatyrõha jehaipy",
       "calc_button": "PAPA/ÑONGATU",
       "calc_while_typing": "Auto",
       "spellcheck": "Jehaipyre jehechajey",
@@ -350,6 +351,8 @@
       "increase_text_size": "Embotuicha jehai tuichakue",
       "reset_text_size": "Emoĩjey jehai tuichakue",
       "read_progress_label": "Oñemoñe’ẽma",
+      "column_width_name": "Jehai vore ipekue",
+      "column_width_instructions": "Eipuru flecha asu ha akatúa emohenda hag̃ua ipekue. Ejopy ha ejoko Shift emoambue hag̃ua michĩmi. Ejopy Enter emoĩjey hag̃ua ipekue ymaguaréva.",
       "clear": "Emopotĩ",
       "help": {
         "apply": "Jehai myatyrõha jehaipy emoĩ ko’ág̃a jehai ramo",
@@ -677,11 +680,12 @@
           "reset_pool": "Emoñepyrũjey ñeha’ã aty"
         },
         "import": {
-          "import_summary": "Importación opa. Oñeguerúva: {imported}. Duplicado ojehejava’ekue: {skippedDuplicates}. Validación ojavyva’ekue: {failedValidation}. Archivo comprimido ryepypegua ojavyva’ekue: {failedArchiveEntries}. Escritura ojavyva’ekue: {failedWrites}."
+          "import_summary": "Importación opa.\nOñeguerúva: {imported}.\nDuplicado ojehejava’ekue: {skippedDuplicates}.\nValidación ojavyva’ekue: {failedValidation}.\nArchivo comprimido ryepypegua ojavyva’ekue: {failedArchiveEntries}.\nEscritura ojavyva’ekue: {failedWrites}."
         }
       },
       "prestart": {
-        "reminder": "Reñepyrũ hag̃ua reime vove, eity Play (▶) Cronómetro ovevýiva-pe. Ñeha’ã oñepyrũ rire, ani eity Pause (⏸) remohu’ã meve moñe’ẽ: Pause omohu’ã ñeha’ã; nomombytu’úi cronómetro. Eity Stop/Reset (⏹) reheja hag̃ua ñeha’ã añoite."
+        "title": "Ñembosako’i moñe’ẽ ñeha’ãrã",
+        "reminder": "Reñepyrũ hag̃ua reime vove, eity Play (▶) Cronómetro ovevýiva-pe. Ñeha’ã oñepyrũ rire, ani eity Pause (⏸) remohu’ã meve moñe’ẽ: Pause omohu’ã ñeha’ã; nomombytu’úi cronómetro. Eity Stop (⏹) reheja hag̃ua ñeha’ã añoite."
       },
       "questions": {
         "title": "Moñe’ẽ ñemohesakã porandu",

@@ -7,8 +7,10 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none';" />
   <title>toT — Texto completo</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="./fonts/Baskervville.css" />
   <link rel="stylesheet" href="tooltips.css" />
   <link rel="stylesheet" href="toasts.css" />
+  <link rel="stylesheet" href="buttons.css" />
   <link rel="stylesheet" href="editor.css" />
 </head>
 
@@ -41,7 +43,13 @@
       <div
         id="editorRightGutter"
         class="editor-gutter editor-gutter-right"
-      ></div>
+        role="separator"
+        aria-orientation="vertical"
+        aria-describedby="editorWidthDescription"
+        tabindex="-1"
+      >
+        <span id="editorWidthDescription" class="editor-accessible-description"></span>
+      </div>
     </div>
   </div>
 
@@ -172,6 +180,9 @@
     id="readingTestPrestartOverlay"
     class="reading-test-prestart-overlay"
     aria-hidden="true"
+    role="dialog"
+    aria-modal="true"
+    aria-describedby="readingTestPrestartMessage"
     tabindex="-1"
   >
     <div class="reading-test-prestart-panel">

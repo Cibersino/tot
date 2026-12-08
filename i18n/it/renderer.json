@@ -342,6 +342,7 @@
     "editor": {
       "title": "toT — Testo completo",
       "placeholder": "Incolla o digita qui il tuo testo...",
+      "textarea_aria": "Testo dell’editor",
       "calc_button": "CALC/SAVE",
       "calc_while_typing": "Auto",
       "spellcheck": "Ortografia",
@@ -350,6 +351,8 @@
       "increase_text_size": "Aumenta dimensione del testo",
       "reset_text_size": "Reimposta dimensione del testo",
       "read_progress_label": "Letto",
+      "column_width_name": "Larghezza della colonna di testo",
+      "column_width_instructions": "Usa i tasti freccia sinistra e destra per regolare la larghezza. Tieni premuto Maiusc per regolazioni di precisione. Premi Invio per ripristinarla.",
       "clear": "Svuota",
       "help": {
         "apply": "Applica il testo dell’editor come testo attuale",
@@ -677,11 +680,12 @@
           "reset_pool": "Reimposta il pool del test"
         },
         "import": {
-          "import_summary": "Importazione completata. Importati: {imported}. Duplicati saltati: {skippedDuplicates}. Validazioni fallite: {failedValidation}. Voci di archivio fallite: {failedArchiveEntries}. Scritture fallite: {failedWrites}."
+          "import_summary": "Importazione completata.\nImportati: {imported}.\nDuplicati saltati: {skippedDuplicates}.\nValidazioni fallite: {failedValidation}.\nVoci di archivio fallite: {failedArchiveEntries}.\nScritture fallite: {failedWrites}."
         }
       },
       "prestart": {
-        "reminder": "Premi Play (▶) nel Cronometro flottante quando sei pronto per iniziare. Dopo l'avvio del test, non premere Pausa (⏸) finché non hai finito di leggere: Pausa termina il test; non mette in pausa il cronometro. Premi Stop/Reimposta (⏹) solo se vuoi annullare il test."
+        "title": "Preparazione al test di lettura",
+        "reminder": "Premi Play (▶) nel Cronometro flottante quando sei pronto per iniziare. Dopo l'avvio del test, non premere Pausa (⏸) finché non hai finito di leggere: Pausa termina il test; non mette in pausa il cronometro. Premi Stop (⏹) solo se vuoi annullare il test."
       },
       "questions": {
         "title": "Domande di comprensione del testo",

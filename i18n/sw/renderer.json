@@ -13,7 +13,7 @@
       },
       "results": {
         "title": "MATOKEO YA HESABU",
-        "time_label": "⏱ Muda wa kusoma uliokadiriwa: ",
+        "time_label": "⏱ Muda wa kusoma: ",
         "words": "Maneno: {n}",
         "chars_no_space": "Vibambo (bila nafasi): {n}",
         "chars": "Vibambo: {n}",
@@ -342,6 +342,7 @@
     "editor": {
       "title": "toT — Kihariri cha Maandishi",
       "placeholder": "Andika au bandika hapa...",
+      "textarea_aria": "Maandishi ya kihariri",
       "calc_button": "Tumia",
       "calc_while_typing": "Otomatiki",
       "spellcheck": "Ukaguzi wa tahajia",
@@ -350,6 +351,8 @@
       "increase_text_size": "Ongeza ukubwa wa maandishi",
       "reset_text_size": "Rejesha ukubwa wa maandishi",
       "read_progress_label": "Imesomwa",
+      "column_width_name": "Upana wa safu wima ya maandishi",
+      "column_width_instructions": "Tumia vitufe vya vishale vya kushoto na kulia kurekebisha upana. Shikilia kitufe cha Shift kwa marekebisho madogo. Bonyeza Enter kurejesha upana wa awali.",
       "clear": "Futa",
       "help": {
         "apply": "Tumia maandishi ya kihariri kama maandishi ya sasa",
@@ -677,11 +680,12 @@
           "reset_pool": "Weka upya mkusanyiko wa jaribio"
         },
         "import": {
-          "import_summary": "Uletaji umekamilika. Zilizoletwa: {imported}. Nakala rudufu zilizorukwa: {skippedDuplicates}. Zilizoshindwa uthibitishaji: {failedValidation}. Vipengee vya arkivu vilivyoshindwa: {failedArchiveEntries}. Uandishi wa faili ulioshindwa: {failedWrites}."
+          "import_summary": "Uletaji umekamilika.\nZilizoletwa: {imported}.\nNakala rudufu zilizorukwa: {skippedDuplicates}.\nZilizoshindwa uthibitishaji: {failedValidation}.\nVipengee vya arkivu vilivyoshindwa: {failedArchiveEntries}.\nUandishi wa faili ulioshindwa: {failedWrites}."
         }
       },
       "prestart": {
-        "reminder": "Bonyeza Anza (▶) kwenye Kipima Muda Kinachoelea ukiwa tayari kuanza. Baada ya jaribio kuanza, usibonyeze Sitisha kwa muda (⏸) hadi umalize kusoma: Sitisha kwa muda humaliza jaribio; hakisitishi kipima muda kwa muda. Bonyeza Simamisha/Weka upya (⏹) tu ikiwa unataka kughairi jaribio."
+        "title": "Maandalizi ya jaribio la kusoma",
+        "reminder": "Bonyeza Anza (▶) kwenye Kipima Muda Kinachoelea ukiwa tayari kuanza. Baada ya jaribio kuanza, usibonyeze Sitisha kwa muda (⏸) hadi umalize kusoma: Sitisha kwa muda humaliza jaribio; hakisitishi kipima muda kwa muda. Bonyeza Simamisha (⏹) tu ikiwa unataka kughairi jaribio."
       },
       "questions": {
         "title": "Maswali ya ufahamu wa kusoma",

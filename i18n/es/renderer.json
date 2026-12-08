@@ -342,6 +342,7 @@
     "editor": {
       "title": "toT — Editor de Texto",
       "placeholder": "Escribe o pega aquí...",
+      "textarea_aria": "Texto del editor",
       "calc_button": "Aplicar",
       "calc_while_typing": "Auto",
       "spellcheck": "Ortografía",
@@ -350,6 +351,8 @@
       "increase_text_size": "Aumentar tamaño del texto",
       "reset_text_size": "Restablecer tamaño del texto",
       "read_progress_label": "Leído",
+      "column_width_name": "Ancho de la columna de texto",
+      "column_width_instructions": "Usa las flechas izquierda y derecha para ajustar el ancho. Mantén Mayús para ajustes finos. Pulsa Intro para restablecerlo.",
       "clear": "Vaciar",
       "help": {
         "apply": "Aplicar el texto del editor como texto actual",
@@ -677,11 +680,12 @@
           "reset_pool": "Restablecer pool del test"
         },
         "import": {
-          "import_summary": "Importación finalizada. Importados: {imported}. Duplicados omitidos: {skippedDuplicates}. Validaciones fallidas: {failedValidation}. Entradas de archivo comprimido fallidas: {failedArchiveEntries}. Escrituras fallidas: {failedWrites}."
+          "import_summary": "Importación finalizada.\nImportados: {imported}.\nDuplicados omitidos: {skippedDuplicates}.\nValidaciones fallidas: {failedValidation}.\nEntradas de archivo comprimido fallidas: {failedArchiveEntries}.\nEscrituras fallidas: {failedWrites}."
         }
       },
       "prestart": {
-        "reminder": "Pulsa Play (▶) en el Cronómetro Flotante cuando estés listo para empezar. Una vez que el test haya empezado, no pulses Pausa (⏸) hasta terminar de leer: Pausa termina el test; no pone el cronómetro en pausa. Pulsa Detener/Restablecer (⏹) solo para cancelar el test."
+        "title": "Preparación del test de lectura",
+        "reminder": "Pulsa Play (▶) en el Cronómetro Flotante cuando estés listo para empezar. Una vez que el test haya empezado, no pulses Pausa (⏸) hasta terminar de leer: Pausa termina el test; no pone el cronómetro en pausa. Pulsa Detener (⏹) solo para cancelar el test."
       },
       "questions": {
         "title": "Preguntas de comprensión lectora",

@@ -342,6 +342,7 @@
     "editor": {
       "title": "toT — 全文テキスト",
       "placeholder": "ここに入力または貼り付け...",
+      "textarea_aria": "エディターのテキスト",
       "calc_button": "計算/保存",
       "calc_while_typing": "自動",
       "spellcheck": "スペルチェック",
@@ -350,6 +351,8 @@
       "increase_text_size": "文字サイズを大きくする",
       "reset_text_size": "文字サイズをリセット",
       "read_progress_label": "読了",
+      "column_width_name": "テキスト列の幅",
+      "column_width_instructions": "左右の矢印キーで幅を調整してください。微調整するには Shift キーを押したまま操作してください。幅をリセットするには Enter キーを押してください。",
       "clear": "空にする",
       "help": {
         "apply": "エディターのテキストを現在のテキストとして適用",
@@ -677,11 +680,12 @@
           "reset_pool": "テストプールをリセット"
         },
         "import": {
-          "import_summary": "インポート完了。インポート: {imported}。重複スキップ: {skippedDuplicates}。検証失敗: {failedValidation}。圧縮ファイル内エントリ失敗: {failedArchiveEntries}。書き込み失敗: {failedWrites}。"
+          "import_summary": "インポート完了。\nインポート: {imported}。\n重複スキップ: {skippedDuplicates}。\n検証失敗: {failedValidation}。\n圧縮ファイル内エントリ失敗: {failedArchiveEntries}。\n書き込み失敗: {failedWrites}。"
         }
       },
       "prestart": {
-        "reminder": "開始する準備ができたら、フローティングストップウォッチで Play（▶）を押してください。テスト開始後は、読み終わるまで Pause（⏸）を押さないでください。Pause はテストを終了するもので、ストップウォッチを一時停止するものではありません。テストをキャンセルする場合のみ Stop/Reset（⏹）を押してください。"
+        "title": "読書テストの準備",
+        "reminder": "開始する準備ができたら、フローティングストップウォッチで Play（▶）を押してください。テスト開始後は、読み終わるまで Pause（⏸）を押さないでください。Pause はテストを終了するもので、ストップウォッチを一時停止するものではありません。テストをキャンセルする場合のみ Stop（⏹）を押してください。"
       },
       "questions": {
         "title": "読解問題",

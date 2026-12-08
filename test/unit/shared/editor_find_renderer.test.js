@@ -221,8 +221,8 @@ function createHarness({
         }),
       },
       Notify: {
-        toast(key, options) {
-          notifyCalls.push({ key, options });
+        alert(key) {
+          notifyCalls.push({ key });
         },
       },
       addEventListener(type, listener) {
@@ -646,7 +646,7 @@ test('find window does not load or declare visual-tooltip integration', () => {
   );
 });
 
-test('replace-current timeout shows a toast in the find window', async () => {
+test('replace-current timeout shows an alert in the find window', async () => {
   const harness = createHarness({
     replaceCurrentResult: { ok: false, status: 'timeout', operation: 'replace-current' },
   });
@@ -668,10 +668,9 @@ test('replace-current timeout shows a toast in the find window', async () => {
   assert.deepEqual(harness.replaceCurrentCalls, ['cambio']);
   assert.equal(harness.notifyCalls.length, 1);
   assert.equal(harness.notifyCalls[0].key, 'renderer.editor.editor_find.replace_timeout');
-  assert.equal(harness.notifyCalls[0].options.duration, 'short');
 });
 
-test('replace-all timeout shows a toast in the find window', async () => {
+test('replace-all timeout shows an alert in the find window', async () => {
   const harness = createHarness({
     replaceAllResult: { ok: false, status: 'timeout', operation: 'replace-all' },
   });
@@ -693,7 +692,6 @@ test('replace-all timeout shows a toast in the find window', async () => {
   assert.deepEqual(harness.replaceAllCalls, ['cambio']);
   assert.equal(harness.notifyCalls.length, 1);
   assert.equal(harness.notifyCalls[0].key, 'renderer.editor.editor_find.replace_timeout');
-  assert.equal(harness.notifyCalls[0].options.duration, 'short');
 });
 
 test('an admitted replace timeout does not publish after terminal Find failure', async () => {
@@ -733,7 +731,7 @@ test('an admitted replace timeout does not publish after terminal Find failure',
   assert.deepEqual(harness.notifyCalls, []);
 });
 
-test('successful replace does not show a timeout toast', async () => {
+test('successful replace does not show a timeout alert', async () => {
   const harness = createHarness({
     replaceCurrentResult: { ok: true, status: 'replaced', operation: 'replace-current' },
   });

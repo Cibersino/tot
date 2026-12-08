@@ -342,6 +342,7 @@
     "editor": {
       "title": "toT — Kom wirin",
       "placeholder": "Wiringe faw...",
+      "textarea_aria": "Wirin azümwe ñi wirin",
       "calc_button": "CALC/SAVE",
       "calc_while_typing": "Auto",
       "spellcheck": "Küme wirintukun",
@@ -350,6 +351,8 @@
       "increase_text_size": "Fütrakünun wirin",
       "reset_text_size": "Wiño püneal wirin",
       "read_progress_label": "Chillkatun",
+      "column_width_name": "Wirin columna ñi ancho",
+      "column_width_instructions": "Pünege pu flecha wele ka man püle ñi weyulkünual ancho. Nüngükünunge Shift pichi pichi adkünüal. Nüngünge Enter wiño elual ancho.",
       "clear": "Lifün",
       "help": {
         "apply": "Wirin azümwe ñi wirin fachi wirin mew apólge",
@@ -677,11 +680,12 @@
           "reset_pool": "Wiño llowün pepiükantun trañmawün"
         },
         "import": {
-          "import_summary": "Importación afmatuy. Koneltuy: {imported}. Duplicados no koneltuy: {skippedDuplicates}. Validación no müley: {failedValidation}. Archivo comprimido mu entradas no müley: {failedArchiveEntries}. Escrituras no müley: {failedWrites}."
+          "import_summary": "Importación afmatuy.\nKoneltuy: {imported}.\nDuplicados no koneltuy: {skippedDuplicates}.\nValidación no müley: {failedValidation}.\nArchivo comprimido mu entradas no müley: {failedArchiveEntries}.\nEscrituras no müley: {failedWrites}."
         }
       },
       "prestart": {
-        "reminder": "Nüngünge Play (▶) feyti Weñyefe Üngümwe mew tami kümeke rakiduamkülelu amutual. Amulngechi tüfachi pepiluwün, nüngükilnge Pause (⏸) petu af-chillkatulaymi: Pause afay tüfachi pepiluwün; mütümlafi ti üngümwe. Nüngünge Püntüal/Wiñotual (⏹) müten ayülemi tami katrüal tüfachi pepiluwün."
+        "title": "Chillkatun pepiluwün ñi adkünüwün",
+        "reminder": "Nüngünge Play (▶) feyti Weñyefe Üngümwe mew tami kümeke rakiduamkülelu amutual. Amulngechi tüfachi pepiluwün, nüngükilnge Pause (⏸) petu af-chillkatulaymi: Pause afay tüfachi pepiluwün; mütümlafi ti üngümwe. Nüngünge Püntüal (⏹) müten ayülemi tami katrüal tüfachi pepiluwün."
       },
       "questions": {
         "title": "Ramtun kimün chillkatun mu",

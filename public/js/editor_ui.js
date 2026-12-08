@@ -34,6 +34,7 @@
       editorLeftGutter,
       editorTextColumn,
       editorRightGutter,
+      editorWidthDescription,
       editor,
       btnTrash,
       calcWhileTyping,
@@ -68,6 +69,8 @@
     }
 
     const tr = (path) => tRenderer(path);
+    let normalInteractionAvailable = false;
+    let readingTestPrestartActive = false;
 
     // =============================================================================
     // Translation And Document Helpers
@@ -90,7 +93,16 @@
     async function applyEditorTranslations(language) {
       applyEditorLanguage(language);
       document.title = tr('renderer.editor.title');
-      if (editor) editor.setAttribute('placeholder', tr('renderer.editor.placeholder'));
+      if (editor) {
+        editor.setAttribute('placeholder', tr('renderer.editor.placeholder'));
+        editor.setAttribute('aria-label', tr('renderer.editor.textarea_aria'));
+      }
+      if (editorRightGutter) {
+        editorRightGutter.setAttribute('aria-label', tr('renderer.editor.column_width_name'));
+      }
+      if (editorWidthDescription) {
+        editorWidthDescription.textContent = tr('renderer.editor.column_width_instructions');
+      }
       if (btnCalc) {
         const calcText = tr('renderer.editor.calc_button');
         btnCalc.setAttribute('data-label', calcText);
@@ -127,6 +139,9 @@
       }
       if (readingTestPrestartMessage) {
         readingTestPrestartMessage.textContent = tr('renderer.reading_test.prestart.reminder');
+      }
+      if (readingTestPrestartOverlay) {
+        readingTestPrestartOverlay.setAttribute('aria-label', tr('renderer.reading_test.prestart.title'));
       }
       if (btnTextSizeDecrease) {
         const decreaseText = tr('renderer.editor.decrease_text_size');
@@ -170,21 +185,23 @@
       if (btnCalc) btnCalc.disabled = !!(calcWhileTyping && calcWhileTyping.checked);
     }
 
-    function setNormalInteractionAvailable(available) {
-      const isAvailable = available === true;
+    function syncInteractionRegions() {
       const interactionRegions = [editorWrap, bottomBar];
-
       interactionRegions.forEach((region) => {
         if (!region) return;
-        region.inert = !isAvailable;
-        region.setAttribute('aria-busy', isAvailable ? 'false' : 'true');
+        region.inert = !normalInteractionAvailable || readingTestPrestartActive;
+        region.setAttribute('aria-busy', normalInteractionAvailable ? 'false' : 'true');
       });
+    }
 
+    function setNormalInteractionAvailable(available) {
+      normalInteractionAvailable = available === true;
+      syncInteractionRegions();
       if (editor) {
-        editor.disabled = !isAvailable;
+        editor.disabled = !normalInteractionAvailable;
       }
 
-      if (!isAvailable) return;
+      if (!normalInteractionAvailable) return;
 
       setLocalSpellcheckState({
         preferenceEnabled: state.spellcheckEnabled,
@@ -258,6 +275,21 @@
       }
       if (editorWrap) {
         editorWrap.setAttribute('data-maximized-layout', maximized ? 'true' : 'false');
+      }
+      if (editorRightGutter) {
+        editorRightGutter.tabIndex = maximized ? 0 : -1;
+        if (maximized && editorTextColumn) {
+          const visibleWidth = Math.round(Number(editorTextColumn.clientWidth)) || 0;
+          const stageWidth = getEditorMaximizedLayoutStageWidthPx();
+          const availableWidth = stageWidth > 0
+            ? Math.max(0, stageWidth - ctx.EDITOR_MAXIMIZED_GUTTER_MIN_PX * 2)
+            : ctx.EDITOR_MAXIMIZED_TEXT_WIDTH_MAX_PX;
+          const maximum = Math.max(visibleWidth, Math.min(ctx.EDITOR_MAXIMIZED_TEXT_WIDTH_MAX_PX, availableWidth));
+          const minimum = Math.min(visibleWidth, ctx.EDITOR_MAXIMIZED_TEXT_WIDTH_MIN_PX);
+          editorRightGutter.setAttribute('aria-valuemin', String(minimum));
+          editorRightGutter.setAttribute('aria-valuemax', String(maximum));
+          editorRightGutter.setAttribute('aria-valuenow', String(visibleWidth));
+        }
       }
       scheduleReadProgressUiUpdate();
     }
@@ -388,7 +420,7 @@
       if (!editor) return;
 
       try {
-        editor.focus();
+        if (!readingTestPrestartActive) editor.focus();
       } catch (error) {
         log.warn('Failed to focus Text Editor at startup (ignored):', error);
       }
@@ -398,10 +430,14 @@
 
     function setReadingTestPrestartVisible(visible) {
       if (!readingTestPrestartOverlay) return;
+      if (visible === readingTestPrestartActive) return;
+      const overlayHasFocus = readingTestPrestartOverlay.contains(document.activeElement);
+      readingTestPrestartActive = visible;
       document.body.classList.toggle('reading-test-prestart-active', !!visible);
-      readingTestPrestartOverlay.setAttribute('aria-hidden', visible ? 'false' : 'true');
+      syncInteractionRegions();
 
       if (visible) {
+        readingTestPrestartOverlay.setAttribute('aria-hidden', 'false');
         positionEditorAtTop();
         try {
           readingTestPrestartOverlay.focus();
@@ -413,6 +449,18 @@
         }
         return;
       }
+      if (overlayHasFocus) {
+        const target = normalInteractionAvailable && editor ? editor : document.body;
+        try {
+          target.focus({ preventScroll: true });
+        } catch (error) {
+          log.warn('Failed to move focus from Reading-test prestart overlay:', error);
+        }
+        if (readingTestPrestartOverlay.contains(document.activeElement)) {
+          document.activeElement.blur();
+        }
+      }
+      readingTestPrestartOverlay.setAttribute('aria-hidden', 'true');
       setTimeout(() => {
         positionEditorAtTop();
       }, 0);
@@ -546,7 +594,6 @@
 
       if (!persist) {
         setLocalEditorMaximizedTextWidthPx(drag.initialPreferredTextWidthPx);
-        restoreFocusToEditor();
         return;
       }
 
@@ -554,8 +601,6 @@
       void persistEditorMaximizedTextWidthPx(nextTextWidthPx, {
         previousTextWidthPx: drag.initialPreferredTextWidthPx,
         skipLocalApply: true,
-      }).finally(() => {
-        restoreFocusToEditor();
       });
     }
 
@@ -570,6 +615,7 @@
       }
 
       event.preventDefault();
+      if (editorRightGutter) editorRightGutter.focus();
 
       const target = side === 'right' ? editorRightGutter : editorLeftGutter;
       const initialRenderedTextWidthPx =
@@ -646,6 +692,27 @@
       return persistEditorMaximizedTextWidthPx(ctx.EDITOR_MAXIMIZED_TEXT_WIDTH_DEFAULT_PX);
     }
 
+    function handleEditorMarginKeyDown(event) {
+      if (!state.editorWindowMaximized || state.editorMarginDrag || !editorTextColumn) return;
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        void resetEditorMaximizedTextWidth();
+        return;
+      }
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      event.preventDefault();
+      const visibleWidth = Math.round(Number(editorTextColumn.clientWidth)) || 0;
+      const delta = (event.shiftKey ? 1 : 10) * (event.key === 'ArrowRight' ? 1 : -1);
+      const nextWidth = ctx.editorMaximizedLayoutCore.clampRenderedTextWidthPx(visibleWidth + delta, {
+        stageWidthPx: getEditorMaximizedLayoutStageWidthPx(),
+        minPx: ctx.EDITOR_MAXIMIZED_TEXT_WIDTH_MIN_PX,
+        maxPx: ctx.EDITOR_MAXIMIZED_TEXT_WIDTH_MAX_PX,
+        defaultPx: ctx.EDITOR_MAXIMIZED_TEXT_WIDTH_DEFAULT_PX,
+        gutterMinPx: ctx.EDITOR_MAXIMIZED_GUTTER_MIN_PX,
+      });
+      if (nextWidth !== visibleWidth) void persistEditorMaximizedTextWidthPx(nextWidth);
+    }
+
     // =============================================================================
     // Module Surface
     // =============================================================================
@@ -676,6 +743,7 @@
       resetEditorFontSize,
       persistEditorMaximizedTextWidthPx,
       handleEditorMarginPointerDown,
+      handleEditorMarginKeyDown,
       resetEditorMaximizedTextWidth,
     };
   }

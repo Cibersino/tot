@@ -223,6 +223,41 @@ async function setupFindHarness() {
   };
 }
 
+test('prestart blocks Editor shortcuts until arming ends', async () => {
+  const { editorFindMain, restore } = loadEditorFindMainWithMocks();
+  const editorWin = new MockWindow();
+  let prestart = true;
+  let increases = 0;
+  try {
+    editorFindMain.attachEditorWindow(editorWin, {
+      isPrestartActive: () => prestart,
+      shortcutActions: { onIncreaseTextSize() { increases += 1; } },
+    });
+    for (const [key, code] of [['f', 'KeyF'], ['h', 'KeyH'], ['F3', 'F3'], ['+', 'Equal'], ['-', 'Minus'], ['0', 'Digit0']]) {
+      let prevented = false;
+      editorWin.webContents.emit('before-input-event', { preventDefault() { prevented = true; } }, {
+        type: 'keyDown', control: true, meta: false, alt: false, key, code,
+      });
+      assert.equal(prevented, true, key);
+    }
+    assert.equal(editorFindMain.getFindWindow(), null);
+    assert.equal(increases, 0);
+    prestart = false;
+    editorWin.webContents.emit('before-input-event', { preventDefault() {} }, {
+      type: 'keyDown', control: true, meta: false, alt: false, key: '+', code: 'Equal',
+    });
+    assert.equal(increases, 1);
+    editorWin.webContents.emit('before-input-event', { preventDefault() {} }, {
+      type: 'keyDown', control: true, meta: false, alt: false, key: 'f', code: 'KeyF',
+    });
+    await tick();
+    assert.ok(editorFindMain.getFindWindow());
+  } finally {
+    editorWin.close();
+    restore();
+  }
+});
+
 test('initial Find document failure discloses and closes the failed child', async () => {
   const initialLoadError = new Error('Find document unavailable');
   const { editorFindMain, restore } = loadEditorFindMainWithMocks({ initialLoadError });

@@ -79,7 +79,7 @@ function createElement(id = '') {
   };
 }
 
-function createEditorUiHarness({ resolveDirection = () => 'ltr' } = {}) {
+function createEditorUiHarness({ resolveDirection = () => 'ltr', translate = () => '' } = {}) {
   const documentElement = {
     style: {
       values: {},
@@ -101,6 +101,10 @@ function createEditorUiHarness({ resolveDirection = () => 'ltr' } = {}) {
     selectionEnd: 0,
   });
   const readingTestPrestartOverlay = createElement('readingTestPrestartOverlay');
+  const readingTestPrestartMessage = createElement('readingTestPrestartMessage');
+  const editorWrap = createElement('editorWrap');
+  const bottomBar = createElement('bottomBar');
+  const otherControl = createElement('otherControl');
   const focusCalls = [];
   let activeElement = null;
   editor.focus = () => {
@@ -111,8 +115,13 @@ function createEditorUiHarness({ resolveDirection = () => 'ltr' } = {}) {
     focusCalls.push('reading-test-prestart-overlay');
     activeElement = readingTestPrestartOverlay;
   };
+  readingTestPrestartOverlay.contains = (element) => element === readingTestPrestartOverlay;
+  readingTestPrestartOverlay.blur = () => { activeElement = body; };
+  body.focus = () => { activeElement = body; };
+  otherControl.focus = () => { activeElement = otherControl; };
 
   const sandbox = {
+    setTimeout,
     window: {
       getLogger() {
         return {
@@ -133,6 +142,7 @@ function createEditorUiHarness({ resolveDirection = () => 'ltr' } = {}) {
     document: {
       body,
       documentElement,
+      get activeElement() { return activeElement; },
     },
   };
 
@@ -156,13 +166,13 @@ function createEditorUiHarness({ resolveDirection = () => 'ltr' } = {}) {
     EDITOR_FONT_SIZE_STEP_PX: 2,
     editorMaximizedLayoutCore: require('../../../public/js/lib/editor_maximized_layout_core'),
     rendererI18n: {
-      tRenderer() { return ''; },
+      tRenderer: translate,
       msgRenderer(_path, params = {}) { return String(params.value ?? ''); },
       resolveUserTextDirection: resolveDirection,
       getLocaleTag(language) { return String(language || 'en'); },
     },
     dom: {
-      editorWrap: createElement('editorWrap'),
+      editorWrap,
       editorLayout: { clientWidth: 1600 },
       editorLeftGutter: createElement('editorLeftGutter'),
       editorTextColumn: { clientWidth: 960 },
@@ -183,9 +193,9 @@ function createEditorUiHarness({ resolveDirection = () => 'ltr' } = {}) {
       readProgress: createElement('readProgress'),
       readProgressLabel: createElement('readProgressLabel'),
       readProgressValue: createElement('readProgressValue'),
-      bottomBar: createElement('bottomBar'),
+      bottomBar,
       readingTestPrestartOverlay,
-      readingTestPrestartMessage: createElement('readingTestPrestartMessage'),
+      readingTestPrestartMessage,
     },
     state: {
       idiomaActual: 'en',
@@ -211,6 +221,11 @@ function createEditorUiHarness({ resolveDirection = () => 'ltr' } = {}) {
     ui,
     editor,
     readingTestPrestartOverlay,
+    readingTestPrestartMessage,
+    editorWrap,
+    bottomBar,
+    otherControl,
+    body,
     focusCalls,
     getActiveElement() {
       return activeElement;
@@ -291,6 +306,7 @@ function createEditorScriptHarness({
   const consoleErrors = [];
   const spellcheckStateCalls = [];
   const fontSizeCalls = [];
+  const gutterCalls = [];
   const normalInteractionCalls = [];
   const syncCanonicalTextSyncControlCalls = [];
   const notifyEditorCalls = [];
@@ -313,6 +329,7 @@ function createEditorScriptHarness({
     editorLeftGutter: createElement('editorLeftGutter'),
     editorTextColumn: createElement('editorTextColumn'),
     editorRightGutter: createElement('editorRightGutter'),
+    editorWidthDescription: createElement('editorWidthDescription'),
     editorArea: createElement('editorArea'),
     btnTrash: createElement('btnTrash'),
     calcWhileTyping: Object.assign(createElement('calcWhileTyping'), { checked: true }),
@@ -391,6 +408,9 @@ function createEditorScriptHarness({
       EditorMaximizedLayoutCore: {
         clampPreferredTextWidthPx(value, options = {}) {
           return Number(value) || options.defaultPx || 960;
+        },
+        clampRenderedTextWidthPx(value) {
+          return Number(value) || 960;
         },
         computeNextPreferredTextWidthPxFromDrag() {
           return 960;
@@ -485,8 +505,9 @@ function createEditorScriptHarness({
             async decreaseEditorFontSize() {},
             async increaseEditorFontSize() {},
             async resetEditorFontSize() {},
-            handleEditorMarginPointerDown() {},
-            async resetEditorMaximizedTextWidth() {},
+            handleEditorMarginPointerDown(_event, side) { gutterCalls.push(`pointer:${side}`); },
+            handleEditorMarginKeyDown(event) { gutterCalls.push(`key:${event.key}`); },
+            async resetEditorMaximizedTextWidth() { gutterCalls.push('reset'); },
           };
         },
       },
@@ -698,6 +719,7 @@ function createEditorScriptHarness({
     evaluationError,
     spellcheckStateCalls,
     fontSizeCalls,
+    gutterCalls,
     normalInteractionCalls,
     syncCanonicalTextSyncControlCalls,
     notifyEditorCalls,
@@ -727,6 +749,17 @@ async function bootstrapEditorScriptHarness(options = {}) {
   return harness;
 }
 
+test('editor wires both pointer gutters and resets but only the right gutter handles keys', async () => {
+  const harness = await bootstrapEditorScriptHarness();
+  harness.elements.editorLeftGutter.dispatch('pointerdown');
+  harness.elements.editorRightGutter.dispatch('pointerdown');
+  harness.elements.editorLeftGutter.dispatch('dblclick');
+  harness.elements.editorRightGutter.dispatch('dblclick');
+  harness.elements.editorLeftGutter.dispatch('keydown', { key: 'ArrowLeft' });
+  harness.elements.editorRightGutter.dispatch('keydown', { key: 'ArrowRight' });
+  assert.deepEqual(harness.gutterCalls, ['pointer:left', 'pointer:right', 'reset', 'reset', 'key:ArrowRight']);
+});
+
 test('editor UI applies resolved direction to the textarea surface', () => {
   const harness = createEditorUiHarness({
     resolveDirection(value) {
@@ -744,6 +777,21 @@ test('editor UI applies resolved direction to the textarea surface', () => {
   const direction = harness.ui.updateEditorTextDirection();
   assert.equal(direction, 'ltr');
   assert.equal(harness.editor.getAttribute('dir'), 'ltr');
+});
+
+test('editor textarea keeps its accessible name independent of its placeholder across languages', async () => {
+  let bundle = require('../../../i18n/en/renderer.json');
+  const harness = createEditorUiHarness({
+    translate(key) { return key.split('.').reduce((value, part) => value && value[part], bundle) || ''; },
+  });
+  await harness.ui.applyEditorTranslations('en');
+  assert.equal(harness.editor.getAttribute('aria-label'), 'Editor text');
+  assert.equal(harness.editor.getAttribute('placeholder'), 'Type or paste here...');
+  bundle = require('../../../i18n/es/renderer.json');
+  await harness.ui.applyEditorTranslations('es');
+  assert.equal(harness.editor.getAttribute('aria-label'), 'Texto del editor');
+  assert.equal(harness.editor.getAttribute('placeholder'), 'Escribe o pega aquí...');
+  assert.equal(harness.editor.getAttribute('aria-describedby'), null);
 });
 
 test('editor UI focuses the document beginning and lets Reading Test prestart take overlay focus', () => {
@@ -766,6 +814,76 @@ test('editor UI focuses the document beginning and lets Reading Test prestart ta
 
   assert.deepEqual(harness.focusCalls, ['editor', 'reading-test-prestart-overlay']);
   assert.equal(harness.getActiveElement(), harness.readingTestPrestartOverlay);
+});
+
+test('prestart composes background inertness with Editor availability and releases overlay focus', () => {
+  const h = createEditorUiHarness();
+  h.ui.setNormalInteractionAvailable(true);
+  h.ui.applyReadingTestPrestartState({ visible: true });
+  assert.equal(h.editorWrap.inert, true);
+  assert.equal(h.bottomBar.inert, true);
+  assert.equal(h.editor.disabled, false);
+  assert.equal(h.editorWrap.getAttribute('aria-busy'), 'false');
+  h.ui.setNormalInteractionAvailable(false);
+  h.ui.setNormalInteractionAvailable(true);
+  h.ui.focusEditorAtTop();
+  assert.equal(h.getActiveElement(), h.readingTestPrestartOverlay);
+  h.ui.applyReadingTestPrestartState({ visible: false });
+  assert.equal(h.editorWrap.inert, false);
+  assert.equal(h.bottomBar.inert, false);
+  assert.equal(h.getActiveElement(), h.editor);
+  assert.equal(h.readingTestPrestartOverlay.getAttribute('aria-hidden'), 'true');
+
+  h.ui.applyReadingTestPrestartState({ visible: true });
+  h.ui.setNormalInteractionAvailable(false);
+  h.ui.applyReadingTestPrestartState({ visible: false });
+  assert.equal(h.editorWrap.inert, true);
+  assert.equal(h.bottomBar.inert, true);
+  assert.equal(h.editor.disabled, true);
+  assert.equal(h.getActiveElement(), h.body);
+});
+
+test('prestart does not override focus moved elsewhere or on repeated state notifications', () => {
+  const h = createEditorUiHarness();
+  h.ui.setNormalInteractionAvailable(true);
+  h.ui.applyReadingTestPrestartState({ visible: true });
+  h.otherControl.focus();
+  h.ui.applyReadingTestPrestartState({ visible: true });
+  h.ui.applyReadingTestPrestartState({ visible: false });
+  assert.equal(h.getActiveElement(), h.otherControl);
+});
+
+test('prestart overlay retains its keyboard containment while visible', () => {
+  const h = createEditorScriptHarness();
+  const overlay = h.elements.readingTestPrestartOverlay;
+  overlay.setAttribute('aria-hidden', 'false');
+  for (const shiftKey of [false, true]) {
+    let prevented = false;
+    let stopped = false;
+    overlay.dispatch('keydown', {
+      key: 'Tab', shiftKey,
+      preventDefault() { prevented = true; },
+      stopPropagation() { stopped = true; },
+    });
+    assert.equal(prevented, true);
+    assert.equal(stopped, true);
+  }
+  overlay.setAttribute('aria-hidden', 'true');
+  let prevented = false;
+  overlay.dispatch('keydown', { preventDefault() { prevented = true; }, stopPropagation() {} });
+  assert.equal(prevented, false);
+});
+
+test('prestart dialog name and reminder use the current locale', async () => {
+  let bundle = require('../../../i18n/en/renderer.json');
+  const h = createEditorUiHarness({ translate: (key) => key.split('.').reduce((value, part) => value?.[part], bundle) });
+  await h.ui.applyEditorTranslations('en');
+  assert.equal(h.readingTestPrestartOverlay.getAttribute('aria-label'), 'Reading test preparation');
+  assert.equal(h.readingTestPrestartMessage.textContent, bundle.renderer.reading_test.prestart.reminder);
+  bundle = require('../../../i18n/es/renderer.json');
+  await h.ui.applyEditorTranslations('es');
+  assert.equal(h.readingTestPrestartOverlay.getAttribute('aria-label'), 'Preparación del test de lectura');
+  assert.equal(h.readingTestPrestartMessage.textContent, bundle.renderer.reading_test.prestart.reminder);
 });
 
 test('editor reports missing or invalid required logger acquisition through base presentation before failing fast', () => {

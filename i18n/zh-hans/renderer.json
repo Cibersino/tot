@@ -342,6 +342,7 @@
     "editor": {
       "title": "toT — 完整文本",
       "placeholder": "在此输入或粘贴...",
+      "textarea_aria": "编辑器文本",
       "calc_button": "计算/保存",
       "calc_while_typing": "自动",
       "spellcheck": "拼写检查",
@@ -350,6 +351,8 @@
       "increase_text_size": "增大文本大小",
       "reset_text_size": "重置文本大小",
       "read_progress_label": "已读",
+      "column_width_name": "文本列宽度",
+      "column_width_instructions": "使用左、右方向键调整宽度。按住 Shift 键进行微调。按 Enter 键重置宽度。",
       "clear": "清空",
       "help": {
         "apply": "将编辑器文本应用为当前文本",
@@ -677,11 +680,12 @@
           "reset_pool": "重置测试文本池"
         },
         "import": {
-          "import_summary": "导入完成。已导入：{imported}。跳过的重复项：{skippedDuplicates}。验证失败：{failedValidation}。压缩包条目失败：{failedArchiveEntries}。写入失败：{failedWrites}。"
+          "import_summary": "导入完成。\n已导入：{imported}。\n跳过的重复项：{skippedDuplicates}。\n验证失败：{failedValidation}。\n压缩包条目失败：{failedArchiveEntries}。\n写入失败：{failedWrites}。"
         }
       },
       "prestart": {
-        "reminder": "准备开始时，请在悬浮秒表中按 Play（▶）。测试开始后，在读完之前不要按 Pause（⏸）：Pause 会结束测试，而不是暂停秒表。只有在想取消测试时才按 Stop/Reset（⏹）。"
+        "title": "阅读测试准备",
+        "reminder": "准备开始时，请在悬浮秒表中按 Play（▶）。测试开始后，在读完之前不要按 Pause（⏸）：Pause 会结束测试，而不是暂停秒表。只有在想取消测试时才按 Stop（⏹）。"
       },
       "questions": {
         "title": "阅读理解题",

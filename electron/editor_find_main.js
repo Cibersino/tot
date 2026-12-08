@@ -57,6 +57,7 @@ let pendingFocusTarget = null;
 let closingFindWindow = false;
 let editorClosing = false;
 let editorShortcutActions = null;
+let isEditorPrestartActive = () => false;
 let showInitialFindDocumentFailureDisclosure = null;
 let replaceResponseListenerRegistered = false;
 
@@ -564,6 +565,15 @@ function closeFindUi({ restoreFocus = true } = {}) {
 function handleEditorBeforeInput(event, input) {
   if (!input || input.type !== 'keyDown') return;
 
+  if (isEditorPrestartActive() && (
+    isOpenFindShortcut(input) || isOpenReplaceShortcut(input) || isF3(input)
+    || isIncreaseTextSizeShortcut(input) || isDecreaseTextSizeShortcut(input)
+    || isResetTextSizeShortcut(input)
+  )) {
+    event.preventDefault();
+    return;
+  }
+
   if (isOpenFindShortcut(input)) {
     event.preventDefault();
     openFindUi({
@@ -626,6 +636,7 @@ function onEditorWindowClosed() {
   clearPendingSessionState('editor-window-closed');
   closingFindWindow = false;
   editorShortcutActions = null;
+  isEditorPrestartActive = () => false;
   showInitialFindDocumentFailureDisclosure = null;
   session.clearStateOnly();
   detachEditorWindow();
@@ -705,6 +716,9 @@ function attachEditorWindow(editorWin, options = {}) {
   editorClosing = false;
   const attachOptions = options && typeof options === 'object' ? options : {};
   editorShortcutActions = attachOptions.shortcutActions || null;
+  isEditorPrestartActive = typeof attachOptions.isPrestartActive === 'function'
+    ? attachOptions.isPrestartActive
+    : () => false;
   showInitialFindDocumentFailureDisclosure = typeof attachOptions.showInitialDocumentFailureDisclosure === 'function'
     ? attachOptions.showInitialDocumentFailureDisclosure
     : null;

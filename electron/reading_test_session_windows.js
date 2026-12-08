@@ -345,8 +345,6 @@ function openResultWindow(resultInfo, options = {}) {
       win = new BrowserWindow({
         width: 420,
         height: 320,
-        minWidth: 360,
-        minHeight: 280,
         parent: mainWin,
         modal: true,
         resizable: false,

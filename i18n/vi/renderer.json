@@ -342,6 +342,7 @@
     "editor": {
       "title": "toT — Toàn bộ văn bản",
       "placeholder": "Nhập hoặc dán vào đây...",
+      "textarea_aria": "Văn bản trong trình chỉnh sửa",
       "calc_button": "TÍNH/LƯU",
       "calc_while_typing": "Tự động",
       "spellcheck": "Kiểm tra chính tả",
@@ -350,6 +351,8 @@
       "increase_text_size": "Tăng cỡ chữ",
       "reset_text_size": "Đặt lại cỡ chữ",
       "read_progress_label": "Đã đọc",
+      "column_width_name": "Chiều rộng cột văn bản",
+      "column_width_instructions": "Dùng phím mũi tên trái và phải để điều chỉnh chiều rộng. Giữ Shift để tinh chỉnh. Nhấn Enter để đặt lại chiều rộng.",
       "clear": "Xóa",
       "help": {
         "apply": "Áp dụng văn bản trong trình chỉnh sửa làm văn bản hiện tại",
@@ -677,11 +680,12 @@
           "reset_pool": "Đặt lại pool kiểm tra"
         },
         "import": {
-          "import_summary": "Nhập xong. Đã nhập: {imported}. Bỏ qua trùng lặp: {skippedDuplicates}. Không đạt xác thực: {failedValidation}. Mục trong gói nén lỗi: {failedArchiveEntries}. Ghi lỗi: {failedWrites}."
+          "import_summary": "Nhập xong.\nĐã nhập: {imported}.\nBỏ qua trùng lặp: {skippedDuplicates}.\nKhông đạt xác thực: {failedValidation}.\nMục trong gói nén lỗi: {failedArchiveEntries}.\nGhi lỗi: {failedWrites}."
         }
       },
       "prestart": {
-        "reminder": "Nhấn Play (▶) trong Đồng hồ bấm giờ nổi khi bạn sẵn sàng bắt đầu. Sau khi bài kiểm tra đã bắt đầu, đừng nhấn Pause (⏸) cho đến khi bạn đọc xong: Pause kết thúc bài kiểm tra; nó không tạm dừng đồng hồ bấm giờ. Chỉ nhấn Stop/Reset (⏹) nếu bạn muốn hủy bài kiểm tra."
+        "title": "Chuẩn bị cho bài kiểm tra đọc",
+        "reminder": "Nhấn Play (▶) trong Đồng hồ bấm giờ nổi khi bạn sẵn sàng bắt đầu. Sau khi bài kiểm tra đã bắt đầu, đừng nhấn Pause (⏸) cho đến khi bạn đọc xong: Pause kết thúc bài kiểm tra; nó không tạm dừng đồng hồ bấm giờ. Chỉ nhấn Stop (⏹) nếu bạn muốn hủy bài kiểm tra."
       },
       "questions": {
         "title": "Câu hỏi đọc hiểu",

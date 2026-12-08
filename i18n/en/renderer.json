@@ -342,6 +342,7 @@
     "editor": {
       "title": "toT — Text Editor",
       "placeholder": "Type or paste here...",
+      "textarea_aria": "Editor text",
       "calc_button": "Apply",
       "calc_while_typing": "Auto",
       "spellcheck": "Spellcheck",
@@ -350,6 +351,8 @@
       "increase_text_size": "Increase text size",
       "reset_text_size": "Reset text size",
       "read_progress_label": "Read",
+      "column_width_name": "Text column width",
+      "column_width_instructions": "Use Left and Right Arrow to adjust the width. Hold Shift for fine adjustments. Press Enter to reset.",
       "clear": "Clear",
       "help": {
         "apply": "Apply the editor text as the current text",
@@ -677,11 +680,12 @@
           "reset_pool": "Reset test pool"
         },
         "import": {
-          "import_summary": "Import finished. Imported: {imported}. Skipped duplicates: {skippedDuplicates}. Failed validation: {failedValidation}. Failed archive entries: {failedArchiveEntries}. Failed writes: {failedWrites}."
+          "import_summary": "Import finished.\nImported: {imported}.\nSkipped duplicates: {skippedDuplicates}.\nFailed validation: {failedValidation}.\nFailed archive entries: {failedArchiveEntries}.\nFailed writes: {failedWrites}."
         }
       },
       "prestart": {
-        "reminder": "Press Play (▶) in the Floating Stopwatch when you're ready to begin. Once the test has started, do not press Pause (⏸) until you finish reading: Pause ends the test; it does not pause the stopwatch. Press Stop/Reset (⏹) only if you want to cancel the test."
+        "title": "Reading test preparation",
+        "reminder": "Press Play (▶) in the Floating Stopwatch when you're ready to begin. Once the test has started, do not press Pause (⏸) until you finish reading: Pause ends the test; it does not pause the stopwatch. Press Stop (⏹) only if you want to cancel the test."
       },
       "questions": {
         "title": "Reading comprehension questions",
