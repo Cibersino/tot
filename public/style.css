@@ -331,9 +331,14 @@ body {
   transition: opacity 120ms ease, filter 120ms ease, transform 120ms ease;
 }
 
-.logo-link:hover {
+.logo-link:hover:where(:not(:disabled)) {
   opacity: 0.8;
   filter: saturate(1.12) brightness(0.92);
+}
+
+.logo-link:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .logo-link--dev,

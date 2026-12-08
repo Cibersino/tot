@@ -97,9 +97,7 @@ const textExtractionOcrActivation = window.TextExtractionOcrActivation || null;
 const textExtractionOcrActivationRecovery = window.TextExtractionOcrActivationRecovery || null;
 const textExtractionOcrDisconnect = window.TextExtractionOcrDisconnect || null;
 const browserExtensionModal = window.BrowserExtensionModal || null;
-let browserExtensionCapabilityAvailable = !!browserExtensionModal;
 const mainLogoLinks = window.MainLogoLinks || null;
-let mainLogoLinksCapabilityAvailable = !!mainLogoLinks;
 const activeCustomPromptTranslationOwners = [
   window.SnapshotSaveTagsModal,
   window.TextExtractionPdfOptionsModal,
@@ -398,34 +396,6 @@ function isReadingTestSessionActive() {
   return !!(readingSpeedTestUi && readingSpeedTestUi.isSessionActive());
 }
 
-function setMainLogoLinksCapabilityUnavailable(reason, error = null) {
-  const wasAvailable = mainLogoLinksCapabilityAvailable;
-  mainLogoLinksCapabilityAvailable = false;
-  ['devLogoLink', 'kofiLogoLink'].forEach((id) => {
-    const element = document.getElementById(id);
-    if (element) setControlInteractionLocked(element, true);
-  });
-  if (wasAvailable) {
-    log.warn(`Main logo links disabled for this renderer lifetime: ${reason}`, error || '');
-    return;
-  }
-  log.warn(
-    `Main logo links unavailable for this renderer lifetime: ${reason}`,
-    error || ''
-  );
-}
-
-function disableBrowserExtensionCapability() {
-  browserExtensionCapabilityAvailable = false;
-  if (browserExtensionModal && typeof browserExtensionModal.setInteractionLocked === 'function') {
-    browserExtensionModal.setInteractionLocked(true, { closeOpenModal: true });
-    return;
-  }
-
-  const element = document.getElementById('browserExtensionLogoLink');
-  if (element) setControlInteractionLocked(element, true);
-}
-
 function syncMainInteractionLockUi() {
   const locked = isMainInteractionLocked();
 
@@ -444,20 +414,9 @@ function syncMainInteractionLockUi() {
   setControlInteractionLocked(cronoDisplay, locked);
   setControlInteractionLocked(cronoToggleButton, locked);
   setControlInteractionLocked(cronoResetButton, locked);
-  if (browserExtensionModal && typeof browserExtensionModal.setInteractionLocked === 'function') {
-    browserExtensionModal.setInteractionLocked(locked || !browserExtensionCapabilityAvailable, {
-      closeOpenModal: mainRendererI18nStartupFailed || !browserExtensionCapabilityAvailable,
-    });
-  } else {
-    if (!browserExtensionCapabilityAvailable) {
-      const element = document.getElementById('browserExtensionLogoLink');
-      if (element) setControlInteractionLocked(element, true);
-    }
-    log.warnOnce(
-      'renderer.browserExtensionModal.setInteractionLocked.unavailable',
-      'BrowserExtensionModal.setInteractionLocked unavailable; browser extension entry lock state will not sync.'
-    );
-  }
+  browserExtensionModal.setInteractionLocked(locked, {
+    closeOpenModal: mainRendererI18nStartupFailed,
+  });
 }
 
 function startTextExtractionPrepareAttempt() {
@@ -474,31 +433,9 @@ function isAriaHiddenElementVisible(elementId) {
   return !!(element && element.getAttribute('aria-hidden') === 'false');
 }
 
-function hasBrowserExtensionBlockingModalOpen() {
-  if (!browserExtensionModal) return false;
-  if (typeof browserExtensionModal.hasBlockingModalOpen !== 'function') {
-    log.warnOnce(
-      'renderer.browserExtensionModal.hasBlockingModalOpen.unavailable',
-      'BrowserExtensionModal.hasBlockingModalOpen unavailable; browser extension modal blocking state will be ignored.'
-    );
-    return false;
-  }
-
-  try {
-    return !!browserExtensionModal.hasBlockingModalOpen();
-  } catch (error) {
-    log.warnOnce(
-      'renderer.browserExtensionModal.hasBlockingModalOpen.failed',
-      'BrowserExtensionModal.hasBlockingModalOpen failed; browser extension modal blocking state will be ignored:',
-      error
-    );
-    return false;
-  }
-}
-
 function hasBlockingMainWindowModalOpen({ excludeInfo = false } = {}) {
   return (!excludeInfo && infoModal.isOpen())
-    || hasBrowserExtensionBlockingModalOpen()
+    || browserExtensionModal.hasBlockingModalOpen()
     || isAriaHiddenElementVisible('textExtractionPdfOptionsModal')
     || isAriaHiddenElementVisible('textExtractionRouteModal')
     || isAriaHiddenElementVisible('textExtractionApplyModal')
@@ -810,27 +747,8 @@ function applyTranslations() {
   readingSpeedTestUi.applyTranslations();
   currentTextSelectorSection.applyTranslations({ tRenderer });
   textTimeCalculatorLauncher.applyTranslations({ tRenderer });
-  if (mainLogoLinksCapabilityAvailable
-    && mainLogoLinks && typeof mainLogoLinks.applyTranslations === 'function') {
-    try {
-      mainLogoLinks.applyTranslations({ tRenderer });
-    } catch (error) {
-      setMainLogoLinksCapabilityUnavailable('translation application failed', error);
-    }
-  } else {
-    setMainLogoLinksCapabilityUnavailable('translation application unavailable');
-  }
-  if (browserExtensionModal && typeof browserExtensionModal.applyTranslations === 'function') {
-    try {
-      browserExtensionModal.applyTranslations();
-    } catch (error) {
-      log.warn('BrowserExtensionModal translation application failed; browser extension entry disabled.', error);
-      disableBrowserExtensionCapability();
-    }
-  } else {
-    log.warn('BrowserExtensionModal.applyTranslations unavailable; browser extension entry disabled.');
-    disableBrowserExtensionCapability();
-  }
+  mainLogoLinks.applyTranslations({ tRenderer });
+  browserExtensionModal.applyTranslations();
   infoModal.applyTranslations();
   activeCustomPromptTranslationOwners.forEach((owner) => {
     if (owner && typeof owner.applyTranslations === 'function') {
@@ -1889,32 +1807,20 @@ function configureTextExtractionModules() {
 
 function initializeDelegatedIntegrations() {
   configureTextExtractionModules();
-
-  if (browserExtensionModal && typeof browserExtensionModal.configure === 'function') {
-    try {
-      browserExtensionModal.configure({
-        hasBlockingModalOpen: isIndependentModalAdmissionBlocked,
-      });
-    } catch (error) {
-      log.warn('BrowserExtensionModal.configure failed; browser extension entry disabled.', error);
-      disableBrowserExtensionCapability();
-    }
-  } else {
-    log.warn('BrowserExtensionModal.configure unavailable; browser extension entry disabled.');
-    disableBrowserExtensionCapability();
+  if (!browserExtensionModal
+    || typeof browserExtensionModal.configure !== 'function'
+    || typeof browserExtensionModal.applyTranslations !== 'function'
+    || typeof browserExtensionModal.hasBlockingModalOpen !== 'function'
+    || typeof browserExtensionModal.setInteractionLocked !== 'function') {
+    throw new Error('[renderer] BrowserExtensionModal unavailable; cannot continue');
   }
-
-  if (mainLogoLinksCapabilityAvailable
-    && mainLogoLinks && typeof mainLogoLinks.bindBrandLinks === 'function') {
-    mainLogoLinks.bindBrandLinks({
-      canAcceptBrandLinkAction: () => isRendererReady() && mainLogoLinksCapabilityAvailable,
-    });
-    return;
+  if (!mainLogoLinks
+    || typeof mainLogoLinks.bindBrandLinks !== 'function'
+    || typeof mainLogoLinks.applyTranslations !== 'function') {
+    throw new Error('[renderer] MainLogoLinks unavailable; cannot continue');
   }
-
-  if (mainLogoLinksCapabilityAvailable) {
-    setMainLogoLinksCapabilityUnavailable('binding unavailable');
-  }
+  browserExtensionModal.configure({ hasBlockingModalOpen: isIndependentModalAdmissionBlocked });
+  mainLogoLinks.bindBrandLinks({ canAcceptBrandLinkAction: isRendererReady });
 }
 
 // Text Editor launch state mirrors the pending UI while the Text Editor window opens.
@@ -2499,7 +2405,13 @@ function startRendererBootstrap() {
   registerMenuActions();
   bindPresetSelection();
   bindSpeedControls();
-  initializeDelegatedIntegrations();
+  try {
+    initializeDelegatedIntegrations();
+  } catch (error) {
+    log.error('Required delegated integration initialization failed:', error);
+    reportRequiredRendererStartupFailure('required-initialization', error);
+    return;
+  }
   bindHelpAction();
   bindPresetActions();
   initCronoController();

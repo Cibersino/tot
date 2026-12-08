@@ -6,18 +6,21 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-function createElement(id) {
+function createElement(id, href) {
   const listeners = new Map();
   const attributes = new Map();
+  attributes.set('href', href);
 
   return {
     id,
+    tagName: 'A',
+    href,
     addEventListener(type, listener) {
       listeners.set(type, listener);
     },
     dispatch(type) {
       const listener = listeners.get(type);
-      if (listener) return listener();
+      if (listener) return listener({ type, button: 0, preventDefault() {} });
     },
     setAttribute(name, value) { attributes.set(name, String(value)); },
     getAttribute(name) { return attributes.get(name) ?? null; },
@@ -37,8 +40,8 @@ test('logo names and tooltips apply empty content and later valid content', () =
 function loadMainLogoLinksHarness() {
   const notifications = [];
   const controls = new Map([
-    ['devLogoLink', createElement('devLogoLink')],
-    ['kofiLogoLink', createElement('kofiLogoLink')],
+    ['devLogoLink', createElement('devLogoLink', 'https://totapp.org/')],
+    ['kofiLogoLink', createElement('kofiLogoLink', 'https://ko-fi.com/cibersino/')],
   ]);
   const sandbox = {
     window: {
@@ -127,7 +130,7 @@ test('main logo links do not admit external actions when the owner denies admiss
 test('main logo actions acquire the current preload provider when activated', async () => {
   const harness = loadMainLogoLinksHarness();
   const openedUrls = [];
-  harness.api.bindBrandLinks();
+  harness.api.bindBrandLinks({ canAcceptBrandLinkAction: () => true });
 
   const provider = {
     openExternalUrl(url) {
@@ -146,19 +149,10 @@ test('main logo actions acquire the current preload provider when activated', as
   assert.deepEqual(harness.notifications, []);
 });
 
-test('main logo binding retains a present control when its sibling is missing', async () => {
+test('main logo binding rejects a missing required control', () => {
   const harness = loadMainLogoLinksHarness();
-  const openedUrls = [];
   harness.controls.delete('devLogoLink');
-  harness.window.electronAPI = {
-    openExternalUrl(url) { openedUrls.push(url); return Promise.resolve({ ok: true }); },
-  };
-
-  harness.api.bindBrandLinks();
-  await harness.controls.get('kofiLogoLink').dispatch('click');
-
-  assert.deepEqual(openedUrls, ['https://ko-fi.com/cibersino/']);
-  assert.deepEqual(harness.notifications, []);
+  assert.throws(() => harness.api.bindBrandLinks({ canAcceptBrandLinkAction: () => true }), /required logo link missing/);
 });
 
 for (const scenario of [
@@ -172,7 +166,7 @@ for (const scenario of [
 ]) {
   test(`main logo action reports ${scenario.name}`, async () => {
     const harness = loadMainLogoLinksHarness();
-    harness.api.bindBrandLinks();
+    harness.api.bindBrandLinks({ canAcceptBrandLinkAction: () => true });
     harness.window.electronAPI = scenario.provider;
 
     await harness.controls.get('devLogoLink').dispatch('click');

@@ -66,7 +66,7 @@ function createMockElement(id = '', onFocus = null) {
       listeners.get(type).push(listener);
     },
     dispatch(type, event = {}) {
-      const safeEvent = { target: this, ...event };
+      const safeEvent = { target: this, type, preventDefault() {}, ...event };
       (listeners.get(type) || []).forEach((listener) => listener(safeEvent));
     },
     appendChild(child) {
@@ -548,6 +548,15 @@ async function createRendererHarness({
   };
   vm.createContext(sandbox);
   if (useRealMainLogoLinks) {
+    for (const [id, href] of [
+      ['devLogoLink', 'https://totapp.org/'],
+      ['kofiLogoLink', 'https://ko-fi.com/cibersino/'],
+    ]) {
+      const element = getElement(id);
+      element.tagName = 'A';
+      element.href = href;
+      element.setAttribute('href', href);
+    }
     const logoLinksSource = fs.readFileSync(
       path.resolve(__dirname, '../../../public/js/main_logo_links.js'), 'utf8'
     );
@@ -1986,12 +1995,16 @@ test('main renderer retains brand-logo action admission after terminal i18n fail
   assert.equal(canAcceptBrandLinkAction(), true);
 });
 
-test('main renderer locks brand-logo controls when their optional owner is unavailable', async () => {
-  const harness = await createRendererHarness({ mainLogoLinksAvailable: false });
-
-  assert.equal(harness.getElement('devLogoLink').disabled, true);
-  assert.equal(harness.getElement('kofiLogoLink').disabled, true);
-  assert.equal(harness.errors.length, 0);
+test('main renderer reports required logo integration failure before READY', async () => {
+  const reports = [];
+  const harness = await createRendererHarness({
+    mainLogoLinksAvailable: false,
+    expectEarlyStartupFailure: true,
+    expectStartupError: true,
+    electronMethodOverrides: { reportRendererStartupFailure(payload) { reports.push(payload.kind); } },
+  });
+  assert.deepEqual(reports, ['required-initialization']);
+  assert.equal(harness.getElement('startupSplash').removed, false);
 });
 
 test('main renderer retains normal Runtime presentation and text ingestion after terminal i18n failure', async () => {
@@ -2161,36 +2174,6 @@ test('Main temporary locks retain the open Browser Extension modal', async () =>
   assert.ok(harness.notifications.includes('renderer.main.alerts.modal_action_blocked'));
 });
 
-test('a Browser Extension translation failure closes an open modal and remains disabled', async () => {
-  let processing = false;
-  const harness = await createRendererHarness({
-    useRealBrowserExtensionModal: true,
-    statusUiOverrides: {
-      isProcessingModeActive: () => processing,
-      applyProcessingModeState(state) { processing = state.active; },
-    },
-  });
-  const trigger = harness.getElement('browserExtensionLogoLink');
-  const modal = harness.getElement('browserExtensionModal');
-  trigger.dispatch('click');
-  assert.equal(modal.getAttribute('aria-hidden'), 'false');
-  const title = harness.getElement('browserExtensionModalTitle');
-  Object.defineProperty(title, 'textContent', {
-    configurable: true,
-    get() { return ''; },
-    set() { throw new Error('extension translation failure'); },
-  });
-
-  await harness.subscriptions.settingsChanged({ language: 'es', modeConteo: 'preciso' });
-  assert.equal(modal.getAttribute('aria-hidden'), 'true');
-  assert.equal(trigger.disabled, true);
-  harness.subscriptions.textExtractionProcessingModeChanged({ active: true });
-  harness.subscriptions.textExtractionProcessingModeChanged({ active: false });
-  assert.equal(trigger.disabled, true);
-  trigger.dispatch('click');
-  assert.equal(modal.getAttribute('aria-hidden'), 'true');
-});
-
 test('terminal Main translation failure leaves an open Browser Extension modal available', async () => {
   const transitionFailure = new Error('Cannot restore renderer translations');
   transitionFailure.rendererI18nTransition = { hadEstablishedState: true, restorationFailed: true };
@@ -2209,71 +2192,16 @@ test('terminal Main translation failure leaves an open Browser Extension modal a
   assert.equal(trigger.disabled, false);
 });
 
-test('main renderer keeps the optional Browser Extension capability unavailable after translation failure', async () => {
-  const interactionLocks = [];
+test('main renderer reports required Browser Extension configuration failure before READY', async () => {
+  const reports = [];
   const harness = await createRendererHarness({
-    browserExtensionModalOverrides: {
-      applyTranslations() {
-        throw new Error('extension translation failure');
-      },
-      setInteractionLocked(value) {
-        interactionLocks.push(value);
-      },
-    },
+    browserExtensionModalOverrides: { configure() { throw new Error('configuration failed'); } },
+    expectEarlyStartupFailure: true,
+    expectStartupError: true,
+    electronMethodOverrides: { reportRendererStartupFailure(payload) { reports.push(payload.kind); } },
   });
-
-  assert.equal(interactionLocks.at(-1), true);
-  assert.equal(harness.getElement('browserExtensionLogoLink').disabled, false);
-  assert.equal(harness.errors.length, 0);
-});
-
-for (const failure of ['throws', 'missing']) {
-  test(`Browser Extension ${failure} configuration stays disabled across Main interaction-lock changes`, async () => {
-    const interactionLocks = [];
-    let processing = false;
-    const configure = failure === 'throws' ? () => { throw new Error('configuration failed'); } : undefined;
-    const harness = await createRendererHarness({
-      browserExtensionModalOverrides: {
-        configure,
-        setInteractionLocked(value) { interactionLocks.push(value); },
-      },
-      statusUiOverrides: {
-        isProcessingModeActive: () => processing,
-        applyProcessingModeState(state) { processing = state.active; },
-      },
-    });
-    assert.equal(interactionLocks.at(-1), true);
-    assert.ok(harness.warnings.some((args) => String(args[0]).includes(
-      failure === 'throws' ? 'BrowserExtensionModal.configure failed' : 'BrowserExtensionModal.configure unavailable'
-    )));
-
-    harness.subscriptions.textExtractionProcessingModeChanged({ active: true });
-    assert.equal(interactionLocks.at(-1), true);
-    harness.subscriptions.textExtractionProcessingModeChanged({ active: false });
-    assert.equal(interactionLocks.at(-1), true);
-    assert.ok(interactionLocks.every(Boolean));
-    assert.equal(harness.errors.length, 0);
-  });
-}
-
-test('configuration failure keeps the extension trigger disabled when its lock method is unavailable', async () => {
-  let processing = false;
-  const harness = await createRendererHarness({
-    browserExtensionModalOverrides: {
-      configure() { throw new Error('configuration failed'); },
-      setInteractionLocked: undefined,
-    },
-    statusUiOverrides: {
-      isProcessingModeActive: () => processing,
-      applyProcessingModeState(state) { processing = state.active; },
-    },
-  });
-  const trigger = harness.getElement('browserExtensionLogoLink');
-  assert.equal(trigger.disabled, true);
-  harness.subscriptions.textExtractionProcessingModeChanged({ active: true });
-  harness.subscriptions.textExtractionProcessingModeChanged({ active: false });
-  assert.equal(trigger.disabled, true);
-  assert.equal(harness.errors.length, 0);
+  assert.deepEqual(reports, ['required-initialization']);
+  assert.equal(harness.getElement('startupSplash').removed, false);
 });
 
 test('open Info Modal refresh uses the effective document language and preserves modal state safely', async () => {
