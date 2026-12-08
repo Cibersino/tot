@@ -93,7 +93,6 @@
   function setControlInteractionLocked(element, locked) {
     if (!element) return;
     element.disabled = locked;
-    element.setAttribute('aria-disabled', locked ? 'true' : 'false');
   }
 
   function applyEditControlState() {

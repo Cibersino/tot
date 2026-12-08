@@ -121,7 +121,6 @@
     listbox.id = listboxId;
     listbox.className = 'renderer-combobox__listbox';
     listbox.setAttribute('role', 'listbox');
-    listbox.setAttribute('aria-hidden', 'true');
     listbox.hidden = true;
 
     host.appendChild(input);
@@ -250,7 +249,6 @@
     function renderOpenState() {
       input.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
       listbox.hidden = !isOpen;
-      listbox.setAttribute('aria-hidden', isOpen ? 'false' : 'true');
       if (isOpen) {
         renderOptions();
       } else {
@@ -446,7 +444,6 @@
       applyAccessibleName(nextConfig);
       input.placeholder = placeholder;
       input.disabled = disabled;
-      input.setAttribute('aria-disabled', disabled ? 'true' : 'false');
       if (disabled && isOpen) close();
       if (isOpen) {
         resolveVisibleOptions();

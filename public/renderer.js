@@ -364,7 +364,6 @@ function isMainInteractionLocked() {
 function setControlInteractionLocked(element, locked) {
   if (!element) return;
   element.disabled = locked;
-  element.setAttribute('aria-disabled', locked ? 'true' : 'false');
 }
 
 function syncToggleModoPrecisoInteractionState() {
@@ -1347,7 +1346,6 @@ function setupToggleModoPreciso() {
     }
 
     toggleModoPreciso.checked = (modoConteo === 'preciso');
-    toggleModoPreciso.setAttribute('aria-checked', toggleModoPreciso.checked ? 'true' : 'false');
 
     toggleModoPreciso.addEventListener('change', async () => {
       if (!persistModeConteo) {
@@ -1358,13 +1356,11 @@ function setupToggleModoPreciso() {
       }
       if (!guardUserAction('toggle-modo-preciso')) {
         toggleModoPreciso.checked = (modoConteo === 'preciso');
-        toggleModoPreciso.setAttribute('aria-checked', toggleModoPreciso.checked ? 'true' : 'false');
         return;
       }
       try {
         const nuevoModo = toggleModoPreciso.checked ? 'preciso' : 'simple';
         toggleModoPreciso.checked = (modoConteo === 'preciso');
-        toggleModoPreciso.setAttribute('aria-checked', toggleModoPreciso.checked ? 'true' : 'false');
         isModeConteoPersistencePending = true;
         syncToggleModoPrecisoInteractionState();
         try {
@@ -1395,7 +1391,6 @@ function setupToggleModoPreciso() {
         if (!toggleModoPreciso) return;
         const modo = (s && s.modeConteo) ? s.modeConteo : modoConteo;
         toggleModoPreciso.checked = (modo === 'preciso');
-        toggleModoPreciso.setAttribute('aria-checked', toggleModoPreciso.checked ? 'true' : 'false');
       } catch (error) {
         log.error('Error syncing toggle from settings:', error);
       }

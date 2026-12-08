@@ -105,7 +105,6 @@
 
   function setElementVisibility(element, isVisible) {
     element.hidden = isVisible !== true;
-    element.setAttribute('aria-hidden', isVisible === true ? 'false' : 'true');
   }
 
   function hasSavedSnapshots(report) {

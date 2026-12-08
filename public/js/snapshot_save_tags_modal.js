@@ -667,9 +667,7 @@
 
   function setSnapshotSaveFieldVisibility(showSaveFields) {
     snapshotMetadataFields.hidden = !showSaveFields;
-    snapshotMetadataFields.setAttribute('aria-hidden', showSaveFields ? 'false' : 'true');
     metricsOptions.hidden = !showSaveFields;
-    metricsOptions.setAttribute('aria-hidden', showSaveFields ? 'false' : 'true');
   }
 
   function resetSnapshotSaveFields() {
@@ -813,7 +811,6 @@
         button.type = 'button';
         button.textContent = msgRenderer(textKey, textParams);
         button.disabled = disabled;
-        button.setAttribute('aria-disabled', disabled ? 'true' : 'false');
         button.addEventListener('click', onClick);
         return button;
       }
@@ -843,7 +840,6 @@
           button.appendChild(countLabel);
         }
         button.disabled = disabled;
-        button.setAttribute('aria-disabled', disabled ? 'true' : 'false');
         button.addEventListener('click', onClick);
         return button;
       }

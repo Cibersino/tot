@@ -1329,25 +1329,20 @@ test('main renderer keeps the Precise toggle disabled while persistence is pendi
   await flushAsyncWork();
 
   assert.equal(toggle.checked, true);
-  assert.equal(toggle.getAttribute('aria-checked'), 'true');
   assert.equal(toggle.disabled, true);
-  assert.equal(toggle.getAttribute('aria-disabled'), 'true');
 
   processingActive = true;
   harness.subscriptions.textExtractionProcessingModeChanged({ active: true });
   assert.equal(toggle.disabled, true);
-  assert.equal(toggle.getAttribute('aria-disabled'), 'true');
 
   resolveModePersistence({ ok: true, mode: 'simple' });
   await flushAsyncWork();
 
   assert.equal(toggle.disabled, true);
-  assert.equal(toggle.getAttribute('aria-disabled'), 'true');
 
   processingActive = false;
   harness.subscriptions.textExtractionProcessingModeChanged({ active: false });
   assert.equal(toggle.disabled, false);
-  assert.equal(toggle.getAttribute('aria-disabled'), 'false');
 });
 
 test('main renderer unlocks the Precise toggle after each settled standalone recount without a text update', async () => {
@@ -1469,7 +1464,6 @@ test('main renderer projects standalone recount failure release to main controls
     reason: 'mode toggle',
   }, { source: 'standalone_full_refresh_begin' });
   assert.equal(controls.every((control) => control.disabled), true);
-  assert.equal(controls.every((control) => control.getAttribute('aria-disabled') === 'true'), true);
 
   applyStandalonePendingState({
     active: false,
@@ -1478,7 +1472,6 @@ test('main renderer projects standalone recount failure release to main controls
     reason: '',
   }, { source: 'standalone_full_refresh_failed' });
   assert.equal(controls.every((control) => control.disabled), false);
-  assert.equal(controls.every((control) => control.getAttribute('aria-disabled') === 'false'), true);
 });
 
 test('main renderer keeps controls locked through standalone recount takeover until current-text processing resolves', async () => {
@@ -1519,10 +1512,6 @@ test('main renderer keeps controls locked through standalone recount takeover un
   ];
   const assertControlLock = (locked) => {
     assert.equal(controls.every((control) => control.disabled === locked), true);
-    assert.equal(
-      controls.every((control) => control.getAttribute('aria-disabled') === (locked ? 'true' : 'false')),
-      true
-    );
   };
 
   applyStandalonePendingState({
@@ -1573,7 +1562,6 @@ test('main renderer disables Precise persistence when its bridge capability is a
 
     assert.equal(toggle.checked, true, `${name} capability should preserve the established mode`);
     assert.equal(toggle.disabled, true, `${name} capability should disable persistence`);
-    assert.equal(toggle.getAttribute('aria-disabled'), 'true');
 
     toggle.checked = false;
     toggle.dispatch('change');
@@ -1608,9 +1596,7 @@ test('main renderer keeps Precise persistence retryable after a present bridge i
 
   assert.equal(persistCalls, 1);
   assert.equal(toggle.checked, true);
-  assert.equal(toggle.getAttribute('aria-checked'), 'true');
   assert.equal(toggle.disabled, false);
-  assert.equal(toggle.getAttribute('aria-disabled'), 'false');
   assert.deepEqual(harness.notifications, ['renderer.main.alerts.counting_mode_persistence_failed']);
 
   toggle.checked = false;
@@ -1619,9 +1605,7 @@ test('main renderer keeps Precise persistence retryable after a present bridge i
 
   assert.equal(persistCalls, 2);
   assert.equal(toggle.checked, true);
-  assert.equal(toggle.getAttribute('aria-checked'), 'true');
   assert.equal(toggle.disabled, false);
-  assert.equal(toggle.getAttribute('aria-disabled'), 'false');
   assert.deepEqual(harness.notifications, [
     'renderer.main.alerts.counting_mode_persistence_failed',
     'renderer.main.alerts.counting_mode_persistence_failed',
@@ -2006,9 +1990,7 @@ test('main renderer locks brand-logo controls when their optional owner is unava
   const harness = await createRendererHarness({ mainLogoLinksAvailable: false });
 
   assert.equal(harness.getElement('devLogoLink').disabled, true);
-  assert.equal(harness.getElement('devLogoLink').getAttribute('aria-disabled'), 'true');
   assert.equal(harness.getElement('kofiLogoLink').disabled, true);
-  assert.equal(harness.getElement('kofiLogoLink').getAttribute('aria-disabled'), 'true');
   assert.equal(harness.errors.length, 0);
 });
 

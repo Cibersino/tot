@@ -205,14 +205,12 @@ test('invalid page selection remains exposed when its translated message is empt
   harness.translations['renderer.text_extraction.pdf_options.invalid_range'] = '';
   const pending = harness.prompt({ inspection: { totalPages: 12 } });
   assert.equal(harness.elements.textExtractionPdfOptionsModalValidation.hidden, true);
-  assert.equal(harness.elements.textExtractionPdfOptionsModalValidation.getAttribute('aria-hidden'), 'true');
   assert.equal(harness.elements.textExtractionPdfOptionsModalSelectedCount.hidden, true);
   harness.elements.textExtractionPdfOptionsModalRange.checked = true;
   harness.elements.textExtractionPdfOptionsModalRange.dispatch('change');
   harness.elements.textExtractionPdfOptionsModalFromInput.value = '0';
   harness.elements.textExtractionPdfOptionsModalFromInput.dispatch('input');
   assert.equal(harness.elements.textExtractionPdfOptionsModalValidation.hidden, false);
-  assert.equal(harness.elements.textExtractionPdfOptionsModalValidation.getAttribute('aria-hidden'), 'false');
   assert.equal(harness.elements.textExtractionPdfOptionsModalValidation.textContent, '');
   assert.equal(harness.elements.textExtractionPdfOptionsModalContinue.disabled, true);
   assert.equal(harness.elements.textExtractionPdfOptionsModalSelectedCount.hidden, true);
@@ -221,7 +219,6 @@ test('invalid page selection remains exposed when its translated message is empt
   harness.translations['renderer.text_extraction.pdf_options.invalid_range'] = '   ';
   harness.applyTranslations();
   assert.equal(harness.elements.textExtractionPdfOptionsModalValidation.hidden, false);
-  assert.equal(harness.elements.textExtractionPdfOptionsModalValidation.getAttribute('aria-hidden'), 'false');
   assert.equal(harness.elements.textExtractionPdfOptionsModalValidation.textContent, '');
   assert.equal(harness.elements.textExtractionPdfOptionsModalFromInput.value, '0');
   assert.equal(harness.elements.textExtractionPdfOptionsModalContinue.disabled, true);
@@ -229,7 +226,6 @@ test('invalid page selection remains exposed when its translated message is empt
   harness.elements.textExtractionPdfOptionsModalAllPages.checked = true;
   harness.elements.textExtractionPdfOptionsModalAllPages.dispatch('change');
   assert.equal(harness.elements.textExtractionPdfOptionsModalValidation.hidden, true);
-  assert.equal(harness.elements.textExtractionPdfOptionsModalValidation.getAttribute('aria-hidden'), 'true');
   assert.equal(harness.elements.textExtractionPdfOptionsModalValidation.textContent, '');
   assert.equal(harness.elements.textExtractionPdfOptionsModalContinue.disabled, false);
   harness.elements.textExtractionPdfOptionsModalCancel.dispatch('click');
@@ -269,10 +265,8 @@ test('PDF options modal returns range selection and keep intent through the publ
 
   assert.equal(harness.elements.textExtractionPdfOptionsModalSelectedCount.textContent, 'Selected pages: 3');
   assert.equal(harness.elements.textExtractionPdfOptionsModalSelectedCount.hidden, false);
-  assert.equal(harness.elements.textExtractionPdfOptionsModalSelectedCount.getAttribute('aria-hidden'), 'false');
   assert.equal(harness.elements.textExtractionPdfOptionsModalValidation.textContent, '');
   assert.equal(harness.elements.textExtractionPdfOptionsModalValidation.hidden, true);
-  assert.equal(harness.elements.textExtractionPdfOptionsModalValidation.getAttribute('aria-hidden'), 'true');
   assert.equal(harness.elements.textExtractionPdfOptionsModalContinue.disabled, false);
 
   harness.translations['renderer.text_extraction.pdf_options.title'] = 'Opciones de PDF';

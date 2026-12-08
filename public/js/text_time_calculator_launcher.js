@@ -8,7 +8,7 @@
 // Responsibilities:
 // - Own the main-window calculator button DOM lookup and translation updates.
 // - Bind the calculator open action exactly once.
-// - Keep disabled and aria-disabled state synchronized with renderer locks.
+// - Keep native disabled state synchronized with renderer locks.
 // - Expose the stable window.TextTimeCalculatorLauncher surface consumed by renderer.js.
 
 (() => {
@@ -62,7 +62,6 @@
     if (!button) return;
     const nextLocked = !!locked;
     button.disabled = nextLocked;
-    button.setAttribute('aria-disabled', nextLocked ? 'true' : 'false');
   }
 
   // =============================================================================

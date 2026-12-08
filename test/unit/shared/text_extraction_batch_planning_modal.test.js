@@ -900,9 +900,7 @@ test('batch planning modal exposes direct all-pages and range controls for ordin
   const initialCount = findNodeByAttribute(harness.elements.textExtractionBatchPlanUnits, 'class', 'text-extraction-batch-plan-page-scope-count');
   const initialValidation = findNodeByAttribute(harness.elements.textExtractionBatchPlanUnits, 'class', 'text-extraction-batch-plan-page-scope-validation');
   assert.equal(initialCount.hidden, true);
-  assert.equal(initialCount.getAttribute('aria-hidden'), 'true');
   assert.equal(initialValidation.hidden, true);
-  assert.equal(initialValidation.getAttribute('aria-hidden'), 'true');
 
   assert.doesNotMatch(
     harness.elements.textExtractionBatchPlanUnits.innerHTML,
@@ -1331,18 +1329,14 @@ test('batch planning modal blocks start while a visible page-range draft is inva
   let count = findNodeByAttribute(harness.elements.textExtractionBatchPlanUnits, 'class', 'text-extraction-batch-plan-page-scope-count');
   let validation = findNodeByAttribute(harness.elements.textExtractionBatchPlanUnits, 'class', 'text-extraction-batch-plan-page-scope-validation');
   assert.equal(count.hidden, false);
-  assert.equal(count.getAttribute('aria-hidden'), 'false');
   assert.equal(validation.hidden, true);
-  assert.equal(validation.getAttribute('aria-hidden'), 'true');
 
   toInput.value = '';
   harness.elements.textExtractionBatchPlanUnits.dispatch('input', { target: toInput });
 
   assert.equal(validation.hidden, false);
-  assert.equal(validation.getAttribute('aria-hidden'), 'false');
   assert.equal(validation.textContent, '');
   assert.equal(count.hidden, true);
-  assert.equal(count.getAttribute('aria-hidden'), 'true');
   assert.equal(harness.elements.textExtractionBatchPlanStart.disabled, true);
   harness.elements.textExtractionBatchPlanStart.dispatch('click');
   assert.equal(harness.getActiveElement(), toInput);
@@ -1357,7 +1351,6 @@ test('batch planning modal blocks start while a visible page-range draft is inva
   count = findNodeByAttribute(harness.elements.textExtractionBatchPlanUnits, 'class', 'text-extraction-batch-plan-page-scope-count');
   validation = findNodeByAttribute(harness.elements.textExtractionBatchPlanUnits, 'class', 'text-extraction-batch-plan-page-scope-validation');
   assert.equal(validation.hidden, false);
-  assert.equal(validation.getAttribute('aria-hidden'), 'false');
   assert.equal(validation.textContent, '   ');
   assert.equal(toInput.value, '');
   assert.equal(harness.elements.textExtractionBatchPlanStart.disabled, true);
@@ -1367,10 +1360,8 @@ test('batch planning modal blocks start while a visible page-range draft is inva
 
   assert.equal(harness.elements.textExtractionBatchPlanStart.disabled, false);
   assert.equal(validation.hidden, true);
-  assert.equal(validation.getAttribute('aria-hidden'), 'true');
   assert.equal(validation.textContent, '');
   assert.equal(count.hidden, false);
-  assert.equal(count.getAttribute('aria-hidden'), 'false');
   assert.equal(count.textContent, 'Selected pages: 2');
   harness.translations['renderer.text_extraction.pdf_options.selected_page_count_label'] = '';
   harness.applyTranslations();

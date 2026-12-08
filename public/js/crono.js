@@ -98,7 +98,6 @@
   function setToggleChecked(toggleVF, isChecked) {
     if (!toggleVF) return;
     toggleVF.checked = !!isChecked;
-    toggleVF.setAttribute('aria-checked', isChecked ? 'true' : 'false');
   }
 
   function uiResetCrono({ cronoDisplay, realWpmDisplay, tToggle, playIconName = 'play' }) {

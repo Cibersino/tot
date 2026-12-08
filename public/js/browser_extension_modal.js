@@ -79,7 +79,6 @@
 
   function setTriggerInteractionLocked(locked) {
     trigger.disabled = locked;
-    trigger.setAttribute('aria-disabled', locked ? 'true' : 'false');
   }
 
   function setModalVisible(visible) {

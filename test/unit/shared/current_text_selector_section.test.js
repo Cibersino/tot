@@ -378,7 +378,6 @@ test('Spoiler remains disabled when persistence capability is unavailable', asyn
 
   assert.equal(toggle.checked, false);
   assert.equal(toggle.disabled, true);
-  assert.equal(toggle.getAttribute('aria-disabled'), 'true');
   assert.equal(harness.elements.textPreview.childNodes.length, 1);
 
   toggle.checked = true;
@@ -386,7 +385,6 @@ test('Spoiler remains disabled when persistence capability is unavailable', asyn
 
   assert.equal(toggle.checked, false);
   assert.equal(toggle.disabled, true);
-  assert.equal(toggle.getAttribute('aria-disabled'), 'true');
   assert.equal(harness.elements.textPreview.childNodes.length, 1);
 
   harness.api.setInteractionLocked(true);
@@ -395,7 +393,6 @@ test('Spoiler remains disabled when persistence capability is unavailable', asyn
 
   assert.equal(toggle.checked, true);
   assert.equal(toggle.disabled, true);
-  assert.equal(toggle.getAttribute('aria-disabled'), 'true');
 });
 
 test('Spanish and English define the Spoiler shared help source', () => {
