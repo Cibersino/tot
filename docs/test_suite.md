@@ -59,7 +59,7 @@ Current automated coverage maps back to this manual suite roughly as follows:
   * covers the production `RendererCombobox` contract in `select` and `editable` modes: ARIA/open state, value and action activation, pointer-hover active state, disabled options, one-open behavior, outside click, keyboard navigation/type-ahead, committed-text restoration, updates, focus, and destruction
   * supports the shared selector behavior exercised by `SM-07`, `SM-07A`, `SM-10A`, `SM-13`, `REG-PRESETS`, `REG-CALCULATOR`, `REG-IMPORT-08C`, and `REG-SNAPSHOTS`
 * `test/unit/shared/language_window.test.js`
-  * covers fixed-bilingual markup/status ownership, the unchanged visible filter/layout contract, first-run empty selection, persisted selection vs roving focus, keyboard activation, filtering, required-catalog failure, report-before-close ordering, and selection failure followed by a successful retry
+  * covers fixed-bilingual markup/status ownership, search normalization and catalog terms, ID filtering, selectable order, canonical-ID activation, first-run empty selection, persisted selection vs roving focus, keyboard activation, required-catalog failure, report-before-close ordering, and selection failure followed by a successful retry
   * supports parts of `REG-FR-01` and `REG-I18N-01`; it does not replace the documented screen-reader or real-window checks
 * `electron/settings.js`
   * supports parts of `REG-PERSIST`
@@ -2161,12 +2161,16 @@ nonconforming persisted data without migration or repair.
 2. Confirm the existing filter has focus and, with a screen reader or accessibility inspector, that the exact persisted current-language option is selected.
 3. Move keyboard focus to another option and confirm focus movement does not change the selected state.
 4. Select a different language with Enter or Space.
-5. Confirm UI text changes and number formatting remains consistent.
+5. Confirm UI text changes and number formatting remains consistent. Reopen the selector, including after selecting an unfamiliar UI language, and verify that its bilingual shell remains usable.
+6. Search `maori`, `espanol`, `中文`, `zh-Hans`, `chino`, `Chinese`, `mandarín`, `Mandarin`, and both qualified Chinese names. Verify the expected options, unchanged autonyms, ordering, and no duplicates; try a query with no results and clear it.
+7. Select an option found by an alternative term with the keyboard, reopen the selector, and confirm the canonical option remains selected. Repeat a selection using the pointer.
+8. Repeat the search and selection checks in the initial first-run chooser using an isolated fresh profile. Inspect focus and selected state with a supported screen reader or accessibility inspector.
 
 **Expected:**
 - Language Window shell remains fixed Spanish/English and does not depend on the active renderer language.
 - Current selection is exposed through `aria-selected` without a new visual selection style.
-- Language selection works and UI strings update.
+- Language selection works and UI strings update; alternative terms select and persist the original catalog ID, while clear restores all selectable options.
+- Shared Chinese terms show both script options; qualified terms distinguish them. Non-selectable overlays remain absent.
 - Numbers use correct separators per language settings.
 
 #### REG-I18N-02 Cross-window i18n consistency

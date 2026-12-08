@@ -89,6 +89,12 @@
       if (typeof rawNode.selectable !== 'boolean') throw new Error(`[language-resource-graph] selectable must be boolean for ${id}`);
       const label = requireString(rawNode.label, `languages[${index}].label`);
       if (
+        !Array.isArray(rawNode.searchTerms)
+        || rawNode.searchTerms.some((term) => typeof term !== 'string' || !term.trim())
+      ) {
+        throw new Error(`[language-resource-graph] searchTerms must be an array of non-empty strings for ${id}`);
+      }
+      if (
         !Array.isArray(rawNode.aliases)
         || rawNode.aliases.some((alias) => typeof alias !== 'string' || !alias.trim())
       ) {
@@ -112,6 +118,7 @@
         selectable: rawNode.selectable,
         label,
         aliases: Object.freeze(rawNode.aliases.map((alias) => alias.trim())),
+        searchTerms: Object.freeze(rawNode.searchTerms.map((term) => term.trim())),
       }));
     });
 

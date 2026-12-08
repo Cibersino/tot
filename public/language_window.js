@@ -88,6 +88,20 @@ let selectedLanguageId = '';
 // =============================================================================
 const getItems = () => Array.from(langList.querySelectorAll('.lang-item'));
 
+const normalizeSearchText = (text) => {
+  let latinBase = false;
+  let normalized = '';
+  for (const character of text.normalize('NFD')) {
+    if (/\p{Mark}/u.test(character)) {
+      if (!latinBase || !/\p{Diacritic}/u.test(character)) normalized += character;
+    } else {
+      latinBase = /\p{Script=Latin}/u.test(character);
+      normalized += character;
+    }
+  }
+  return normalized.normalize('NFC');
+};
+
 const setStatus = (statusId = STATUS_IDS.NONE, isError = false) => {
   if (statusId && !Object.prototype.hasOwnProperty.call(statusNodes, statusId)) {
     throw new Error(`[language] Unknown status identifier: ${statusId}`);
@@ -125,9 +139,12 @@ const setRovingIndex = (index, shouldFocus = true) => {
 };
 
 const renderList = () => {
-  const query = langFilter.value.trim().toLowerCase();
+  const query = normalizeSearchText(langFilter.value.trim());
+  const matcher = query ? new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'iu') : null;
   filteredLanguages = languages.filter((lang) => {
-    return lang.label.toLowerCase().includes(query) || lang.id.toLowerCase().includes(query);
+    return !matcher || [lang.label, lang.id, ...lang.searchTerms].some((text) => {
+      return matcher.test(normalizeSearchText(text));
+    });
   });
 
   langList.innerHTML = '';
@@ -267,7 +284,14 @@ const loadLanguages = async () => {
   try {
     if (!window.languageAPI || typeof window.languageAPI.getAvailableLanguages !== 'function') throw new Error('[language] getAvailableLanguages unavailable');
     const available = await window.languageAPI.getAvailableLanguages();
-    if (!Array.isArray(available) || !available.length || available.some((language) => !language || typeof language.id !== 'string' || typeof language.label !== 'string' || typeof language.localeTag !== 'string')) throw new Error('[language] required language catalog list is invalid');
+    if (!Array.isArray(available) || !available.length || available.some((language) => (
+      !language
+      || typeof language.id !== 'string'
+      || typeof language.label !== 'string'
+      || typeof language.localeTag !== 'string'
+      || !Array.isArray(language.searchTerms)
+      || language.searchTerms.some((term) => typeof term !== 'string' || !term.trim())
+    ))) throw new Error('[language] required language catalog list is invalid');
     languages = available;
   } catch (error) {
     log.error('BOOTSTRAP: required language catalog list unavailable; chooser cannot offer selections:', error);

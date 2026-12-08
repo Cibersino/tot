@@ -5,6 +5,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const languageResourceGraph = require('../../../public/js/lib/language_resource_graph');
+const languageCatalog = require('../../../i18n/languages.json');
 
 const languageWindowSource = fs.readFileSync(
   path.resolve(__dirname, '../../../public/language_window.js'),
@@ -124,9 +126,9 @@ function createElement(document, tagName = 'div') {
 
 async function createHarness({
   availableLanguages = [
-    { id: 'ar', label: 'العربية', localeTag: 'ar' },
-    { id: 'en', label: 'English', localeTag: 'en' },
-    { id: 'es', label: 'Español', localeTag: 'es' },
+    { id: 'ar', label: 'العربية', localeTag: 'ar', searchTerms: ['árabe', 'Arabic'] },
+    { id: 'en', label: 'English', localeTag: 'en', searchTerms: ['inglés'] },
+    { id: 'es', label: 'Español', localeTag: 'es', searchTerms: ['castellano', 'Spanish', 'Castilian'] },
   ],
   currentLanguage = 'en',
   availableLanguagesError = null,
@@ -470,6 +472,116 @@ test('first run has no selected option and empty filtering uses the external liv
   harness.langFilter.dispatch('input');
   assert.equal(harness.langList.children.length, 3);
   assert.equal(harness.statusNoMatches.hidden, true);
+});
+
+test('catalog search covers approved names, IDs and selectable ordering', async () => {
+  const graph = languageResourceGraph.validateCatalog(languageCatalog, { defaultLanguage: 'en' });
+  const availableLanguages = languageResourceGraph.getSelectableLanguages(graph).map(({ id, label, localeTag, searchTerms }) => ({ id, label, localeTag, searchTerms }));
+  const harness = await createHarness({ availableLanguages, currentLanguage: 'ja' });
+  const queries = [
+    ['english', ['en']], ['MAORI', ['mi']], ['maori', ['mi']], ['Māori', ['mi']],
+    ['maorí', ['mi']], ['portugues', ['pt']], ['espanol', ['es']], ['castellano', ['es']],
+    ['mapuzugun', ['arn']], ['euskera', ['eu']], ['Basque', ['eu']],
+    ['bengalí', ['bn']], ['Bengali', ['bn']], ['Bangla', ['bn']], ['catalán', ['ca']], ['Catalan', ['ca']],
+    ['japones', ['ja']], ['Japanese', ['ja']], ['Nihongo', ['ja']], ['ruso', ['ru']],
+    ['Russian', ['ru']], ['Russkiy', ['ru']], ['arabe', ['ar']], ['Arabic', ['ar']],
+    ['swahili', ['sw']], ['suajili', ['sw']], ['zulu', ['zu']], ['zulú', ['zu']],
+    ['Italian', ['it']], ['한국어', ['ko']], ['Hangugeo', ['ko']],
+    ['chino', ['zh-Hans', 'zh-Hant']], ['Chinese', ['zh-Hans', 'zh-Hant']],
+    ['mandarín', ['zh-Hans', 'zh-Hant']], ['Mandarin', ['zh-Hans', 'zh-Hant']],
+    ['zhongwen', ['zh-Hans', 'zh-Hant']], ['中文', ['zh-Hans', 'zh-Hant']],
+    ['chino simplificado', ['zh-Hans']], ['Simplified Chinese', ['zh-Hans']], ['简体中文', ['zh-Hans']],
+    ['chino tradicional', ['zh-Hant']], ['Traditional Chinese', ['zh-Hant']], ['繁體中文', ['zh-Hant']],
+    ['ZH-HANS', ['zh-Hans']], ['hans', ['zh-Hans']],
+  ];
+  for (const [query, expected] of queries) {
+    harness.langFilter.value = query;
+    harness.langFilter.dispatch('input');
+    const ids = harness.langList.children.map((item) => item.dataset.languageId);
+    expected.forEach((id) => assert.ok(ids.includes(id), `${query} should include ${id}`));
+    assert.equal(new Set(ids).size, ids.length, `${query} must not duplicate choices`);
+    assert.deepEqual(ids, availableLanguages.map((language) => language.id).filter((id) => ids.includes(id)));
+    assert.ok(!ids.includes('es-CL'));
+  }
+  for (const language of availableLanguages) {
+    for (const term of language.searchTerms) {
+      harness.langFilter.value = term;
+      harness.langFilter.dispatch('input');
+      assert.ok(harness.langList.children.some((item) => item.dataset.languageId === language.id), `${term} should include ${language.id}`);
+    }
+  }
+  harness.langFilter.value = 'chino simplificado';
+  harness.langFilter.dispatch('input');
+  assert.deepEqual(harness.langList.children.map((item) => item.dataset.languageId), ['zh-Hans']);
+  harness.langFilter.value = 'Traditional Chinese';
+  harness.langFilter.dispatch('input');
+  assert.deepEqual(harness.langList.children.map((item) => item.dataset.languageId), ['zh-Hant']);
+  harness.langFilter.value = '  ';
+  harness.langFilter.dispatch('input');
+  assert.deepEqual(harness.langList.children.map((item) => item.dataset.languageId), availableLanguages.map((language) => language.id));
+});
+
+test('search applies canonical normalization, script-aware marks and literal simple case folding', async () => {
+  const availableLanguages = [
+    { id: 'latin', label: 'Māori A\u1ab0', localeTag: 'en', searchTerms: ['alpha', 'beta', 'a.b'] },
+    { id: 'greek', label: 'ά Α\u1ab0 Σ', localeTag: 'el', searchTerms: [] },
+    { id: 'marked', label: 'A\u20dd', localeTag: 'en', searchTerms: [] },
+  ];
+  const harness = await createHarness({ availableLanguages });
+  const search = (query) => {
+    harness.langFilter.value = query;
+    harness.langFilter.dispatch('input');
+    return harness.langList.children.map((item) => item.dataset.languageId);
+  };
+  assert.deepEqual(search('Ma\u0304ori'), ['latin']);
+  assert.deepEqual(search('maori'), ['latin']);
+  assert.deepEqual(search('A\u1ab0'), ['latin', 'marked']);
+  assert.deepEqual(search('ά'), search('α\u0301'));
+  assert.deepEqual(search('ά'), ['greek']);
+  assert.deepEqual(search('Α\u1ab0'), ['greek']);
+  assert.deepEqual(search('\u1ab0'), ['greek']);
+  assert.deepEqual(search('ς'), ['greek']);
+  assert.deepEqual(search('A\u20dd'), ['marked']);
+  assert.deepEqual(search('alpha beta'), []);
+  assert.deepEqual(search('a.b'), ['latin']);
+  assert.deepEqual(search('a*b'), []);
+  assert.deepEqual(search('['), []);
+});
+
+test('alternative-term selection sends the canonical ID with the unchanged label', async () => {
+  const graph = languageResourceGraph.validateCatalog(languageCatalog, { defaultLanguage: 'en' });
+  const availableLanguages = languageResourceGraph.getSelectableLanguages(graph).map(({ id, label, localeTag, searchTerms }) => ({ id, label, localeTag, searchTerms }));
+  for (const method of ['keyboard', 'pointer']) {
+    const harness = await createHarness({ availableLanguages, currentLanguage: 'en', firstRun: method === 'keyboard' });
+    harness.langFilter.value = 'traditional Chinese';
+    harness.langFilter.dispatch('input');
+    const [item] = harness.langList.children;
+    assert.equal(item.dataset.languageId, 'zh-Hant');
+    assert.equal(item.children[0].textContent, '中文 (繁體)');
+    assert.equal(item.getAttribute('aria-selected'), 'false');
+    if (method === 'keyboard') {
+      harness.langFilter.dispatch('keydown', { key: 'ArrowDown' });
+      harness.langList.dispatch('keydown', { key: 'Enter', target: item });
+    } else {
+      harness.langList.dispatch('click', { target: item.children[0] });
+    }
+    await harness.settle();
+    assert.deepEqual(harness.selectedLanguages, ['zh-Hant']);
+    assert.equal(harness.getCloseCount(), 1);
+  }
+});
+
+test('malformed delivered search terms fail chooser bootstrap without fallback', async () => {
+  const events = [];
+  const harness = await createHarness({
+    firstRun: true,
+    availableLanguages: [{ id: 'en', label: 'English', localeTag: 'en', searchTerms: [' '] }],
+    reportBootstrapFailure: async () => { events.push('reported'); },
+    onClose() { events.push('closed'); },
+  });
+  assert.deepEqual(events, ['reported', 'closed']);
+  assert.equal(harness.langList.children.length, 0);
+  assert.match(String(harness.errors[0][1]), /required language catalog list is invalid/);
 });
 
 test('a non-selectable or undeclared current identity does not falsely select a language option', async () => {

@@ -41,6 +41,10 @@ Las variantes funcionan como capas de especialización mediante fallback directo
 
 Una relación de overlay existe solo cuando el catálogo declara explícitamente `parentId`. `es-CL` es un overlay no seleccionable de `es`, con recursos planos en `i18n/es-cl/`; conserva la función de sobrescribir solo diferencias chilenas. Un overlay no hereda automáticamente el scope de preferencias de su padre.
 
+### Búsqueda de idiomas en el catálogo
+
+Cada descriptor de `i18n/languages.json` declara `searchTerms`: un array de nombres alternativos no vacíos para la búsqueda de la ventana de idioma; usa `[]` cuando no se necesiten términos. El catálogo conserva los autónimos visibles. Estos términos no son `aliases`, IDs ni claves de traducción y no intervienen en recursos, locales ni preferencias; pueden compartirse entre idiomas. Incluye nombres comunes en español e inglés y variantes útiles, evitando duplicados que ya se encuentren por coincidencia parcial, equivalencia canónica, mayúsculas/minúsculas o diacríticos latinos. Esta revisión es editorial, no una restricción de unicidad del validador. Solo los descriptores seleccionables aparecen en la ventana.
+
 ### 3.2 Comprensibilidad amplia sin neutralización rígida
 
 La localización debe ser comprensible para usuarios nativos o competentes del idioma elegido. Esto no equivale a perseguir neutralidad rígida, a evitar toda marca local ni a reducir términos técnicos a la fórmula más plana posible.
