@@ -140,11 +140,6 @@
     return parent;
   }
 
-  function setElementVisibility(element, isVisible) {
-    element.hidden = isVisible !== true;
-    element.setAttribute('aria-hidden', isVisible === true ? 'false' : 'true');
-  }
-
   function getElementChildren(element) {
     if (!element) return [];
     if (element.children && typeof element.children.length === 'number') {
@@ -287,7 +282,7 @@
         ? String(root._totalPages || 1)
         : String(safeDraft.toPage);
     }
-    setElementVisibility(root._rangeGrid, uiState.showRange === true);
+    root._rangeGrid.hidden = uiState.showRange !== true;
     root._countEl.textContent = uiState.selectedCountText === null ? '' : uiState.selectedCountText;
     root._countEl.hidden = uiState.selectedCountText === null;
     root._validationEl.textContent = uiState.validationText === null ? '' : uiState.validationText;

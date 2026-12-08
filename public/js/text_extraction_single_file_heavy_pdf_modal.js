@@ -263,7 +263,6 @@
     btnUseNative.hidden = !canUseNative;
     const canRevealGeneratedPdf = hasRevealableGeneratedPdf && typeof onRevealGeneratedPdf === 'function';
     revealActions.hidden = !canRevealGeneratedPdf;
-    revealActions.setAttribute('aria-hidden', revealActions.hidden ? 'true' : 'false');
     btnReveal.hidden = !canRevealGeneratedPdf;
     btnReveal.disabled = !canRevealGeneratedPdf;
 

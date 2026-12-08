@@ -291,12 +291,10 @@
 
     if (!optionStates.length) {
       sectionEl.hidden = true;
-      sectionEl.setAttribute('aria-hidden', 'true');
       return;
     }
 
     sectionEl.hidden = false;
-    sectionEl.setAttribute('aria-hidden', 'false');
     optionStates.forEach((optionState) => {
       optionsEl.appendChild(createCheckboxOption(category, optionState));
     });

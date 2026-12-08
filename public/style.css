@@ -366,7 +366,10 @@ body {
 .text-extraction-pdf-options-modal-selected-count[hidden],
 .text-extraction-pdf-options-modal-keep-option[hidden],
 .text-extraction-pdf-options-modal-validation[hidden],
-.text-extraction-apply-modal-saved-pdf[hidden] {
+.text-extraction-apply-modal-saved-pdf[hidden],
+.text-extraction-batch-plan-page-scope-range-grid[hidden],
+.text-extraction-single-file-heavy-modal-details-actions[hidden],
+.reading-test-entry-modal-group[hidden] {
   display: none;
 }
 
