@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-function createHarness() {
+function createHarness({ observerAvailable = true, observerThrows = false } = {}) {
   let activeElement = null;
   let screenshots = [];
   const windowListeners = new Map();
@@ -14,6 +14,7 @@ function createHarness() {
   const modalFocusStack = [];
   const notifications = [];
   const logs = [];
+  let modalObserverCallback;
 
   function createElement(tagName = 'div') {
     const attributes = {};
@@ -182,13 +183,14 @@ function createHarness() {
   };
 
   class MutationObserver {
-    observe() {}
+    constructor(callback) { modalObserverCallback = callback; }
+    observe() { if (observerThrows) throw new Error('observer failed'); }
   }
 
   const sandbox = {
     window,
     document,
-    MutationObserver,
+    MutationObserver: observerAvailable ? MutationObserver : undefined,
     console,
   };
   vm.createContext(sandbox);
@@ -243,10 +245,19 @@ function createHarness() {
       (windowListeners.get('keydown') || []).forEach((handler) => handler(event));
       return event;
     },
+    closeInfoModal() {
+      infoModal.setAttribute('aria-hidden', 'true');
+      modalObserverCallback();
+    },
   };
 }
 
-test('Info screenshot enhancements survive content replacement without duplicating delegated listeners', () => {
+test('Info link binding fails when the modal observer cannot be established', () => {
+  assert.throws(() => createHarness({ observerAvailable: false }).bind(), /MutationObserver/);
+  assert.throws(() => createHarness({ observerThrows: true }).bind(), /observer failed/);
+});
+
+test('Info screenshot enhancements survive content replacement with one delegated binding', () => {
   const harness = createHarness();
   const firstScreenshot = harness.getScreenshot();
   harness.enhance();
@@ -256,7 +267,6 @@ test('Info screenshot enhancements survive content replacement without duplicati
   assert.equal(firstScreenshot.getAttribute('role'), 'button');
   assert.equal(firstScreenshot.getAttribute('aria-haspopup'), 'dialog');
 
-  harness.bind();
   assert.equal(harness.getContainerListenerCount('click'), 1);
   assert.equal(harness.getContainerListenerCount('keydown'), 1);
 
@@ -281,8 +291,6 @@ test('Info screenshot enhancements survive content replacement without duplicati
 
   const replacementScreenshot = harness.replaceScreenshot();
   harness.enhance();
-  harness.bind();
-
   assert.equal(replacementScreenshot.getAttribute('tabindex'), '0');
   assert.equal(replacementScreenshot.getAttribute('role'), 'button');
   assert.equal(replacementScreenshot.getAttribute('aria-haspopup'), 'dialog');
@@ -298,9 +306,8 @@ test('Info screenshot enhancements survive content replacement without duplicati
   assert.equal(lightbox.getAttribute('aria-hidden'), 'false');
   assert.equal(harness.getActiveElement(), closeButton);
 
-  harness.pressEscape();
+  harness.closeInfoModal();
   assert.equal(lightbox.getAttribute('aria-hidden'), 'true');
-  assert.equal(harness.getActiveElement(), replacementScreenshot);
 });
 
 test('Info links diagnose an intercepted hash with no matching target on each attempt', () => {

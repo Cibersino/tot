@@ -40,7 +40,6 @@
 
   const { DEFAULT_LANG } = AppConstants;
   const { getLanguageDirection, loadLocalizedDocument, msgRenderer, tRenderer } = RendererI18n;
-  const { bindInfoModalLinks, enhanceInfoModalScreenshots } = window.InfoModalLinks || {};
 
   // =============================================================================
   // Shared state
@@ -50,6 +49,7 @@
   let infoModalClose = null;
   let infoModalTitle = null;
   let infoModalContent = null;
+  let infoModalLinks = null;
   let getCurrentLanguage = null;
   let openInfoModalKey = '';
   let infoModalRenderVersion = 0;
@@ -376,7 +376,7 @@
       return;
     }
     panel.scrollTop = preservedUiState ? preservedUiState.scrollTop : 0;
-    if (documentUnavailableForOpenInstance) {
+    if (!infoModalLinks || documentUnavailableForOpenInstance) {
       renderUnavailableDocument(infoDialogLabel);
       return;
     }
@@ -406,12 +406,7 @@
       infoModalContent.setAttribute('lang', effectiveDocumentLocale);
       infoModalContent.setAttribute('dir', getLanguageDirection(effectiveDocumentLocale));
     }
-    if (typeof bindInfoModalLinks === 'function' && typeof enhanceInfoModalScreenshots === 'function') {
-      enhanceInfoModalScreenshots(infoModalContent);
-      bindInfoModalLinks(infoModalContent);
-    } else {
-      log.warn('InfoModalLinks lifecycle helpers unavailable; modal links and screenshot keyboard support will use default behavior.');
-    }
+    infoModalLinks.enhanceInfoModalScreenshots(infoModalContent);
     if (key === 'acerca_de') {
       await hydrateAboutVersion(infoModalContent, currentRender);
       await hydrateAboutEnvironment(infoModalContent, currentRender);
@@ -463,9 +458,7 @@
     const loading = document.getElementById('infoModalLoading');
     if (loading) loading.textContent = tRenderer('renderer.info.loading');
     if (infoModalClose) infoModalClose.setAttribute('aria-label', tRenderer('renderer.info.close_aria'));
-    if (window.InfoModalLinks && typeof window.InfoModalLinks.applyTranslations === 'function') {
-      window.InfoModalLinks.applyTranslations();
-    }
+    if (infoModalLinks) infoModalLinks.applyTranslations();
     void refreshOpenModal().catch((error) => {
       log.warn('Open Info modal language refresh failed (ignored):', error);
     });
@@ -494,6 +487,19 @@
       close();
     });
     uiBound = true;
+    try {
+      const integration = window.InfoModalLinks;
+      if (!infoModalContent || !integration
+        || typeof integration.bindInfoModalLinks !== 'function'
+        || typeof integration.enhanceInfoModalScreenshots !== 'function'
+        || typeof integration.applyTranslations !== 'function') {
+        throw new Error('[info-modal] InfoModalLinks integration unavailable');
+      }
+      integration.bindInfoModalLinks(infoModalContent);
+      infoModalLinks = integration;
+    } catch (error) {
+      log.warn('InfoModalLinks integration failed; Info documents unavailable for this renderer lifetime:', error);
+    }
   }
 
   window.InfoModal = { init, open, isOpen, applyTranslations };

@@ -2247,7 +2247,7 @@ test('open Info Modal refresh uses the effective document language and preserves
   assert.equal(harness.errors.length, 0);
 });
 
-test('main renderer enhances and binds Info Modal content after each completed render', async () => {
+test('main renderer binds Info Modal once and enhances each completed render', async () => {
   const harness = await createRendererHarness({
     async loadLocalizedDocument(_documentId, language) {
       return {
@@ -2274,7 +2274,7 @@ test('main renderer enhances and binds Info Modal content after each completed r
   ];
   const infoModalLinkCalls = harness.getInfoModalLinkCalls();
   assert.deepEqual(infoModalLinkCalls.enhancedContents, renderedContents);
-  assert.deepEqual(infoModalLinkCalls.boundContents, renderedContents);
+  assert.deepEqual(infoModalLinkCalls.boundContents, ['']);
   assert.equal(harness.errors.length, 0);
 });
 

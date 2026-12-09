@@ -56,7 +56,6 @@
   let lightboxEl = null;
   let lightboxImageEl = null;
   let lightboxCloseButtonEl = null;
-  let modalStateObserver = null;
 
   function ensureLightbox() {
     if (lightboxEl) return lightboxEl;
@@ -153,20 +152,8 @@
   }
 
   function ensureModalObserver() {
-    if (modalStateObserver) return;
-    if (typeof MutationObserver !== 'function') {
-      log.warn(
-        'Info media lightbox: MutationObserver unavailable; automatic closure when the info modal closes is unavailable.'
-      );
-      return;
-    }
     const infoModal = document.getElementById('infoModal');
-    if (!infoModal) {
-      log.warn('Info media lightbox: info modal unavailable; automatic closure cannot be observed.');
-      return;
-    }
-
-    modalStateObserver = new MutationObserver(() => {
+    const modalStateObserver = new MutationObserver(() => {
       if (infoModal.getAttribute('aria-hidden') === 'true') {
         closeLightbox();
       }
@@ -200,8 +187,6 @@
   }
 
   function bindInfoModalLinks(container) {
-    if (!container || container.dataset.externalLinksBound === '1') return;
-    container.dataset.externalLinksBound = '1';
     ensureModalObserver();
 
     const openScreenshot = (screenshot, event) => {
