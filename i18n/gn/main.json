@@ -83,6 +83,7 @@
       "interface_problem_title": "Interfaz rehegua apañuãi",
       "renderer_i18n_failure_message": "Interfaz ndaikatúi omyenyhẽ iñe’ẽ mba’e oikotevẽva. Ovetã oñembotýta.",
       "renderer_settings_listener_failure_message": "Interfaz ndaikatúi omopyenda sincronización oñeikotevẽva configuración ndive. Ovetã oñembotýta.",
+      "reading_test_init_listener_failure_message": "Moñe’ẽ test ovetã ndaikatúi ohupyty umi dato oñeikotevẽva ko tembiaporãme. Ovetã oñembotýta.",
       "window_problem_title": "Ovetã rehegua apañuãi",
       "text_time_calculator_initial_document_failure_message": "Papaha pya’e ndaikatúi oñemyenyhẽ ha oñembotýta.",
       "preset_modal_initial_document_failure_message": "Modal preset ndaikatúi oñemyenyhẽ ha oñembotýta.",

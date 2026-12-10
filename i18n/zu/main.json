@@ -83,6 +83,7 @@
       "interface_problem_title": "Inkinga kusixhumi esibonakalayo",
       "renderer_i18n_failure_message": "Isixhumi esibonakalayo asikwazanga ukulayisha izinsiza zolimi ezidingekayo. Iwindi lizovalwa.",
       "renderer_settings_listener_failure_message": "Isixhumi esibonakalayo asikwazanga ukusungula ukuvumelanisa okudingekayo nezilungiselelo. Iwindi lizovalwa.",
+      "reading_test_init_listener_failure_message": "Iwindi lokuhlola ukufunda alikwazanga ukwamukela idatha edingekayo kulesi sinyathelo. Iwindi lizovalwa.",
       "window_problem_title": "Inkinga efasiteleni",
       "text_time_calculator_initial_document_failure_message": "Isibali esisheshayo asikwazanga ukulayishwa futhi sizovalwa.",
       "preset_modal_initial_document_failure_message": "I-modal yephrezethi ayikwazanga ukulayishwa futhi izovalwa.",
