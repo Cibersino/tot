@@ -640,7 +640,7 @@ Estados de revisión recomendados:
       "interface_problem_title": {
         "es": "Problema con la interfaz",
         "en": "Interface problem"
-        // [PROPÓSITO] Título contextual compartido por los diálogos nativos de fallo de recursos requeridos o sincronización de la interfaz.
+        // [PROPÓSITO] Título contextual compartido por los diálogos nativos de fallo de recursos requeridos, sincronización o inicialización de la interfaz.
       },
       "renderer_i18n_failure_message": {
         "es": "La interfaz no pudo cargar sus recursos de idioma necesarios. La ventana se cerrará.",
@@ -650,6 +650,11 @@ Estados de revisión recomendados:
       "renderer_settings_listener_failure_message": {
         "es": "La interfaz no pudo establecer la sincronización necesaria con la configuración. La ventana se cerrará.",
         "en": "The interface could not establish the required settings synchronization. The window will close."
+      },
+      "reading_test_init_listener_failure_message": {
+        "es": "La ventana de la prueba de lectura no pudo recibir los datos necesarios para este paso. La ventana se cerrará.",
+        "en": "The reading test window could not receive the data needed for this step. The window will close."
+        // [PROPÓSITO] Diálogo nativo cuando la ventana de resultados o preguntas de la prueba de lectura no puede establecer la recepción de sus datos iniciales; se intenta cerrar esa ventana. No afirma que se hayan perdido la medición o respuestas ya admitidas.
       },
       "window_problem_title": {
         "es": "Problema con la ventana",

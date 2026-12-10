@@ -138,6 +138,30 @@ async function flushAsyncWork() {
   await new Promise((resolve) => setTimeout(resolve, 0));
 }
 
+test('calculator closes locally when early required dependencies cannot be established', () => {
+  const source = fs.readFileSync(path.resolve(__dirname, '../../../public/text_time_calculator.js'), 'utf8');
+  const i18n = { getPreferenceScope() {}, transitionRendererTranslations() {}, tRenderer() {} };
+  for (const scenario of [
+    { name: 'missing logger', window: {} },
+    { name: 'throwing logger', window: { getLogger() { throw new Error('logger failed'); } } },
+    { name: 'missing format owner', window: { getLogger() { return { error() {} }; }, RendererI18n: i18n } },
+    { name: 'throwing format factory', window: {
+      getLogger() { return { error() {} }; }, RendererI18n: i18n,
+      FormatCore: { createFormatUtils() { throw new Error('factory failed'); } },
+      StopwatchTimeCore: { createStopwatchTimeUtils() {} },
+      ReadingDurationUtils: { getEstimatedReadingSeconds() {}, getWordsForDurationSeconds() {}, getWpmForDurationSeconds() {} },
+      TextTimeCalculatorCore: { createTextTimeCalculatorUtils() {} },
+      AppConstants: { DEFAULT_LANG: 'en' }, RendererCombobox: { create() {} },
+    } },
+  ]) {
+    let closes = 0;
+    scenario.window.close = () => { closes += 1; };
+    const context = vm.createContext({ window: scenario.window, console: { error() {} } });
+    assert.throws(() => vm.runInContext(source, context), undefined, scenario.name);
+    assert.equal(closes, 1, scenario.name);
+  }
+});
+
 async function createHarness({
   initialLanguage = 'es',
   failTranslationApplicationLanguage = '',

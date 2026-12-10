@@ -13,14 +13,34 @@
 // - Render inline validation without toasts or developer noise for normal input mistakes.
 
 (() => {
+  let log = null;
+  function failCalculatorBootstrap(error) {
+    if (log) log.error('Text-time calculator bootstrap failed; closing window:', error);
+    else console.error('Text-time calculator bootstrap failed; closing window:', error);
+    try {
+      if (typeof window.close === 'function') window.close();
+    } catch (closeError) {
+      if (log) log.error('Text-time calculator bootstrap close failed:', closeError);
+      else console.error('Text-time calculator bootstrap close failed:', closeError);
+    }
+    throw error;
+  }
+
+  function initializeRequiredCalculatorDependency(initialize) {
+    try {
+      return initialize();
+    } catch (error) {
+      return failCalculatorBootstrap(error);
+    }
+  }
   // =============================================================================
   // Runtime dependencies and owner surfaces
   // =============================================================================
   // This window depends on stable renderer-owned globals for logging, i18n, formatting, reading duration, clock parsing, calculator math, and default language.
   if (typeof window.getLogger !== 'function') {
-    throw new Error('[text_time_calculator] window.getLogger unavailable; cannot continue');
+    failCalculatorBootstrap(new Error('[text_time_calculator] window.getLogger unavailable; cannot continue'));
   }
-  const log = window.getLogger('text-time-calculator');
+  log = initializeRequiredCalculatorDependency(() => window.getLogger('text-time-calculator'));
 
   const textTimeCalculatorApi = window.textTimeCalculatorAPI || null;
   const canGetSettings = !!textTimeCalculatorApi
@@ -43,12 +63,12 @@
 
   const formatCore = window.FormatCore || null;
   if (!formatCore || typeof formatCore.createFormatUtils !== 'function') {
-    throw new Error('[text_time_calculator] FormatCore.createFormatUtils unavailable; cannot continue');
+    failCalculatorBootstrap(new Error('[text_time_calculator] FormatCore.createFormatUtils unavailable; cannot continue'));
   }
 
   const stopwatchTimeCore = window.StopwatchTimeCore || null;
   if (!stopwatchTimeCore || typeof stopwatchTimeCore.createStopwatchTimeUtils !== 'function') {
-    throw new Error('[text_time_calculator] StopwatchTimeCore.createStopwatchTimeUtils unavailable; cannot continue');
+    failCalculatorBootstrap(new Error('[text_time_calculator] StopwatchTimeCore.createStopwatchTimeUtils unavailable; cannot continue'));
   }
 
   const readingDurationUtils = window.ReadingDurationUtils || null;
@@ -56,23 +76,23 @@
     || typeof readingDurationUtils.getEstimatedReadingSeconds !== 'function'
     || typeof readingDurationUtils.getWordsForDurationSeconds !== 'function'
     || typeof readingDurationUtils.getWpmForDurationSeconds !== 'function') {
-    throw new Error('[text_time_calculator] ReadingDurationUtils unavailable; cannot continue');
+    failCalculatorBootstrap(new Error('[text_time_calculator] ReadingDurationUtils unavailable; cannot continue'));
   }
 
   const calculatorCore = window.TextTimeCalculatorCore || null;
   if (!calculatorCore || typeof calculatorCore.createTextTimeCalculatorUtils !== 'function') {
-    throw new Error('[text_time_calculator] TextTimeCalculatorCore.createTextTimeCalculatorUtils unavailable; cannot continue');
+    failCalculatorBootstrap(new Error('[text_time_calculator] TextTimeCalculatorCore.createTextTimeCalculatorUtils unavailable; cannot continue'));
   }
 
   const { AppConstants } = window;
   if (!AppConstants || typeof AppConstants.DEFAULT_LANG !== 'string' || !AppConstants.DEFAULT_LANG.trim()) {
-    throw new Error('[text_time_calculator] AppConstants.DEFAULT_LANG unavailable; cannot continue');
+    failCalculatorBootstrap(new Error('[text_time_calculator] AppConstants.DEFAULT_LANG unavailable; cannot continue'));
   }
 
   const DEFAULT_LANG = AppConstants.DEFAULT_LANG;
   const rendererCombobox = window.RendererCombobox || null;
   if (!rendererCombobox || typeof rendererCombobox.create !== 'function') {
-    throw new Error('[text_time_calculator] RendererCombobox unavailable; cannot continue');
+    failCalculatorBootstrap(new Error('[text_time_calculator] RendererCombobox unavailable; cannot continue'));
   }
   const {
     getPreferenceScope,
@@ -80,24 +100,24 @@
     transitionRendererTranslations,
   } = rendererI18n;
 
-  const formatUtils = formatCore.createFormatUtils({
+  const formatUtils = initializeRequiredCalculatorDependency(() => formatCore.createFormatUtils({
     DEFAULT_LANG,
     getPreferenceScope,
-  });
-  const stopwatchUtils = stopwatchTimeCore.createStopwatchTimeUtils();
+  }));
+  const stopwatchUtils = initializeRequiredCalculatorDependency(() => stopwatchTimeCore.createStopwatchTimeUtils());
   const integerFormatState = {
     format(value) {
       return String(value);
     },
   };
-  const calculatorUtils = calculatorCore.createTextTimeCalculatorUtils({
+  const calculatorUtils = initializeRequiredCalculatorDependency(() => calculatorCore.createTextTimeCalculatorUtils({
     getEstimatedReadingSeconds: readingDurationUtils.getEstimatedReadingSeconds,
     getWordsForDurationSeconds: readingDurationUtils.getWordsForDurationSeconds,
     getWpmForDurationSeconds: readingDurationUtils.getWpmForDurationSeconds,
     formatClockSeconds: stopwatchUtils.formatClockSeconds,
     parseClockSeconds: stopwatchUtils.parseClockSeconds,
     formatInteger: (value) => integerFormatState.format(value),
-  });
+  }));
 
   // =============================================================================
   // DOM references and field schema
@@ -145,12 +165,12 @@
   };
 
   if (!targetLabel || !targetHost || !formulaValidation) {
-    throw new Error('[text_time_calculator] Required DOM unavailable; cannot continue');
+    failCalculatorBootstrap(new Error('[text_time_calculator] Required DOM unavailable; cannot continue'));
   }
   fieldNames.forEach((field) => {
     const entry = fields[field];
     if (!entry.label || !entry.input || !entry.output || !entry.validation) {
-      throw new Error(`[text_time_calculator] Missing DOM for field: ${field}`);
+      failCalculatorBootstrap(new Error(`[text_time_calculator] Missing DOM for field: ${field}`));
     }
   });
   calculatorInteractionControlsInitialized = true;

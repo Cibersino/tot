@@ -656,6 +656,7 @@ test('Reading Test renderer scripts fail-close direct pre-wiring bootstrap abort
         getLogger() {
           return {
             debug() {},
+            warn() {},
             error(...args) {
               apiErrors.push(args);
             },
@@ -674,6 +675,33 @@ test('Reading Test renderer scripts fail-close direct pre-wiring bootstrap abort
     assert.equal(incompleteApiCloseCalls, 1);
     assert.equal(apiErrors.length, 1);
   });
+});
+
+test('Result and Questions report an unavailable init listener with local fallback', () => {
+  for (const [file, apiName] of [
+    ['reading_test_result.js', 'readingTestResultAPI'],
+    ['reading_test_questions.js', 'readingTestQuestionsAPI'],
+  ]) {
+    for (const mode of ['available', 'absent', 'throws']) {
+      const reports = [];
+      let closes = 0;
+      const api = {};
+      if (mode !== 'absent') api.reportRendererI18nFailure = (payload) => {
+        reports.push(payload.kind);
+        if (mode === 'throws') throw new Error('reporter unavailable');
+      };
+      const window = {
+        [apiName]: api,
+        getLogger() { return { error() {}, warn() {} }; },
+        close() { closes += 1; },
+      };
+      const context = vm.createContext({ window, document: { addEventListener() {} }, console });
+      const source = fs.readFileSync(path.resolve(__dirname, '../../../public', file), 'utf8');
+      assert.throws(() => vm.runInContext(source, context), /onInitData unavailable/);
+      assert.deepEqual(reports, mode === 'absent' ? [] : ['init-listener']);
+      assert.equal(closes, mode === 'available' ? 0 : 1);
+    }
+  }
 });
 
 test('Reading Test renderer scripts report an unavailable settings listener before DOM wiring', () => {
@@ -945,9 +973,9 @@ test('Questions contains synchronous init-listener registration failures', async
     if (scenario.deliverPayloadAfterFailure) harness.callbacks.initData(questionPayload);
     await flushRendererWork();
 
-    assert.equal(harness.getCloseCalls(), 1);
+    assert.equal(harness.getCloseCalls(), 0);
     assert.equal(harness.getGetSettingsCalls(), 0);
-    assert.equal(harness.getReporterCalls(), 0);
+    assert.equal(harness.getReporterCalls(), 1);
     assert.equal(harness.getSettingsListenerRegistrations(), 0);
     assert.ok(harness.getErrorLogEntries().some(([message, error]) => (
       /onInitData/u.test(message) && error === registrationError

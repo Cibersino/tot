@@ -21,6 +21,7 @@ function createDeferred() {
 }
 
 function readRendererValue(language, key) {
+  if (language === 'app-french-canada') language = 'en';
   const bundle = JSON.parse(fs.readFileSync(
     path.resolve(__dirname, `../../../i18n/${language}/renderer.json`),
     'utf8'
@@ -104,6 +105,7 @@ function createNoopSurface(overrides = {}) {
 async function createRendererHarness({
   absentElectronMethods = [],
   currentTextRuntimeOverrides = {},
+  currentTextSelectorOverrides = {},
   textExtractionEntryOverrides = {},
   useRealTextExtractionEntry = false,
   deferStartupReady = false,
@@ -115,6 +117,7 @@ async function createRendererHarness({
   loadLocalizedDocument = null,
   browserExtensionModalOverrides = {},
   notifyOverrides = {},
+  requestAnimationFrameOverride = null,
   presetValue = '',
   mainLogoLinksAvailable = true,
   mainLogoLinksOverride = null,
@@ -263,6 +266,7 @@ async function createRendererHarness({
   const currentTextSelectorSection = createNoopSurface({
     bindActions(actions) { selectorActions = actions; },
     setEditorLaunchPending(value) { pendingStates.push(value); },
+    ...currentTextSelectorOverrides,
   });
   const readingSpeedTestUi = createNoopSurface({
     hasBlockingModalOpen() { return false; },
@@ -525,7 +529,7 @@ async function createRendererHarness({
         menuActionHandlers.set(actionId, handler);
       },
     },
-    requestAnimationFrame(callback) { callback(); },
+    requestAnimationFrame: requestAnimationFrameOverride || ((callback) => callback()),
   };
 
   const sandbox = {
@@ -1921,6 +1925,54 @@ for (const scenario of [
   });
 }
 
+test('settings language change dispatches its refresh before reporting catalog degradation', async () => {
+  const events = [];
+  let loads = 0;
+  const harness = await createRendererHarness({
+    wpmControlsOverrides: { async loadPresets() {
+      loads += 1;
+      return { catalogFailure: loads === 1 ? 'none' : 'partial', selectionOutcome: { wpmChanged: true } };
+    } },
+    currentTextRuntimeOverrides: { requestDerivedRefresh() { events.push('refresh'); } },
+    notifyOverrides: { alert() { events.push('notice'); throw new Error('notice failed'); } },
+  });
+  events.length = 0;
+  await harness.subscriptions.settingsChanged({ language: 'es', modeConteo: 'preciso' });
+  assert.deepEqual(events, ['refresh', 'notice']);
+  assert.deepEqual(harness.errors.map(([message]) => message), ['Default preset catalog failure notice failed:']);
+});
+
+for (const operation of ['created', 'delete', 'restore']) {
+  test(`preset ${operation} dispatches the selection outcome before the catalog notice`, async () => {
+    const events = [];
+    const settingsSnapshot = { language: 'en' };
+    let startup = true;
+    const result = () => ({ catalogFailure: 'complete', selectionOutcome: { wpmChanged: true } });
+    const harness = await createRendererHarness({
+      presetValue: 'Selected',
+      wpmControlsOverrides: {
+        async loadPresets() { if (startup) { startup = false; return { selectionOutcome: null }; } return result(); },
+        async handlePresetCreated() { return result(); },
+      },
+      currentTextRuntimeOverrides: { requestTimeOnlyRefresh() { events.push('refresh'); } },
+      notifyOverrides: { alert() { events.push('notice'); throw new Error('notice failed'); } },
+      electronMethodOverrides: {
+        async requestDeletePreset() { return { ok: true, preferenceScopeId: 'en', settingsSnapshot }; },
+        async requestRestoreDefaults() { return { ok: true, preferenceScopeId: 'en', settingsSnapshot }; },
+      },
+    });
+    events.length = 0;
+    if (operation === 'created') {
+      await harness.subscriptions.presetCreated({ preset: { name: 'New' }, preferenceScopeId: 'en', settingsSnapshot });
+    } else {
+      harness.getElement(operation === 'delete' ? 'btnDeletePreset' : 'btnResetDefaultPresets').dispatch('click');
+      await flushAsyncWork();
+    }
+    assert.deepEqual(events, ['refresh', 'notice']);
+    assert.deepEqual(harness.errors.map(([message]) => message), ['Default preset catalog failure notice failed:']);
+  });
+}
+
 test('main renderer applies independent settings after a recoverable language transition failure', async () => {
   const transitionFailure = new Error('Cannot prepare Spanish translations');
   transitionFailure.rendererI18nTransition = {
@@ -1993,6 +2045,104 @@ test('main renderer retains brand-logo action admission after terminal i18n fail
   await harness.subscriptions.settingsChanged({ language: 'es', modeConteo: 'preciso' });
 
   assert.equal(canAcceptBrandLinkAction(), true);
+});
+
+for (const pending of [false, true]) {
+  test(`READY synchronizes and schedules settlement before notices with initial processing ${pending ? 'active' : 'inactive'}`, async () => {
+    const events = [];
+    const harness = await createRendererHarness({
+      deferStartupReady: true,
+      statusUiOverrides: { isCurrentTextAreaPendingActive: () => pending },
+      browserExtensionModalOverrides: { setInteractionLocked(locked) { events.push(['sync', locked]); } },
+      startupSplashOverrides: { remove() { events.push(['splash']); } },
+      requestAnimationFrameOverride() { events.push(['schedule']); },
+      electronMethodOverrides: {
+        async getCurrentTextProcessingState() {
+          return { ok: true, state: { active: pending, requestId: pending ? 1 : 0, sinceEpochMs: null, source: 'main', action: 'initial_load' } };
+        },
+        sendStartupSplashRemoved() { events.push(['ack']); },
+      },
+      wpmControlsOverrides: { async loadPresets() { return { catalogFailure: 'partial', selectionOutcome: null }; } },
+      notifyOverrides: {
+        toast() { events.push(['spellcheck']); throw new Error('toast failure'); },
+        alert() { events.push(['catalog']); throw new Error('alert failure'); },
+      },
+    });
+    await flushAsyncWork();
+    assert.deepEqual(harness.errors, []);
+    harness.subscriptions.spellcheckAvailabilityFailed();
+    events.length = 0;
+    await harness.completeStartupReady();
+    assert.deepEqual(events, [['sync', pending], ['splash'], ['ack'], ['schedule'], ['spellcheck'], ['catalog']]);
+    assert.deepEqual(harness.errors.map(([message]) => message), [
+      'Spellcheck availability notice failed:',
+      'Default preset catalog failure notice failed:',
+    ]);
+  });
+}
+
+test('READY synchronization failure reports before splash removal and acknowledgment', async () => {
+  const events = [];
+  let failSync = false;
+  const harness = await createRendererHarness({
+    deferStartupReady: true,
+    browserExtensionModalOverrides: { setInteractionLocked() { if (failSync) throw new Error('sync failed'); } },
+    startupSplashOverrides: { remove() { events.push('splash'); } },
+    electronMethodOverrides: {
+      sendStartupSplashRemoved() { events.push('ack'); },
+      reportRendererStartupFailure(payload) { events.push(payload.kind); },
+    },
+  });
+  await flushAsyncWork();
+  assert.deepEqual(harness.errors, []);
+  failSync = true;
+  await harness.completeStartupReady();
+  assert.deepEqual(events, ['renderer-core-ready']);
+  assert.deepEqual(harness.errors.map(([message]) => message), [
+    'Error synchronizing interaction state during renderer READY:',
+  ]);
+});
+
+test('required asynchronous preview initialization failure is reported', async () => {
+  const reports = [];
+  const previewError = new Error('preview failed');
+  const harness = await createRendererHarness({
+    deferStartupReady: true,
+    expectStartupError: true,
+    currentTextSelectorOverrides: { setPreviewSpoilerEnabled() { throw previewError; } },
+    electronMethodOverrides: { reportRendererStartupFailure(payload) { reports.push(payload.kind); } },
+  });
+  await flushAsyncWork();
+  assert.deepEqual(reports, ['required-initialization']);
+  assert.deepEqual(harness.errors, [['Error initializing renderer:', previewError]]);
+});
+
+test('optional app configuration failure retains default startup behavior', async () => {
+  const reports = [];
+  const harness = await createRendererHarness({
+    electronMethodOverrides: {
+      async getAppConfig() { throw new Error('optional config unavailable'); },
+      reportRendererStartupFailure(payload) { reports.push(payload.kind); },
+    },
+  });
+  assert.deepEqual(reports, []);
+  assert.equal(harness.getElement('startupSplash').removed, true);
+  assert.ok(harness.warnings.some(([message]) => /getAppConfig failed/.test(message)));
+});
+
+test('unmarked startup language exception uses the required startup owner', async () => {
+  const reports = [];
+  const transitionError = new Error('unexpected transition failure');
+  const harness = await createRendererHarness({
+    deferStartupReady: true,
+    expectStartupError: true,
+    transitionFailureLanguage: 'en',
+    transitionFailure: transitionError,
+    electronMethodOverrides: { reportRendererStartupFailure(payload) { reports.push(payload.kind); } },
+  });
+  await flushAsyncWork();
+  assert.deepEqual(reports, ['required-initialization']);
+  assert.deepEqual(harness.errors, [['Error initializing renderer:', transitionError]]);
 });
 
 test('main renderer reports required logo integration failure before READY', async () => {

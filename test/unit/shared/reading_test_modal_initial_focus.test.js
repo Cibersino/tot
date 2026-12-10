@@ -572,7 +572,8 @@ test('reading-test result ignores init after its registration throws', async () 
       onSettingsChanged() {
         settingsListenerRegistrations += 1;
       },
-      reportRendererI18nFailure() {
+      reportRendererI18nFailure(payload) {
+        assert.equal(payload.kind, 'init-listener');
         reporterCalls += 1;
       },
     },
@@ -586,9 +587,9 @@ test('reading-test result ignores init after its registration throws', async () 
   onInitData({ measuredWpm: 200, elapsedMs: 60000, wordCount: 200 });
   await flushAsyncWork();
 
-  assert.equal(closeCalls, 1);
+  assert.equal(closeCalls, 0);
   assert.equal(getSettingsCalls, 0);
-  assert.equal(reporterCalls, 0);
+  assert.equal(reporterCalls, 1);
   assert.equal(settingsListenerRegistrations, 0);
   assert.ok(errors.some(([message, error]) => (
     /onInitData/u.test(message) && error === registrationError

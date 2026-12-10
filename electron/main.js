@@ -587,35 +587,6 @@ async function showMenuRebuildFailureNotice(language) {
   });
 }
 
-function settleInitialCurrentTextProcessingForStartupFailure() {
-  let processingState;
-  try {
-    processingState = currentTextProcessingStateController.getState();
-  } catch (error) {
-    log.error('Startup current-text processing state read failed:', error);
-    return;
-  }
-
-  if (!processingState
-    || processingState.active !== true
-    || processingState.action !== 'initial_load'
-    || !Number.isInteger(processingState.requestId)) {
-    return;
-  }
-
-  try {
-    const result = currentTextProcessingStateController.resolve({
-      requestId: processingState.requestId,
-      ok: false,
-    });
-    if (!result || result.ok !== true) {
-      log.error('Startup initial current-text processing could not be resolved as failed:', result);
-    }
-  } catch (error) {
-    log.error('Startup initial current-text processing resolution failed:', error);
-  }
-}
-
 function showEarlyRequiredStartupFailureNotice() {
   // Approved bootstrap exception: these failures occur before required language resources exist, so this fixed Spanish notice must remain independent of i18n.
   try {
@@ -680,7 +651,6 @@ function terminateAfterRequiredStartupFailure({
       language,
     });
   } finally {
-    settleInitialCurrentTextProcessingForStartupFailure();
     try {
       app.quit();
     } catch (quitError) {
@@ -1626,8 +1596,17 @@ function closeRendererAfterI18nFailure(event, payload) {
     return;
   }
 
+  if (failureKind === 'init-listener') {
+    const windows = readingTestSessionController && readingTestSessionController.getSettingsWindows();
+    if (!windows || (sourceWindow !== windows.readingTestResultWin
+      && sourceWindow !== windows.readingTestQuestionsWin)) {
+      log.warn('Reading-test initialization failure ignored for an unrelated window.');
+      return;
+    }
+  }
+
   // The main renderer cannot enter READY until its required RendererI18n API, translation state, and translated semantics have been established.
-  // Its initial failure is a required startup failure, not an ordinary affected-window close: initial_load is still active and would veto a direct close until it is settled.
+  // Initial Main renderer i18n failure belongs to the required startup owner.
   if (sourceWindow === mainWin
     && (failureKind === 'startup' || failureKind === 'startup-api')
     && mainReadyState === 'PRE_READY') {
@@ -1642,7 +1621,9 @@ function closeRendererAfterI18nFailure(event, payload) {
 
   const selectedLanguage = getSelectedLanguage();
   const isSettingsListenerFailure = failureKind === 'settings-listener';
-  const messageKey = isSettingsListenerFailure
+  const messageKey = failureKind === 'init-listener'
+    ? 'reading_test_init_listener_failure_message'
+    : isSettingsListenerFailure
     ? 'renderer_settings_listener_failure_message'
     : 'renderer_i18n_failure_message';
   showNativeFailureDisclosure({
@@ -1651,10 +1632,12 @@ function closeRendererAfterI18nFailure(event, payload) {
     messageKey,
     sourceWindow,
     language: selectedLanguage,
-    logContext: 'Renderer i18n failure',
+    logContext: failureKind === 'init-listener' ? 'Reading-test initialization failure' : 'Renderer i18n failure',
   });
 
-  log.error('Renderer i18n failure closing affected window:', {
+  log.error(failureKind === 'init-listener'
+    ? 'Reading-test initialization failure closing affected window:'
+    : 'Renderer i18n failure closing affected window:', {
     failureKind,
     isMainWindow: sourceWindow === mainWin,
   });

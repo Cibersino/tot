@@ -141,6 +141,7 @@ async function createHarness({
   firstRun = false,
   reportBootstrapFailure = null,
   onClose = null,
+  focusError = null,
 } = {}) {
   const document = { activeElement: null };
   const elements = new Map();
@@ -152,6 +153,7 @@ async function createHarness({
   };
 
   const langFilter = register('langFilter', 'input');
+  if (focusError) langFilter.focus = () => { throw focusError; };
   const langList = register('langList');
   langList.className = 'lang-list';
   const statusLine = register('statusLine');
@@ -314,7 +316,7 @@ function runBootstrapFailureHarness({ failureKind, firstRun }) {
   return { bootstrapError, closeCount, consoleErrors, loggedErrors };
 }
 
-test('first-run bootstrap guards close locally without changing later chooser behavior', () => {
+test('bootstrap guards close first-run and later chooser instances', () => {
   const failureKinds = [
     'missingLogger',
     'throwingLogger',
@@ -339,11 +341,11 @@ test('first-run bootstrap guards close locally without changing later chooser be
       1,
       `${failureKind} should retain a bootstrap diagnostic`
     );
-    assert.equal(laterOpen.closeCount, 0, `${failureKind} must not change F25 behavior`);
+    assert.equal(laterOpen.closeCount, 1, `${failureKind} should close the later chooser`);
   });
 });
 
-test('first-run catalog bootstrap failure reports before closing without changing later chooser behavior', async () => {
+test('first-run catalog failure reports before closing; later chooser closes locally', async () => {
   const firstRunEvents = [];
   const firstRun = await createHarness({
     firstRun: true,
@@ -368,8 +370,15 @@ test('first-run catalog bootstrap failure reports before closing without changin
   });
 
   assert.equal(laterReportCalls, 0);
-  assert.equal(laterOpen.getCloseCount(), 0);
+  assert.equal(laterOpen.getCloseCount(), 1);
   assert.equal(laterOpen.errors.length, 2);
+});
+
+test('later chooser retains its catalog when initial focus fails', async () => {
+  const harness = await createHarness({ focusError: new Error('focus failed') });
+  assert.equal(harness.getCloseCount(), 0);
+  assert.equal(harness.langList.children.length, 3);
+  assert.ok(harness.warnings.some(([message]) => /focus failed/.test(message)));
 });
 
 test('current language selection remains separate from roving keyboard focus', async () => {
@@ -605,7 +614,7 @@ test('a required catalog failure exposes no hard-coded fallback choices', async 
 
   assert.equal(harness.langList.children.length, 0);
   assert.equal(harness.warnings.length, 1);
-  assert.equal(harness.getCloseCount(), 0);
+  assert.equal(harness.getCloseCount(), 1);
   assert.equal(harness.errors.length, 2);
 });
 

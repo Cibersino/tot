@@ -42,19 +42,19 @@
   if (!resultApi) {
     failClosedResultBootstrap(new Error('[reading-test-result] readingTestResultAPI unavailable; cannot continue'));
   }
+  let resultTerminal = false;
   if (typeof resultApi.onInitData !== 'function') {
-    failClosedResultBootstrap(new Error(
-      '[reading-test-result] readingTestResultAPI.onInitData unavailable or non-callable; cannot continue'
-    ));
+    const error = new Error('[reading-test-result] readingTestResultAPI.onInitData unavailable or non-callable; cannot continue');
+    log.error('Reading-test result bootstrap failed:', error);
+    reportTerminalResultFailure('init-listener');
+    throw error;
   }
-  let resultI18nTerminal = false;
-  let resultBootstrapTerminal = false;
   const i18nApi = window.RendererI18n || null;
   if (!i18nApi
     || typeof i18nApi.transitionRendererTranslations !== 'function'
     || typeof i18nApi.tRenderer !== 'function'
     || typeof i18nApi.renderLocalizedLabelWithInvariantValue !== 'function') {
-    reportTerminalResultI18nFailure('startup-api');
+    reportTerminalResultFailure('startup-api');
     throw new Error('[reading-test-result] RendererI18n unavailable; cannot continue');
   }
   const {
@@ -83,7 +83,7 @@
       'Reading-test result bootstrap failed: readingTestResultAPI.onSettingsChanged unavailable; required settings synchronization cannot be established.',
       error
     );
-    reportTerminalResultI18nFailure('settings-listener');
+    reportTerminalResultFailure('settings-listener');
     throw error;
   }
 
@@ -92,9 +92,9 @@
   // =============================================================================
   document.addEventListener('DOMContentLoaded', initReadingTestResultWindow);
 
-  function reportTerminalResultI18nFailure(kind) {
-    if (resultI18nTerminal) return;
-    resultI18nTerminal = true;
+  function reportTerminalResultFailure(kind) {
+    if (resultTerminal) return;
+    resultTerminal = true;
     if (typeof resultApi.reportRendererI18nFailure !== 'function') {
       log.warn('readingTestResultAPI.reportRendererI18nFailure unavailable (ignored); closing failed renderer locally.');
       if (typeof window.close === 'function') window.close();
@@ -129,7 +129,7 @@
   }
 
   function initReadingTestResultWindow() {
-    if (resultI18nTerminal || resultBootstrapTerminal) return;
+    if (resultTerminal) return;
     const elements = getRequiredElements();
     if (!elements) return;
 
@@ -188,7 +188,7 @@
         return;
       }
       log.error('Reading-test result i18n failure requires window closure:', error);
-      reportTerminalResultI18nFailure(startup ? 'startup' : 'transition-restoration');
+      reportTerminalResultFailure(startup ? 'startup' : 'transition-restoration');
     }
 
     async function formatInteger(value) {
@@ -281,7 +281,7 @@
     function enqueueUiSync(updateFn) {
       const runUpdate = async () => {
         // Window closure can be asynchronous. Do not admit queued semantic work after the terminal state is recorded.
-        if (resultI18nTerminal || resultBootstrapTerminal) return;
+        if (resultTerminal) return;
         const transitionRequest = await updateFn();
         if (transitionRequest === false) return;
         await transitionResultTranslations(
@@ -298,11 +298,11 @@
     // =============================================================================
     // Keep event-driven updates and bootstrap settings on the same queued render path so translation loading and DOM writes stay serialized.
     function handleInitData(payload) {
-      if (resultI18nTerminal || resultBootstrapTerminal) return;
+      if (resultTerminal) return;
       enqueueUiSync(async () => {
         applyPayloadState(payload);
       }).then(() => {
-        if (resultI18nTerminal || resultBootstrapTerminal) return;
+        if (resultTerminal) return;
         elements.btnContinue.focus({ preventScroll: true });
       }).catch((error) => {
         log.error('Reading-test result init failed:', error);
@@ -315,7 +315,7 @@
         let nextSettings;
         if (typeof resultApi.getSettings !== 'function') {
           log.error('BOOTSTRAP: readingTestResultAPI.getSettings unavailable; required settings aggregate cannot be established.');
-          reportTerminalResultI18nFailure('settings-bootstrap');
+          reportTerminalResultFailure('settings-bootstrap');
           return false;
         } else {
           try {
@@ -325,7 +325,7 @@
             }
           } catch (error) {
             log.error('BOOTSTRAP: Reading-test result required settings aggregate unavailable:', error);
-            reportTerminalResultI18nFailure('settings-bootstrap');
+            reportTerminalResultFailure('settings-bootstrap');
             return false;
           }
         }
@@ -340,7 +340,7 @@
     }
 
     function handleSettingsChanged(settings) {
-      if (resultI18nTerminal) return;
+      if (resultTerminal) return;
       enqueueUiSync(async () => {
         const nextSettings = settings || {};
         const nextLanguage = normalizeLanguageId(nextSettings.language);
@@ -368,9 +368,8 @@
     try {
       resultApi.onInitData(handleInitData);
     } catch (error) {
-      resultBootstrapTerminal = true;
       log.error('Reading-test result bootstrap failed while registering readingTestResultAPI.onInitData:', error);
-      if (typeof window.close === 'function') window.close();
+      reportTerminalResultFailure('init-listener');
       return;
     }
 
@@ -378,7 +377,7 @@
       resultApi.onSettingsChanged(handleSettingsChanged);
     } catch (error) {
       log.error('Reading-test result bootstrap failed while registering readingTestResultAPI.onSettingsChanged:', error);
-      reportTerminalResultI18nFailure('settings-listener');
+      reportTerminalResultFailure('settings-listener');
       return;
     }
   }

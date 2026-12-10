@@ -557,9 +557,11 @@
           throw new Error(result && result.error ? String(result.error) : 'unknown');
         }
         if (result.persisted === false) {
-          window.Notify.toast(
-            'renderer.editor.alerts.maximized_text_width_not_persisted'
-          );
+          try {
+            window.Notify.toast('renderer.editor.alerts.maximized_text_width_not_persisted');
+          } catch (error) {
+            log.error('Text Editor width persistence notice failed:', error);
+          }
         }
         return true;
       } catch (error) {

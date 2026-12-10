@@ -42,20 +42,20 @@
   if (!questionsApi) {
     failClosedQuestionsBootstrap(new Error('[reading-test-questions] readingTestQuestionsAPI unavailable; cannot continue'));
   }
-  if (typeof questionsApi.onInitData !== 'function') {
-    failClosedQuestionsBootstrap(new Error(
-      '[reading-test-questions] readingTestQuestionsAPI.onInitData unavailable or non-callable; cannot continue'
-    ));
-  }
-  let questionsI18nTerminal = false;
-  let questionsBootstrapTerminal = false;
+  let questionsTerminal = false;
   let setQuestionsTerminalUnavailable = () => {};
+  if (typeof questionsApi.onInitData !== 'function') {
+    const error = new Error('[reading-test-questions] readingTestQuestionsAPI.onInitData unavailable or non-callable; cannot continue');
+    log.error('Reading-test questions bootstrap failed:', error);
+    reportTerminalQuestionsFailure('init-listener');
+    throw error;
+  }
   const i18nApi = window.RendererI18n || null;
   if (!i18nApi
     || typeof i18nApi.transitionRendererTranslations !== 'function'
     || typeof i18nApi.tRenderer !== 'function'
     || typeof i18nApi.msgRenderer !== 'function') {
-    reportTerminalQuestionsI18nFailure('startup-api');
+    reportTerminalQuestionsFailure('startup-api');
     throw new Error('[reading-test-questions] RendererI18n unavailable; cannot continue');
   }
   const { transitionRendererTranslations, tRenderer, msgRenderer } = i18nApi;
@@ -88,7 +88,7 @@
       'Reading-test questions bootstrap failed: readingTestQuestionsAPI.onSettingsChanged unavailable; required settings synchronization cannot be established.',
       error
     );
-    reportTerminalQuestionsI18nFailure('settings-listener');
+    reportTerminalQuestionsFailure('settings-listener');
     throw error;
   }
 
@@ -97,9 +97,9 @@
   // =============================================================================
   document.addEventListener('DOMContentLoaded', initReadingTestQuestionsWindow);
 
-  function reportTerminalQuestionsI18nFailure(kind) {
-    if (questionsI18nTerminal) return;
-    questionsI18nTerminal = true;
+  function reportTerminalQuestionsFailure(kind) {
+    if (questionsTerminal) return;
+    questionsTerminal = true;
     setQuestionsTerminalUnavailable();
     if (typeof questionsApi.reportRendererI18nFailure !== 'function') {
       log.warn('readingTestQuestionsAPI.reportRendererI18nFailure unavailable (ignored); closing failed renderer locally.');
@@ -145,7 +145,7 @@
   }
 
   function initReadingTestQuestionsWindow() {
-    if (questionsI18nTerminal || questionsBootstrapTerminal) return;
+    if (questionsTerminal) return;
 
     const elements = getRequiredElements();
     if (!elements) return;
@@ -325,7 +325,7 @@
     }
 
     function canUseQuestionControls() {
-      return !questionsI18nTerminal
+      return !questionsTerminal
         && !!state.translationsLoadedFor
         && state.initialValidPayloadRendered
         && !state.fatalKey;
@@ -561,14 +561,14 @@
         return;
       }
       log.error('Reading-test questions i18n failure requires window closure:', error);
-      reportTerminalQuestionsI18nFailure(startup ? 'startup' : 'transition-restoration');
+      reportTerminalQuestionsFailure(startup ? 'startup' : 'transition-restoration');
     }
 
     function enqueueUiSync(updateFn) {
       // Funnel bootstrap, init-data, and settings updates through one queue so translation readiness and DOM rendering observe the same ordering.
       const runUpdate = async () => {
         // Main-process closure is asynchronous. Do not admit queued semantic work after this window has entered a terminal state.
-        if (questionsI18nTerminal || questionsBootstrapTerminal) return;
+        if (questionsTerminal) return;
         const transitionRequest = await updateFn();
         if (transitionRequest === false) return;
         await transitionQuestionsTranslations(
@@ -620,12 +620,12 @@
     }
 
     function handleInitData(payload) {
-      if (questionsI18nTerminal || questionsBootstrapTerminal) return;
+      if (questionsTerminal) return;
       let acceptedPayload = false;
       enqueueUiSync(async () => {
         acceptedPayload = applyPayloadState(payload);
       }).then(() => {
-        if (questionsI18nTerminal || questionsBootstrapTerminal) return;
+        if (questionsTerminal) return;
         if (acceptedPayload) {
           state.initialValidPayloadRendered = true;
           renderControls();
@@ -647,7 +647,7 @@
         let nextSettings;
         if (typeof questionsApi.getSettings !== 'function') {
           log.error('BOOTSTRAP: readingTestQuestionsAPI.getSettings unavailable; required settings aggregate cannot be established.');
-          reportTerminalQuestionsI18nFailure('settings-bootstrap');
+          reportTerminalQuestionsFailure('settings-bootstrap');
           return false;
         } else {
           try {
@@ -657,7 +657,7 @@
             }
           } catch (error) {
             log.error('BOOTSTRAP: Reading-test questions required settings aggregate unavailable:', error);
-            reportTerminalQuestionsI18nFailure('settings-bootstrap');
+            reportTerminalQuestionsFailure('settings-bootstrap');
             return false;
           }
         }
@@ -672,7 +672,7 @@
     }
 
     function handleSettingsChanged(settings) {
-      if (questionsI18nTerminal) return;
+      if (questionsTerminal) return;
       enqueueUiSync(async () => {
         const nextSettings = settings || {};
         const nextLanguage = normalizeLanguageId(readSettingsLanguage(nextSettings));
@@ -717,10 +717,8 @@
     try {
       questionsApi.onInitData(handleInitData);
     } catch (error) {
-      questionsBootstrapTerminal = true;
-      setQuestionsTerminalUnavailable();
       log.error('Reading-test questions bootstrap failed while registering readingTestQuestionsAPI.onInitData:', error);
-      if (typeof window.close === 'function') window.close();
+      reportTerminalQuestionsFailure('init-listener');
       return;
     }
 
@@ -728,7 +726,7 @@
       questionsApi.onSettingsChanged(handleSettingsChanged);
     } catch (error) {
       log.error('Reading-test questions bootstrap failed while registering readingTestQuestionsAPI.onSettingsChanged:', error);
-      reportTerminalQuestionsI18nFailure('settings-listener');
+      reportTerminalQuestionsFailure('settings-listener');
       return;
     }
   }

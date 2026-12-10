@@ -609,6 +609,14 @@ function maybeUnblockReady() {
   if (rendererReadyState === 'READY') return;
   rendererReadyState = 'READY';
 
+  try {
+    syncMainInteractionLockUi();
+  } catch (error) {
+    log.error('Error synchronizing interaction state during renderer READY:', error);
+    reportRequiredRendererStartupFailure('renderer-core-ready', error);
+    return;
+  }
+
   if (startupSplash && typeof startupSplash.remove === 'function') {
     try {
       startupSplash.remove();
@@ -629,20 +637,21 @@ function maybeUnblockReady() {
     return;
   }
   log.info('Main Window renderer startup: READY received; splash-removal acknowledgment sent to Main.');
-  syncMainInteractionLockUi();
+  // Derived results may remain pending at READY; schedule their settle after the unlock.
+  scheduleDeferredBootstrapSettleAfterUnlock();
   if (pendingSpellcheckAvailabilityFailureNotice) {
     pendingSpellcheckAvailabilityFailureNotice = false;
-    window.Notify.toast('renderer.main.alerts.spellcheck_availability_failed', { duration: 'long' });
+    try {
+      window.Notify.toast('renderer.main.alerts.spellcheck_availability_failed', { duration: 'long' });
+    } catch (error) {
+      log.error('Spellcheck availability notice failed:', error);
+    }
   }
   if (pendingStartupDefaultPresetCatalogFailure !== 'none') {
     const catalogFailure = pendingStartupDefaultPresetCatalogFailure;
     pendingStartupDefaultPresetCatalogFailure = 'none';
     reportDefaultPresetCatalogFailure(catalogFailure);
   }
-  // Keep the bootstrap current-text settle behind the READY/splash unlock because its synchronous recount work can delay the first useful paint.
-  // Current-text derived results may remain pending at READY and settle immediately afterward.
-  // Main intentionally has no programmatic initial DOM focus.
-  scheduleDeferredBootstrapSettleAfterUnlock();
 }
 
 function markRendererInvariantsReady() {
@@ -687,11 +696,15 @@ function reportDefaultPresetCatalogFailure(catalogFailure) {
     pendingStartupDefaultPresetCatalogFailure = catalogFailure;
     return;
   }
-  window.Notify.alert(
-    catalogFailure === 'partial'
-      ? 'renderer.presets.alerts.catalog_load_partial'
-      : 'renderer.presets.alerts.catalog_load_complete'
-  );
+  try {
+    window.Notify.alert(
+      catalogFailure === 'partial'
+        ? 'renderer.presets.alerts.catalog_load_partial'
+        : 'renderer.presets.alerts.catalog_load_complete'
+    );
+  } catch (error) {
+    log.error('Default preset catalog failure notice failed:', error);
+  }
 }
 
 // =============================================================================
@@ -985,7 +998,6 @@ const loadPresets = async ({ settingsSnapshot } = {}) => {
     electronAPI: window.electronAPI,
   });
   syncPresetActionButtons();
-  reportDefaultPresetCatalogFailure(result && result.catalogFailure);
   return result;
 };
 
@@ -1003,6 +1015,7 @@ async function applySettingsChange(newSettings) {
     const nuevoIdioma = nextSettings.language || DEFAULT_LANG;
     const idiomaCambio = (nuevoIdioma !== idiomaActual);
     let presetOutcome = null;
+    let catalogFailure = 'none';
     let recoveredLanguageFailure = false;
     // The shared transition queue remains rejected after terminal restoration failure.
     if (idiomaCambio && !mainRendererI18nRuntimeFailed) {
@@ -1024,6 +1037,7 @@ async function applySettingsChange(newSettings) {
       if (!recoveredLanguageFailure) {
         try {
           const presetLoadResult = await loadPresets({ settingsSnapshot: settingsCache });
+          catalogFailure = presetLoadResult && presetLoadResult.catalogFailure;
           presetOutcome = presetLoadResult && presetLoadResult.selectionOutcome
             ? presetLoadResult.selectionOutcome
             : null;
@@ -1061,6 +1075,7 @@ async function applySettingsChange(newSettings) {
         cronoController.handleTextChange(null, getCurrentTextValue());
       }
     }
+    reportDefaultPresetCatalogFailure(catalogFailure);
   } catch (error) {
     log.error('Error handling settings change:', error);
   }
@@ -1094,13 +1109,11 @@ function enqueuePresetReconciliation({ preset, settingsSnapshot, preferenceScope
         electronAPI: window.electronAPI,
       })
       : await loadPresets({ settingsSnapshot });
-    if (preset) {
-      reportDefaultPresetCatalogFailure(result && result.catalogFailure);
-    }
     currentTextRefreshPolicy.dispatchPresetOutcome(
       result && result.selectionOutcome ? result.selectionOutcome : null,
       reason
     );
+    reportDefaultPresetCatalogFailure(result && result.catalogFailure);
   });
 }
 
@@ -1326,7 +1339,6 @@ function setupToggleModoPreciso() {
 }
 
 async function runMainStartup() {
-  let requiredRendererStartupActive = false;
   try {
     const getAppConfig = getOptionalElectronMethod('getAppConfig', {
       unavailableMessage: 'BOOTSTRAP: getAppConfig unavailable; bootstrap will use default limits.'
@@ -1371,11 +1383,11 @@ async function runMainStartup() {
     try {
       await transitionMainRendererLanguage(idiomaActual);
     } catch (error) {
+      if (!error || !error.rendererI18nTransition) throw error;
       reportRendererI18nFailure(error, { startup: true });
       return;
     }
 
-    requiredRendererStartupActive = true;
     const getCurrentText = getRequiredElectronMethod('getCurrentText');
     let initialText = await getCurrentText();
     if (typeof initialText !== 'string') {
@@ -1422,6 +1434,7 @@ async function runMainStartup() {
         : null,
       'startup preset resolution'
     );
+    reportDefaultPresetCatalogFailure(presetLoadResult && presetLoadResult.catalogFailure);
 
     if (typeof syncToggleFromSettings === 'function') {
       try {
@@ -1439,9 +1452,7 @@ async function runMainStartup() {
     }
   } catch (error) {
     log.error('Error initializing renderer:', error);
-    if (requiredRendererStartupActive) {
-      reportRequiredRendererStartupFailure('required-initialization', error);
-    }
+    reportRequiredRendererStartupFailure('required-initialization', error);
   }
 }
 
@@ -1805,8 +1816,7 @@ function configureTextExtractionModules() {
   }
 }
 
-function initializeDelegatedIntegrations() {
-  configureTextExtractionModules();
+function validateBrowserExtensionModal() {
   if (!browserExtensionModal
     || typeof browserExtensionModal.configure !== 'function'
     || typeof browserExtensionModal.applyTranslations !== 'function'
@@ -1814,6 +1824,10 @@ function initializeDelegatedIntegrations() {
     || typeof browserExtensionModal.setInteractionLocked !== 'function') {
     throw new Error('[renderer] BrowserExtensionModal unavailable; cannot continue');
   }
+}
+
+function initializeDelegatedIntegrations() {
+  configureTextExtractionModules();
   if (!mainLogoLinks
     || typeof mainLogoLinks.bindBrandLinks !== 'function'
     || typeof mainLogoLinks.applyTranslations !== 'function') {
@@ -2363,61 +2377,56 @@ function startRendererBootstrap() {
       throw new Error('[renderer] menuActions.initialize unavailable');
     }
     window.menuActions.initialize();
-  } catch (error) {
-    log.error('Required menu listener initialization failed:', error);
-    reportRequiredRendererStartupFailure('required-initialization', error);
-    return;
-  }
-  infoModal.init({
-    getCurrentLanguage: () => (settingsCache && settingsCache.language) || idiomaActual || DEFAULT_LANG,
-  });
-  armIpcSubscriptions();
-  setupToggleModoPreciso();
-  const api = window.electronAPI;
-  const persistPreviewSpoilerEnabled = api && typeof api.setPreviewSpoilerEnabled === 'function'
-    ? async (enabled) => {
-      const result = await api.setPreviewSpoilerEnabled(enabled);
-      if (!result || result.ok !== true) {
-        throw new Error('setPreviewSpoilerEnabled failed.');
+    infoModal.init({
+      getCurrentLanguage: () => (settingsCache && settingsCache.language) || idiomaActual || DEFAULT_LANG,
+    });
+    armIpcSubscriptions();
+    setupToggleModoPreciso();
+    const api = window.electronAPI;
+    const persistPreviewSpoilerEnabled = api && typeof api.setPreviewSpoilerEnabled === 'function'
+      ? async (enabled) => {
+        const result = await api.setPreviewSpoilerEnabled(enabled);
+        if (!result || result.ok !== true) {
+          throw new Error('setPreviewSpoilerEnabled failed.');
+        }
       }
+      : null;
+    if (!persistPreviewSpoilerEnabled) {
+      log.warn('setPreviewSpoilerEnabled unavailable; preview Spoiler persistence disabled.');
     }
-    : null;
-  if (!persistPreviewSpoilerEnabled) {
-    log.warn('setPreviewSpoilerEnabled unavailable; preview Spoiler persistence disabled.');
-  }
-  currentTextSelectorSection.bindActions({
-    onTextExtraction: handleTextExtractionPicker,
-    onTextExtractionAbort: handleTextExtractionAbort,
-    onOverwriteClipboard: handleClipboardOverwrite,
-    onAppendClipboard: handleClipboardAppend,
-    onOpenEditor: handleOpenEditor,
-    onClearText: handleClearText,
-    onLoadSnapshot: handleLoadSnapshot,
-    onSaveSnapshot: handleSaveSnapshot,
-    onNewTask: handleNewTask,
-    onLoadTask: handleLoadTask,
-    onReadingSpeedTest: handleOpenReadingSpeedTest,
-    onPreviewSpoilerEnabledChange: persistPreviewSpoilerEnabled,
-  });
-  textTimeCalculatorLauncher.bindActions({
-    onOpenCalculator: handleOpenTextTimeCalculator,
-  });
-  registerMenuActions();
-  bindPresetSelection();
-  bindSpeedControls();
-  try {
+    currentTextSelectorSection.bindActions({
+      onTextExtraction: handleTextExtractionPicker,
+      onTextExtractionAbort: handleTextExtractionAbort,
+      onOverwriteClipboard: handleClipboardOverwrite,
+      onAppendClipboard: handleClipboardAppend,
+      onOpenEditor: handleOpenEditor,
+      onClearText: handleClearText,
+      onLoadSnapshot: handleLoadSnapshot,
+      onSaveSnapshot: handleSaveSnapshot,
+      onNewTask: handleNewTask,
+      onLoadTask: handleLoadTask,
+      onReadingSpeedTest: handleOpenReadingSpeedTest,
+      onPreviewSpoilerEnabledChange: persistPreviewSpoilerEnabled,
+    });
+    textTimeCalculatorLauncher.bindActions({
+      onOpenCalculator: handleOpenTextTimeCalculator,
+    });
+    registerMenuActions();
+    bindPresetSelection();
+    validateBrowserExtensionModal();
+    bindSpeedControls();
     initializeDelegatedIntegrations();
+    bindHelpAction();
+    bindPresetActions();
+    initCronoController();
+    uiListenersArmed = true;
+    syncMainInteractionLockUi();
+    log.info('Main Window renderer startup: initial IPC subscriptions and UI listeners registered.');
   } catch (error) {
-    log.error('Required delegated integration initialization failed:', error);
+    log.error('Required renderer preparation failed:', error);
     reportRequiredRendererStartupFailure('required-initialization', error);
     return;
   }
-  bindHelpAction();
-  bindPresetActions();
-  initCronoController();
-  uiListenersArmed = true;
-  syncMainInteractionLockUi();
-  log.info('Main Window renderer startup: initial IPC subscriptions and UI listeners registered.');
   runStartupOrchestrator();
 }
 
