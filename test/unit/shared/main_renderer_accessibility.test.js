@@ -112,6 +112,7 @@ async function createRendererHarness({
   electronMethodOverrides = {},
   expectStartupError = false,
   expectEarlyStartupFailure = false,
+  missingResourceOpeners = false,
   focusCalls = null,
   getHelpTips = null,
   loadLocalizedDocument = null,
@@ -551,6 +552,8 @@ async function createRendererHarness({
     window,
   };
   vm.createContext(sandbox);
+  vm.runInContext(fs.readFileSync(path.resolve(__dirname, '../../../public/js/resource_openers.js'), 'utf8'), sandbox);
+  if (missingResourceOpeners) delete window.ResourceOpeners;
   if (useRealMainLogoLinks) {
     for (const [id, href] of [
       ['devLogoLink', 'https://totapp.org/'],
@@ -2143,6 +2146,17 @@ test('unmarked startup language exception uses the required startup owner', asyn
   await flushAsyncWork();
   assert.deepEqual(reports, ['required-initialization']);
   assert.deepEqual(harness.errors, [['Error initializing renderer:', transitionError]]);
+});
+
+test('main renderer reports missing resource opener integration before READY', async () => {
+  const reports = [];
+  await createRendererHarness({
+    missingResourceOpeners: true,
+    expectEarlyStartupFailure: true,
+    expectStartupError: true,
+    electronMethodOverrides: { reportRendererStartupFailure(payload) { reports.push(payload.kind); } },
+  });
+  assert.deepEqual(reports, ['required-initialization']);
 });
 
 test('main renderer reports required logo integration failure before READY', async () => {

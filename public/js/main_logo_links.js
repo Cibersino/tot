@@ -80,29 +80,8 @@
           return;
         }
 
-        const api = window.electronAPI;
-        if (!api || typeof api.openExternalUrl !== 'function') {
-          log.warn('openExternalUrl unavailable; main logo external link open failed (ignored).');
-          window.Notify.alert('renderer.info.external.error');
-          return;
-        }
-
-        const url = element.href;
-        let result;
-        try {
-          result = await api.openExternalUrl(url);
-        } catch (error) {
-          log.error('Main logo external URL request failed:', url, error);
-          window.Notify.alert('renderer.info.external.error');
-          return;
-        }
-
-        if (!result || result.ok !== true) {
-          log.warn('Main logo external URL blocked or failed:', url, result);
-          window.Notify.alert(result && result.ok === false && result.reason === 'blocked'
-            ? 'renderer.info.external.blocked'
-            : 'renderer.info.external.error');
-        }
+        const result = await window.ResourceOpeners.openExternalUrl(window.electronAPI, element.href);
+        if (!result.ok) window.Notify.alert(result.notificationKey);
       };
       element.addEventListener('click', activate);
       element.addEventListener('auxclick', activate);

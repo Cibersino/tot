@@ -691,6 +691,21 @@
     // =============================================================================
     // Event wiring / startup
     // =============================================================================
+    const resourceOpeners = window.ResourceOpeners;
+    const feedbackOpener = resourceOpeners && typeof resourceOpeners.openExternalUrl === 'function'
+      ? resourceOpeners : null;
+    if (!feedbackOpener) log.error('Reading-test questions feedback integration unavailable.');
+    feedbackLink.addEventListener('click', async (event) => {
+      event.preventDefault();
+      if (questionsTerminal || !state.translationsLoadedFor) return;
+      if (!feedbackOpener) {
+        window.Notify.alert('renderer.info.external.error');
+        return;
+      }
+      const result = await feedbackOpener.openExternalUrl(questionsApi, feedbackLink.href);
+      if (!result.ok && !questionsTerminal) window.Notify.alert(result.notificationKey);
+    });
+
     btnCheck.addEventListener('click', () => {
       if (!canUseQuestionControls()) return;
 

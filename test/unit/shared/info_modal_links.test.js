@@ -51,7 +51,7 @@ function createHarness({ observerAvailable = true, observerThrows = false } = {}
           stopImmediatePropagation() {},
           ...event,
         };
-        (listeners.get(type) || []).forEach((handler) => handler(safeEvent));
+        return (listeners.get(type) || []).map((handler) => handler(safeEvent));
       },
       setAttribute(name, value) {
         attributes[name] = String(value);
@@ -194,6 +194,7 @@ function createHarness({ observerAvailable = true, observerThrows = false } = {}
     console,
   };
   vm.createContext(sandbox);
+  vm.runInContext(fs.readFileSync(path.resolve(__dirname, '../../../public/js/resource_openers.js'), 'utf8'), sandbox);
   const source = fs.readFileSync(
     path.resolve(__dirname, '../../../public/js/info_modal_links.js'),
     'utf8'
@@ -342,19 +343,15 @@ test('Info screenshot activation diagnoses an unavailable image source', () => {
   assert.ok(harness.logs.some((entry) => entry.args[0] === 'Info media lightbox could not open: screenshot source unavailable.'));
 });
 
-test('Info link unavailability is diagnosed even if notification throws', () => {
+test('Info opening diagnostics remain distinct from notification failure', async () => {
   const harness = createHarness();
   harness.bind();
   harness.window.Notify.alert = () => { throw new Error('notification failed'); };
-  const link = harness.createLink('appdoc:license');
-
-  harness.container.dispatch('click', { target: link });
-
+  const [completion] = harness.container.dispatch('click', { target: harness.createLink('appdoc:license') });
+  await assert.rejects(completion, /notification failed/);
   assert.equal(harness.logs[0].level, 'warn');
-  assert.equal(harness.logs[0].args[0], 'openAppDoc not available; blocked app doc:');
-  assert.equal(harness.logs[0].args[1], 'license');
-  assert.equal(harness.logs[1].level, 'error');
-  assert.equal(harness.logs[1].args[0], 'Error handling info modal link click:');
+  assert.match(harness.logs[0].args[0], /openAppDoc unavailable/);
+  assert.equal(harness.logs.length, 1);
 });
 
 test('Info links acquire the current provider only for bridge actions', async () => {
@@ -417,10 +414,10 @@ test('Info bridge actions preserve missing and failed operation feedback', async
   await new Promise((resolve) => setImmediate(resolve));
 
   assert.deepEqual(harness.notifications, [
-    'renderer.info.appdoc.blocked',
-    'renderer.info.external.blocked',
+    'renderer.info.appdoc.error',
+    'renderer.info.external.error',
     'renderer.info.appdoc.missing',
     'renderer.info.external.error',
   ]);
-  assert.deepEqual(harness.logs.map((entry) => entry.level), ['warn', 'warn', 'warn', 'warn']);
+  assert.deepEqual(harness.logs.map((entry) => entry.level), ['warn', 'warn', 'warn', 'error']);
 });

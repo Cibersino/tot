@@ -63,6 +63,7 @@ function loadMainLogoLinksHarness() {
   };
 
   vm.createContext(sandbox);
+  vm.runInContext(fs.readFileSync(path.resolve(__dirname, '../../../public/js/resource_openers.js'), 'utf8'), sandbox);
   const source = fs.readFileSync(
     path.resolve(__dirname, '../../../public/js/main_logo_links.js'),
     'utf8'

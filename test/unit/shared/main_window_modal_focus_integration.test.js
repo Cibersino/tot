@@ -168,6 +168,9 @@ function createEnvironment(ids) {
   function run(relativePath) {
     const sandbox = { window, document, console };
     vm.createContext(sandbox);
+    if (!window.ResourceOpeners) {
+      vm.runInContext(fs.readFileSync(path.resolve(__dirname, '../../../public/js/resource_openers.js'), 'utf8'), sandbox);
+    }
     const source = fs.readFileSync(path.resolve(__dirname, relativePath), 'utf8');
     vm.runInContext(source, sandbox, { filename: relativePath });
   }
@@ -396,7 +399,7 @@ test('an explicit capability lock closes the browser-extension modal', () => {
 
 test('store-link failure paths retain their feedback and leave the modal open', async () => {
   const cases = [
-    { open: null, key: 'renderer.info.external.blocked', level: 'warn' },
+    { open: null, key: 'renderer.info.external.error', level: 'warn' },
     { open: () => ({ ok: false, reason: 'blocked' }), key: 'renderer.info.external.blocked', level: 'warn' },
     { open: () => ({ ok: false, reason: 'error' }), key: 'renderer.info.external.error', level: 'warn' },
     { open: () => ({}), key: 'renderer.info.external.error', level: 'error' },

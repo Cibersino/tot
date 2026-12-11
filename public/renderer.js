@@ -2373,6 +2373,11 @@ const initCronoController = () => {
 // The current-text stream is armed by runMainStartup() after its authoritative bootstrap snapshot is synchronized and before READY can unblock.
 function startRendererBootstrap() {
   try {
+    if (!window.ResourceOpeners
+      || typeof window.ResourceOpeners.openExternalUrl !== 'function'
+      || typeof window.ResourceOpeners.openAppDoc !== 'function') {
+      throw new Error('[renderer] ResourceOpeners unavailable; cannot continue');
+    }
     if (!window.menuActions || typeof window.menuActions.initialize !== 'function') {
       throw new Error('[renderer] menuActions.initialize unavailable');
     }

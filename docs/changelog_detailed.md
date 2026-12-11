@@ -48,6 +48,7 @@ Reglas:
 
 ### Resumen de cambios
 
+- Apertura de recursos: Main y Questions comparten la solicitud e interpretación de aperturas externas y documentos de aplicación, conservando la admisión y presentación de cada owner. El enlace de feedback de Questions solicita la apertura de correo mediante su bridge; si la integración no está disponible, el cuestionario sigue operativo y el enlace comunica el fallo.
 - Fundamento visual CSS (Issue #329): se completa la revisión y normalización de los 15 stylesheets de producción bajo `public/`, con `style.css` como referencia de diseño y ownership local de los valores por ventana. Botones, comboboxes y feedback visual consolidan su presentación compartida; se armonizan tipografía, colores, radios, dimensiones, espaciado, foco y estados de interacción sin introducir theming runtime ni rediseñar integralmente la interfaz.
 - Cierre de la aplicación: cerrar Main o solicitar Quit inicia la misma secuencia interactiva en todas las plataformas. Task Editor conserva su decisión de cierre; después se coordinan la extracción, Reading Test y las ventanas dependientes antes de terminar el proceso. Minimizar u ocultar la aplicación conserva la sesión.
 - Autoridad del estado persistente: Settings, preferencias de etiquetas de snapshots y estados de presentación de Text Editor y Task Editor mantienen un caché main-owned durante toda la sesión tras su admisión inicial. La persistencia conserva contratos específicos por operación; catálogos configurables, documentos, snapshots, selectores de archivos y credenciales OCR mantienen la adquisición desde disco en los límites de sus comandos.
@@ -487,6 +488,7 @@ Reglas:
 
 ### Contratos tocados
 
+- Questions / preload: `readingTestQuestionsAPI.openExternalUrl(url)` invoca el canal existente `open-external-url` y conserva su validación y resultado `{ ok, reason? }` en Main. No se amplían los destinos autorizados ni se modifica el payload de inicialización de Questions.
 - Editor Find / preload: `editorFindAPI.onInit` y `onState` entregan solo eventos recibidos después de la suscripción; dejan de conservar y reproducir snapshots previos. Main sigue publicando init y estado después de cargar la ventana. Cada registro tiene su propia desuscripción, incluso si se repite el mismo callback; los fallos de registro IPC se propagan al suscriptor. `onFocusTarget` reenvía el payload sin sustituir valores falsy; Main continúa enviando `{ target, selectAll }`. Los canales y el aislamiento síncrono no cambian.
 - Terminación interactiva / IPC y preload:
   - Main envía `application-termination-command` con `{ id, command }`, donde `command` es `begin`, `admit`, `settle` o `release`; el renderer responde por `application-termination-response` con `{ id, ok }` mediante `window.electronAPI.onApplicationTerminationCommand(callback) -> unsubscribe` y `respondToApplicationTermination(payload)`. Main correlaciona la respuesta con la solicitud y el `webContents` esperado; el envío por sí solo no certifica que la extracción haya terminado;

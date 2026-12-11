@@ -61,20 +61,8 @@
   // =============================================================================
   // Helpers
   // =============================================================================
-  function mapExternalFailureReasonToKey(reason) {
-    if (reason === 'blocked') return 'renderer.info.external.blocked';
-    return 'renderer.info.external.error';
-  }
-
   function isModalOpen() {
     return modal.getAttribute('aria-hidden') === 'false';
-  }
-
-  function readOpenExternalUrl() {
-    const api = window.electronAPI;
-    return api && typeof api.openExternalUrl === 'function'
-      ? api.openExternalUrl.bind(api)
-      : null;
   }
 
   function setTriggerInteractionLocked(locked) {
@@ -112,44 +100,15 @@
     setModalVisible(true);
   }
 
-  function handleChromeStoreLinkClick(event) {
+  async function handleChromeStoreLinkClick(event) {
     if (event && typeof event.preventDefault === 'function') {
       event.preventDefault();
     }
 
     if (interactionLocked && !isModalOpen()) return;
 
-    const openExternalUrl = readOpenExternalUrl();
-    if (!openExternalUrl) {
-      log.warn(
-        'openExternalUrl unavailable; browser extension external link open failed (ignored).'
-      );
-      window.Notify.alert('renderer.info.external.blocked');
-      return;
-    }
-
-    try {
-      Promise.resolve(openExternalUrl(CHROME_WEB_STORE_URL))
-        .then((result) => {
-          if (!result || typeof result.ok !== 'boolean') {
-            log.error('Browser extension external link result invalid:', result);
-            window.Notify.alert('renderer.info.external.error');
-            return;
-          }
-          if (result.ok === true) {
-            return;
-          }
-          window.Notify.alert(mapExternalFailureReasonToKey(result.reason));
-          log.warn('Browser extension external link blocked or failed:', CHROME_WEB_STORE_URL, result);
-        })
-        .catch((error) => {
-          log.error('Browser extension external link request failed:', error);
-          window.Notify.alert('renderer.info.external.error');
-        });
-    } catch (error) {
-      log.error('Browser extension external link request failed:', error);
-      window.Notify.alert('renderer.info.external.error');
-    }
+    const result = await window.ResourceOpeners.openExternalUrl(window.electronAPI, CHROME_WEB_STORE_URL);
+    if (!result.ok) window.Notify.alert(result.notificationKey);
   }
 
   function bindStaticListeners() {

@@ -31,26 +31,6 @@
   const { tRenderer } = window.RendererI18n;
 
   // =============================================================================
-  // Link failure mapping
-  // =============================================================================
-  function mapExternalFailureReasonToKey(reason) {
-    if (reason === 'blocked') return 'renderer.info.external.blocked';
-    return 'renderer.info.external.error';
-  }
-
-  function mapAppDocFailureReasonToKey(reason) {
-    if (reason === 'blocked') return 'renderer.info.appdoc.blocked';
-    if (
-      reason === 'not_found'
-      || reason === 'not_available_in_dev'
-      || reason === 'not_available_on_platform'
-    ) {
-      return 'renderer.info.appdoc.missing';
-    }
-    return 'renderer.info.appdoc.error';
-  }
-
-  // =============================================================================
   // Lightbox state and helpers
   // =============================================================================
   let lightboxEl = null;
@@ -252,56 +232,12 @@
         }
 
         ev.preventDefault();
-        const api = window.electronAPI;
-
-        if (rawHref.startsWith('appdoc:')) {
-          const docKey = rawHref.slice('appdoc:'.length).trim();
-          if (!api || typeof api.openAppDoc !== 'function') {
-            log.warn(
-              'openAppDoc not available; blocked app doc:',
-              docKey
-            );
-            window.Notify.alert('renderer.info.appdoc.blocked');
-            return;
-          }
-
-          api.openAppDoc(docKey)
-            .then((result) => {
-              if (!result || result.ok !== true) {
-                const notificationKey = mapAppDocFailureReasonToKey(result && result.reason);
-                log.warn('App doc blocked or failed:', docKey, result);
-                window.Notify.alert(notificationKey);
-              }
-            })
-            .catch((error) => {
-              log.warn('App doc request or result handling failed:', docKey, error);
-              window.Notify.alert('renderer.info.appdoc.error');
-            });
-          return;
-        }
-
-        const resolvedHref = link.href || rawHref;
-        if (!api || typeof api.openExternalUrl !== 'function') {
-          log.warn(
-            'openExternalUrl not available; blocked navigation to:',
-            resolvedHref
-          );
-          window.Notify.alert('renderer.info.external.blocked');
-          return;
-        }
-
-        api.openExternalUrl(resolvedHref)
-          .then((result) => {
-            if (!result || result.ok !== true) {
-              const notificationKey = mapExternalFailureReasonToKey(result && result.reason);
-              log.warn('External URL blocked or failed:', resolvedHref, result);
-              window.Notify.alert(notificationKey);
-            }
-          })
-          .catch((error) => {
-            log.warn('External URL request or result handling failed:', resolvedHref, error);
-            window.Notify.alert('renderer.info.external.error');
-          });
+        const request = rawHref.startsWith('appdoc:')
+          ? window.ResourceOpeners.openAppDoc(window.electronAPI, rawHref.slice('appdoc:'.length).trim())
+          : window.ResourceOpeners.openExternalUrl(window.electronAPI, link.href || rawHref);
+        return request.then((result) => {
+          if (!result.ok) window.Notify.alert(result.notificationKey);
+        });
       } catch (error) {
         log.error('Error handling info modal link click:', error);
       }

@@ -138,6 +138,7 @@ function createHarness({ languageDirection = 'rtl', electronAPI } = {}) {
   };
 
   vm.createContext(sandbox);
+  vm.runInContext(fs.readFileSync(path.resolve(__dirname, '../../../public/js/resource_openers.js'), 'utf8'), sandbox);
   const source = fs.readFileSync(
     path.resolve(__dirname, '../../../public/js/text_extraction_ocr_activation_disclosure_modal.js'),
     'utf8'

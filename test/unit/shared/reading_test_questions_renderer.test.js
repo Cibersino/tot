@@ -226,10 +226,13 @@ function createRendererHarness({
   questionsCoreOverride = null,
   missingRequiredElement = '',
   focusError = null,
+  feedbackOpener = null,
+  missingResourceOpeners = false,
 } = {}) {
   const dom = createDocumentHarness({ focusError });
   if (missingRequiredElement) dom.removeElement(missingRequiredElement);
   const callbacks = {};
+  const notifications = [];
   const logEntries = { error: [], warn: [] };
   const translationRequests = [];
   const deferredLoads = new Map();
@@ -287,6 +290,7 @@ function createRendererHarness({
 
   const window = {
     AppConstants: { DEFAULT_LANG: 'en' },
+    Notify: { alert(key) { notifications.push(key); } },
     FormatUtils: {
       async obtenerSeparadoresDeNumeros(language, settings) {
         const languageBase = String(language || 'en').split(/[-_]/u)[0];
@@ -392,6 +396,7 @@ function createRendererHarness({
     };
   }
   if (missingGetSettings) delete window.readingTestQuestionsAPI.getSettings;
+  if (feedbackOpener) window.readingTestQuestionsAPI.openExternalUrl = feedbackOpener;
 
   const sandbox = {
     console,
@@ -400,6 +405,8 @@ function createRendererHarness({
     window,
   };
   vm.createContext(sandbox);
+  vm.runInContext(fs.readFileSync(path.resolve(__dirname, '../../../public/js/resource_openers.js'), 'utf8'), sandbox);
+  if (missingResourceOpeners) delete window.ResourceOpeners;
   const source = fs.readFileSync(
     path.resolve(__dirname, '../../../public/reading_test_questions.js'),
     'utf8'
@@ -409,6 +416,7 @@ function createRendererHarness({
 
   return {
     callbacks,
+    notifications,
     elements: dom.elements,
     getInputs() {
       return dom.elements.form.querySelectorAll('input[type="radio"]');
@@ -1305,4 +1313,22 @@ test('Questions can establish translation state when the native i18n diagnostic 
 
   assert.deepEqual(harness.translationRequests, ['en']);
   assert.equal(harness.elements.title.textContent, 'Questions');
+});
+
+test('Questions feedback uses its bridge and contains unavailable integration', async () => {
+  const opened = [];
+  const normal = createRendererHarness({ feedbackOpener(url) { opened.push(url); return { ok: true }; } });
+  const unavailable = createRendererHarness({ missingResourceOpeners: true });
+  await flushRendererWork();
+  for (const harness of [normal, unavailable]) {
+    harness.elements.feedbackLink.href = 'mailto:cibersino@gmail.com';
+    let prevented = false;
+    harness.elements.feedbackLink.dispatch('click', { preventDefault() { prevented = true; } });
+    assert.equal(prevented, true);
+  }
+  await flushRendererWork();
+  assert.deepEqual(opened, ['mailto:cibersino@gmail.com']);
+  assert.deepEqual(normal.notifications, []);
+  assert.deepEqual(unavailable.notifications, ['renderer.info.external.error']);
+  assert.equal(unavailable.getCloseCalls(), 0);
 });

@@ -656,45 +656,12 @@
     setStabilizing(false);
   }
 
-  function mapExternalFailureReasonToKey(reason) {
-    if (reason === 'blocked') return 'renderer.info.external.blocked';
-    return 'renderer.info.external.error';
-  }
-
-  function handleOpenDriveFolder(event) {
+  async function handleOpenDriveFolder(event) {
     if (event && typeof event.preventDefault === 'function') {
       event.preventDefault();
     }
-    const openExternalUrl = readElectronMethod('openExternalUrl');
-    if (!openExternalUrl) {
-      log.warn(
-        'openExternalUrl unavailable; reading-test external link open failed (ignored).'
-      );
-      window.Notify.alert('renderer.info.external.blocked');
-      return;
-    }
-
-    try {
-      Promise.resolve(openExternalUrl(DRIVE_FOLDER_URL))
-        .then((result) => {
-          if (!isPayloadObject(result) || typeof result.ok !== 'boolean') {
-            log.error('Reading-test pool external link result invalid:', result);
-            window.Notify.alert('renderer.info.external.error');
-            return;
-          }
-          if (result.ok !== true) {
-            window.Notify.alert(mapExternalFailureReasonToKey(result.reason));
-            log.warn('Reading-test pool external link blocked or failed:', DRIVE_FOLDER_URL, result);
-          }
-        })
-        .catch((error) => {
-          log.error('Reading-test pool external link request failed:', error);
-          window.Notify.alert('renderer.info.external.error');
-        });
-    } catch (error) {
-      log.error('Reading-test pool external link request failed:', error);
-      window.Notify.alert('renderer.info.external.error');
-    }
+    const result = await window.ResourceOpeners.openExternalUrl(window.electronAPI, DRIVE_FOLDER_URL);
+    if (!result.ok) window.Notify.alert(result.notificationKey);
   }
 
   async function runStartReadingTest(startReadingTest, payload) {

@@ -209,6 +209,7 @@ tot/
 │ │ ├── presets.js
 │ │ ├── reading_speed_test.js
 │ │ ├── renderer_icons.js
+│ │ ├── resource_openers.js
 │ │ ├── results_time_multiplier.js
 │ │ ├── snapshot_save_tags_modal.js
 │ │ ├── task_editor_column_layout.js
@@ -423,6 +424,7 @@ Estos módulos encapsulan lógica compartida del lado UI; `public/renderer.js` s
 - `public/js/snapshot_save_tags_modal.js` — Modal renderer previo al save nativo de snapshots: usa tres comboboxes editables para `language` / `type` / `difficulty`, conserva el filtrado, clear e inline-create del catálogo, admite copy overrides compartidos con batch planning, aplica i18n y devuelve tags normalizados o cancelación.
 - `public/js/task_editor_column_layout.js` — Owner renderer del layout exacto de columnas del Editor de Tareas: calcula `texto` desde el ancho útil del wrapper, aplica el ancho explícito de tabla/`colgroup`, coordina los seis dividers accesibles y persiste de forma serializada solo los anchos de utilidad.
 - `public/js/reading_speed_test.js` — Módulo renderer del reading speed test: gestiona el modal de entrada/configuración, refleja combinaciones reales del pool, ejecuta reset/start IPC, muestra warnings inline y sincroniza el lock state.
+- `public/js/resource_openers.js` — Operaciones compartidas y sin estado para solicitar aperturas externas y de documentos de aplicación mediante el preload proporcionado; valida resultados, registra fallos y devuelve la clave de notificación al owner.
 - `public/js/info_modal_links.js` — Binding de enlaces en info modals: evita doble-bind (`dataset.externalLinksBound`); rutea `#` (scroll interno), `appdoc:` (api.openAppDoc) y externos (api.openExternalUrl); usa `CSS.escape` con fallback; logger `window.getLogger('info-modal-links')`.
 - `public/js/main_logo_links.js` — Binding de enlaces fijos del header principal: conecta los logos clickeables de Cibersino y Ko-fi a `electronAPI.openExternalUrl(...)`, aplica tooltips/labels i18n y mantiene este wiring fuera de `public/renderer.js`.
 - `public/js/browser_extension_modal.js` — Owner renderer del acceso a la extensión del navegador desde la ventana principal: gestiona el modal informativo, el foco/restauración, el lock state y el puente seguro hacia Chrome Web Store.
