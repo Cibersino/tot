@@ -778,6 +778,7 @@
       "missing_content": "Hakuna maudhui yanayopatikana kwa \"{name}\".",
       "close_aria": "Funga taarifa",
       "media_lightbox": {
+        "open_aria": "Panua picha:",
         "title": "Onyesho lililopanuliwa la picha ya skrini",
         "close_aria": "Funga onyesho la awali"
       },

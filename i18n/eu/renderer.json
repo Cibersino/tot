@@ -778,6 +778,7 @@
       "missing_content": "Ez dago edukirik erabilgarri '{name}' elementuarentzat.",
       "close_aria": "Itxi informazioa",
       "media_lightbox": {
+        "open_aria": "Handitu irudia:",
         "title": "Pantaila-argazkiaren aurrebista handitua",
         "close_aria": "Itxi aurrebista"
       },

@@ -778,6 +778,7 @@
       "missing_content": "لا يوجد محتوى متاح لـ '{name}'.",
       "close_aria": "إغلاق المعلومات",
       "media_lightbox": {
+        "open_aria": "تكبير الصورة:",
         "title": "معاينة موسعة للقطة الشاشة",
         "close_aria": "إغلاق المعاينة"
       },

@@ -778,6 +778,7 @@
       "missing_content": "No hi ha contingut disponible per a '{name}'.",
       "close_aria": "Tanca la informació",
       "media_lightbox": {
+        "open_aria": "Amplia la imatge:",
         "title": "Vista prèvia ampliada de captura de pantalla",
         "close_aria": "Tanca la vista prèvia"
       },

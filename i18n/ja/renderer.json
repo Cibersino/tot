@@ -778,6 +778,7 @@
       "missing_content": "「{name}」の内容は利用できません。",
       "close_aria": "情報を閉じる",
       "media_lightbox": {
+        "open_aria": "画像を拡大：",
         "title": "スクリーンショットの拡大プレビュー",
         "close_aria": "プレビューを閉じる"
       },

@@ -778,6 +778,7 @@
       "missing_content": "Kein Inhalt verfügbar für '{name}'.",
       "close_aria": "Informationen schließen",
       "media_lightbox": {
+        "open_aria": "Bild vergrößern:",
         "title": "Vergrößerte Screenshot-Vorschau",
         "close_aria": "Vorschau schließen"
       },

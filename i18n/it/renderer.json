@@ -778,6 +778,7 @@
       "missing_content": "Nessun contenuto disponibile per '{name}'.",
       "close_aria": "Chiudi informazioni",
       "media_lightbox": {
+        "open_aria": "Ingrandisci immagine:",
         "title": "Anteprima ingrandita dello screenshot",
         "close_aria": "Chiudi anteprima"
       },

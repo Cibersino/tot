@@ -778,6 +778,7 @@
       "missing_content": "'{name}'에 사용할 수 있는 콘텐츠가 없습니다.",
       "close_aria": "정보 닫기",
       "media_lightbox": {
+        "open_aria": "이미지 확대:",
         "title": "확대된 스크린샷 미리보기",
         "close_aria": "미리보기 닫기"
       },

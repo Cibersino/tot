@@ -778,6 +778,7 @@
       "missing_content": "Kāore he ihirangi e wātea ana mō '{name}'.",
       "close_aria": "Katia ngā mōhiohio",
       "media_lightbox": {
+        "open_aria": "Whakarahihia te whakaahua:",
         "title": "Arokite whakaahua mata kua whakarahihia",
         "close_aria": "Katia te arokite"
       },

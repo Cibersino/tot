@@ -778,6 +778,7 @@
       "missing_content": "Ngelay chi dungu '{name}'.",
       "close_aria": "Kimün nürüf",
       "media_lightbox": {
+        "open_aria": "Füchakünun adentun:",
         "title": "Fütra wünen pen",
         "close_aria": "Wünen pen nürüf"
       },

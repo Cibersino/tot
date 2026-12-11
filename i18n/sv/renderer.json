@@ -778,6 +778,7 @@
       "missing_content": "Inget innehåll finns tillgängligt för '{name}'.",
       "close_aria": "Stäng information",
       "media_lightbox": {
+        "open_aria": "Förstora bilden:",
         "title": "Förstorad förhandsvisning av skärmbild",
         "close_aria": "Stäng förhandsvisning"
       },

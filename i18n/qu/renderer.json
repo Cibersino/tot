@@ -778,6 +778,7 @@
       "missing_content": "'{name}' nisqapaq mana contenido kanchu.",
       "close_aria": "Willakuyta wichq’ay",
       "media_lightbox": {
+        "open_aria": "Siqita hatunyachiy:",
         "title": "Jach’achasqa ñawpaq qhaway",
         "close_aria": "Ñawpaq qhawayta wichq’ay"
       },

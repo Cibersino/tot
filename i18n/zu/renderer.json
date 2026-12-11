@@ -778,6 +778,7 @@
       "missing_content": "Akukho okuqukethwe okutholakalayo kwe-'{name}'.",
       "close_aria": "Vala ulwazi",
       "media_lightbox": {
+        "open_aria": "Khulisa isithombe:",
         "title": "Ukubuka kuqala okwandisiwe kwesithombe-skrini",
         "close_aria": "Vala ukubuka kuqala"
       },

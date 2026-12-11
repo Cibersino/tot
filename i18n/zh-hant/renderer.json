@@ -778,6 +778,7 @@
       "missing_content": "沒有可用於“{name}”的內容。",
       "close_aria": "關閉資訊",
       "media_lightbox": {
+        "open_aria": "放大圖片：",
         "title": "放大的螢幕截圖預覽",
         "close_aria": "關閉預覽"
       },

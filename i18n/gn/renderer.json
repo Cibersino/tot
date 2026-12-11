@@ -778,6 +778,7 @@
       "missing_content": "Ndaipóri contenido '{name}'-pe g̃uarã.",
       "close_aria": "Emboty marandu",
       "media_lightbox": {
+        "open_aria": "Embotuicha ta’ãnga:",
         "title": "Ta’ãnga jehecha tuicháva",
         "close_aria": "Emboty jehecha mboyve"
       },

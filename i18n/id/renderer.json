@@ -778,6 +778,7 @@
       "missing_content": "Tidak ada konten yang tersedia untuk '{name}'.",
       "close_aria": "Tutup informasi",
       "media_lightbox": {
+        "open_aria": "Perbesar gambar:",
         "title": "Pratinjau tangkapan layar yang diperbesar",
         "close_aria": "Tutup pratinjau"
       },

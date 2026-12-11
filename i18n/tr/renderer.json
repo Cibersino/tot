@@ -778,6 +778,7 @@
       "missing_content": "'{name}' için içerik mevcut değil.",
       "close_aria": "Bilgileri kapat",
       "media_lightbox": {
+        "open_aria": "Görüntüyü büyüt:",
         "title": "Genişletilmiş ekran görüntüsü önizlemesi",
         "close_aria": "Önizlemeyi kapat"
       },

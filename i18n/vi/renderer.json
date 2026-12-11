@@ -778,6 +778,7 @@
       "missing_content": "Không có nội dung cho '{name}'.",
       "close_aria": "Đóng thông tin",
       "media_lightbox": {
+        "open_aria": "Phóng to ảnh:",
         "title": "Bản xem trước ảnh chụp màn hình phóng to",
         "close_aria": "Đóng bản xem trước"
       },

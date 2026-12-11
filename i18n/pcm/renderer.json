@@ -778,6 +778,7 @@
       "missing_content": "No content dey available for '{name}'.",
       "close_aria": "Close di info",
       "media_lightbox": {
+        "open_aria": "Make di image bigger:",
         "title": "Large screenshot preview",
         "close_aria": "Close di preview"
       },

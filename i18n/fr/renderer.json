@@ -778,6 +778,7 @@
       "missing_content": "Aucun contenu n'est disponible pour '{name}'.",
       "close_aria": "Fermer les informations",
       "media_lightbox": {
+        "open_aria": "Agrandir l’image :",
         "title": "Aperçu agrandi de la capture d’écran",
         "close_aria": "Fermer l’aperçu"
       },

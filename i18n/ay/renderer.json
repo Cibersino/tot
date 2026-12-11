@@ -778,6 +778,7 @@
       "missing_content": "'{name}' ukatakix janiw contenido utjkiti.",
       "close_aria": "Yatiyäwi jist’antaña",
       "media_lightbox": {
+        "open_aria": "Jamuqa jach’aptayaña:",
         "title": "Jach’a nayra uñtawi",
         "close_aria": "Nayra uñtaña jist’antaña"
       },
