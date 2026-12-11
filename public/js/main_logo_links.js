@@ -70,8 +70,11 @@
     const elements = Object.keys(LOGO_LINK_CONFIG).map(getLogoControl);
     elements.forEach((element) => {
       const activate = async (event) => {
+        if (event.type === 'auxclick') {
+          if (event.button === 1) event.preventDefault();
+          return;
+        }
         event.preventDefault();
-        if (event.type === 'auxclick' && event.button !== 1) return;
         if (!canAcceptBrandLinkAction()) {
           log.warn(
             'Main logo external URL action ignored: main renderer is not ready.',

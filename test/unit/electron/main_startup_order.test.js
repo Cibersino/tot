@@ -141,6 +141,7 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
     }],
     ['path', path],
     ['./log', { get: () => logger }],
+    ['./navigation_protection', { install: noop, createWindow: (Window, options) => new Window(options), isDisposingFailedWindow: () => false }],
     ['./app_temp_paths', { cleanupRuntimeTempRoot: noop }],
     ['./constants_main', {
       DEFAULT_LANG: 'es',

@@ -168,12 +168,14 @@ function createBrowserWindowDouble() {
       this.destroyed = false;
       this.webContents = new EventEmitter();
       this.webContents.isDestroyed = () => this.destroyed;
+      this.webContents.setWindowOpenHandler = () => {};
       this.webContents.send = (channel) => {
         if (scenario === 'startup-ready-send-failure' && channel === 'startup:ready') {
           throw new Error('forced startup:ready send failure');
         }
       };
       mainWindowDouble = this;
+      actualElectron.app.emit('browser-window-created', {}, this);
     }
 
     isDestroyed() {

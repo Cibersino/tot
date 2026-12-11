@@ -124,6 +124,7 @@ tot/
 │ ├── link_openers.js
 │ ├── log.js
 │ ├── main_entry.js
+│ ├── navigation_protection.js
 │ ├── main.js
 │ ├── menu_builder.js
 │ ├── native_failure_disclosure.js
@@ -386,6 +387,7 @@ tot/
 - `electron/native_failure_disclosure.js` — Presentador síncrono de avisos nativos de fallo: resuelve copy mediante el owner i18n de Main y conserva la elección de parent y el contexto diagnóstico de cada caller; no decide el lifecycle ni las confirmaciones de cada feature.
 - `electron/updater.js` — Lógica de actualización (comparación de versión, diálogos y apertura de URL de descarga).
 - `electron/link_openers.js` — Registro de IPC para abrir enlaces externos y documentos de la app: `open-external-url` (solo `https` + whitelist de hosts, incluyendo `totapp.org` y `ko-fi.com` para superficies fijas de la app) y `open-app-doc` (mapea docKey→archivo; gating en dev; verifica existencia; en algunos casos copia a temp y abre vía `shell.openExternal/openPath`).
+- `electron/navigation_protection.js` — Instala restricciones de navegación y nuevas ventanas en cada `BrowserWindow` y verifica su establecimiento antes de entregar la ventana a su owner.
 - `electron/constants_main.js` — Constantes del proceso principal (IDs, rutas/keys comunes, flags, etc. según aplique), incluyendo límites/default/step del tamaño de fuente y del ancho de texto maximizado del Editor de Texto.
 - `electron/log.js` — Logger del proceso principal (política de logs/fallbacks).
 - `electron/main.js` — Además del arranque normal, contiene un hook de smoke test local controlado por env vars (`TOT_SMOKE_TEST`, `TOT_SMOKE_USER_DATA_DIR`) para validar el startup mínimo con perfil aislado; conecta los atajos de tamaño de texto del Editor de Texto con su owner `editor_state`.

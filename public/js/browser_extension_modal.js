@@ -115,6 +115,7 @@
     trigger.addEventListener('click', openModal);
     closeButton.addEventListener('click', closeModal);
     backdrop.addEventListener('click', closeModal);
+    chromeStoreLink.addEventListener('auxclick', (event) => { if (event.button === 1) event.preventDefault(); });
     chromeStoreLink.addEventListener('click', handleChromeStoreLinkClick);
     window.addEventListener('keydown', (event) => {
       if (!isModalOpen() || !window.Notify.claimModalEscape(event, modal)) return;

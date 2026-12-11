@@ -421,3 +421,15 @@ test('Info bridge actions preserve missing and failed operation feedback', async
   ]);
   assert.deepEqual(harness.logs.map((entry) => entry.level), ['warn', 'warn', 'warn', 'error']);
 });
+
+
+test('Info links cancel middle activation for resources and manual fragments', () => {
+  const harness = createHarness();
+  harness.bind();
+  for (const href of ['https://example.com/', '#faq']) {
+    let prevented = false;
+    harness.container.dispatch('auxclick', { target: harness.createLink(href), button: 1, preventDefault() { prevented = true; } });
+    assert.equal(prevented, true);
+  }
+  assert.deepEqual(harness.notifications, []);
+});

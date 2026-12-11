@@ -114,6 +114,7 @@
         btnClose.removeEventListener('click', onCancel);
         backdrop.removeEventListener('click', onCancel);
         privacyLink.removeEventListener('click', onPrivacyClick);
+        privacyLink.removeEventListener('auxclick', onPrivacyAuxClick);
         window.removeEventListener('keydown', onWindowKeyDown);
         window.removeEventListener('text-extraction-termination-attempt', onCancel);
         modal.setAttribute('aria-hidden', 'true');
@@ -129,6 +130,7 @@
 
       const onProceed = () => finish(true);
       const onCancel = () => finish(false);
+      const onPrivacyAuxClick = (ev) => { if (ev.button === 1) ev.preventDefault(); };
       const onPrivacyClick = async (ev) => {
         ev.preventDefault();
         const result = await window.ResourceOpeners.openAppDoc(window.electronAPI, 'privacy-policy');
@@ -146,6 +148,7 @@
       btnCancel.addEventListener('click', onCancel);
       btnClose.addEventListener('click', onCancel);
       backdrop.addEventListener('click', onCancel);
+      privacyLink.addEventListener('auxclick', onPrivacyAuxClick);
       privacyLink.addEventListener('click', onPrivacyClick);
       window.addEventListener('keydown', onWindowKeyDown);
       window.addEventListener('text-extraction-termination-attempt', onCancel);

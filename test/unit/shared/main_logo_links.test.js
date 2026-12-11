@@ -18,9 +18,9 @@ function createElement(id, href) {
     addEventListener(type, listener) {
       listeners.set(type, listener);
     },
-    dispatch(type) {
+    dispatch(type, event = {}) {
       const listener = listeners.get(type);
-      if (listener) return listener({ type, button: 0, preventDefault() {} });
+      if (listener) return listener({ type, button: 0, preventDefault() {}, ...event });
     },
     setAttribute(name, value) { attributes.set(name, String(value)); },
     getAttribute(name) { return attributes.get(name) ?? null; },
@@ -175,3 +175,18 @@ for (const scenario of [
     assert.deepEqual(harness.notifications, [scenario.expected]);
   });
 }
+
+
+test('logo link admits modified primary activation and cancels middle activation', async () => {
+  const harness = loadMainLogoLinksHarness();
+  const opened = [];
+  harness.window.electronAPI = { openExternalUrl(url) { opened.push(url); return { ok: true }; } };
+  harness.api.bindBrandLinks({ canAcceptBrandLinkAction: () => true });
+  const link = harness.controls.get('devLogoLink');
+  let prevented = false;
+  await link.dispatch('auxclick', { button: 1, preventDefault() { prevented = true; } });
+  assert.equal(prevented, true);
+  assert.deepEqual(opened, []);
+  await link.dispatch('click', { ctrlKey: true });
+  assert.deepEqual(opened, ['https://totapp.org/']);
+});

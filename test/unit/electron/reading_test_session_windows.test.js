@@ -9,6 +9,13 @@ const {
 
 function loadFreshReadingTestSessionWindows(t, electronOverrides = null) {
   const modulePath = path.resolve(__dirname, '../../../electron/reading_test_session_windows.js');
+  const protectionPath = require.resolve('../../../electron/navigation_protection');
+  const originalProtection = require.cache[protectionPath];
+  require.cache[protectionPath] = { id: protectionPath, filename: protectionPath, loaded: true, exports: { createWindow: (Window, options) => new Window(options) } };
+  t.after(() => {
+    if (originalProtection) require.cache[protectionPath] = originalProtection;
+    else delete require.cache[protectionPath];
+  });
   t.after(installElectronModuleMock(electronOverrides));
   delete require.cache[require.resolve(modulePath)];
   return require(modulePath);
@@ -268,6 +275,21 @@ test('openReadingSessionWindows retains a lifecycle failure when its disposal re
     assert.equal(err, lifecycleError);
     return true;
   });
+});
+
+test('question and result window construction failures settle without registering a window', async (t) => {
+  const windows = loadFreshReadingTestSessionWindows(t, {
+    BrowserWindow: function BrowserWindowDouble() { throw new Error('construction failed'); },
+  });
+  let registrations = 0;
+  const options = {
+    resolveMainWindow: () => createWindowDouble(),
+    log: { warn() {} },
+    onWindowCreated() { registrations += 1; },
+  };
+  assert.deepEqual(await windows.openQuestionsWindow([], options), { ok: false, code: 'QUESTIONS_WINDOW_CREATE_FAILED' });
+  assert.deepEqual(await windows.openResultWindow({}, options), { ok: false, code: 'RESULT_WINDOW_CREATE_FAILED' });
+  assert.equal(registrations, 0);
 });
 
 test('question and result modal windows register while live and deregister on close', async (t) => {

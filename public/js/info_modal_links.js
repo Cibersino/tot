@@ -243,6 +243,11 @@
       }
     });
 
+    container.addEventListener('auxclick', (ev) => {
+      const link = ev.target && typeof ev.target.closest === 'function' ? ev.target.closest('a') : null;
+      if (ev.button === 1 && link && container.contains(link)) ev.preventDefault();
+    });
+
     container.addEventListener('keydown', (ev) => {
       if (ev.key !== 'Enter' && ev.key !== ' ') return;
       const target = ev.target;

@@ -695,6 +695,7 @@
     const feedbackOpener = resourceOpeners && typeof resourceOpeners.openExternalUrl === 'function'
       ? resourceOpeners : null;
     if (!feedbackOpener) log.error('Reading-test questions feedback integration unavailable.');
+    feedbackLink.addEventListener('auxclick', (event) => { if (event.button === 1) event.preventDefault(); });
     feedbackLink.addEventListener('click', async (event) => {
       event.preventDefault();
       if (questionsTerminal || !state.translationsLoadedFor) return;

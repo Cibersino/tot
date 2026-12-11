@@ -48,6 +48,7 @@ Reglas:
 
 ### Resumen de cambios
 
+- Navegación de ventanas: Main bloquea la navegación entre documentos iniciada por contenido, las nuevas ventanas solicitadas por el renderer y las redirecciones; cada ventana verifica que la protección se haya establecido antes de cargar su documento. Los enlaces de la aplicación conservan la activación primaria y por teclado, sin apertura mediante clic central.
 - Apertura de recursos: Main y Questions comparten la solicitud e interpretación de aperturas externas y documentos de aplicación, conservando la admisión y presentación de cada owner. El enlace de feedback de Questions solicita la apertura de correo mediante su bridge; si la integración no está disponible, el cuestionario sigue operativo y el enlace comunica el fallo.
 - Fundamento visual CSS (Issue #329): se completa la revisión y normalización de los 15 stylesheets de producción bajo `public/`, con `style.css` como referencia de diseño y ownership local de los valores por ventana. Botones, comboboxes y feedback visual consolidan su presentación compartida; se armonizan tipografía, colores, radios, dimensiones, espaciado, foco y estados de interacción sin introducir theming runtime ni rediseñar integralmente la interfaz.
 - Cierre de la aplicación: cerrar Main o solicitar Quit inicia la misma secuencia interactiva en todas las plataformas. Task Editor conserva su decisión de cierre; después se coordinan la extracción, Reading Test y las ventanas dependientes antes de terminar el proceso. Minimizar u ocultar la aplicación conserva la sesión.

@@ -175,12 +175,17 @@ function loadEditorFindMainWithMocks(options = {}) {
     },
   });
 
+  const protectionPath = require.resolve('../../../electron/navigation_protection');
+  const originalProtection = require.cache[protectionPath];
+  require.cache[protectionPath] = { id: protectionPath, filename: protectionPath, loaded: true, exports: { createWindow: (Window, options) => new Window(options) } };
   const modulePath = require.resolve('../../../electron/editor_find_main');
   delete require.cache[modulePath];
   const editorFindMain = require(modulePath);
 
   function restore() {
     delete require.cache[modulePath];
+    if (originalProtection) require.cache[protectionPath] = originalProtection;
+    else delete require.cache[protectionPath];
     restoreElectronModule();
   }
 

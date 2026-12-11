@@ -742,6 +742,7 @@
       introExpanded = !introExpanded;
       renderIntroVisibility();
     });
+    getMoreFilesLink.addEventListener('auxclick', (event) => { if (event.button === 1) event.preventDefault(); });
     getMoreFilesLink.addEventListener('click', handleOpenDriveFolder);
     importButton.addEventListener('click', () => {
       void handleImportFiles();

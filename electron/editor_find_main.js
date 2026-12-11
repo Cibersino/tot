@@ -17,6 +17,7 @@
 // =============================================================================
 
 const { BrowserWindow, screen } = require('electron');
+const navigationProtection = require('./navigation_protection');
 const path = require('path');
 const Log = require('./log');
 const {
@@ -411,7 +412,7 @@ function createFindWindow() {
   const existing = resolveFindWindow();
   if (existing) return existing;
 
-  findWin = new BrowserWindow({
+  findWin = navigationProtection.createWindow(BrowserWindow, {
     width: FIND_WIN_WIDTH,
     height: getFindWindowHeight(),
     show: false,
@@ -520,7 +521,13 @@ function openFindUi({
     state.expanded = !!expanded;
   }
 
-  const win = ensureFindWindow();
+  let win;
+  try {
+    win = ensureFindWindow();
+  } catch (error) {
+    log.error('Find window construction failed:', error);
+    return { ok: false, error: 'find window unavailable' };
+  }
   if (!isAliveWindow(win)) {
     log.warn('openFindUi failed: find window was not created.');
     return { ok: false, error: 'find window unavailable' };
