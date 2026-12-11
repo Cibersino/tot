@@ -37,7 +37,6 @@ const QUESTIONS_WINDOW_PRELOAD = path.join(__dirname, 'reading_test_questions_pr
 const QUESTIONS_WINDOW_HTML = path.join(__dirname, '../public/reading_test_questions.html');
 const RESULT_WINDOW_PRELOAD = path.join(__dirname, 'reading_test_result_preload.js');
 const RESULT_WINDOW_HTML = path.join(__dirname, '../public/reading_test_result.html');
-const DEVELOPER_EMAIL = 'cibersino@gmail.com';
 const WINDOW_VISIBLE_TIMEOUT_MS = 5000;
 
 // =============================================================================
@@ -426,7 +425,6 @@ function createController(options = {}) {
       log,
       questionsWindowPreload: QUESTIONS_WINDOW_PRELOAD,
       questionsWindowHtml: QUESTIONS_WINDOW_HTML,
-      developerEmail: DEVELOPER_EMAIL,
       onWindowCreated: (win) => setReadingTestModalWindow('questions', win),
       onWindowClosed: (win) => clearReadingTestModalWindow('questions', win),
     });

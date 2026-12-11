@@ -200,7 +200,6 @@ function openQuestionsWindow(questions, options = {}) {
     log,
     questionsWindowPreload,
     questionsWindowHtml,
-    developerEmail,
     onWindowCreated,
     onWindowClosed,
   } = options;
@@ -272,7 +271,6 @@ function openQuestionsWindow(questions, options = {}) {
         if (!loaded || settled || win.isDestroyed()) return;
         try {
           win.webContents.send('reading-test-questions-init', {
-            developerEmail,
             questions,
           });
         } catch (error) {

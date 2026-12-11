@@ -120,6 +120,10 @@ function createEnvironment(ids) {
   ids.forEach((id) => {
     elements[id] = createElement(id);
     elements[id].ownerDocument = document;
+    if (id === 'browserExtensionChromeStoreLink' || id === 'readingTestEntryModalGetMoreFiles') {
+      const markup = fs.readFileSync(path.resolve(__dirname, '../../../public/index.html'), 'utf8');
+      elements[id].href = markup.match(new RegExp(`id="${id}"[^>]*href="([^"]+)"`))[1];
+    }
   });
 
   const Notify = {
@@ -270,7 +274,7 @@ test('browser-extension configuration rejects invalid admission without installi
   }
   env.elements.browserExtensionLogoLink.dispatch('click');
   assert.equal(env.elements.browserExtensionModal.getAttribute('aria-hidden'), 'true');
-  assert.equal(env.elements.browserExtensionChromeStoreLink.href, '');
+  assert.equal(env.elements.browserExtensionChromeStoreLink.href, 'https://chromewebstore.google.com/detail/aaadjdlieimolidjdkbimjcdojologld');
 
   let blocked = true;
   provider = { openExternalUrl: (url) => { opened.push(url); return { ok: true }; } };

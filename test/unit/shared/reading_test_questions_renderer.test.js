@@ -85,6 +85,11 @@ function createDocumentHarness({ focusError = null } = {}) {
     actions: addElement('actions', 'div'),
   };
 
+  const html = fs.readFileSync(path.resolve(__dirname, '../../../public/reading_test_questions.html'), 'utf8');
+  const feedback = html.match(/id="readingTestQuestionsFeedbackLink"[^>]*href="([^"]+)"[^>]*>([^<]+)<\/a>/);
+  namedElements.feedbackLink.href = feedback[1];
+  namedElements.feedbackLink.textContent = feedback[2];
+
   return {
     document,
     elements: namedElements,
@@ -835,7 +840,6 @@ test('Questions retains a rendered questionnaire when initial focus fails', asyn
   await flushRendererWork();
 
   harness.callbacks.initData({
-    developerEmail: 'support@example.test',
     questions: [{
       id: 'q1',
       prompt: 'Question one?',
@@ -887,7 +891,6 @@ test('Questions continues percentage processing when a translation omits its pla
   await flushRendererWork();
 
   harness.callbacks.initData({
-    developerEmail: 'support@example.test',
     questions: [{
       id: 'q1',
       prompt: 'Question one?',
@@ -934,7 +937,6 @@ test('Questions continues percentage processing when a translation omits its pla
 
 test('Questions ignores init after settings-listener registration throws', async () => {
   const questionPayload = {
-    developerEmail: 'support@example.test',
     questions: [{
       id: 'q1',
       prompt: 'Question one?',
@@ -960,7 +962,6 @@ test('Questions ignores init after settings-listener registration throws', async
 
 test('Questions contains synchronous init-listener registration failures', async () => {
   const questionPayload = {
-    developerEmail: 'support@example.test',
     questions: [{
       id: 'q1',
       prompt: 'Question one?',
@@ -1007,7 +1008,6 @@ test('Questions ignores unrelated settings updates and uses current focus at lan
   await flushRendererWork();
 
   harness.callbacks.initData({
-    developerEmail: 'support@example.test',
     questions: [
       {
         id: 'q1',
@@ -1093,7 +1093,6 @@ test('Questions preserves its established language and formatting after translat
   await flushRendererWork();
 
   harness.callbacks.initData({
-    developerEmail: 'support@example.test',
     questions: [
       {
         id: 'q1',
@@ -1132,7 +1131,6 @@ test('Questions renders a later valid payload while the language remains unchang
   await flushRendererWork();
 
   harness.callbacks.initData({
-    developerEmail: 'support@example.test',
     questions: [{
       id: 'q1',
       prompt: 'Initial question?',
@@ -1146,7 +1144,6 @@ test('Questions renders a later valid payload while the language remains unchang
   assert.equal(harness.getInputs().length, 2);
 
   harness.callbacks.initData({
-    developerEmail: 'support@example.test',
     questions: [{
       id: 'q2',
       prompt: 'Replacement question?',
@@ -1166,7 +1163,6 @@ test('Questions treats an init render transition failure as recoverable after in
     rejectTransitionRequestNumber: 2,
   });
   harness.callbacks.initData({
-    developerEmail: 'support@example.test',
     questions: [{
       id: 'q1',
       prompt: 'Question one?',
@@ -1204,7 +1200,6 @@ test('Questions stops queued init and settings work after terminal i18n failure'
   await flushRendererWork();
 
   harness.callbacks.initData({
-    developerEmail: 'support@example.test',
     questions: [{
       id: 'q1',
       prompt: 'Question one?',
@@ -1235,7 +1230,6 @@ test('Questions keeps Check and native answer controls unavailable after termina
   await flushRendererWork();
 
   harness.callbacks.initData({
-    developerEmail: 'support@example.test',
     questions: [{
       id: 'q1',
       prompt: 'Question one?',
@@ -1251,7 +1245,6 @@ test('Questions keeps Check and native answer controls unavailable after termina
 
   await harness.callbacks.settingsChanged({ language: 'es' });
   harness.callbacks.initData({
-    developerEmail: 'support@example.test',
     questions: [{
       id: 'q2',
       prompt: 'Later question?',
@@ -1321,7 +1314,6 @@ test('Questions feedback uses its bridge and contains unavailable integration', 
   const unavailable = createRendererHarness({ missingResourceOpeners: true });
   await flushRendererWork();
   for (const harness of [normal, unavailable]) {
-    harness.elements.feedbackLink.href = 'mailto:cibersino@gmail.com';
     let prevented = false;
     harness.elements.feedbackLink.dispatch('click', { preventDefault() { prevented = true; } });
     assert.equal(prevented, true);

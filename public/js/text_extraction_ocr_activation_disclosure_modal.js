@@ -133,7 +133,7 @@
       const onPrivacyAuxClick = (ev) => { if (ev.button === 1) ev.preventDefault(); };
       const onPrivacyClick = async (ev) => {
         ev.preventDefault();
-        const result = await window.ResourceOpeners.openAppDoc(window.electronAPI, 'privacy-policy');
+        const result = await window.ResourceOpeners.openAppDoc(window.electronAPI, privacyLink.getAttribute('href').slice('appdoc:'.length));
         if (!result.ok && !settled) {
           window.Notify.alert('renderer.info.appdoc.error');
         }

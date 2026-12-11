@@ -25,8 +25,6 @@
   // =============================================================================
   // Constants / DOM
   // =============================================================================
-  const CHROME_WEB_STORE_URL = 'https://chromewebstore.google.com/detail/aaadjdlieimolidjdkbimjcdojologld';
-
   const trigger = document.getElementById('browserExtensionLogoLink');
   const modal = document.getElementById('browserExtensionModal');
   const backdrop = document.getElementById('browserExtensionModalBackdrop');
@@ -107,7 +105,7 @@
 
     if (interactionLocked && !isModalOpen()) return;
 
-    const result = await window.ResourceOpeners.openExternalUrl(window.electronAPI, CHROME_WEB_STORE_URL);
+    const result = await window.ResourceOpeners.openExternalUrl(window.electronAPI, chromeStoreLink.href);
     if (!result.ok) window.Notify.alert(result.notificationKey);
   }
 
@@ -145,7 +143,6 @@
       throw new Error('[browser-extension-modal] configure requires hasBlockingModalOpen');
     }
     hasBlockingModalOpen = nextHasBlockingModalOpen;
-    chromeStoreLink.href = CHROME_WEB_STORE_URL;
 
     if (!initialized) {
       initialized = true;

@@ -318,7 +318,6 @@ test('question and result modal windows register while live and deregister on cl
     ...commonOptions,
     questionsWindowPreload: 'questions-preload.js',
     questionsWindowHtml: 'questions.html',
-    developerEmail: 'support@example.test',
   });
   assert.deepEqual(lifecycle, [['created', questionsWin]]);
   questionsWin.emit('ready-to-show');
@@ -378,7 +377,6 @@ test('question and result modal windows ignore and diagnose throwing optional li
     ...commonOptions,
     questionsWindowPreload: 'questions-preload.js',
     questionsWindowHtml: 'questions.html',
-    developerEmail: 'support@example.test',
   });
   questionsWin.emit('ready-to-show');
   await new Promise((resolve) => setImmediate(resolve));
@@ -417,7 +415,7 @@ test('questions window shows at ready-to-show and sends after document load in e
     const windows = loadFreshReadingTestSessionWindows(t, { BrowserWindow: function BrowserWindowDouble() { return win; } });
     const questions = [{ id: 'q1' }];
     const result = windows.openQuestionsWindow(questions, {
-      resolveMainWindow: () => createWindowDouble(), log: { warn() {} }, developerEmail: 'support@example.test',
+      resolveMainWindow: () => createWindowDouble(), log: { warn() {} },
     });
     if (loadFirst) {
       resolveLoad();
@@ -431,7 +429,7 @@ test('questions window shows at ready-to-show and sends after document load in e
       resolveLoad();
     }
     await new Promise((resolve) => setImmediate(resolve));
-    assert.deepEqual(win.getSent(), [{ channel: 'reading-test-questions-init', payload: { developerEmail: 'support@example.test', questions } }]);
+    assert.deepEqual(win.getSent(), [{ channel: 'reading-test-questions-init', payload: { questions } }]);
     win.emit('closed');
     assert.deepEqual(await result, { ok: true });
   }

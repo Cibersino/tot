@@ -173,14 +173,12 @@
     // Constants / shared state
     // =============================================================================
     const defaultLanguage = appConstants.DEFAULT_LANG.trim();
-    const defaultDeveloperEmail = 'cibersino@gmail.com';
     const invalidPayloadKey = 'renderer.reading_test.questions.fatal_invalid';
 
     const state = {
       currentLanguage: defaultLanguage,
       translationsLoadedFor: '',
       settingsCache: {},
-      developerEmail: defaultDeveloperEmail,
       questions: [],
       answersByQuestionId: {},
       lastScore: null,
@@ -354,11 +352,6 @@
       btnContinue.textContent = tr('renderer.reading_test.questions.continue_button');
     }
 
-    function renderFeedbackLink() {
-      feedbackLink.textContent = state.developerEmail;
-      feedbackLink.href = `mailto:${state.developerEmail}`;
-    }
-
     async function renderRandomSummary() {
       const randomGuessPercentage = questionsCore.computeRandomGuessPercentage(state.questions);
       const percentageText = await formatPercentage(randomGuessPercentage);
@@ -524,7 +517,6 @@
 
     async function renderUi() {
       renderStaticText();
-      renderFeedbackLink();
       await renderRandomSummary();
       rebuildQuestionsWithSafeFocus();
       await renderStatusMessages();
@@ -582,10 +574,6 @@
 
     function applyPayloadState(payload) {
       // The shared core owns payload validation and question sanitation; this renderer only stores the accepted structure and local view state.
-      state.developerEmail = (payload && typeof payload.developerEmail === 'string' && payload.developerEmail.trim())
-        ? payload.developerEmail.trim()
-        : state.developerEmail;
-
       const questionsInfo = questionsCore.validateQuestionsPayload({
         questions: Array.isArray(payload && payload.questions) ? payload.questions : [],
       });

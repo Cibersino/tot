@@ -138,7 +138,6 @@
   let introExpanded = false;
   let initialized = false;
   let translationsEstablished = false;
-  const DRIVE_FOLDER_URL = 'https://drive.google.com/drive/folders/1uvNX53NPITaO-jyzqQvr_uZffp28eP4F?usp=sharing';
 
   // =============================================================================
   // Helpers
@@ -660,7 +659,7 @@
     if (event && typeof event.preventDefault === 'function') {
       event.preventDefault();
     }
-    const result = await window.ResourceOpeners.openExternalUrl(window.electronAPI, DRIVE_FOLDER_URL);
+    const result = await window.ResourceOpeners.openExternalUrl(window.electronAPI, getMoreFilesLink.href);
     if (!result.ok) window.Notify.alert(result.notificationKey);
   }
 
