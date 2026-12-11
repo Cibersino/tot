@@ -1288,9 +1288,23 @@ pre#textPreview .preview-fragment--empty {
   margin: 0 auto;
 }
 
+.info-media-open {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  cursor: zoom-in;
+}
+
 .info-modal-content .instrucciones-media img {
   max-height: 280px;
-  cursor: zoom-in;
 }
 
 /* The media lightbox stacks above the info modal that launches it. */

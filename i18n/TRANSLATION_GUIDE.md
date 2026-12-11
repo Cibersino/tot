@@ -4323,6 +4323,11 @@ Estados de revisión recomendados:
         // [PROPÓSITO] Nombre accesible del botón iconográfico que cierra el modal de información; no lleva tooltip visual redundante.
       },
       "media_lightbox": {
+        "open_aria": {
+          "es": "Ampliar imagen:",
+          "en": "Enlarge image:"
+          // [PROPÓSITO] Acción del botón que amplía una imagen del manual; se combina con el texto alternativo de la imagen para identificar el destino.
+        },
         "title": {
           "es": "Vista previa ampliada de captura de pantalla",
           "en": "Expanded screenshot preview"

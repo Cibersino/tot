@@ -14,6 +14,7 @@ function createHarness({ observerAvailable = true, observerThrows = false } = {}
   const modalFocusStack = [];
   const notifications = [];
   const logs = [];
+  let openLabel = 'Enlarge image:';
   let modalObserverCallback;
 
   function createElement(tagName = 'div') {
@@ -22,6 +23,8 @@ function createHarness({ observerAvailable = true, observerThrows = false } = {}
     const children = [];
     const element = {
       tagName,
+      id: '',
+      textContent: '',
       className: '',
       dataset: {},
       alt: '',
@@ -33,9 +36,18 @@ function createHarness({ observerAvailable = true, observerThrows = false } = {}
         return children;
       },
       appendChild(child) {
+        if (child.parentNode) {
+          const siblings = child.parentNode._children;
+          siblings.splice(siblings.indexOf(child), 1);
+        }
         child.parentNode = this;
         children.push(child);
         return child;
+      },
+      before(sibling) {
+        const siblings = this.parentNode._children;
+        sibling.parentNode = this.parentNode;
+        siblings.splice(siblings.indexOf(this), 0, sibling);
       },
       addEventListener(type, handler) {
         if (!listeners.has(type)) listeners.set(type, []);
@@ -72,6 +84,9 @@ function createHarness({ observerAvailable = true, observerThrows = false } = {}
         let current = this;
         while (current) {
           if (selector === '.instrucciones-media img' && screenshots.includes(current)) return current;
+          if (selector === '.info-media-open' && current.className.split(/\s+/).includes('info-media-open')) return current;
+          if (selector === '[lang]' && current.getAttribute('lang') !== null) return current;
+          if (selector === '[dir]' && current.getAttribute('dir') !== null) return current;
           if (selector === 'a' && current.tagName.toLowerCase() === 'a') return current;
           current = current.parentNode;
         }
@@ -82,7 +97,8 @@ function createHarness({ observerAvailable = true, observerThrows = false } = {}
         const pending = children.slice();
         while (pending.length) {
           const candidate = pending.shift();
-          if (className && String(candidate.className).split(/\s+/).includes(className)) {
+          if ((selector === 'img' && candidate.tagName.toLowerCase() === 'img')
+            || (className && String(candidate.className).split(/\s+/).includes(className))) {
             return candidate;
           }
           pending.push(...candidate._children);
@@ -90,7 +106,11 @@ function createHarness({ observerAvailable = true, observerThrows = false } = {}
         return null;
       },
       querySelectorAll(selector) {
-        return selector === '.instrucciones-media img' ? screenshots.slice() : [];
+        if (selector === '.instrucciones-media img') return screenshots.slice();
+        if (selector === '.info-media-open-label') {
+          return screenshots.map((screenshot) => screenshot.parentNode._children[0]);
+        }
+        return [];
       },
       focus() {
         activeElement = this;
@@ -103,6 +123,8 @@ function createHarness({ observerAvailable = true, observerThrows = false } = {}
   const infoModal = createElement();
   infoModal.setAttribute('aria-hidden', 'false');
   const container = createElement();
+  container.setAttribute('lang', 'es');
+  container.setAttribute('dir', 'ltr');
   const createScreenshot = () => {
     const screenshot = createElement('img');
     screenshot.currentSrc = './example.png';
@@ -114,6 +136,7 @@ function createHarness({ observerAvailable = true, observerThrows = false } = {}
 
   const document = {
     body,
+    documentElement: { lang: 'en' },
     get activeElement() {
       return activeElement;
     },
@@ -145,6 +168,7 @@ function createHarness({ observerAvailable = true, observerThrows = false } = {}
     RendererI18n: {
       tRenderer(key) {
         const translations = {
+          'renderer.info.media_lightbox.open_aria': openLabel,
           'renderer.info.media_lightbox.title': 'Expanded screenshot',
           'renderer.info.media_lightbox.close_aria': 'Close expanded screenshot',
         };
@@ -207,6 +231,10 @@ function createHarness({ observerAvailable = true, observerThrows = false } = {}
     logs,
     notifications,
     window,
+    setOpenTranslation(lang, label) {
+      document.documentElement.lang = lang;
+      openLabel = label;
+    },
     createLink(href) {
       const link = createElement('a');
       link.setAttribute('href', href);
@@ -264,45 +292,47 @@ test('Info screenshot enhancements survive content replacement with one delegate
   harness.enhance();
   harness.bind();
 
-  assert.equal(firstScreenshot.getAttribute('tabindex'), '0');
-  assert.equal(firstScreenshot.getAttribute('role'), 'button');
-  assert.equal(firstScreenshot.getAttribute('aria-haspopup'), 'dialog');
-
+  const firstButton = firstScreenshot.parentNode;
+  assert.equal(firstButton.tagName.toLowerCase(), 'button');
+  assert.equal(firstButton.type, 'button');
+  assert.equal(firstButton.getAttribute('aria-haspopup'), 'dialog');
+  assert.equal(firstButton.getAttribute('aria-labelledby'), `${firstButton._children[0].id} ${firstScreenshot.id}`);
+  assert.equal(firstButton._children[0].textContent, 'Enlarge image:');
+  assert.equal(firstButton._children[0].getAttribute('lang'), 'en');
+  assert.equal(firstScreenshot.alt, 'Example screenshot');
   assert.equal(harness.getContainerListenerCount('click'), 1);
-  assert.equal(harness.getContainerListenerCount('keydown'), 1);
+  assert.equal(harness.getContainerListenerCount('keydown'), 0);
+  harness.setOpenTranslation('fr', 'Agrandir l’image :');
+  harness.window.InfoModalLinks.applyTranslations();
+  assert.equal(firstButton._children[0].textContent, 'Agrandir l’image :');
+  assert.equal(firstButton._children[0].getAttribute('lang'), 'fr');
 
-  harness.container.dispatch('keydown', {
-    key: 'Enter',
-    target: firstScreenshot,
-    preventDefault() {},
-  });
+  harness.container.dispatch('click', { target: firstButton });
 
   const lightbox = harness.body._children[0];
   const panel = lightbox.querySelector('.info-media-lightbox-panel');
   const closeButton = lightbox.querySelector('.info-media-lightbox-close');
   assert.equal(lightbox.getAttribute('aria-hidden'), 'false');
   assert.equal(panel.getAttribute('aria-label'), 'Expanded screenshot');
+  assert.equal(lightbox.querySelector('.info-media-lightbox-image').alt, 'Example screenshot');
+  assert.equal(lightbox.querySelector('.info-media-lightbox-image').getAttribute('lang'), 'es');
+  assert.equal(lightbox.querySelector('.info-media-lightbox-image').getAttribute('dir'), 'ltr');
   assert.equal(closeButton.getAttribute('aria-label'), 'Close expanded screenshot');
   assert.equal(closeButton.getAttribute('data-tot-tooltip'), null);
   assert.equal(harness.getActiveElement(), closeButton);
 
   harness.pressEscape();
   assert.equal(lightbox.getAttribute('aria-hidden'), 'true');
-  assert.equal(harness.getActiveElement(), firstScreenshot);
+  assert.equal(harness.getActiveElement(), firstButton);
 
   const replacementScreenshot = harness.replaceScreenshot();
   harness.enhance();
-  assert.equal(replacementScreenshot.getAttribute('tabindex'), '0');
-  assert.equal(replacementScreenshot.getAttribute('role'), 'button');
-  assert.equal(replacementScreenshot.getAttribute('aria-haspopup'), 'dialog');
+  const replacementButton = replacementScreenshot.parentNode;
+  assert.equal(replacementButton.tagName.toLowerCase(), 'button');
+  assert.equal(replacementButton.getAttribute('aria-haspopup'), 'dialog');
   assert.equal(harness.getContainerListenerCount('click'), 1);
-  assert.equal(harness.getContainerListenerCount('keydown'), 1);
-
-  harness.container.dispatch('keydown', {
-    key: ' ',
-    target: replacementScreenshot,
-    preventDefault() {},
-  });
+  assert.equal(harness.getContainerListenerCount('keydown'), 0);
+  harness.container.dispatch('click', { target: replacementScreenshot });
 
   assert.equal(lightbox.getAttribute('aria-hidden'), 'false');
   assert.equal(harness.getActiveElement(), closeButton);
@@ -330,6 +360,7 @@ test('Info links diagnose an intercepted hash with no matching target on each at
 
 test('Info screenshot activation diagnoses an unavailable image source', () => {
   const harness = createHarness();
+  harness.enhance();
   harness.bind();
   const screenshot = harness.getScreenshot();
   screenshot.currentSrc = '';
@@ -356,6 +387,7 @@ test('Info opening diagnostics remain distinct from notification failure', async
 
 test('Info links acquire the current provider only for bridge actions', async () => {
   const harness = createHarness();
+  harness.enhance();
   const calls = [];
   let reads = 0;
   let currentProvider = null;

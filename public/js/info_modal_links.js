@@ -5,8 +5,8 @@
 // Overview
 // =============================================================================
 // Responsibilities:
-// - Enhance current info-modal screenshots with keyboard/lightbox semantics.
-// - Bind delegated click and keyboard handlers once per info modal link container.
+// - Enhance current info-modal screenshots with native lightbox buttons.
+// - Bind delegated click handlers once per info modal link container.
 // - Route hash links to in-modal scroll with a manual fallback.
 // - Route appdoc: links via electronAPI.openAppDoc.
 // - Route external links via electronAPI.openExternalUrl.
@@ -36,6 +36,8 @@
   let lightboxEl = null;
   let lightboxImageEl = null;
   let lightboxCloseButtonEl = null;
+  let infoContainer = null;
+  let screenshotId = 0;
 
   function ensureLightbox() {
     if (lightboxEl) return lightboxEl;
@@ -93,19 +95,32 @@
     window.Notify.deactivateModalFocus(lightboxEl);
     if (lightboxImageEl) {
       lightboxImageEl.removeAttribute('src');
+      lightboxImageEl.removeAttribute('lang');
+      lightboxImageEl.removeAttribute('dir');
       lightboxImageEl.alt = '';
     }
   }
 
   function applyTranslations() {
-    if (!lightboxEl) return;
-    const panel = lightboxEl.querySelector('.info-media-lightbox-panel');
-    if (panel) panel.setAttribute('aria-label', tRenderer('renderer.info.media_lightbox.title'));
-    if (lightboxCloseButtonEl) {
-      lightboxCloseButtonEl.setAttribute(
-        'aria-label',
-        tRenderer('renderer.info.media_lightbox.close_aria')
-      );
+    if (infoContainer) {
+      const labels = infoContainer.querySelectorAll('.info-media-open-label');
+      if (labels.length) {
+        const action = tRenderer('renderer.info.media_lightbox.open_aria');
+        labels.forEach((label) => {
+          label.textContent = action;
+          label.setAttribute('lang', document.documentElement.lang);
+        });
+      }
+    }
+    if (lightboxEl) {
+      const panel = lightboxEl.querySelector('.info-media-lightbox-panel');
+      if (panel) panel.setAttribute('aria-label', tRenderer('renderer.info.media_lightbox.title'));
+      if (lightboxCloseButtonEl) {
+        lightboxCloseButtonEl.setAttribute(
+          'aria-label',
+          tRenderer('renderer.info.media_lightbox.close_aria')
+        );
+      }
     }
   }
 
@@ -124,6 +139,11 @@
 
     lightboxImageEl.src = source;
     lightboxImageEl.alt = sourceEl.alt || '';
+    for (const attribute of ['lang', 'dir']) {
+      const owner = sourceEl.closest(`[${attribute}]`);
+      if (owner) lightboxImageEl.setAttribute(attribute, owner.getAttribute(attribute));
+      else lightboxImageEl.removeAttribute(attribute);
+    }
     overlay.setAttribute('aria-hidden', 'false');
     window.Notify.activateModalFocus(overlay, {
       initialFocus: lightboxCloseButtonEl,
@@ -160,19 +180,32 @@
 
     const screenshots = container.querySelectorAll('.instrucciones-media img');
     screenshots.forEach((screenshot) => {
-      screenshot.setAttribute('tabindex', '0');
-      screenshot.setAttribute('role', 'button');
-      screenshot.setAttribute('aria-haspopup', 'dialog');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'info-media-open';
+      button.setAttribute('aria-haspopup', 'dialog');
+      screenshotId += 1;
+      const label = document.createElement('span');
+      label.className = 'info-media-open-label main-accessible-description';
+      label.id = `info-media-open-label-${screenshotId}`;
+      label.textContent = tRenderer('renderer.info.media_lightbox.open_aria');
+      label.setAttribute('lang', document.documentElement.lang);
+      if (!screenshot.id) screenshot.id = `info-media-image-${screenshotId}`;
+      button.setAttribute('aria-labelledby', `${label.id} ${screenshot.id}`);
+      screenshot.before(button);
+      button.appendChild(label);
+      button.appendChild(screenshot);
     });
   }
 
   function bindInfoModalLinks(container) {
     ensureModalObserver();
+    infoContainer = container;
 
-    const openScreenshot = (screenshot, event) => {
+    const openScreenshot = (button, event) => {
       event.preventDefault();
-      screenshot.focus({ preventScroll: true });
-      openLightbox(screenshot);
+      button.focus({ preventScroll: true });
+      openLightbox(button.querySelector('img'));
     };
 
     container.addEventListener('click', (ev) => {
@@ -180,9 +213,9 @@
         const target = ev.target;
         if (!target || typeof target.closest !== 'function') return;
 
-        const screenshot = target.closest('.instrucciones-media img');
-        if (screenshot && container.contains(screenshot)) {
-          openScreenshot(screenshot, ev);
+        const screenshotButton = target.closest('.info-media-open');
+        if (screenshotButton && container.contains(screenshotButton)) {
+          openScreenshot(screenshotButton, ev);
           return;
         }
 
@@ -248,14 +281,6 @@
       if (ev.button === 1 && link && container.contains(link)) ev.preventDefault();
     });
 
-    container.addEventListener('keydown', (ev) => {
-      if (ev.key !== 'Enter' && ev.key !== ' ') return;
-      const target = ev.target;
-      if (!target || typeof target.closest !== 'function') return;
-      const screenshot = target.closest('.instrucciones-media img');
-      if (!screenshot || !container.contains(screenshot)) return;
-      openScreenshot(screenshot, ev);
-    });
   }
 
   // =============================================================================

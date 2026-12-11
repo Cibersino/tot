@@ -778,6 +778,7 @@
       "missing_content": "No content is available for \"{name}\".",
       "close_aria": "Close information",
       "media_lightbox": {
+        "open_aria": "Enlarge image:",
         "title": "Expanded screenshot preview",
         "close_aria": "Close preview"
       },

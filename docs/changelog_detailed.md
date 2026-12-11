@@ -48,6 +48,7 @@ Reglas:
 
 ### Resumen de cambios
 
+- El manual incorpora botones nativos para ampliar sus imágenes en Info, con nombres accesibles que combinan la acción traducida y el texto alternativo de cada imagen; la vista ampliada conserva el idioma del documento servido.
 - Navegación de ventanas: Main bloquea la navegación entre documentos iniciada por contenido, las nuevas ventanas solicitadas por el renderer y las redirecciones; cada ventana verifica que la protección se haya establecido antes de cargar su documento. Los enlaces de la aplicación conservan la activación primaria y por teclado, sin apertura mediante clic central.
 - Apertura de recursos: Main y Questions comparten la solicitud e interpretación de aperturas externas y documentos de aplicación, conservando la admisión y presentación de cada owner. Los destinos fijos de la tienda, Drive, privacidad y feedback se declaran en sus enlaces; Questions solicita la apertura de correo mediante su bridge y conserva el cuestionario si esa integración no está disponible.
 - Fundamento visual CSS (Issue #329): se completa la revisión y normalización de los 15 stylesheets de producción bajo `public/`, con `style.css` como referencia de diseño y ownership local de los valores por ventana. Botones, comboboxes y feedback visual consolidan su presentación compartida; se armonizan tipografía, colores, radios, dimensiones, espaciado, foco y estados de interacción sin introducir theming runtime ni rediseñar integralmente la interfaz.
