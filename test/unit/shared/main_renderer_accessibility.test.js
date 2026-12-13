@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { DOMParser } = require('@xmldom/xmldom');
 
 function flushAsyncWork() {
   return new Promise((resolve) => setImmediate(resolve));
@@ -2536,6 +2537,24 @@ test('main markup reaches primary controls before the fixed brand-link actions',
     /<(?:a|button|input|select|textarea)\b/i
   );
   assert.doesNotMatch(markup.slice(bodyEnd, textExtractionButtonStart), /\btabindex\s*=/i);
+});
+
+test('main landmark contains primary controls while dialogs and branding remain outside', () => {
+  const markup = fs.readFileSync(path.resolve(__dirname, '../../../public/index.html'), 'utf8');
+  const doc = new DOMParser({ errorHandler: { warning: () => {} } }).parseFromString(markup, 'text/html');
+  const main = Array.from(doc.getElementsByTagName('main'))
+    .find((element) => element.getAttribute('class') === 'app-container');
+  const dialogs = Array.from(doc.getElementsByTagName('div'))
+    .filter((element) => element.getAttribute('role') === 'dialog');
+  const branding = Array.from(doc.getElementsByTagName('div'))
+    .find((element) => element.getAttribute('class') === 'logo-container');
+  assert.ok(main);
+  assert.equal(main.parentNode.tagName, 'body');
+  assert.equal(main.getElementsByTagName('h1')[0].textContent, 'toT');
+  assert.ok(main.getElementsByTagName('section').length > 0);
+  assert.ok(dialogs.length > 0);
+  dialogs.forEach((dialog) => assert.equal(dialog.parentNode, main.parentNode));
+  assert.equal(branding.parentNode, main.parentNode);
 });
 
 test('Editor launch lifecycle exposes, retranslates, and clears real live-region status text', async () => {
