@@ -196,6 +196,7 @@ test('InfoModal keeps documents unavailable after integration failure', async ()
   ]) {
     const harness = loadInfoModalHarness({ linksOverride });
     await harness.api.open('instrucciones');
+    assert.equal(harness.getElement('infoModal').getAttribute('aria-label'), 'Instructions');
     assert.equal(harness.getElement('infoModalContent').innerHTML,
       '<p class="info-modal-message">renderer.info.missing_content:Instructions</p>');
     harness.window.InfoModalLinks = {
@@ -205,6 +206,7 @@ test('InfoModal keeps documents unavailable after integration failure', async ()
     };
     harness.setLanguage('es');
     harness.api.applyTranslations();
+    assert.equal(harness.getElement('infoModal').getAttribute('aria-label'), 'Instrucciones');
     await flushAsyncWork();
     assert.equal(harness.getElement('infoModalContent').innerHTML,
       '<p class="info-modal-message">renderer.info.missing_content:Instrucciones</p>');
@@ -266,6 +268,7 @@ test('InfoModal owns localized manual rendering, focus lifecycle, and language r
   const content = harness.getElement('infoModalContent');
   const close = harness.getElement('infoModalClose');
   assert.equal(modal.getAttribute('aria-hidden'), 'false');
+  assert.equal(modal.getAttribute('aria-label'), 'Instructions');
   assert.equal(content.innerHTML, '<article>en manual</article>');
   assert.equal(content.getAttribute('lang'), 'en');
   assert.equal(content.getAttribute('dir'), 'ltr');
@@ -279,6 +282,7 @@ test('InfoModal owns localized manual rendering, focus lifecycle, and language r
   const closeFocusBeforeRefresh = close.focusCount;
   harness.setLanguage('es');
   harness.api.applyTranslations();
+  assert.equal(modal.getAttribute('aria-label'), 'Instrucciones');
   await flushAsyncWork();
   await flushAsyncWork();
 
@@ -328,6 +332,7 @@ test('InfoModal ignores unsupported keys and invalidates a stale document render
   assert.equal(harness.getElement('infoModal').getAttribute('aria-hidden'), null);
 
   const pendingOpen = harness.api.open('instrucciones');
+  assert.equal(harness.getElement('infoModal').getAttribute('aria-label'), 'Instructions');
   await flushAsyncWork();
   harness.getElement('infoModalClose').dispatch('click');
   resolveDocument({ html: '<article>stale content</article>', language: 'en' });
@@ -350,6 +355,7 @@ test('InfoModal displays the localized missing-content state when RendererI18n c
 
   await harness.api.open('instrucciones');
 
+  assert.equal(harness.getElement('infoModal').getAttribute('aria-label'), 'Instructions');
   assert.equal(
     harness.getElement('infoModalContent').innerHTML,
     '<p class="info-modal-message">renderer.info.missing_content:Instructions</p>'

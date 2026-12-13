@@ -700,9 +700,9 @@ test('Info menu respects an extension modal and preserves Info navigation', asyn
   extensionOpen = false;
   harness.invokeMenuAction('guia_basica');
   assert.equal(harness.getElement('infoModal').getAttribute('aria-hidden'), 'false');
-  const oldTitle = harness.getElement('infoModalTitle').textContent;
+  const oldTitle = harness.getElement('infoModal').getAttribute('aria-label');
   harness.invokeMenuAction('acerca_de');
-  assert.notEqual(harness.getElement('infoModalTitle').textContent, oldTitle);
+  assert.notEqual(harness.getElement('infoModal').getAttribute('aria-label'), oldTitle);
 });
 
 test('an admitted extraction prevents Info and OCR modal entry', async () => {

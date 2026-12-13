@@ -47,7 +47,6 @@
   let infoModal = null;
   let infoModalBackdrop = null;
   let infoModalClose = null;
-  let infoModalTitle = null;
   let infoModalContent = null;
   let infoModalLinks = null;
   let getCurrentLanguage = null;
@@ -351,7 +350,7 @@
   }
 
   async function render(key, { open = false, preservedUiState = null } = {}) {
-    if (!infoModal || !infoModalTitle || !infoModalContent || !infoModalClose) {
+    if (!infoModal || !infoModalContent || !infoModalClose) {
       log.error('Info modal required element unavailable; cannot render.');
       return;
     }
@@ -363,7 +362,7 @@
     const infoDialogLabel = tRenderer(`renderer.info.${translationKey}.title`);
     infoModalContent.removeAttribute('lang');
     infoModalContent.removeAttribute('dir');
-    infoModalTitle.textContent = infoDialogLabel;
+    infoModal.setAttribute('aria-label', infoDialogLabel);
     infoModalContent.innerHTML = `<div id="infoModalLoading" class="info-loading">${tRenderer('renderer.info.loading')}</div>`;
     if (open) {
       infoModal.setAttribute('aria-hidden', 'false');
@@ -472,7 +471,6 @@
     infoModal = document.getElementById('infoModal');
     infoModalBackdrop = document.getElementById('infoModalBackdrop');
     infoModalClose = document.getElementById('infoModalClose');
-    infoModalTitle = document.getElementById('infoModalTitle');
     infoModalContent = document.getElementById('infoModalContent');
     if (uiBound) return;
     if (infoModalClose) infoModalClose.addEventListener('click', close);
