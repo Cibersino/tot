@@ -2559,7 +2559,23 @@ test('main landmark contains primary controls while dialogs and branding remain 
     const title = doc.getElementById(dialog.getAttribute('aria-labelledby'));
     assert.ok(title);
     assert.equal(title.tagName, 'h1');
+    const panels = Array.from(dialog.getElementsByTagName('div'))
+      .filter((element) => element.getAttribute('role') === 'document');
+    assert.equal(panels.length, 0);
   });
+  for (const [dialogId, descriptionId] of [
+    ['textExtractionRouteModal', 'textExtractionRouteModalMessage'],
+    ['textExtractionApplyModal', 'textExtractionApplyModalMessage'],
+    ['snapshotSaveTagsModal', 'snapshotSaveTagsModalMessage'],
+    ['snapshotTagManagerModal', 'snapshotTagManagerModalMessage'],
+  ]) {
+    const dialog = doc.getElementById(dialogId);
+    assert.equal(dialog.getAttribute('aria-describedby'), descriptionId);
+    assert.ok(Array.from(dialog.getElementsByTagName('p')).includes(doc.getElementById(descriptionId)));
+  }
+  const info = doc.getElementById('infoModal');
+  assert.equal(Array.from(info.getElementsByTagName('div'))
+    .filter((element) => element.getAttribute('role') === 'document').length, 1);
   ['readingTestEntryLanguageHeading', 'readingTestEntryTypeHeading', 'readingTestEntryDifficultyHeading']
     .forEach((id) => assert.equal(doc.getElementById(id).tagName, 'h2'));
 });
