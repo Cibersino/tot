@@ -2573,9 +2573,12 @@ test('main landmark contains primary controls while dialogs and branding remain 
     assert.equal(dialog.getAttribute('aria-describedby'), descriptionId);
     assert.ok(Array.from(dialog.getElementsByTagName('p')).includes(doc.getElementById(descriptionId)));
   }
-  const info = doc.getElementById('infoModal');
-  assert.equal(Array.from(info.getElementsByTagName('div'))
-    .filter((element) => element.getAttribute('role') === 'document').length, 1);
+  const infoContent = doc.getElementById('infoModalContent');
+  assert.equal(infoContent.getAttribute('role'), 'document');
+  assert.notEqual(doc.getElementById('infoModalClose').parentNode, infoContent);
+  assert.equal(infoContent.parentNode.hasAttribute('role'), false);
+  assert.equal(doc.getElementById('textExtractionOcrActivationDisclosureModal')
+    .getAttribute('aria-describedby'), 'textExtractionOcrActivationDisclosureIntro');
   ['readingTestEntryLanguageHeading', 'readingTestEntryTypeHeading', 'readingTestEntryDifficultyHeading']
     .forEach((id) => assert.equal(doc.getElementById(id).tagName, 'h2'));
 });
