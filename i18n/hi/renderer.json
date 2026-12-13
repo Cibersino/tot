@@ -516,6 +516,7 @@
     },
     "tasks": {
       "title": "toT — कार्य",
+      "readings_title": "पठन प्रविष्टियाँ",
       "name": "नाम",
       "name_placeholder": "उदा.: पठन योजना",
       "save_button": "सहेजें",

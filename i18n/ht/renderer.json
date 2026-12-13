@@ -516,6 +516,7 @@
     },
     "tasks": {
       "title": "toT — Travay",
+      "readings_title": "Lekti yo",
       "name": "Non",
       "name_placeholder": "eg.: Plan lekti",
       "save_button": "Sove",

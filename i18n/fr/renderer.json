@@ -516,6 +516,7 @@
     },
     "tasks": {
       "title": "toT — Tâches",
+      "readings_title": "Lectures",
       "name": "Nom",
       "name_placeholder": "p. ex. : Programme de lecture",
       "save_button": "Sauvegarder",

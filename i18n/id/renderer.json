@@ -516,6 +516,7 @@
     },
     "tasks": {
       "title": "toT — Tugas",
+      "readings_title": "Bacaan",
       "name": "Nama",
       "name_placeholder": "mis.: Rencana membaca",
       "save_button": "Simpan",

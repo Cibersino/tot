@@ -516,6 +516,7 @@
     },
     "tasks": {
       "title": "toT — Aufgaben",
+      "readings_title": "Leseeinträge",
       "name": "Name",
       "name_placeholder": "z. B. Leseplan",
       "save_button": "Speichern",

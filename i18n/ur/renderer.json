@@ -516,6 +516,7 @@
     },
     "tasks": {
       "title": "toT — ٹاسکس",
+      "readings_title": "مطالعے",
       "name": "نام",
       "name_placeholder": "مثلاً: مطالعہ کا منصوبہ",
       "save_button": "محفوظ کریں",

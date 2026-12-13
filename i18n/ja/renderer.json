@@ -516,6 +516,7 @@
     },
     "tasks": {
       "title": "toT — タスク",
+      "readings_title": "読書項目",
       "name": "名前",
       "name_placeholder": "例：読書計画",
       "save_button": "保存",

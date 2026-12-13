@@ -516,6 +516,7 @@
     },
     "tasks": {
       "title": "toT — টাস্ক",
+      "readings_title": "পাঠসমূহ",
       "name": "নাম",
       "name_placeholder": "যেমন: পড়ার পরিকল্পনা",
       "save_button": "সংরক্ষণ",

@@ -516,6 +516,7 @@
     },
     "tasks": {
       "title": "toT — Uppgifter",
+      "readings_title": "Läsningar",
       "name": "Namn",
       "name_placeholder": "t.ex. Läsplan",
       "save_button": "Spara",

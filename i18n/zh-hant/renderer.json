@@ -516,6 +516,7 @@
     },
     "tasks": {
       "title": "toT — 任務",
+      "readings_title": "閱讀項目",
       "name": "名稱",
       "name_placeholder": "例如：閱讀計畫",
       "save_button": "儲存",

@@ -516,6 +516,7 @@
     },
     "tasks": {
       "title": "toT — Tác vụ",
+      "readings_title": "Các mục đọc",
       "name": "Tên",
       "name_placeholder": "ví dụ: Kế hoạch đọc",
       "save_button": "Lưu",

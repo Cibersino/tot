@@ -516,6 +516,7 @@
     },
     "tasks": {
       "title": "toT — Tasques",
+      "readings_title": "Lectures",
       "name": "Nom",
       "name_placeholder": "p. ex.: Pla de lectura",
       "save_button": "Desar",

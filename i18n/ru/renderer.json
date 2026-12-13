@@ -516,6 +516,7 @@
     },
     "tasks": {
       "title": "toT — Задачи",
+      "readings_title": "Записи для чтения",
       "name": "Название",
       "name_placeholder": "напр.: План чтения",
       "save_button": "Сохранить",

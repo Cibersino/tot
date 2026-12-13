@@ -516,6 +516,7 @@
     },
     "tasks": {
       "title": "toT — المهام",
+      "readings_title": "القراءات",
       "name": "الاسم",
       "name_placeholder": "مثال: خطة قراءة",
       "save_button": "حفظ",

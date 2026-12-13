@@ -516,6 +516,7 @@
     },
     "tasks": {
       "title": "toT — Editor de Tarefas",
+      "readings_title": "Leituras",
       "name": "Nome",
       "name_placeholder": "ex.: Plano de leitura",
       "save_button": "Salvar",

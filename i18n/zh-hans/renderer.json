@@ -516,6 +516,7 @@
     },
     "tasks": {
       "title": "toT — 任务",
+      "readings_title": "阅读条目",
       "name": "名称",
       "name_placeholder": "例如：阅读计划",
       "save_button": "保存",

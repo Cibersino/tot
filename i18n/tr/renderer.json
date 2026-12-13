@@ -516,6 +516,7 @@
     },
     "tasks": {
       "title": "toT — Görevler",
+      "readings_title": "Okumalar",
       "name": "Ad",
       "name_placeholder": "ör.: Okuma planı",
       "save_button": "Kaydet",
