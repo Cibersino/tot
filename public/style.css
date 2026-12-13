@@ -214,8 +214,7 @@ body {
 }
 
 /* Shared section surfaces */
-.app-container>section,
-.app-container>aside {
+.app-container>section {
   flex: 0 0 auto;
   padding: 4px;
   border: 1px solid var(--section-border);
