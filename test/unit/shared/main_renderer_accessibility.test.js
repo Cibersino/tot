@@ -2555,6 +2555,13 @@ test('main landmark contains primary controls while dialogs and branding remain 
   assert.ok(dialogs.length > 0);
   dialogs.forEach((dialog) => assert.equal(dialog.parentNode, main.parentNode));
   assert.equal(branding.parentNode, main.parentNode);
+  dialogs.filter((dialog) => dialog.getAttribute('id') !== 'infoModal').forEach((dialog) => {
+    const title = doc.getElementById(dialog.getAttribute('aria-labelledby'));
+    assert.ok(title);
+    assert.equal(title.tagName, 'h1');
+  });
+  ['readingTestEntryLanguageHeading', 'readingTestEntryTypeHeading', 'readingTestEntryDifficultyHeading']
+    .forEach((id) => assert.equal(doc.getElementById(id).tagName, 'h2'));
 });
 
 test('Editor launch lifecycle exposes, retranslates, and clears real live-region status text', async () => {

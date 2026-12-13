@@ -900,7 +900,7 @@
           const headingRow = document.createElement('div');
           headingRow.className = 'snapshot-tag-manager-category-header';
 
-          const heading = document.createElement('h3');
+          const heading = document.createElement('h2');
           heading.textContent = tRenderer(`renderer.snapshots.labels.${category}`);
           headingRow.appendChild(heading);
 

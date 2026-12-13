@@ -1464,6 +1464,8 @@ test('snapshot tag manager moves focus into the modal on open', async () => {
   await flushMicrotasks();
 
   assert.equal(harness.getActiveElement(), harness.elements.snapshotTagManagerModalClose);
+  const categoryHeader = harness.findInManagerByClassName('snapshot-tag-manager-category-header');
+  assert.equal(categoryHeader.children[0].tagName, 'h2');
 
   harness.elements.snapshotTagManagerModalDone.dispatch('click');
   await managerPromise;

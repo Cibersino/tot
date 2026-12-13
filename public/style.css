@@ -549,7 +549,7 @@ body {
   gap: 12px;
 }
 
-.framed-dialog__header h2 {
+.framed-dialog__header h1 {
   margin: 0;
   font-size: var(--font-size-9);
   font-weight: 600;
@@ -1842,7 +1842,7 @@ body.text-extraction-drop-active .app-container {
   color: var(--warning-text);
 }
 
-.text-extraction-batch-final-unit h3 {
+.text-extraction-batch-final-unit h2 {
   margin: 0;
   font-size: var(--font-size-9);
 }
@@ -2146,7 +2146,7 @@ body.text-extraction-drop-active .app-container {
   flex-wrap: wrap;
 }
 
-.snapshot-tag-manager-category-header h3 {
+.snapshot-tag-manager-category-header h2 {
   margin: 0;
   font-size: var(--font-size-8);
   font-weight: 600;
@@ -2347,7 +2347,7 @@ body.text-extraction-drop-active .app-container {
   gap: 12px;
 }
 
-.reading-test-entry-modal-group h3 {
+.reading-test-entry-modal-group h2 {
   margin: 0;
   font-size: var(--font-size-9);
   font-weight: 600;
