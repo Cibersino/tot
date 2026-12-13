@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const { EventEmitter } = require('node:events');
+const { DOMParser } = require('@xmldom/xmldom');
 const taskEditorLifecycle = require('../../../electron/task_editor_window_lifecycle');
 const menuBuilder = require('../../../electron/menu_builder');
 const { createStopwatchTimeUtils } = require('../../../public/js/lib/stopwatch_time_core');
@@ -1763,6 +1764,18 @@ test('Task Editor modal markup gives every dialog an accessible name and describ
   const markup = fs.readFileSync(path.resolve(__dirname, '../../../public/task_editor.html'), 'utf8');
   const styles = fs.readFileSync(path.resolve(__dirname, '../../../public/task_editor.css'), 'utf8');
   const buttonStyles = fs.readFileSync(path.resolve(__dirname, '../../../public/buttons.css'), 'utf8');
+  const doc = new DOMParser({ errorHandler: { warning: () => {} } }).parseFromString(markup, 'text/html');
+  const main = Array.from(doc.getElementsByTagName('main'));
+  assert.equal(main.length, 1);
+  assert.equal(main[0].getAttribute('class'), 'task-editor');
+  assert.equal(main[0].hasAttribute('inert'), true);
+  assert.equal(main[0].getAttribute('aria-busy'), 'true');
+  const wrappers = Array.from(doc.getElementsByTagName('div'));
+  for (const [className, count] of [['modal-header', 5], ['modal-body', 5], ['modal-actions', 4]]) {
+    assert.equal(wrappers.filter((element) => element.getAttribute('class') === className).length, count);
+  }
+  assert.equal(Array.from(doc.getElementsByTagName('header'))
+    .some((element) => element.getAttribute('class') === 'task-header'), true);
 
   assert.match(markup, /id="commentModal"[^>]*aria-labelledby="commentTitle"/);
   assert.match(markup, /id="libraryModal"[^>]*aria-labelledby="libraryTitle"/);
