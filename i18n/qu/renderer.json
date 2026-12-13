@@ -1,7 +1,7 @@
 {
   "renderer": {
     "main": {
-      "selector_title": "Qhawasqa qillqapa ñawpaq kaqnin hinallataq qhipa kaqnin:",
+      "text_preview_title": "Qhawasqa qillqapa ñawpaq kaqnin hinallataq qhipa kaqnin:",
       "selector_empty": "(ch'usaq)",
       "reading_tools": {
         "reading_speed_test": "Ñawinchay utqayninpa testnin",

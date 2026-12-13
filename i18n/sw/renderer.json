@@ -1,7 +1,7 @@
 {
   "renderer": {
     "main": {
-      "selector_title": "Sehemu ya kwanza na ya mwisho ya maandishi ya sasa:",
+      "text_preview_title": "Sehemu ya kwanza na ya mwisho ya maandishi ya sasa:",
       "selector_empty": "(tupu)",
       "reading_tools": {
         "reading_speed_test": "Jaribio la kasi ya kusoma",

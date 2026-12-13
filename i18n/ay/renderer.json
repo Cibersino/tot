@@ -1,7 +1,7 @@
 {
   "renderer": {
     "main": {
-      "selector_title": "Uñakipata qillqatan qallta ukat tukuy chiqanaka:",
+      "text_preview_title": "Uñakipata qillqatan qallta ukat tukuy chiqanaka:",
       "selector_empty": "(ch’usa)",
       "reading_tools": {
         "reading_speed_test": "Ullañ jank’akïwi test",

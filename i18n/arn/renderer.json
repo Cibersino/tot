@@ -1,7 +1,7 @@
 {
   "renderer": {
     "main": {
-      "selector_title": "Wünne ka afkechi trokiñ wirin:",
+      "text_preview_title": "Wünne ka afkechi trokiñ wirin:",
       "selector_empty": "(welli)",
       "reading_tools": {
         "reading_speed_test": "Chillkatun ñi matun pepilun",

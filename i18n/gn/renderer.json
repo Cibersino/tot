@@ -1,7 +1,7 @@
 {
   "renderer": {
     "main": {
-      "selector_title": "Jehaipy oñehesa’ỹijóva pehẽngue ñepyrũ ha paha:",
+      "text_preview_title": "Jehaipy oñehesa’ỹijóva pehẽngue ñepyrũ ha paha:",
       "selector_empty": "(nandi)",
       "reading_tools": {
         "reading_speed_test": "Moñe’ẽ pya’ekue test",

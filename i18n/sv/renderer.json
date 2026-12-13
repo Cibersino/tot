@@ -1,7 +1,7 @@
 {
   "renderer": {
     "main": {
-      "selector_title": "Första och sista delen av den analyserade texten:",
+      "text_preview_title": "Första och sista delen av den analyserade texten:",
       "selector_empty": "(tom)",
       "reading_tools": {
         "reading_speed_test": "Test av läshastighet",

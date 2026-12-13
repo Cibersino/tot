@@ -1,7 +1,7 @@
 {
   "renderer": {
     "main": {
-      "selector_title": "Bagian awal dan akhir teks yang dianalisis:",
+      "text_preview_title": "Bagian awal dan akhir teks yang dianalisis:",
       "selector_empty": "(kosong)",
       "reading_tools": {
         "reading_speed_test": "Tes kecepatan membaca",

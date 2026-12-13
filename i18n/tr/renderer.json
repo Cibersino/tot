@@ -1,7 +1,7 @@
 {
   "renderer": {
     "main": {
-      "selector_title": "Analiz edilen metnin ilk ve son bölümü:",
+      "text_preview_title": "Analiz edilen metnin ilk ve son bölümü:",
       "selector_empty": "(boş)",
       "reading_tools": {
         "reading_speed_test": "Okuma hızı testi",

@@ -39,7 +39,8 @@
     PREVIEW_START_CHARS,
     PREVIEW_END_CHARS,
   } = AppConstants;
-  const selectorTitle = document.getElementById('selector-title');
+  const selectorSectionTitle = document.getElementById('selector-section-title');
+  const textPreviewTitle = document.getElementById('text-preview-title');
   const textPreview = document.getElementById('textPreview');
   const btnTextExtraction = document.getElementById('btnTextExtraction');
   const btnOverwriteClipboard = document.getElementById('btnOverwriteClipboard');
@@ -326,7 +327,8 @@
       return;
     }
 
-    if (selectorTitle) selectorTitle.textContent = tRenderer('renderer.main.selector_title');
+    if (selectorSectionTitle) selectorSectionTitle.textContent = tRenderer('renderer.main.selector_section_title');
+    if (textPreviewTitle) textPreviewTitle.textContent = tRenderer('renderer.main.text_preview_title');
     [
       [btnOverwriteClipboard, 'renderer.main.names.overwrite_clipboard'],
       [btnAppendClipboard, 'renderer.main.names.append_clipboard'],

@@ -1,7 +1,7 @@
 {
   "renderer": {
     "main": {
-      "selector_title": "First and last part of di text wey app analyze:",
+      "text_preview_title": "First and last part of di text wey app analyze:",
       "selector_empty": "(empty)",
       "reading_tools": {
         "reading_speed_test": "Reading speed test",

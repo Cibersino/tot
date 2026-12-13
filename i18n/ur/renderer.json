@@ -1,7 +1,7 @@
 {
   "renderer": {
     "main": {
-      "selector_title": "تجزیہ شدہ متن کا پہلا اور آخری حصہ:",
+      "text_preview_title": "تجزیہ شدہ متن کا پہلا اور آخری حصہ:",
       "selector_empty": "(خالی)",
       "reading_tools": {
         "reading_speed_test": "پڑھنے کی رفتار کا ٹیسٹ",

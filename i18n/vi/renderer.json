@@ -1,7 +1,7 @@
 {
   "renderer": {
     "main": {
-      "selector_title": "Phần đầu và phần cuối của văn bản được phân tích:",
+      "text_preview_title": "Phần đầu và phần cuối của văn bản được phân tích:",
       "selector_empty": "(trống)",
       "reading_tools": {
         "reading_speed_test": "Bài kiểm tra tốc độ đọc",

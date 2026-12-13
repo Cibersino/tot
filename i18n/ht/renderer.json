@@ -1,7 +1,7 @@
 {
   "renderer": {
     "main": {
-      "selector_title": "Premye ak dènye pati tèks ki analize a:",
+      "text_preview_title": "Premye ak dènye pati tèks ki analize a:",
       "selector_empty": "(vid)",
       "reading_tools": {
         "reading_speed_test": "Tès vitès lekti",

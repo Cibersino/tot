@@ -1,7 +1,7 @@
 {
   "renderer": {
     "main": {
-      "selector_title": "Primera i última part del text analitzat:",
+      "text_preview_title": "Primera i última part del text analitzat:",
       "selector_empty": "(buit)",
       "reading_tools": {
         "reading_speed_test": "Test de velocitat de lectura",

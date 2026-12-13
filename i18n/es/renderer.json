@@ -1,7 +1,8 @@
 {
   "renderer": {
     "main": {
-      "selector_title": "Primera y última parte del texto actual:",
+      "selector_section_title": "Texto y herramientas de lectura",
+      "text_preview_title": "Primera y última parte del texto actual:",
       "selector_empty": "(vacío)",
       "reading_tools": {
         "reading_speed_test": "Test de velocidad de lectura",

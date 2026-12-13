@@ -824,7 +824,12 @@ Estados de revisión recomendados:
 {
   "renderer": {
     "main": {
-      "selector_title": {
+      "selector_section_title": {
+        "es": "Texto y herramientas de lectura",
+        "en": "Text and reading tools"
+        // [PROPÓSITO] Encabezado accesible, oculto visualmente, de la sección de texto actual y herramientas de lectura.
+      },
+      "text_preview_title": {
         "es": "Primera y última parte del texto actual:",
         "en": "First and last part of the current text:"
         // [PROPÓSITO] Encabezado de la vista previa compacta del texto actual; muestra inicio y final, no el texto completo.

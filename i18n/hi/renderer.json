@@ -1,7 +1,7 @@
 {
   "renderer": {
     "main": {
-      "selector_title": "विश्लेषित पाठ का पहला और अंतिम भाग:",
+      "text_preview_title": "विश्लेषित पाठ का पहला और अंतिम भाग:",
       "selector_empty": "(खाली)",
       "reading_tools": {
         "reading_speed_test": "पठन गति परीक्षण",

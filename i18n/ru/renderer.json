@@ -1,7 +1,7 @@
 {
   "renderer": {
     "main": {
-      "selector_title": "Первая и последняя часть анализируемого текста:",
+      "text_preview_title": "Первая и последняя часть анализируемого текста:",
       "selector_empty": "(пусто)",
       "reading_tools": {
         "reading_speed_test": "Тест скорости чтения",

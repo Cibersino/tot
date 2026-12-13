@@ -1,7 +1,7 @@
 {
   "renderer": {
     "main": {
-      "selector_title": "El principio y el final del coso:",
+      "text_preview_title": "El principio y el final del coso:",
       "selector_empty": "(pelao)",
       "reading_tools": {
         "reading_speed_test": "Prueba tu ritmo de lectura",

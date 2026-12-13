@@ -1,7 +1,7 @@
 {
   "renderer": {
     "main": {
-      "selector_title": "أول وآخر جزء من النص المُحلَّل:",
+      "text_preview_title": "أول وآخر جزء من النص المُحلَّل:",
       "selector_empty": "(فارغ)",
       "reading_tools": {
         "reading_speed_test": "اختبار سرعة القراءة",

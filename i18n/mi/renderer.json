@@ -1,7 +1,7 @@
 {
   "renderer": {
     "main": {
-      "selector_title": "Te wāhanga tuatahi me te wāhanga whakamutunga o te kuputuhi kua tātaritia:",
+      "text_preview_title": "Te wāhanga tuatahi me te wāhanga whakamutunga o te kuputuhi kua tātaritia:",
       "selector_empty": "(kāore he mea)",
       "reading_tools": {
         "reading_speed_test": "Whakamātautau tere pānui",

@@ -1,7 +1,7 @@
 {
   "renderer": {
     "main": {
-      "selector_title": "Ingxenye yokuqala neyokugcina yombhalo ohlaziyiweyo:",
+      "text_preview_title": "Ingxenye yokuqala neyokugcina yombhalo ohlaziyiweyo:",
       "selector_empty": "(akunalutho)",
       "reading_tools": {
         "reading_speed_test": "Ukuhlolwa kwejubane lokufunda",

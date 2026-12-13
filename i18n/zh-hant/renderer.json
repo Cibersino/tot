@@ -1,7 +1,7 @@
 {
   "renderer": {
     "main": {
-      "selector_title": "已分析文字的開頭與結尾部分：",
+      "text_preview_title": "已分析文字的開頭與結尾部分：",
       "selector_empty": "（空）",
       "reading_tools": {
         "reading_speed_test": "閱讀速度測試",

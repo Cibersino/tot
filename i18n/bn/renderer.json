@@ -1,7 +1,7 @@
 {
   "renderer": {
     "main": {
-      "selector_title": "বিশ্লেষিত লেখার প্রথম ও শেষ অংশ:",
+      "text_preview_title": "বিশ্লেষিত লেখার প্রথম ও শেষ অংশ:",
       "selector_empty": "(খালি)",
       "reading_tools": {
         "reading_speed_test": "পড়ার গতি পরীক্ষা",

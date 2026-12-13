@@ -1,7 +1,7 @@
 {
   "renderer": {
     "main": {
-      "selector_title": "분석된 텍스트의 처음과 마지막 부분:",
+      "text_preview_title": "분석된 텍스트의 처음과 마지막 부분:",
       "selector_empty": "(비어 있음)",
       "reading_tools": {
         "reading_speed_test": "읽기 속도 테스트",

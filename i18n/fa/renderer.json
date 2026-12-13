@@ -1,7 +1,7 @@
 {
   "renderer": {
     "main": {
-      "selector_title": "بخش آغازین و پایانی متنِ تحلیل‌شده:",
+      "text_preview_title": "بخش آغازین و پایانی متنِ تحلیل‌شده:",
       "selector_empty": "(خالی)",
       "reading_tools": {
         "reading_speed_test": "آزمون سرعت خواندن",
