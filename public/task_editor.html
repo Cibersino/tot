@@ -22,6 +22,10 @@
     inert
     aria-busy="true"
   >
+    <h1
+      id="taskEditorTitle"
+      class="task-editor-accessible-title"
+    >toT — Editor de Tareas</h1>
     <div class="task-top-row">
       <section
         class="task-summary"
@@ -75,7 +79,14 @@
       </header>
     </div>
 
-    <section class="task-table-section">
+    <section
+      class="task-table-section"
+      aria-labelledby="taskReadingsTitle"
+    >
+      <h2
+        id="taskReadingsTitle"
+        class="task-editor-accessible-title"
+      >Lecturas</h2>
       <div class="task-toolbar">
         <button
           id="btnTaskAddRow"
@@ -97,6 +108,7 @@
         <table
           id="taskTable"
           class="task-table"
+          aria-labelledby="taskReadingsTitle"
         >
           <colgroup id="taskColGroup">
             <col data-col="texto" />
@@ -160,7 +172,7 @@
     ></div>
     <div class="modal-panel">
       <div class="modal-header">
-        <h2 id="commentTitle">Comentario</h2>
+        <h1 id="commentTitle">Comentario</h1>
         <button
           id="commentClose"
           class="btn-standard btn-standard--square"
@@ -221,7 +233,7 @@
     ></div>
     <div class="modal-panel">
       <div class="modal-header">
-        <h2 id="snapshotSourceReminderTitle">Recordatorio del origen del snapshot</h2>
+        <h1 id="snapshotSourceReminderTitle">Recordatorio del origen del snapshot</h1>
         <button
           id="snapshotSourceReminderClose"
           class="btn-standard btn-standard--square"
@@ -270,7 +282,7 @@
     ></div>
     <div class="modal-panel">
       <div class="modal-header">
-        <h2 id="snapshotDetailsConfirmTitle">¿Usar la información del snapshot de texto seleccionado?</h2>
+        <h1 id="snapshotDetailsConfirmTitle">¿Usar la información del snapshot de texto seleccionado?</h1>
         <button
           id="snapshotDetailsConfirmClose"
           class="btn-standard btn-standard--square"
@@ -370,7 +382,7 @@
     ></div>
     <div class="modal-panel modal-panel--wide">
       <div class="modal-header">
-        <h2 id="libraryTitle">Biblioteca</h2>
+        <h1 id="libraryTitle">Biblioteca</h1>
         <button
           id="libraryClose"
           class="btn-standard btn-standard--square"
@@ -418,7 +430,7 @@
     ></div>
     <div class="modal-panel">
       <div class="modal-header">
-        <h2 id="includeCommentTitle">Guardar en biblioteca</h2>
+        <h1 id="includeCommentTitle">Guardar en biblioteca</h1>
         <button
           id="includeCommentClose"
           class="btn-standard btn-standard--square"

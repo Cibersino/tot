@@ -96,7 +96,8 @@ body {
   color: var(--text-color);
 }
 
-.task-editor-accessible-description {
+.task-editor-accessible-description,
+.task-editor-accessible-title {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -478,7 +479,7 @@ body.is-resizing {
   gap: 12px;
 }
 
-.modal-header h2 {
+.modal-header h1 {
   margin: 0;
   font-size: var(--font-size-9);
   font-weight: 600;

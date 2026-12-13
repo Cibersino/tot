@@ -3189,8 +3189,14 @@ Estados de revisión recomendados:
       "title": {
         "es": "toT — Editor de Tareas",
         "en": "toT — Task Editor"
+        // [PROPÓSITO] Título de la ventana y encabezado accesible de su contenido principal.
         // [CONCEPTO_APP] tarea
         // [PROTEGIDO] `toT`
+      },
+      "readings_title": {
+        "es": "Lecturas",
+        "en": "Readings"
+        // [PROPÓSITO] Encabezado accesible de la sección y nombre de la tabla de lecturas de la tarea.
       },
       "name": {
         "es": "Nombre",

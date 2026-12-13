@@ -188,7 +188,7 @@ function createHarness(options = {}) {
   }
 
   const ids = [
-    'taskNameLabel', 'taskNameInput', 'btnTaskSave', 'btnTaskDelete',
+    'taskEditorTitle', 'taskReadingsTitle', 'taskNameLabel', 'taskNameInput', 'btnTaskSave', 'btnTaskDelete',
     'taskSummaryTotalLabel', 'taskSummaryTotalValue', 'taskSummaryLeftLabel',
     'taskSummaryLeftValue', 'btnTaskAddRow', 'btnTaskAddFiles', 'btnTaskLoadLibrary',
     'taskTableBody', 'thTexto', 'thTiempo', 'thPercent', 'thFalta', 'thEnlace',
@@ -1124,6 +1124,14 @@ test('Task Editor leaves a snapshot-path translation without {path} malformed wi
   assert.doesNotMatch(snapshotDescription.textContent, /canonical-target\.txt/);
 });
 
+test('Task Editor applies translations to its main and readings headings', async () => {
+  const harness = createHarness();
+  await harness.waitForTranslations();
+
+  assert.equal(harness.elements.taskEditorTitle.textContent, 'renderer.tasks.title');
+  assert.equal(harness.elements.taskReadingsTitle.textContent, 'renderer.tasks.readings_title');
+});
+
 test('Task Editor assigns expanded names and visual tooltips to abbreviated headers', async () => {
   const harness = createHarness();
   await harness.waitForTranslations();
@@ -1770,12 +1778,19 @@ test('Task Editor modal markup gives every dialog an accessible name and describ
   assert.equal(main[0].getAttribute('class'), 'task-editor');
   assert.equal(main[0].hasAttribute('inert'), true);
   assert.equal(main[0].getAttribute('aria-busy'), 'true');
+  assert.equal(doc.getElementById('taskEditorTitle').tagName, 'h1');
+  assert.equal(doc.getElementById('taskReadingsTitle').tagName, 'h2');
+  assert.equal(doc.getElementById('taskTable').getAttribute('aria-labelledby'), 'taskReadingsTitle');
+  assert.equal(doc.getElementById('taskReadingsTitle').parentNode.getAttribute('aria-labelledby'), 'taskReadingsTitle');
   const wrappers = Array.from(doc.getElementsByTagName('div'));
   for (const [className, count] of [['modal-header', 5], ['modal-body', 5], ['modal-actions', 4]]) {
     assert.equal(wrappers.filter((element) => element.getAttribute('class') === className).length, count);
   }
   assert.equal(Array.from(doc.getElementsByTagName('header'))
     .some((element) => element.getAttribute('class') === 'task-header'), true);
+  for (const id of ['commentTitle', 'snapshotSourceReminderTitle', 'snapshotDetailsConfirmTitle', 'libraryTitle', 'includeCommentTitle']) {
+    assert.equal(doc.getElementById(id).tagName, 'h1');
+  }
 
   assert.match(markup, /id="commentModal"[^>]*aria-labelledby="commentTitle"/);
   assert.match(markup, /id="libraryModal"[^>]*aria-labelledby="libraryTitle"/);
