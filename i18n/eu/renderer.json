@@ -1,6 +1,7 @@
 {
   "renderer": {
     "main": {
+      "selector_section_title": "Testua eta irakurketa-tresnak",
       "text_preview_title": "Aztertutako testuaren lehen eta azken zatia:",
       "selector_empty": "(hutsik)",
       "reading_tools": {

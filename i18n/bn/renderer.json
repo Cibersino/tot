@@ -1,6 +1,7 @@
 {
   "renderer": {
     "main": {
+      "selector_section_title": "লেখা ও পড়ার সরঞ্জাম",
       "text_preview_title": "বিশ্লেষিত লেখার প্রথম ও শেষ অংশ:",
       "selector_empty": "(খালি)",
       "reading_tools": {

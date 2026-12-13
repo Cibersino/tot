@@ -1,6 +1,7 @@
 {
   "renderer": {
     "main": {
+      "selector_section_title": "テキストと読書ツール",
       "text_preview_title": "解析されたテキストの冒頭と末尾:",
       "selector_empty": "（空）",
       "reading_tools": {

@@ -1,6 +1,7 @@
 {
   "renderer": {
     "main": {
+      "selector_section_title": "Text och läsverktyg",
       "text_preview_title": "Första och sista delen av den analyserade texten:",
       "selector_empty": "(tom)",
       "reading_tools": {

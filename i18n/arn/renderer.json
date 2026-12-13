@@ -1,6 +1,7 @@
 {
   "renderer": {
     "main": {
+      "selector_section_title": "Wirin ka chillkatun küdawkawe",
       "text_preview_title": "Wünne ka afkechi trokiñ wirin:",
       "selector_empty": "(welli)",
       "reading_tools": {

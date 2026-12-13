@@ -1,6 +1,7 @@
 {
   "renderer": {
     "main": {
+      "selector_section_title": "Maandishi na zana za kusoma",
       "text_preview_title": "Sehemu ya kwanza na ya mwisho ya maandishi ya sasa:",
       "selector_empty": "(tupu)",
       "reading_tools": {

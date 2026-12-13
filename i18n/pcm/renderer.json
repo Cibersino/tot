@@ -1,6 +1,7 @@
 {
   "renderer": {
     "main": {
+      "selector_section_title": "Text and tools for reading",
       "text_preview_title": "First and last part of di text wey app analyze:",
       "selector_empty": "(empty)",
       "reading_tools": {

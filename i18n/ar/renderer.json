@@ -1,6 +1,7 @@
 {
   "renderer": {
     "main": {
+      "selector_section_title": "النص وأدوات القراءة",
       "text_preview_title": "أول وآخر جزء من النص المُحلَّل:",
       "selector_empty": "(فارغ)",
       "reading_tools": {

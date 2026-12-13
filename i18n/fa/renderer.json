@@ -1,6 +1,7 @@
 {
   "renderer": {
     "main": {
+      "selector_section_title": "متن و ابزارهای خواندن",
       "text_preview_title": "بخش آغازین و پایانی متنِ تحلیل‌شده:",
       "selector_empty": "(خالی)",
       "reading_tools": {

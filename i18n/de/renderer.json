@@ -1,6 +1,7 @@
 {
   "renderer": {
     "main": {
+      "selector_section_title": "Text und Lesewerkzeuge",
       "text_preview_title": "Erster und letzter Teil des analysierten Textes:",
       "selector_empty": "(leer)",
       "reading_tools": {

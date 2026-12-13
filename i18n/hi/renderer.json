@@ -1,6 +1,7 @@
 {
   "renderer": {
     "main": {
+      "selector_section_title": "पाठ और पठन उपकरण",
       "text_preview_title": "विश्लेषित पाठ का पहला और अंतिम भाग:",
       "selector_empty": "(खाली)",
       "reading_tools": {

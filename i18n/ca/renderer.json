@@ -1,6 +1,7 @@
 {
   "renderer": {
     "main": {
+      "selector_section_title": "Text i eines de lectura",
       "text_preview_title": "Primera i última part del text analitzat:",
       "selector_empty": "(buit)",
       "reading_tools": {

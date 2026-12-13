@@ -1,6 +1,7 @@
 {
   "renderer": {
     "main": {
+      "selector_section_title": "Teks dan alat bantu membaca",
       "text_preview_title": "Bagian awal dan akhir teks yang dianalisis:",
       "selector_empty": "(kosong)",
       "reading_tools": {

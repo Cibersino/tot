@@ -1,6 +1,7 @@
 {
   "renderer": {
     "main": {
+      "selector_section_title": "Tèks ak zouti lekti",
       "text_preview_title": "Premye ak dènye pati tèks ki analize a:",
       "selector_empty": "(vid)",
       "reading_tools": {

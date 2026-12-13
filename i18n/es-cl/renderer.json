@@ -1,6 +1,7 @@
 {
   "renderer": {
     "main": {
+      "selector_section_title": "Texto y herramientas pa' leer",
       "text_preview_title": "El principio y el final del coso:",
       "selector_empty": "(pelao)",
       "reading_tools": {
