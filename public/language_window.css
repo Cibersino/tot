@@ -202,7 +202,8 @@ body {
   min-height: calc(1em * var(--line-height-default));
 }
 
-.status.is-error {
+.status.is-error,
+#languageStatusNoMatches {
   color: var(--warning-text);
 }
 
