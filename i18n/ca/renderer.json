@@ -9,7 +9,8 @@
       },
       "speed": {
         "title": "VELOCITAT DE LECTURA",
-        "wpm_label": "paraules per minut (WPM)"
+        "wpm_label": "paraules per minut (WPM)",
+        "no_presets": "No hi ha presets de velocitat disponibles"
       },
       "results": {
         "title": "RESULTATS DEL RECOMPTE",

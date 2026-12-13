@@ -9,7 +9,8 @@
       },
       "speed": {
         "title": "閱讀速度",
-        "wpm_label": "每分鐘詞數（WPM）"
+        "wpm_label": "每分鐘詞數（WPM）",
+        "no_presets": "沒有可用的閱讀速度預設值"
       },
       "results": {
         "title": "計數結果",

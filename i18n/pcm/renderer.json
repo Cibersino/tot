@@ -9,7 +9,8 @@
       },
       "speed": {
         "title": "READING SPEED",
-        "wpm_label": "words per minute (WPM)"
+        "wpm_label": "words per minute (WPM)",
+        "no_presets": "No reading speed presets dey available"
       },
       "results": {
         "title": "COUNT RESULTS",

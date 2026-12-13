@@ -9,7 +9,8 @@
       },
       "speed": {
         "title": "VELOCIDADE DE LEITURA",
-        "wpm_label": "palavras por minuto (WPM)"
+        "wpm_label": "palavras por minuto (WPM)",
+        "no_presets": "Nenhum preset de velocidade de leitura disponível"
       },
       "results": {
         "title": "RESULTADOS DA CONTAGEM",

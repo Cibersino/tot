@@ -9,7 +9,8 @@
       },
       "speed": {
         "title": "LÄSHASTIGHET",
-        "wpm_label": "ord per minut (WPM)"
+        "wpm_label": "ord per minut (WPM)",
+        "no_presets": "Inga förinställningar för läshastighet tillgängliga"
       },
       "results": {
         "title": "RÄKNERESULTAT",

@@ -9,7 +9,8 @@
       },
       "speed": {
         "title": "IRAKURKETA-ABIADURA",
-        "wpm_label": "hitz minutuko (WPM)"
+        "wpm_label": "hitz minutuko (WPM)",
+        "no_presets": "Ez dago irakurketa-abiaduraren aurrezarpenik"
       },
       "results": {
         "title": "ZENBAKETAREN EMAITZAK",

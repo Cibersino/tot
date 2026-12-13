@@ -9,7 +9,8 @@
       },
       "speed": {
         "title": "QUÉ TAN RÁPIDO LEÍS",
-        "wpm_label": "palabras por minuto (WPM)"
+        "wpm_label": "palabras por minuto (WPM)",
+        "no_presets": "No hay presets de velocidad pa' elegir"
       },
       "results": {
         "title": "EL CONTEO DE LA CUSTIÓN",

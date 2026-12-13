@@ -9,7 +9,8 @@
       },
       "speed": {
         "title": "OKUMA HIZI",
-        "wpm_label": "dakikadaki kelime (WPM)"
+        "wpm_label": "dakikadaki kelime (WPM)",
+        "no_presets": "Kullanılabilir okuma hızı ön ayarı yok"
       },
       "results": {
         "title": "SAYIM SONUÇLARI",

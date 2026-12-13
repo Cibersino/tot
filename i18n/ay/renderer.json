@@ -9,7 +9,8 @@
       },
       "speed": {
         "title": "ULLAÑ JANK’AKÏWI",
-        "wpm_label": "sapa minutun arunaka (WPM)"
+        "wpm_label": "sapa minutun arunaka (WPM)",
+        "no_presets": "Janiw ullañ jank’akïwi preset-nakax utjkiti"
       },
       "results": {
         "title": "JAKHUWIJA APSUTANAKA",

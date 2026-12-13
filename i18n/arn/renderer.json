@@ -9,7 +9,8 @@
       },
       "speed": {
         "title": "LEF CHILLKATUN",
-        "wpm_label": "dungu kiñe minuto mu (WPM)"
+        "wpm_label": "dungu kiñe minuto mu (WPM)",
+        "no_presets": "Ngelay lef chillkatun preset"
       },
       "results": {
         "title": "CHUMTEN MÜLEY",

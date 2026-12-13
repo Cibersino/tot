@@ -9,7 +9,8 @@
       },
       "speed": {
         "title": "MOÑE’Ẽ PYA’EKUE",
-        "wpm_label": "ñe’ẽ peteĩ minuto-pe (WPM)"
+        "wpm_label": "ñe’ẽ peteĩ minuto-pe (WPM)",
+        "no_presets": "Ndaipóri ñemboheko ñongatupy moñe’ẽ pya’ekue rehegua"
       },
       "results": {
         "title": "PAPA RESULTADO",

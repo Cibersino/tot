@@ -9,7 +9,8 @@
       },
       "speed": {
         "title": "読書速度",
-        "wpm_label": "1分あたりの語数（WPM）"
+        "wpm_label": "1分あたりの語数（WPM）",
+        "no_presets": "利用可能な読書速度プリセットがありません"
       },
       "results": {
         "title": "カウント結果",

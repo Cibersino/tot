@@ -9,7 +9,8 @@
       },
       "speed": {
         "title": "KASI YA KUSOMA",
-        "wpm_label": "maneno kwa dakika (WPM)"
+        "wpm_label": "maneno kwa dakika (WPM)",
+        "no_presets": "Hakuna preseti za kasi ya kusoma"
       },
       "results": {
         "title": "MATOKEO YA HESABU",

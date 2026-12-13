@@ -9,7 +9,8 @@
       },
       "speed": {
         "title": "IJUBANE LOKUFUNDA",
-        "wpm_label": "amagama ngomzuzu (WPM)"
+        "wpm_label": "amagama ngomzuzu (WPM)",
+        "no_presets": "Awekho amaphrezethi ejubane lokufunda"
       },
       "results": {
         "title": "IMIPHUMELA YOKUBALA",

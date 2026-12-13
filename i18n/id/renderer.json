@@ -9,7 +9,8 @@
       },
       "speed": {
         "title": "KECEPATAN MEMBACA",
-        "wpm_label": "kata per menit (WPM)"
+        "wpm_label": "kata per menit (WPM)",
+        "no_presets": "Tidak ada preset kecepatan membaca yang tersedia"
       },
       "results": {
         "title": "HASIL HITUNG",

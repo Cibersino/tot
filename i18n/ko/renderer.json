@@ -9,7 +9,8 @@
       },
       "speed": {
         "title": "읽기 속도",
-        "wpm_label": "분당 단어 수(WPM)"
+        "wpm_label": "분당 단어 수(WPM)",
+        "no_presets": "사용 가능한 읽기 속도 프리셋이 없습니다"
       },
       "results": {
         "title": "계수 결과",

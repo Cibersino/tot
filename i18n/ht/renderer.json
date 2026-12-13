@@ -9,7 +9,8 @@
       },
       "speed": {
         "title": "VITÈS LEKTI",
-        "wpm_label": "mo pa minit (WPM)"
+        "wpm_label": "mo pa minit (WPM)",
+        "no_presets": "Pa gen preset vitès lekti ki disponib"
       },
       "results": {
         "title": "REZILTA KONTAJ",

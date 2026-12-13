@@ -9,7 +9,8 @@
       },
       "speed": {
         "title": "TỐC ĐỘ ĐỌC",
-        "wpm_label": "từ mỗi phút (WPM)"
+        "wpm_label": "từ mỗi phút (WPM)",
+        "no_presets": "Không có preset tốc độ đọc khả dụng"
       },
       "results": {
         "title": "KẾT QUẢ ĐẾM",

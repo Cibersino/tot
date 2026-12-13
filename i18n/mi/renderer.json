@@ -9,7 +9,8 @@
       },
       "speed": {
         "title": "TERE PĀNUI",
-        "wpm_label": "kupu ia meneti (WPM)"
+        "wpm_label": "kupu ia meneti (WPM)",
+        "no_presets": "Kāore he preset tere pānui e wātea ana"
       },
       "results": {
         "title": "NGĀ HUA TATAU",

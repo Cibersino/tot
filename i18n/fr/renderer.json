@@ -9,7 +9,8 @@
       },
       "speed": {
         "title": "VITESSE DE LECTURE",
-        "wpm_label": "mots par minute (WPM)"
+        "wpm_label": "mots par minute (WPM)",
+        "no_presets": "Aucun preset de vitesse de lecture disponible"
       },
       "results": {
         "title": "RÉSULTATS DU COMPTE",

@@ -9,7 +9,8 @@
       },
       "speed": {
         "title": "LESEGESCHWINDIGKEIT",
-        "wpm_label": "Wörter pro Minute (WPM)"
+        "wpm_label": "Wörter pro Minute (WPM)",
+        "no_presets": "Keine Lesegeschwindigkeits-Presets verfügbar"
       },
       "results": {
         "title": "ERGEBNISSE ZÄHLEN",
