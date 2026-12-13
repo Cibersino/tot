@@ -121,7 +121,7 @@ body {
   background: var(--field-bg);
 }
 
-.text-time-calculator__target-combobox .renderer-combobox__listbox {
+.text-time-calculator__target-combobox .renderer-combobox__popup {
   max-height: 160px;
 }
 

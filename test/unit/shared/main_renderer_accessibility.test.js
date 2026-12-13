@@ -2272,6 +2272,9 @@ test('speed presets become visible with their localized accessible name after st
     ariaUpdate && ariaUpdate.options.ariaLabel,
     readRendererValue('en', 'renderer.main.aria.speed_presets')
   );
+  assert.equal(ariaUpdate.options.noResultsLabel, readRendererValue('en', 'renderer.main.speed.no_presets'));
+  await harness.subscriptions.settingsChanged({ language: 'es', modeConteo: 'preciso' });
+  assert.equal(harness.presetComboboxUpdates.at(-1).options.noResultsLabel, readRendererValue('es', 'renderer.main.speed.no_presets'));
 });
 
 test('main renderer delegates language refresh to each feature-owned active custom prompt', async () => {

@@ -424,7 +424,7 @@ body {
 
 /* Combobox presentation is shared; feature popup heights and states remain local. */
 /* Preset popup height is independently sized for preset-option browsing. */
-.presets-combobox .renderer-combobox__listbox {
+.presets-combobox .renderer-combobox__popup {
   max-height: 160px;
 }
 
@@ -1615,12 +1615,12 @@ body.text-extraction-drop-active .app-container {
 }
 
 /* Route popup height is independently sized for route choices. */
-.text-extraction-batch-plan-route-combobox .renderer-combobox__listbox {
+.text-extraction-batch-plan-route-combobox .renderer-combobox__popup {
   max-height: 160px;
 }
 
 /* Unit popup height is independently sized for unit choices. */
-.text-extraction-batch-plan-unit-combobox .renderer-combobox__listbox {
+.text-extraction-batch-plan-unit-combobox .renderer-combobox__popup {
   max-height: 160px;
 }
 
@@ -2080,7 +2080,7 @@ body.text-extraction-drop-active .app-container {
 }
 
 /* Snapshot tag popup height is independently sized for editable tag results. */
-.snapshot-save-tags-combobox .renderer-combobox__listbox {
+.snapshot-save-tags-combobox .renderer-combobox__popup {
   max-height: var(--snapshot-save-tags-popup-max-height);
 }
 

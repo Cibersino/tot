@@ -792,7 +792,10 @@ function applyTranslations() {
   if (wpmLabel) wpmLabel.textContent = tRenderer('renderer.main.speed.wpm_label');
   applyAriaLabel(wpmInput, 'renderer.main.aria.wpm_input');
   applyAriaLabel(wpmSlider, 'renderer.main.aria.wpm_slider');
-  presetsCombobox.update({ ariaLabel: tRenderer('renderer.main.aria.speed_presets') });
+  presetsCombobox.update({
+    ariaLabel: tRenderer('renderer.main.aria.speed_presets'),
+    noResultsLabel: tRenderer('renderer.main.speed.no_presets'),
+  });
   if (presetsHost) presetsHost.hidden = false;
   // Results: precise mode label
   const togglePrecisoLabel = document.querySelector('.toggle-wrapper .toggle-label');

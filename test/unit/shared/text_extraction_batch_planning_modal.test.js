@@ -204,6 +204,7 @@ function createElement(id, tagName = 'div') {
     focus() {
       activeElementRef = this;
     },
+    scrollIntoView() {},
     setSelectionRange(start, end) {
       this.selectionStart = start;
       this.selectionEnd = end;
@@ -265,7 +266,7 @@ function findNodesByAttributes(node, expectedAttributes = {}, matches = []) {
   return matches;
 }
 
-function createHarness({ missingElementIds = [] } = {}) {
+function createHarness({ missingElementIds = [], onComboboxScrollIntoView = null } = {}) {
   activeElementRef = null;
   const registeredPromptNames = [];
   const loggerCalls = [];
@@ -396,11 +397,15 @@ function createHarness({ missingElementIds = [] } = {}) {
         create(config) {
           const host = config.host;
           const trigger = createElement('', 'input');
+          trigger.scrollIntoView = (options) => {
+            if (onComboboxScrollIntoView) onComboboxScrollIntoView(options);
+          };
           host.appendChild(trigger);
           let value = '';
           let options = [];
           let onChange = null;
           const combobox = {
+            input: trigger,
             update(nextConfig = {}) {
               if (Object.prototype.hasOwnProperty.call(nextConfig, 'options')) {
                 options = nextConfig.options.slice();
@@ -1393,7 +1398,15 @@ test('batch planning modal blocks start while a visible page-range draft is inva
 });
 
 test('batch planning modal preserves panel scroll and control focus across rerenders', async () => {
-  const harness = createHarness();
+  let scrollOptions;
+  let scrollPositionBeforeReveal;
+  const harness = createHarness({
+    onComboboxScrollIntoView(options) {
+      scrollOptions = options;
+      scrollPositionBeforeReveal = harness.elements.textExtractionBatchPlanModalPanel.scrollTop;
+      harness.elements.textExtractionBatchPlanModalPanel.scrollTop = 180;
+    },
+  });
 
   const model = {
     flowKind: 'batch',
@@ -1521,14 +1534,25 @@ test('batch planning modal preserves panel scroll and control focus across reren
   unitSelect.value = '__new__';
   unitSelect.dispatch('change');
 
-  assert.equal(harness.elements.textExtractionBatchPlanModalPanel.scrollTop, 135);
+  const scrollTop = harness.elements.textExtractionBatchPlanModalPanel.scrollTop;
   const activeElement = harness.getActiveElement();
-  assert.ok(activeElement);
-  assert.equal(activeElement.getAttribute('data-action'), 'assign-input-group');
-  assert.equal(activeElement.getAttribute('data-input-id'), 'input-1');
-
+  const rebuiltUnitSelect = findNodeByAttributes(
+    harness.elements.textExtractionBatchPlanUnits,
+    {
+      'data-action': 'assign-input-group',
+      'data-input-id': 'input-1',
+    }
+  );
   harness.elements.textExtractionBatchPlanCancel.dispatch('click');
   const result = await promptPromise;
+  assert.equal(scrollPositionBeforeReveal, 135);
+  assert.equal(scrollTop, 180);
+  assert.equal(scrollOptions.block, 'nearest');
+  assert.equal(scrollOptions.inline, 'nearest');
+  assert.equal(scrollOptions.container, 'nearest');
+  assert.ok(rebuiltUnitSelect);
+  assert.notEqual(rebuiltUnitSelect, unitSelect);
+  assert.ok(activeElement === rebuiltUnitSelect, 'focus must move to the rebuilt trigger');
   assert.equal(result, null);
 });
 

@@ -91,8 +91,10 @@ function createElement(tagName = 'div') {
       }
       return false;
     },
-    focus() {
+    focus(options) {
       this.focused = true;
+      this.focusOptions = options;
+      this.focusCount = (this.focusCount || 0) + 1;
     },
     select() {
       this.selected = true;
@@ -107,11 +109,12 @@ function createElement(tagName = 'div') {
 
 function createHarness() {
   const document = createEventTarget();
+  document.body = createElement('body');
   document.createElement = (tagName) => createElement(tagName);
-  const window = {
+  const window = Object.assign(createEventTarget(), {
     setTimeout,
     clearTimeout,
-  };
+  });
   const sandbox = { window, document, console };
   vm.createContext(sandbox);
   const source = fs.readFileSync(
@@ -119,7 +122,7 @@ function createHarness() {
     'utf8'
   );
   vm.runInContext(source, sandbox, { filename: 'public/js/combobox.js' });
-  return { document, create: window.RendererCombobox.create };
+  return { document, window, create: window.RendererCombobox.create };
 }
 
 test('select mode renders ARIA state, skips disabled options, and commits through keyboard', () => {
@@ -140,9 +143,13 @@ test('select mode renders ARIA state, skips disabled options, and commits throug
       changes.push([value, option.label]);
     },
   });
-  const [input, listbox] = host.children;
+  const [input, popup] = host.children;
+  const [listbox] = popup.children;
 
-  assert.equal(input.readOnly, true);
+  assert.equal(input.type, 'button');
+  assert.equal(input.getAttribute('dir'), 'auto');
+  assert.equal(input.autocomplete, undefined);
+  assert.equal(input.placeholder, undefined);
   assert.equal(input.value, 'Alpha');
   assert.equal(input.getAttribute('role'), 'combobox');
   assert.equal(input.getAttribute('aria-label'), 'Choice');
@@ -193,7 +200,8 @@ test('option hover moves active state without committing and ignores disabled op
     onChange(value) { changes.push(value); },
     onAction(option) { actions.push(option.action); },
   });
-  const [input, listbox] = host.children;
+  const [input, popup] = host.children;
+  const [listbox] = popup.children;
 
   controller.open();
   listbox.children[3].dispatch('mouseenter');
@@ -242,6 +250,13 @@ test('select type-ahead, Home/End, updates, focus, and disabled state follow the
   assert.equal(controller.getValue(), 'c');
 
   controller.open();
+  controller.update({ options: [
+    { value: 'a', label: 'Alpha' },
+    { value: 'b', label: 'Bravo' },
+    { value: 'c', label: 'Updated Charlie' },
+  ] });
+  assert.equal(input.value, 'Updated Charlie');
+  assert.equal(changeCount, 1);
   const homeEvent = input.dispatch('keydown', { key: 'Home' });
   assert.equal(homeEvent.defaultPrevented, true);
   assert.equal(input.getAttribute('aria-activedescendant').endsWith('-option-0'), true);
@@ -276,6 +291,7 @@ test('editable mode leaves Home/End navigation to the native input', () => {
     value: 'b',
   });
   const input = host.children[0];
+  assert.equal(input.getAttribute('dir'), null);
 
   function assertInputNavigationIsUnintercepted(eventInit, expectedExpanded, expectedActiveOptionId) {
     input.value = 'Bravx';
@@ -332,11 +348,14 @@ test('editable mode filters, restores committed text, and leaves actions non-com
       actions.push([option.action, owner === controller]);
     },
   });
-  const [input, listbox] = host.children;
+  const [input, popup] = host.children;
+  const [listbox, status] = popup.children;
 
   input.dispatch('click');
   input.value = 'New';
   input.dispatch('input');
+  controller.update({ options: [{ value: '', label: 'None', variant: 'clear' }, { value: 'easy', label: 'Updated Easy' }] });
+  assert.equal(input.value, 'New');
   assert.equal(listbox.children[0].dataset.variant, 'create');
   input.dispatch('keydown', { key: 'Enter' });
   assert.deepEqual(actions, [['create', true]]);
@@ -349,16 +368,17 @@ test('editable mode filters, restores committed text, and leaves actions non-com
   assert.deepEqual(actions, [['create', true]]);
 
   input.dispatch('keydown', { key: 'Escape' });
-  assert.equal(input.value, 'Easy');
+  assert.equal(input.value, 'Updated Easy');
   controller.update({ value: '' });
   assert.equal(input.value, '');
   controller.update({ value: 'easy' });
   input.dispatch('click');
   input.value = 'missing';
   input.dispatch('input');
-  assert.equal(listbox.children[0].textContent, 'No results');
+  assert.equal(status.textContent, 'No results');
+  assert.equal(listbox.hidden, true);
   input.dispatch('keydown', { key: 'Tab' });
-  assert.equal(input.value, 'Easy');
+  assert.equal(input.value, 'Updated Easy');
   input.dispatch('click');
   listbox.children[0].dispatch('click');
   assert.equal(controller.getValue(), '');
@@ -374,14 +394,96 @@ test('only one popup stays open; outside clicks close it; destroy removes genera
   const second = harness.create({ host: secondHost, mode: 'select', options: [], value: '' });
 
   first.open();
+  assert.equal(first.isOpen(), true);
   second.open();
-  assert.equal(firstHost.children[0].getAttribute('aria-expanded'), 'false');
-  assert.equal(secondHost.children[0].getAttribute('aria-expanded'), 'true');
+  assert.equal(first.isOpen(), false);
+  assert.equal(second.isOpen(), true);
 
   harness.document.dispatch('mousedown', { target: createElement() });
-  assert.equal(secondHost.children[0].getAttribute('aria-expanded'), 'false');
+  assert.equal(second.isOpen(), false);
   second.destroy();
   assert.equal(secondHost.children.length, 0);
   assert.equal(secondHost.classList.contains('renderer-combobox'), false);
   first.destroy();
+});
+
+test('empty popup remains open without exposing an empty listbox or a fictitious status', () => {
+  const { create } = createHarness();
+  const host = createElement();
+  const controller = create({ host, mode: 'select', options: [], value: '' });
+  const [input, popup, announcement] = host.children;
+  const [listbox, status] = popup.children;
+  controller.open();
+  assert.equal(controller.isOpen(), true);
+  assert.equal(popup.hidden, false);
+  assert.equal(listbox.hidden, true);
+  assert.equal(status.hidden, true);
+  assert.equal(announcement.getAttribute('role'), 'status');
+  assert.equal(announcement.textContent, '');
+  assert.equal(input.getAttribute('aria-expanded'), 'false');
+  controller.update({ noResultsLabel: 'No presets' });
+  assert.equal(status.hidden, false);
+  assert.equal(status.textContent, 'No presets');
+  assert.equal(status.getAttribute('aria-hidden'), 'true');
+  assert.equal(announcement.textContent, 'No presets');
+  controller.close();
+  assert.equal(announcement.textContent, '');
+  controller.open();
+  assert.equal(announcement.textContent, 'No presets');
+  controller.update({ options: [{ value: 'a', label: 'Alpha' }] });
+  assert.equal(status.hidden, true);
+  assert.equal(listbox.hidden, false);
+  assert.equal(input.getAttribute('aria-expanded'), 'true');
+  assert.equal(input.getAttribute('aria-activedescendant'), listbox.children[0].id);
+  controller.destroy();
+});
+
+test('Space distinguishes type-ahead from selection and focus movement dismisses without committing', () => {
+  const { create, document, window } = createHarness();
+  const host = createElement();
+  const changes = [];
+  const controller = create({ host, mode: 'select', value: 'a', options: [
+    { value: 'a', label: 'Alpha' },
+    { value: 'b', label: 'Beta one' },
+    { value: 'c', label: 'Betaonly' },
+  ], onChange: (value) => changes.push(value) });
+  const input = controller.input;
+  const modifiedSpace = input.dispatch('keydown', { key: ' ', ctrlKey: true });
+  assert.equal(modifiedSpace.defaultPrevented, true);
+  assert.equal(controller.isOpen(), false);
+  input.dispatch('keydown', { key: ' ' });
+  assert.equal(controller.isOpen(), true);
+  for (const key of 'beta') input.dispatch('keydown', { key });
+  input.dispatch('keydown', { key: ' ' });
+  input.dispatch('keydown', { key: 'o' });
+  assert.equal(controller.isOpen(), true);
+  assert.equal(controller.getValue(), 'a');
+  assert.equal(input.getAttribute('aria-activedescendant').endsWith('-option-1'), true);
+  input.dispatch('keydown', { key: 'Enter' });
+  assert.equal(controller.getValue(), 'b');
+  assert.deepEqual(changes, ['b']);
+  input.dispatch('keydown', { key: ' ' });
+  assert.equal(controller.isOpen(), true);
+  input.dispatch('keydown', { key: 'ArrowUp' });
+  controller.popup.dispatch('mousedown', { target: controller.popup });
+  document.dispatch('focusin', { target: document.body, relatedTarget: input });
+  assert.equal(controller.isOpen(), true);
+  assert.equal(input.focused, true);
+  assert.equal(input.focusOptions.preventScroll, true);
+  const focusCount = input.focusCount;
+  document.dispatch('mouseup', { target: createElement('div') });
+  document.dispatch('focusin', { target: document.body, relatedTarget: input });
+  assert.equal(input.focusCount, focusCount);
+  assert.equal(controller.isOpen(), false);
+  controller.open();
+  controller.popup.dispatch('mousedown', { target: controller.popup });
+  window.dispatch('blur');
+  document.dispatch('focusin', { target: document.body, relatedTarget: input });
+  assert.equal(input.focusCount, focusCount);
+  assert.equal(controller.isOpen(), false);
+  controller.open();
+  document.dispatch('focusin', { target: createElement('button') });
+  assert.equal(controller.isOpen(), false);
+  assert.equal(controller.getValue(), 'b');
+  controller.destroy();
 });

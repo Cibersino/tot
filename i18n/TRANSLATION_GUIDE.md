@@ -861,6 +861,11 @@ Estados de revisión recomendados:
           "en": "words per minute (WPM)"
           // [CONCEPTO_APP] velocidad de lectura; palabras por minuto (WPM)
           // [PROTEGIDO] `WPM`
+        },
+        "no_presets": {
+          "es": "No hay presets de velocidad disponibles",
+          "en": "No speed presets available"
+          // [PROPÓSITO] Estado del selector de velocidad cuando no contiene presets; no indica la causa.
         }
       },
       "results": {

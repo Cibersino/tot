@@ -243,7 +243,6 @@
         pendingCreateLabel: '',
         pendingCreateValues: new Set(),
         combobox: null,
-        inputEl: null,
       });
     }
     return fieldStateByKey.get(fieldKey);
@@ -390,16 +389,13 @@
   }
 
   function isFieldOpen(fieldKey) {
-    const field = getFieldDef(fieldKey);
-    const trigger = field && field.pickerEl ? field.pickerEl.firstElementChild : null;
-    return !!trigger && trigger.getAttribute('aria-expanded') === 'true';
+    const combobox = ensureFieldState(fieldKey).combobox;
+    return !!combobox && combobox.isOpen();
   }
 
   function isFieldPickerFocused(fieldKey) {
-    const field = getFieldDef(fieldKey);
-    const input = field && field.pickerEl
-      ? field.pickerEl.querySelector('.renderer-combobox__input')
-      : null;
+    const combobox = ensureFieldState(fieldKey).combobox;
+    const input = combobox && combobox.input;
     return !!input && isFieldOpen(fieldKey) && document.activeElement === input;
   }
 
@@ -510,7 +506,7 @@
     };
     if (typeof value === 'string') {
       update.value = value;
-      if (fieldState.inputEl) fieldState.inputEl.value = value;
+      update.resetQuery = true;
     }
     fieldState.combobox.update(update);
   }
@@ -603,12 +599,12 @@
   function scrollOpenPickerIntoView(fieldKey) {
     const field = getFieldDef(fieldKey);
     if (!field || !isFieldOpen(fieldKey) || typeof panel.getBoundingClientRect !== 'function') return;
-    const listbox = field.pickerEl.querySelector('.renderer-combobox__listbox');
-    if (!listbox || typeof listbox.getBoundingClientRect !== 'function') return;
+    const popup = ensureFieldState(fieldKey).combobox.popup;
+    if (!popup || typeof popup.getBoundingClientRect !== 'function') return;
 
     const panelRect = panel.getBoundingClientRect();
-    const listboxRect = listbox.getBoundingClientRect();
-    const bottomOverflow = listboxRect.bottom - panelRect.bottom;
+    const popupRect = popup.getBoundingClientRect();
+    const bottomOverflow = popupRect.bottom - panelRect.bottom;
     if (bottomOverflow > 0) {
       panel.scrollTop += bottomOverflow;
     }
@@ -717,8 +713,7 @@
         onChange: (value) => onFieldValueChanged(field.key, value),
         onAction: (option) => onFieldAction(field.key, option),
       });
-      const input = field.pickerEl.querySelector('.renderer-combobox__input');
-      fieldState.inputEl = input;
+      const input = fieldState.combobox.input;
       input.addEventListener('click', () => scheduleOpenPickerVisibility(field.key));
       input.addEventListener('input', () => scheduleOpenPickerVisibility(field.key));
       input.addEventListener('keydown', () => scheduleOpenPickerVisibility(field.key));
@@ -1404,7 +1399,7 @@
       panel.scrollTop = 0;
       const initialFocus = includeSaveFields
         ? snapshotNameInput
-        : FIELD_DEFS[0].pickerEl.querySelector('.renderer-combobox__input');
+        : ensureFieldState(FIELD_DEFS[0].key).combobox.input;
       window.Notify.activateModalFocus(modal, {
         initialFocus,
         fallbackFocus: btnClose,

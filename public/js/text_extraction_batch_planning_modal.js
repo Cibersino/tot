@@ -166,9 +166,9 @@
       const matches = id
         ? element.id === id
         : (
-          element.getAttribute('data-action') === action
-          && element.getAttribute('data-input-id') === inputId
-          && element.getAttribute('data-unit-key') === unitKey
+          (element.getAttribute('data-action') || '') === action
+          && (element.getAttribute('data-input-id') || '') === inputId
+          && (element.getAttribute('data-unit-key') || '') === unitKey
         );
       if (matches) {
         return element;
@@ -222,6 +222,7 @@
         log.warn('Batch planning selection restoration failed (ignored):', error);
       }
     }
+    target.scrollIntoView({ block: 'nearest', inline: 'nearest', container: 'nearest' });
   }
 
   // =============================================================================
@@ -396,8 +397,8 @@
     return root;
   }
 
-  function markComboboxTrigger(host, action, inputId) {
-    const trigger = host && host.firstElementChild;
+  function markComboboxTrigger(combobox, action, inputId) {
+    const trigger = combobox.input;
     if (!trigger) return;
     trigger.setAttribute('data-action', action);
     trigger.setAttribute('data-input-id', inputId);
@@ -426,7 +427,7 @@
       onChange: (route) => comboboxContext.onRouteChange(input.inputId, route),
     });
     comboboxContext.instances.push(combobox);
-    markComboboxTrigger(host, 'set-input-route', input.inputId);
+    markComboboxTrigger(combobox, 'set-input-route', input.inputId);
     return host;
   }
 
@@ -457,7 +458,7 @@
       onChange: (groupKey) => comboboxContext.onUnitChange(input.inputId, groupKey),
     });
     comboboxContext.instances.push(combobox);
-    markComboboxTrigger(host, 'assign-input-group', input.inputId);
+    markComboboxTrigger(combobox, 'assign-input-group', input.inputId);
     return { host, combobox };
   }
 
@@ -902,11 +903,10 @@
 
       const restoreRerenderUiState = (uiState, { restoreFocusedElement = true } = {}) => {
         if (!uiState) return;
+        setScrollTop(uiState.scrollTop);
         if (restoreFocusedElement) {
-          setScrollTop(uiState.scrollTop);
           restoreFocusFromDescriptor(uiState.focusedElement);
         }
-        setScrollTop(uiState.scrollTop);
       };
 
       const comboboxContext = {
