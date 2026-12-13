@@ -115,7 +115,9 @@ const setBusy = (busy, statusId) => {
   isBusy = busy;
   langFilter.disabled = busy;
   langList.classList.toggle('is-disabled', busy);
-  langList.setAttribute('aria-disabled', busy ? 'true' : 'false');
+  if (filteredLanguages.length) {
+    langList.setAttribute('aria-disabled', busy ? 'true' : 'false');
+  }
   if (statusId !== undefined) {
     setStatus(statusId, false);
   }
@@ -150,10 +152,15 @@ const renderList = () => {
   focusedIndex = -1;
 
   if (!filteredLanguages.length) {
+    langList.removeAttribute('role');
+    langList.removeAttribute('aria-labelledby');
+    langList.removeAttribute('aria-disabled');
+    langFilter.removeAttribute('aria-controls');
     setStatus(STATUS_IDS.NO_MATCHES);
     return;
   }
 
+  setStatus(STATUS_IDS.NONE);
   filteredLanguages.forEach((lang, index) => {
     const item = document.createElement('div');
     item.className = 'lang-item';
@@ -180,6 +187,11 @@ const renderList = () => {
     item.append(label, tag);
     langList.appendChild(item);
   });
+
+  langList.setAttribute('role', 'listbox');
+  langList.setAttribute('aria-labelledby', 'lang-list-label');
+  langList.setAttribute('aria-disabled', isBusy ? 'true' : 'false');
+  langFilter.setAttribute('aria-controls', 'langList');
 
   const selectedIndex = filteredLanguages.findIndex((lang) => {
     return lang.id === selectedLanguageId;
@@ -215,7 +227,6 @@ const selectLanguage = async (lang) => {
 // =============================================================================
 langFilter.addEventListener('input', () => {
   if (isBusy) return;
-  setStatus(STATUS_IDS.NONE);
   renderList();
 });
 
