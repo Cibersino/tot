@@ -656,7 +656,7 @@
         "words": "Introdueix un nombre enter no negatiu.",
         "time": "Introdueix el temps en format H+:MM:SS.",
         "wpm": "Introdueix un nombre enter positiu.",
-        "formula": "No es pot calcular el WPM amb 00:00:00."
+        "formula": "No es pot obtenir un resultat vàlid amb els valors introduïts."
       }
     },
     "reading_test": {

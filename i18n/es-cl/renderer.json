@@ -656,7 +656,7 @@
         "words": "Mete un número entero no negativo.",
         "time": "Mete el tiempo con formato H+:MM:SS.",
         "wpm": "Mete un número entero positivo.",
-        "formula": "No podís calcular el WPM con 00:00:00."
+        "formula": "No se puede obtener un resultado válido con los valores ingresados."
       }
     },
     "reading_test": {

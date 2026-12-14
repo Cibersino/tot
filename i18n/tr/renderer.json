@@ -656,7 +656,7 @@
         "words": "Negatif olmayan bir tam sayı girin.",
         "time": "Süreyi H+:MM:SS biçiminde girin.",
         "wpm": "Pozitif bir tam sayı girin.",
-        "formula": "WPM, 00:00:00 değerinden hesaplanamaz."
+        "formula": "Girilen değerlerden geçerli bir sonuç hesaplanamaz."
       }
     },
     "reading_test": {

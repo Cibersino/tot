@@ -656,7 +656,7 @@
         "words": "Enter whole number wey no be negative.",
         "time": "Enter time for H+:MM:SS format.",
         "wpm": "Enter positive whole number.",
-        "formula": "WPM no fit calculate from 00:00:00."
+        "formula": "E no possible to calculate valid result from di values wey you enter."
       }
     },
     "reading_test": {

@@ -656,7 +656,7 @@
         "words": "Nhập một số nguyên không âm.",
         "time": "Nhập thời gian theo định dạng H+:MM:SS.",
         "wpm": "Nhập một số nguyên dương.",
-        "formula": "Không thể tính WPM từ 00:00:00."
+        "formula": "Không thể tính được kết quả hợp lệ từ các giá trị đã nhập."
       }
     },
     "reading_test": {

@@ -656,7 +656,7 @@
         "words": "Sartu zenbaki oso ez-negatibo bat.",
         "time": "Sartu denbora H+:MM:SS formatuan.",
         "wpm": "Sartu zenbaki oso positibo bat.",
-        "formula": "WPM ezin da kalkulatu 00:00:00 erabilita."
+        "formula": "Ezin da baliozko emaitzarik kalkulatu sartutako balioekin."
       }
     },
     "reading_test": {

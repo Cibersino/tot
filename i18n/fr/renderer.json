@@ -656,7 +656,7 @@
         "words": "Saisissez un nombre entier non négatif.",
         "time": "Saisissez le temps au format H+:MM:SS.",
         "wpm": "Saisissez un nombre entier positif.",
-        "formula": "Le WPM ne peut pas être calculé à partir de 00:00:00."
+        "formula": "Il est impossible de calculer un résultat valide à partir des valeurs saisies."
       }
     },
     "reading_test": {

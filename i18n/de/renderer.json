@@ -656,7 +656,7 @@
         "words": "Gib eine nicht negative ganze Zahl ein.",
         "time": "Gib die Zeit im Format H+:MM:SS ein.",
         "wpm": "Gib eine positive ganze Zahl ein.",
-        "formula": "WPM kann nicht aus 00:00:00 berechnet werden."
+        "formula": "Aus den eingegebenen Werten lässt sich kein gültiges Ergebnis berechnen."
       }
     },
     "reading_test": {
