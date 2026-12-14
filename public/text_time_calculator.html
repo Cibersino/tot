@@ -42,14 +42,17 @@
             inputmode="numeric"
             autocomplete="off"
             dir="ltr"
+            aria-describedby="textTimeCalculatorWordsValidation"
             disabled
           />
           <output
             id="textTimeCalculatorWordsOutput"
             class="text-time-calculator__output"
+            for="textTimeCalculatorTimeInput textTimeCalculatorWpmInput"
             hidden
             dir="ltr"
             aria-live="polite"
+            aria-describedby="textTimeCalculatorFormulaValidation"
           ></output>
         </div>
         <div
@@ -74,14 +77,17 @@
             inputmode="text"
             autocomplete="off"
             dir="ltr"
+            aria-describedby="textTimeCalculatorTimeValidation"
             disabled
           />
           <output
             id="textTimeCalculatorTimeOutput"
             class="text-time-calculator__output"
+            for="textTimeCalculatorWordsInput textTimeCalculatorWpmInput"
             hidden
             dir="ltr"
             aria-live="polite"
+            aria-describedby="textTimeCalculatorFormulaValidation"
           ></output>
         </div>
         <div
@@ -106,14 +112,17 @@
             inputmode="numeric"
             autocomplete="off"
             dir="ltr"
+            aria-describedby="textTimeCalculatorWpmValidation"
             disabled
           />
           <output
             id="textTimeCalculatorWpmOutput"
             class="text-time-calculator__output"
+            for="textTimeCalculatorWordsInput textTimeCalculatorTimeInput"
             hidden
             dir="ltr"
             aria-live="polite"
+            aria-describedby="textTimeCalculatorFormulaValidation"
           ></output>
         </div>
         <div

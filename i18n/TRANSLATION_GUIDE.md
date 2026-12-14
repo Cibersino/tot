@@ -3823,8 +3823,8 @@ Estados de revisión recomendados:
           "en": "Enter a positive whole number."
         },
         "formula": {
-          "es": "No se puede calcular el WPM con 00:00:00.",
-          "en": "WPM cannot be calculated from 00:00:00."
+          "es": "No se puede obtener un resultado válido con los valores ingresados.",
+          "en": "A valid result cannot be calculated from the entered values."
         }
       }
     },

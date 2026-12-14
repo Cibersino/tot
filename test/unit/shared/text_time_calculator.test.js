@@ -95,7 +95,7 @@ function getTranslationMap() {
             words: 'Ingresa un número entero no negativo.',
             time: 'Ingresa el tiempo con formato H+:MM:SS.',
             wpm: 'Ingresa un número entero positivo.',
-            formula: 'No se puede calcular el WPM desde 00:00:00.',
+            formula: 'No se puede obtener un resultado válido con los valores ingresados.',
           },
         },
       },
@@ -119,7 +119,7 @@ function getTranslationMap() {
             words: 'Enter a non-negative whole number.',
             time: 'Enter time in H+:MM:SS format.',
             wpm: 'Enter a positive whole number.',
-            formula: 'WPM cannot be calculated from 00:00:00.',
+            formula: 'A valid result cannot be calculated from the entered values.',
           },
         },
       },
@@ -640,7 +640,8 @@ test('text_time_calculator defaults to WPM and keeps two editable rows plus one 
     const output = elements[`textTimeCalculator${elementStem}Output`];
     const label = elements[`textTimeCalculator${elementStem}Label`];
     assert.equal(input.getAttribute('aria-label'), null);
-    assert.equal(output.getAttribute('aria-label'), label.textContent);
+    assert.equal(output.getAttribute('aria-label'), null);
+    assert.equal(label.getAttribute('for'), elementStem === 'Wpm' ? output.id : input.id);
   });
 });
 
@@ -650,6 +651,7 @@ test('text_time_calculator preserves raw values across target switching and re-e
 
   elements.textTimeCalculatorTarget.value = 'time';
   elements.textTimeCalculatorTarget.dispatch('change');
+  assert.equal(elements.textTimeCalculatorTimeLabel.getAttribute('for'), elements.textTimeCalculatorTimeOutput.id);
   elements.textTimeCalculatorWordsInput.value = '600';
   elements.textTimeCalculatorWordsInput.dispatch('input');
   elements.textTimeCalculatorWpmInput.value = '200';
@@ -660,6 +662,8 @@ test('text_time_calculator preserves raw values across target switching and re-e
   elements.textTimeCalculatorTarget.dispatch('change');
   assert.equal(elements.textTimeCalculatorWordsOutput.hidden, false);
   assert.equal(elements.textTimeCalculatorTimeInput.hidden, false);
+  assert.equal(elements.textTimeCalculatorWordsLabel.getAttribute('for'), elements.textTimeCalculatorWordsOutput.id);
+  assert.equal(elements.textTimeCalculatorTimeLabel.getAttribute('for'), elements.textTimeCalculatorTimeInput.id);
 
   elements.textTimeCalculatorTimeInput.value = '00:03:00';
   elements.textTimeCalculatorTimeInput.dispatch('input');
@@ -697,7 +701,7 @@ test('text_time_calculator shows shared formula validation without field errors'
   elements.textTimeCalculatorTimeInput.dispatch('input');
 
   assert.equal(elements.textTimeCalculatorFormulaValidation.hidden, false);
-  assert.equal(elements.textTimeCalculatorFormulaValidation.textContent, 'No se puede calcular el WPM desde 00:00:00.');
+  assert.equal(elements.textTimeCalculatorFormulaValidation.textContent, 'No se puede obtener un resultado válido con los valores ingresados.');
   assert.equal(elements.textTimeCalculatorWordsValidation.textContent, '');
   assert.equal(elements.textTimeCalculatorTimeValidation.textContent, '');
   assert.equal(elements.textTimeCalculatorTimeInput.getAttribute('aria-invalid'), 'false');

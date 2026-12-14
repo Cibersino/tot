@@ -251,9 +251,7 @@
 
     fieldNames.forEach((field) => {
       const entry = fields[field];
-      const labelText = tRenderer(FIELD_LABEL_KEYS[field]);
-      entry.label.textContent = labelText;
-      entry.output.setAttribute('aria-label', labelText);
+      entry.label.textContent = tRenderer(FIELD_LABEL_KEYS[field]);
     });
   }
 
@@ -271,6 +269,8 @@
     fieldNames.forEach((field) => {
       const entry = fields[field];
       const derived = field === target;
+      const labelTarget = derived ? entry.output.id : entry.input.id;
+      if (entry.label.getAttribute('for') !== labelTarget) entry.label.setAttribute('for', labelTarget);
       entry.input.hidden = derived;
       entry.output.hidden = !derived;
       entry.output.textContent = derived && result.ok && result.derived && result.derived.kind === field
