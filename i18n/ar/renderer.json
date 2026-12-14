@@ -343,6 +343,7 @@
     },
     "editor": {
       "title": "toT — النص الكامل",
+      "bottom_bar_label": "عناصر التحكم في المحرر",
       "placeholder": "اكتب أو الصق هنا...",
       "textarea_aria": "نص المحرر",
       "calc_button": "احسب/احفظ",

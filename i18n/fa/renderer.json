@@ -343,6 +343,7 @@
     },
     "editor": {
       "title": "toT — متن کامل",
+      "bottom_bar_label": "کنترل‌های ویرایشگر",
       "placeholder": "اینجا بنویسید یا بچسبانید...",
       "textarea_aria": "متن ویرایشگر",
       "calc_button": "محاسبه/ذخیره",

@@ -343,6 +343,7 @@
     },
     "editor": {
       "title": "toT — Teks lengkap",
+      "bottom_bar_label": "Kontrol editor",
       "placeholder": "Ketik atau tempel di sini...",
       "textarea_aria": "Teks editor",
       "calc_button": "HITUNG/SIMPAN",

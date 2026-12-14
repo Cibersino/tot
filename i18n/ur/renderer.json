@@ -343,6 +343,7 @@
     },
     "editor": {
       "title": "toT — مکمل متن",
+      "bottom_bar_label": "ایڈیٹر کے کنٹرولز",
       "placeholder": "یہاں لکھیں یا پیسٹ کریں...",
       "textarea_aria": "ایڈیٹر کا متن",
       "calc_button": "حساب/محفوظ",

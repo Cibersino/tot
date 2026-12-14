@@ -343,6 +343,7 @@
     },
     "editor": {
       "title": "toT — Tam metin",
+      "bottom_bar_label": "Düzenleyici denetimleri",
       "placeholder": "Buraya yazın veya yapıştırın...",
       "textarea_aria": "Düzenleyici metni",
       "calc_button": "HESAPLA/KAYDET",

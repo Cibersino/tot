@@ -32,8 +32,8 @@
         "current_text_waiting": "E whakahōu ana i te kuputuhi onāianei...",
         "current_text_recount_waiting": "E tātai anō ana i ngā hua o te kuputuhi onāianei...",
         "current_text_waiting_startup": "E whakau ana i te kuputuhi onāianei...",
-        "current_text_waiting_editor": "E tukutahi ana i ngā panonitanga Text Editor...",
-        "editor_loading": "E uta ana i te Text Editor...",
+        "current_text_waiting_editor": "E tukutahi ana i ngā panonitanga o te Kaiwhakatika Kuputuhi...",
+        "editor_loading": "E uta ana i te Kaiwhakatika Kuputuhi...",
         "text_extraction_placeholder": "Kei te tukatuka tangohanga...",
         "text_extraction_preparing": "Kei te whakarite i te ara tango...",
         "text_extraction_cancellation_pending": "Kua tonoa te whakakore. Taihoa...",
@@ -55,7 +55,7 @@
         "overwrite_clipboard": "Whakakapi i te kuputuhi o nāianei ki tā te papatopenga",
         "append_clipboard": "Tāpiri tā te papatopenga ki te mutunga o te kuputuhi o nāianei (rārangi hou)",
         "clipboard_repeat_count": "Ngā tāruaruatanga whakapiri",
-        "edit": "Whakatuwhera i te matapihi kuputuhi katoa o nāianei",
+        "edit": "Whakatuwhera i te Kaiwhakatika Kuputuhi",
         "clear": "Ūkui i te kuputuhi o nāianei",
         "snapshot_load": "Uta hopunga kuputuhi",
         "snapshot_save": "Tiaki i te kuputuhi o nāianei hei hopunga",
@@ -342,9 +342,10 @@
       }
     },
     "editor": {
-      "title": "toT — Kuputuhi katoa",
+      "title": "toT — Kaiwhakatika Kuputuhi",
+      "bottom_bar_label": "Ngā mana o te ētita",
       "placeholder": "Patohia, whakapirihia rānei ki konei...",
-      "textarea_aria": "Kuputuhi o te etita",
+      "textarea_aria": "Kuputuhi o te ētita",
       "calc_button": "TATAU/TIAKI",
       "calc_while_typing": "Aunoa",
       "spellcheck": "Taki takikupu",
@@ -357,9 +358,9 @@
       "column_width_instructions": "Whakamahia ngā pātuhi pere mauī me te pere matau hei whakatika i te whānui. Puritia te pātuhi Shift mō ngā whakatikatika ririki. Pēhia te pātuhi Enter hei whakahoki i te whānui ki tōna uara taunoa.",
       "clear": "Ūkui",
       "help": {
-        "apply": "Hoatu te kuputuhi o te etita hei kuputuhi onāianei",
-        "auto_apply": "Hoatu aunoatia ngā panonitanga etita ki te kuputuhi onāianei i a koe e patopato ana",
-        "spellcheck": "Whakakā, whakaweto rānei i te kaitaki takikupu mō te kuputuhi etita"
+        "apply": "Hoatu te kuputuhi o te ētita hei kuputuhi onāianei",
+        "auto_apply": "Hoatu aunoatia ngā panonitanga ētita ki te kuputuhi onāianei i a koe e patopato ana",
+        "spellcheck": "Whakakā, whakaweto rānei i te kaitaki takikupu mō te kuputuhi ētita"
       },
       "editor_find": {
         "input_placeholder": "Kimi...",

@@ -343,6 +343,7 @@
     },
     "editor": {
       "title": "toT — Kom wirin",
+      "bottom_bar_label": "Wirin azümwe küzawtuwe",
       "placeholder": "Wiringe faw...",
       "textarea_aria": "Wirin azümwe ñi wirin",
       "calc_button": "CALC/SAVE",

@@ -343,6 +343,7 @@
     },
     "editor": {
       "title": "toT — 全文テキスト",
+      "bottom_bar_label": "エディターの操作コントロール",
       "placeholder": "ここに入力または貼り付け...",
       "textarea_aria": "エディターのテキスト",
       "calc_button": "計算/保存",

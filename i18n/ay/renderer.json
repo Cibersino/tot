@@ -343,6 +343,7 @@
     },
     "editor": {
       "title": "toT — Phuqhata qillqata",
+      "bottom_bar_label": "Qillqa askichiri apnaqañanaka",
       "placeholder": "Akan qillqt’am jan ukax k’askacham...",
       "textarea_aria": "Qillqa askichirin qillqatapa",
       "calc_button": "JAKHU/IMAÑA",

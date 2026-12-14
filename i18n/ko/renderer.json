@@ -343,6 +343,7 @@
     },
     "editor": {
       "title": "toT — 전체 텍스트",
+      "bottom_bar_label": "편집기 컨트롤",
       "placeholder": "여기에 입력하거나 붙여넣으세요...",
       "textarea_aria": "편집기 텍스트",
       "calc_button": "계산/저장",

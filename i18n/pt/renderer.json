@@ -343,6 +343,7 @@
     },
     "editor": {
       "title": "toT — Editor de Texto",
+      "bottom_bar_label": "Controles do editor",
       "placeholder": "Cole ou digite seu texto aqui...",
       "textarea_aria": "Texto do editor",
       "calc_button": "Aplicar",

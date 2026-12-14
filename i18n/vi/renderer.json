@@ -343,6 +343,7 @@
     },
     "editor": {
       "title": "toT — Toàn bộ văn bản",
+      "bottom_bar_label": "Các điều khiển của trình chỉnh sửa",
       "placeholder": "Nhập hoặc dán vào đây...",
       "textarea_aria": "Văn bản trong trình chỉnh sửa",
       "calc_button": "TÍNH/LƯU",

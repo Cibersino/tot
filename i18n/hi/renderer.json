@@ -343,6 +343,7 @@
     },
     "editor": {
       "title": "toT — पूरा पाठ",
+      "bottom_bar_label": "एडिटर के नियंत्रण",
       "placeholder": "यहाँ लिखें या चिपकाएँ...",
       "textarea_aria": "एडिटर का टेक्स्ट",
       "calc_button": "गणना/सहेजें",

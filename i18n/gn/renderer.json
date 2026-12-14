@@ -343,6 +343,7 @@
     },
     "editor": {
       "title": "toT — Jehai henyhẽva",
+      "bottom_bar_label": "Jehai myatyrõha rembiporukuéra",
       "placeholder": "Ehai térã emboja ko’ápe...",
       "textarea_aria": "Jehai myatyrõha jehaipy",
       "calc_button": "PAPA/ÑONGATU",

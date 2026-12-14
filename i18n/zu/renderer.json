@@ -343,6 +343,7 @@
     },
     "editor": {
       "title": "toT — Umbhalo ophelele",
+      "bottom_bar_label": "Izilawuli zomhleli",
       "placeholder": "Bhala noma unamathisele lapha...",
       "textarea_aria": "Umbhalo womhleli",
       "calc_button": "BALA/GCINA",

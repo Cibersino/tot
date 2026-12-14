@@ -343,6 +343,7 @@
     },
     "editor": {
       "title": "toT — Text complet",
+      "bottom_bar_label": "Controls de l’editor",
       "placeholder": "Escriu o enganxa aquí...",
       "textarea_aria": "Text de l’editor",
       "calc_button": "CALC/DESA",

@@ -343,6 +343,7 @@
     },
     "editor": {
       "title": "toT — সম্পূর্ণ লেখা",
+      "bottom_bar_label": "এডিটরের নিয়ন্ত্রণ",
       "placeholder": "এখানে লিখুন বা পেস্ট করুন...",
       "textarea_aria": "এডিটরের টেক্সট",
       "calc_button": "গণনা/সংরক্ষণ",

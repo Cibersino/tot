@@ -343,6 +343,7 @@
     },
     "editor": {
       "title": "toT — Kihariri cha Maandishi",
+      "bottom_bar_label": "Vidhibiti vya kihariri",
       "placeholder": "Andika au bandika hapa...",
       "textarea_aria": "Maandishi ya kihariri",
       "calc_button": "Tumia",

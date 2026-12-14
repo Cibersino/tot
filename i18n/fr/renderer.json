@@ -343,6 +343,7 @@
     },
     "editor": {
       "title": "toT — Texte complet",
+      "bottom_bar_label": "Commandes de l’éditeur",
       "placeholder": "Tapez ou collez ici...",
       "textarea_aria": "Texte de l’éditeur",
       "calc_button": "CALC/SAVE",

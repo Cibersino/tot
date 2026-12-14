@@ -343,6 +343,7 @@
     },
     "editor": {
       "title": "toT — 完整文本",
+      "bottom_bar_label": "编辑器控件",
       "placeholder": "在此输入或粘贴...",
       "textarea_aria": "编辑器文本",
       "calc_button": "计算/保存",

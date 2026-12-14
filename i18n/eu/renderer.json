@@ -343,6 +343,7 @@
     },
     "editor": {
       "title": "toT — Testu osoa",
+      "bottom_bar_label": "Editorearen kontrolak",
       "placeholder": "Idatzi edo itsatsi hemen...",
       "textarea_aria": "Editoreko testua",
       "calc_button": "KALK/GORDE",

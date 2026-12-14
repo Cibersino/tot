@@ -343,6 +343,7 @@
     },
     "editor": {
       "title": "toT — Vollständiger Text",
+      "bottom_bar_label": "Bedienelemente des Editors",
       "placeholder": "Hier eingeben oder einfügen...",
       "textarea_aria": "Editor-Text",
       "calc_button": "CALC/SAVE",

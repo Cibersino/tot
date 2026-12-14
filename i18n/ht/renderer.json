@@ -343,6 +343,7 @@
     },
     "editor": {
       "title": "toT — Tèks konplè",
+      "bottom_bar_label": "Kontwòl editè a",
       "placeholder": "Ekri oswa kole isit la...",
       "textarea_aria": "Tèks editè a",
       "calc_button": "CALC/SAVE",

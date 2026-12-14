@@ -343,6 +343,7 @@
     },
     "editor": {
       "title": "toT — Hunt'a qillqa",
+      "bottom_bar_label": "Qillqa allichanapa kamachiqkuna",
       "placeholder": "Kaypi qillqay utaq k'askachiy...",
       "textarea_aria": "Qillqa allichanapa qillqan",
       "calc_button": "YUPAY/WAQAYCHAY",
