@@ -16,9 +16,9 @@
       "results": {
         "title": "IMIPHUMELA YOKUBALA",
         "time_label": "⏱ Isikhathi sokufunda: ",
-        "words": "Amagama: {n}",
-        "chars_no_space": "Izinhlamvu (ngaphandle kwezikhala): {n}",
-        "chars": "Izinhlamvu: {n}",
+        "words": "Amagama: ",
+        "chars_no_space": "Izinhlamvu (ngaphandle kwezikhala): ",
+        "chars": "Izinhlamvu: ",
         "value_pending": "kulindile...",
         "value_unavailable": "akutholakali",
         "precise_mode": "Imodi enembile"

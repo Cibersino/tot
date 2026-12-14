@@ -811,10 +811,8 @@ function applyTranslations() {
     preciseModeDescription.textContent = tRenderer('renderer.main.help.precise_mode');
   }
   // Stopwatch: speed label and controls aria-label
-  const realWpmLabel = document.querySelector('.realwpm');
-  if (realWpmLabel && realWpmLabel.firstChild) {
-    realWpmLabel.firstChild.textContent = tRenderer('renderer.main.crono.speed');
-  }
+  const realWpmLabel = document.getElementById('realWpmLabel');
+  if (realWpmLabel) realWpmLabel.textContent = tRenderer('renderer.main.crono.speed');
   const cronoControls = document.querySelector('.crono-controls');
   if (cronoControls) {
     const ariaLabel = tRenderer('renderer.main.aria.crono_controls');

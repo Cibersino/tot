@@ -16,9 +16,9 @@
       "results": {
         "title": "РЕЗУЛЬТАТЫ ПОДСЧЕТА",
         "time_label": "⏱ Расчетное время чтения: ",
-        "words": "Слова: {n}",
-        "chars_no_space": "Символы (без пробелов): {n}",
-        "chars": "Символы: {n}",
+        "words": "Слова: ",
+        "chars_no_space": "Символы (без пробелов): ",
+        "chars": "Символы: ",
         "value_pending": "ожидание...",
         "value_unavailable": "недоступно",
         "precise_mode": "Точный режим"

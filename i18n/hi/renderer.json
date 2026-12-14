@@ -16,9 +16,9 @@
       "results": {
         "title": "गणना परिणाम",
         "time_label": "⏱ अनुमानित पठन समय: ",
-        "words": "शब्द: {n}",
-        "chars_no_space": "अक्षर (बिना स्पेस): {n}",
-        "chars": "अक्षर: {n}",
+        "words": "शब्द: ",
+        "chars_no_space": "अक्षर (बिना स्पेस): ",
+        "chars": "अक्षर: ",
         "value_pending": "लंबित...",
         "value_unavailable": "उपलब्ध नहीं",
         "precise_mode": "सटीक मोड"

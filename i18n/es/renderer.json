@@ -16,9 +16,9 @@
       "results": {
         "title": "RESULTADOS DEL CONTEO",
         "time_label": "⏱ Tiempo estimado de lectura: ",
-        "words": "Palabras: {n}",
-        "chars_no_space": "Caracteres (sin espacios): {n}",
-        "chars": "Caracteres: {n}",
+        "words": "Palabras: ",
+        "chars_no_space": "Caracteres (sin espacios): ",
+        "chars": "Caracteres: ",
         "value_pending": "pendiente...",
         "value_unavailable": "no disponible",
         "precise_mode": "Modo preciso"

@@ -16,9 +16,9 @@
       "results": {
         "title": "계수 결과",
         "time_label": "⏱ 예상 읽기 시간: ",
-        "words": "단어: {n}",
-        "chars_no_space": "문자(공백 제외): {n}",
-        "chars": "문자: {n}",
+        "words": "단어: ",
+        "chars_no_space": "문자(공백 제외): ",
+        "chars": "문자: ",
         "value_pending": "대기 중...",
         "value_unavailable": "사용할 수 없음",
         "precise_mode": "정밀 모드"

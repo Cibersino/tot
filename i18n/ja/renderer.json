@@ -16,9 +16,9 @@
       "results": {
         "title": "カウント結果",
         "time_label": "⏱ 推定読書時間: ",
-        "words": "語数: {n}",
-        "chars_no_space": "文字数（空白なし）: {n}",
-        "chars": "文字数: {n}",
+        "words": "語数: ",
+        "chars_no_space": "文字数（空白なし）: ",
+        "chars": "文字数: ",
         "value_pending": "保留中...",
         "value_unavailable": "利用不可",
         "precise_mode": "精密モード"

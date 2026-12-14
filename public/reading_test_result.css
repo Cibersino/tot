@@ -87,6 +87,10 @@ body {
   background: var(--result-highlight-bg);
 }
 
+.reading-test-result__hero-metric {
+  margin: 0;
+}
+
 .reading-test-result__hero-label {
   margin: 0;
   font-size: var(--font-size-9);
@@ -121,12 +125,30 @@ body {
 }
 
 .reading-test-result__summary-row {
-  display: inline-flex;
+  display: inline-grid;
+  grid-template-columns: auto auto auto;
   align-items: baseline;
   justify-content: center;
   gap: 0.45ch;
-  flex-wrap: nowrap;
   max-width: 100%;
+  margin: 0;
+}
+
+.reading-test-result__summary-row::before {
+  /* The separator is visual; the description-list structure supplies the grouping. */
+  content: '·' / '';
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.reading-test-result__summary-metric:first-child {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.reading-test-result__summary-metric:last-child {
+  grid-column: 3;
+  grid-row: 1;
 }
 
 .reading-test-result__summary-metric {
@@ -142,11 +164,8 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-.reading-test-result__summary-separator {
-  display: inline-block;
-  white-space: nowrap;
-  unicode-bidi: isolate;
-  flex: 0 0 auto;
+.reading-test-result__summary-metric dd {
+  margin: 0;
 }
 
 /* Footer actions */

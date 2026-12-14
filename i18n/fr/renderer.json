@@ -16,9 +16,9 @@
       "results": {
         "title": "RÉSULTATS DU COMPTE",
         "time_label": "⏱ Temps de lecture estimé : ",
-        "words": "Mots : {n}",
-        "chars_no_space": "Caractères (sans espaces) : {n}",
-        "chars": "Caractères : {n}",
+        "words": "Mots : ",
+        "chars_no_space": "Caractères (sans espaces) : ",
+        "chars": "Caractères : ",
         "value_pending": "en attente...",
         "value_unavailable": "indisponible",
         "precise_mode": "Mode précis"

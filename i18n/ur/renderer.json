@@ -16,9 +16,9 @@
       "results": {
         "title": "گنتی کے نتائج",
         "time_label": "⏱ اندازاً پڑھنے کا وقت: ",
-        "words": "الفاظ: {n}",
-        "chars_no_space": "حروف (بغیر اسپیس): {n}",
-        "chars": "حروف: {n}",
+        "words": "الفاظ: ",
+        "chars_no_space": "حروف (بغیر اسپیس): ",
+        "chars": "حروف: ",
         "value_pending": "زیر التوا...",
         "value_unavailable": "دستیاب نہیں",
         "precise_mode": "درست موڈ"

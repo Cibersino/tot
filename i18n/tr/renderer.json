@@ -16,9 +16,9 @@
       "results": {
         "title": "SAYIM SONUÇLARI",
         "time_label": "⏱ Tahmini okuma süresi: ",
-        "words": "Kelimeler: {n}",
-        "chars_no_space": "Karakterler (boşluksuz): {n}",
-        "chars": "Karakterler: {n}",
+        "words": "Kelimeler: ",
+        "chars_no_space": "Karakterler (boşluksuz): ",
+        "chars": "Karakterler: ",
         "value_pending": "beklemede...",
         "value_unavailable": "kullanılamıyor",
         "precise_mode": "Hassas mod"

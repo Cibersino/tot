@@ -893,6 +893,7 @@ pre#textPreview .preview-fragment--empty {
 }
 
 .big-time {
+  display: block;
   font-weight: 700;
   font-size: var(--font-size-10);
   font-variant-numeric: tabular-nums;
@@ -943,6 +944,7 @@ pre#textPreview .preview-fragment--empty {
 
 /* Results list */
 .result-list {
+  margin: 0;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -950,6 +952,14 @@ pre#textPreview .preview-fragment--empty {
   min-width: 0;
   font-size: var(--font-size-5);
   font-variant-numeric: tabular-nums;
+}
+
+.result-list dt,
+.result-list dd {
+  display: inline;
+  margin: 0;
+  /* Keep labels and values in the same bidi context as the original metric text. */
+  unicode-bidi: normal;
 }
 
 /* Toggle wrapper */

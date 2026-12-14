@@ -52,15 +52,13 @@
   const i18nApi = window.RendererI18n || null;
   if (!i18nApi
     || typeof i18nApi.transitionRendererTranslations !== 'function'
-    || typeof i18nApi.tRenderer !== 'function'
-    || typeof i18nApi.renderLocalizedLabelWithInvariantValue !== 'function') {
+    || typeof i18nApi.tRenderer !== 'function') {
     reportTerminalResultFailure('startup-api');
     throw new Error('[reading-test-result] RendererI18n unavailable; cannot continue');
   }
   const {
     transitionRendererTranslations,
     tRenderer,
-    renderLocalizedLabelWithInvariantValue,
   } = i18nApi;
 
   const appConstants = window.AppConstants || null;
@@ -115,6 +113,12 @@
       wpmLabel: document.getElementById('readingTestResultWpmLabel'),
       wpmValue: document.getElementById('readingTestResultWpmValue'),
       summary: document.getElementById('readingTestResultSummary'),
+      elapsedMetric: document.getElementById('readingTestResultElapsedMetric'),
+      elapsedLabel: document.getElementById('readingTestResultElapsedLabel'),
+      elapsedValue: document.getElementById('readingTestResultElapsedValue'),
+      wordsMetric: document.getElementById('readingTestResultWordsMetric'),
+      wordsLabel: document.getElementById('readingTestResultWordsLabel'),
+      wordsValue: document.getElementById('readingTestResultWordsValue'),
       summaryRegion: document.querySelector('.reading-test-result__meta'),
       btnContinue: document.getElementById('readingTestResultContinue'),
     };
@@ -224,26 +228,6 @@
       return `${hours}:${minutes}:${seconds}`;
     }
 
-    function buildSummaryMetricNode(labelKey, valueText, languageDirection) {
-      const metricNode = document.createElement('span');
-      metricNode.className = 'reading-test-result__summary-metric';
-      metricNode.dir = languageDirection === 'rtl' ? 'rtl' : 'ltr';
-      renderLocalizedLabelWithInvariantValue(metricNode, {
-        labelText: `${tRenderer(labelKey)}: `,
-        valueText,
-        valueDirection: 'ltr',
-      });
-      return metricNode;
-    }
-
-    function buildSummarySeparatorNode() {
-      const separatorNode = document.createElement('span');
-      separatorNode.className = 'reading-test-result__summary-separator';
-      separatorNode.setAttribute('aria-hidden', 'true');
-      separatorNode.textContent = '·';
-      return separatorNode;
-    }
-
     // RendererI18n owns the copy; this function only maps current state into DOM.
     async function renderUi() {
       document.title = tRenderer('renderer.reading_test.result.title');
@@ -255,26 +239,12 @@
       const wordCountText = await formatInteger(state.wordCount);
       const metricDirection = currentWindowLanguageDirection === 'rtl' ? 'rtl' : 'ltr';
       elements.wpmValue.textContent = measuredWpmText;
-      elements.summary.textContent = '';
-      const summaryRow = document.createElement('span');
-      summaryRow.className = 'reading-test-result__summary-row';
-      summaryRow.dir = 'ltr';
-      summaryRow.appendChild(
-        buildSummaryMetricNode(
-          'renderer.reading_test.result.elapsed_time',
-          formatElapsedTime(state.elapsedMs),
-          metricDirection
-        )
-      );
-      summaryRow.appendChild(buildSummarySeparatorNode());
-      summaryRow.appendChild(
-        buildSummaryMetricNode(
-          'renderer.reading_test.result.word_count',
-          wordCountText,
-          metricDirection
-        )
-      );
-      elements.summary.appendChild(summaryRow);
+      elements.elapsedMetric.dir = metricDirection;
+      elements.wordsMetric.dir = metricDirection;
+      elements.elapsedLabel.textContent = `${tRenderer('renderer.reading_test.result.elapsed_time')}: `;
+      elements.wordsLabel.textContent = `${tRenderer('renderer.reading_test.result.word_count')}: `;
+      elements.elapsedValue.textContent = formatElapsedTime(state.elapsedMs);
+      elements.wordsValue.textContent = wordCountText;
     }
 
     // Every state-changing entrypoint funnels through this queue so translation readiness and DOM rendering observe the same ordering.

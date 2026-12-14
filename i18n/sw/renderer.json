@@ -16,9 +16,9 @@
       "results": {
         "title": "MATOKEO YA HESABU",
         "time_label": "⏱ Muda wa kusoma: ",
-        "words": "Maneno: {n}",
-        "chars_no_space": "Vibambo (bila nafasi): {n}",
-        "chars": "Vibambo: {n}",
+        "words": "Maneno: ",
+        "chars_no_space": "Vibambo (bila nafasi): ",
+        "chars": "Vibambo: ",
         "value_pending": "inasubiri...",
         "value_unavailable": "haipatikani",
         "precise_mode": "Hali ya usahihi"

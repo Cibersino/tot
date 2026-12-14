@@ -16,9 +16,9 @@
       "results": {
         "title": "RESULTATS DEL RECOMPTE",
         "time_label": "⏱ Temps estimat de lectura: ",
-        "words": "Paraules: {n}",
-        "chars_no_space": "Caràcters (sense espais): {n}",
-        "chars": "Caràcters: {n}",
+        "words": "Paraules: ",
+        "chars_no_space": "Caràcters (sense espais): ",
+        "chars": "Caràcters: ",
         "value_pending": "pendent...",
         "value_unavailable": "no disponible",
         "precise_mode": "Mode precís"

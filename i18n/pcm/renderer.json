@@ -16,9 +16,9 @@
       "results": {
         "title": "COUNT RESULTS",
         "time_label": "⏱ Estimated reading time: ",
-        "words": "Words: {n}",
-        "chars_no_space": "Characters (no spaces): {n}",
-        "chars": "Characters: {n}",
+        "words": "Words: ",
+        "chars_no_space": "Characters (no spaces): ",
+        "chars": "Characters: ",
         "value_pending": "dey wait...",
         "value_unavailable": "no dey available",
         "precise_mode": "Precise mode"

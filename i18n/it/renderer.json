@@ -16,9 +16,9 @@
       "results": {
         "title": "RISULTATI DELLA CONTATORE",
         "time_label": "⏱ Tempo stimato di lettura: ",
-        "words": "Parole: {n}",
-        "chars_no_space": "Caratteri (senza spazi): {n}",
-        "chars": "Caratteri: {n}",
+        "words": "Parole: ",
+        "chars_no_space": "Caratteri (senza spazi): ",
+        "chars": "Caratteri: ",
         "value_pending": "in sospeso...",
         "value_unavailable": "non disponibile",
         "precise_mode": "Modalità precisa"

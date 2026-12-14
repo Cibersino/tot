@@ -16,9 +16,9 @@
       "results": {
         "title": "ERGEBNISSE ZÄHLEN",
         "time_label": "⏱ Geschätzte Lesezeit: ",
-        "words": "Wörter: {n}",
-        "chars_no_space": "Zeichen (ohne Leerzeichen): {n}",
-        "chars": "Zeichen: {n}",
+        "words": "Wörter: ",
+        "chars_no_space": "Zeichen (ohne Leerzeichen): ",
+        "chars": "Zeichen: ",
         "value_pending": "ausstehend...",
         "value_unavailable": "nicht verfügbar",
         "precise_mode": "Präziser Modus"

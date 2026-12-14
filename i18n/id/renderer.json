@@ -16,9 +16,9 @@
       "results": {
         "title": "HASIL HITUNG",
         "time_label": "⏱ Perkiraan waktu membaca: ",
-        "words": "Kata: {n}",
-        "chars_no_space": "Karakter (tanpa spasi): {n}",
-        "chars": "Karakter: {n}",
+        "words": "Kata: ",
+        "chars_no_space": "Karakter (tanpa spasi): ",
+        "chars": "Karakter: ",
         "value_pending": "tertunda...",
         "value_unavailable": "tidak tersedia",
         "precise_mode": "Mode presisi"

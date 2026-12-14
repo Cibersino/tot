@@ -16,9 +16,9 @@
       "results": {
         "title": "YUPAYPA RUWASQAN",
         "time_label": "⏱ Ñawinchaypaq yuyasqa pacha: ",
-        "words": "Simikuna: {n}",
-        "chars_no_space": "Sanampakuna (ch'usaqkunawan mana): {n}",
-        "chars": "Sanampakuna: {n}",
+        "words": "Simikuna: ",
+        "chars_no_space": "Sanampakuna (ch'usaqkunawan mana): ",
+        "chars": "Sanampakuna: ",
         "value_pending": "suyasqa...",
         "value_unavailable": "mana kanchu",
         "precise_mode": "Chiqap modo"

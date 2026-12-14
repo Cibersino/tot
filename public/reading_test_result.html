@@ -24,22 +24,48 @@
       class="reading-test-result__hero"
       aria-live="polite"
     >
-      <p
-        id="readingTestResultWpmLabel"
-        class="reading-test-result__hero-label"
-      >WPM medidos</p>
-      <p
-        id="readingTestResultWpmValue"
-        class="reading-test-result__hero-value"
-      >0</p>
+      <dl class="reading-test-result__hero-metric">
+        <dt
+          id="readingTestResultWpmLabel"
+          class="reading-test-result__hero-label"
+        >WPM medidos</dt>
+        <dd
+          id="readingTestResultWpmValue"
+          class="reading-test-result__hero-value"
+        >0</dd>
+      </dl>
     </section>
 
     <section class="reading-test-result__meta">
       <div class="reading-test-result__summary-card">
-        <p
-          id="readingTestResultSummary"
-          class="reading-test-result__summary-line"
-        >Tiempo transcurrido: 00:00:00 · Conteo de palabras: 0</p>
+        <div class="reading-test-result__summary-line">
+          <dl
+            id="readingTestResultSummary"
+            class="reading-test-result__summary-row"
+            dir="ltr"
+          >
+            <div
+              id="readingTestResultElapsedMetric"
+              class="reading-test-result__summary-metric"
+            >
+              <dt id="readingTestResultElapsedLabel">Tiempo: </dt>
+              <dd><bdi
+                id="readingTestResultElapsedValue"
+                dir="ltr"
+              >00:00:00</bdi></dd>
+            </div>
+            <div
+              id="readingTestResultWordsMetric"
+              class="reading-test-result__summary-metric"
+            >
+              <dt id="readingTestResultWordsLabel">Palabras: </dt>
+              <dd><bdi
+                id="readingTestResultWordsValue"
+                dir="ltr"
+              >0</bdi></dd>
+            </div>
+          </dl>
+        </div>
       </div>
     </section>
 

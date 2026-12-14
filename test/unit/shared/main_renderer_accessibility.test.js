@@ -2552,6 +2552,14 @@ test('main landmark contains primary controls while dialogs and branding remain 
   assert.equal(main.parentNode.tagName, 'body');
   assert.equal(main.getElementsByTagName('h1')[0].textContent, 'toT');
   assert.ok(main.getElementsByTagName('section').length > 0);
+  assert.equal(doc.getElementById('resTime').tagName, 'output');
+  assert.equal(doc.getElementById('realWpmDisplay').parentNode.tagName, 'output');
+  for (const id of ['resWords', 'resChars', 'resCharsNoSpace']) {
+    const value = doc.getElementById(id);
+    assert.equal(value.tagName, 'dd');
+    assert.equal(doc.getElementById(`${id}Label`).tagName, 'dt');
+    assert.equal(value.parentNode.parentNode.tagName, 'dl');
+  }
   assert.ok(dialogs.length > 0);
   dialogs.forEach((dialog) => assert.equal(dialog.parentNode, main.parentNode));
   assert.equal(branding.parentNode, main.parentNode);

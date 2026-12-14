@@ -1778,6 +1778,14 @@ test('Task Editor modal markup gives every dialog an accessible name and describ
   assert.equal(main[0].getAttribute('class'), 'task-editor');
   assert.equal(main[0].hasAttribute('inert'), true);
   assert.equal(main[0].getAttribute('aria-busy'), 'true');
+  for (const metric of ['Total', 'Left']) {
+    const label = doc.getElementById(`taskSummary${metric}Label`);
+    const value = doc.getElementById(`taskSummary${metric}Value`);
+    assert.equal(label.tagName, 'dt');
+    assert.equal(value.tagName, 'dd');
+    assert.equal(value.parentNode.parentNode.tagName, 'dl');
+    assert.equal(value.parentNode.parentNode.getAttribute('aria-live'), 'polite');
+  }
   assert.equal(doc.getElementById('taskEditorTitle').tagName, 'h1');
   assert.equal(doc.getElementById('taskReadingsTitle').tagName, 'h2');
   assert.equal(doc.getElementById('taskTable').getAttribute('aria-labelledby'), 'taskReadingsTitle');

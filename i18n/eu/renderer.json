@@ -16,9 +16,9 @@
       "results": {
         "title": "ZENBAKETAREN EMAITZAK",
         "time_label": "⏱ Irakurketa-denbora: ",
-        "words": "Hitzak: {n}",
-        "chars_no_space": "Karaktereak (zuriunerik gabe): {n}",
-        "chars": "Karaktereak: {n}",
+        "words": "Hitzak: ",
+        "chars_no_space": "Karaktereak (zuriunerik gabe): ",
+        "chars": "Karaktereak: ",
         "value_pending": "zain...",
         "value_unavailable": "ez dago erabilgarri",
         "precise_mode": "Modu zehatza"

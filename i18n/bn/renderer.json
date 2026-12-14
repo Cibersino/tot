@@ -16,9 +16,9 @@
       "results": {
         "title": "গণনার ফলাফল",
         "time_label": "⏱ আনুমানিক পড়ার সময়: ",
-        "words": "শব্দ: {n}",
-        "chars_no_space": "অক্ষর (স্পেস ছাড়া): {n}",
-        "chars": "অক্ষর: {n}",
+        "words": "শব্দ: ",
+        "chars_no_space": "অক্ষর (স্পেস ছাড়া): ",
+        "chars": "অক্ষর: ",
         "value_pending": "অপেক্ষমাণ...",
         "value_unavailable": "উপলভ্য নয়",
         "precise_mode": "নির্ভুল মোড"

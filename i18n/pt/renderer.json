@@ -16,9 +16,9 @@
       "results": {
         "title": "RESULTADOS DA CONTAGEM",
         "time_label": "⏱ Tempo estimado de leitura: ",
-        "words": "Palavras: {n}",
-        "chars_no_space": "Caracteres (sem espaços): {n}",
-        "chars": "Caracteres: {n}",
+        "words": "Palavras: ",
+        "chars_no_space": "Caracteres (sem espaços): ",
+        "chars": "Caracteres: ",
         "value_pending": "pendente...",
         "value_unavailable": "indisponível",
         "precise_mode": "Modo preciso"

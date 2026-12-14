@@ -16,9 +16,9 @@
       "results": {
         "title": "REZILTA KONTAJ",
         "time_label": "⏱ Tan lekti estime: ",
-        "words": "Mo: {n}",
-        "chars_no_space": "Karaktè (san espas): {n}",
-        "chars": "Karaktè: {n}",
+        "words": "Mo: ",
+        "chars_no_space": "Karaktè (san espas): ",
+        "chars": "Karaktè: ",
         "value_pending": "an atant...",
         "value_unavailable": "pa disponib",
         "precise_mode": "Mòd presi"

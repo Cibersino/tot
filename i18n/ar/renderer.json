@@ -16,9 +16,9 @@
       "results": {
         "title": "نتائج العد",
         "time_label": "⏱ زمن القراءة المقدَّر: ",
-        "words": "الكلمات: {n}",
-        "chars_no_space": "الأحرف (من دون مسافات): {n}",
-        "chars": "الأحرف: {n}",
+        "words": "الكلمات: ",
+        "chars_no_space": "الأحرف (من دون مسافات): ",
+        "chars": "الأحرف: ",
         "value_pending": "قيد الانتظار...",
         "value_unavailable": "غير متاح",
         "precise_mode": "الوضع الدقيق"

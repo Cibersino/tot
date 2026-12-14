@@ -887,20 +887,20 @@ Estados de revisión recomendados:
           // [PROTEGIDO] `⏱`
         },
         "words": {
-          "es": "Palabras: {n}",
-          "en": "Words: {n}"
+          "es": "Palabras: ",
+          "en": "Words: "
           // [PROPÓSITO] Label de cantidad de palabras del texto actual
           // [CONCEPTO_APP] texto actual
         },
         "chars_no_space": {
-          "es": "Caracteres (sin espacios): {n}",
-          "en": "Characters (no spaces): {n}"
+          "es": "Caracteres (sin espacios): ",
+          "en": "Characters (no spaces): "
           // [PROPÓSITO] Label de cantidad de caracteres sin espacio del texto actual
           // [CONCEPTO_APP] texto actual
         },
         "chars": {
-          "es": "Caracteres: {n}",
-          "en": "Characters: {n}"
+          "es": "Caracteres: ",
+          "en": "Characters: "
           // [PROPÓSITO] Label de cantidad de caracteres del texto actual
           // [CONCEPTO_APP] texto actual
         },

@@ -16,9 +16,9 @@
       "results": {
         "title": "NGĀ HUA TATAU",
         "time_label": "⏱ Wā pānui kua whakatau tata: ",
-        "words": "Kupu: {n}",
-        "chars_no_space": "Pūāhua (kāore he mokowā): {n}",
-        "chars": "Pūāhua: {n}",
+        "words": "Kupu: ",
+        "chars_no_space": "Pūāhua (kāore he mokowā): ",
+        "chars": "Pūāhua: ",
         "value_pending": "e tāria ana...",
         "value_unavailable": "kāore i te wātea",
         "precise_mode": "Aratau tōtika"

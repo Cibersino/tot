@@ -16,9 +16,9 @@
       "results": {
         "title": "CHUMTEN MÜLEY",
         "time_label": "⏱ Chillkatun antü: ",
-        "words": "Dungu: {n}",
-        "chars_no_space": "Wirintun welli ngelulu: {n}",
-        "chars": "Wirin: {n}",
+        "words": "Dungu: ",
+        "chars_no_space": "Wirintun welli ngelulu: ",
+        "chars": "Wirin: ",
         "value_pending": "ngüman...",
         "value_unavailable": "no nielay",
         "precise_mode": "Rüf rakiduam"

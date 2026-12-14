@@ -16,9 +16,9 @@
       "results": {
         "title": "RÄKNERESULTAT",
         "time_label": "⏱ Uppskattad lästid: ",
-        "words": "Ord: {n}",
-        "chars_no_space": "Tecken (utan blanksteg): {n}",
-        "chars": "Tecken: {n}",
+        "words": "Ord: ",
+        "chars_no_space": "Tecken (utan blanksteg): ",
+        "chars": "Tecken: ",
         "value_pending": "väntar...",
         "value_unavailable": "inte tillgängligt",
         "precise_mode": "Precist läge"

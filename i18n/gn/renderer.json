@@ -16,9 +16,9 @@
       "results": {
         "title": "PAPA RESULTADO",
         "time_label": "⏱ Moñe’ẽ aravo oñeha’ãrõva: ",
-        "words": "Ñe’ẽ: {n}",
-        "chars_no_space": "Tai/karakter (pa’ũ’ỹre): {n}",
-        "chars": "Tai/karakter: {n}",
+        "words": "Ñe’ẽ: ",
+        "chars_no_space": "Tai/karakter (pa’ũ’ỹre): ",
+        "chars": "Tai/karakter: ",
         "value_pending": "oha’arõva...",
         "value_unavailable": "ndaipóri",
         "precise_mode": "Modo preciso"

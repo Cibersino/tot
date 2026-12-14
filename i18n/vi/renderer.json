@@ -16,9 +16,9 @@
       "results": {
         "title": "KẾT QUẢ ĐẾM",
         "time_label": "⏱ Thời gian đọc ước tính: ",
-        "words": "Từ: {n}",
-        "chars_no_space": "Ký tự (không tính khoảng trắng): {n}",
-        "chars": "Ký tự: {n}",
+        "words": "Từ: ",
+        "chars_no_space": "Ký tự (không tính khoảng trắng): ",
+        "chars": "Ký tự: ",
         "value_pending": "đang chờ...",
         "value_unavailable": "không khả dụng",
         "precise_mode": "Chế độ chính xác"

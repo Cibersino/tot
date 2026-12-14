@@ -16,9 +16,9 @@
       "results": {
         "title": "計數結果",
         "time_label": "⏱ 預估閱讀時間：",
-        "words": "詞數：{n}",
-        "chars_no_space": "字元數（不含空格）：{n}",
-        "chars": "字元數：{n}",
+        "words": "詞數：",
+        "chars_no_space": "字元數（不含空格）：",
+        "chars": "字元數：",
         "value_pending": "待處理...",
         "value_unavailable": "無法使用",
         "precise_mode": "精確模式"

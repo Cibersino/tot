@@ -16,9 +16,9 @@
       "results": {
         "title": "نتایج شمارش",
         "time_label": "⏱ زمان تخمینی خواندن: ",
-        "words": "واژه‌ها: {n}",
-        "chars_no_space": "نویسه‌ها (بدون فاصله): {n}",
-        "chars": "نویسه‌ها: {n}",
+        "words": "واژه‌ها: ",
+        "chars_no_space": "نویسه‌ها (بدون فاصله): ",
+        "chars": "نویسه‌ها: ",
         "value_pending": "در انتظار...",
         "value_unavailable": "در دسترس نیست",
         "precise_mode": "حالت دقیق"
