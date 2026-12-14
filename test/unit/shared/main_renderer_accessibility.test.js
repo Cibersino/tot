@@ -372,6 +372,7 @@ async function createRendererHarness({
       subscriptions.textExtractionProcessingModeChanged = callback;
     },
     onCurrentTextUpdated(callback) { subscriptions.currentTextUpdated = callback; },
+    onCronoState(callback) { subscriptions.cronoState = callback; },
     onPresetCreated(callback) { subscriptions.presetCreated = callback; },
     onSettingsChanged(callback) { subscriptions.settingsChanged = callback; },
     onPreciseCountingFallback(callback) { subscriptions.preciseCountingFallback = callback; },
@@ -474,7 +475,9 @@ async function createRendererHarness({
     }),
     ReadingSpeedTestUi: readingSpeedTestUi,
     RendererCombobox: { create() { return presetsCombobox; } },
-    RendererCrono: { createController() { return null; } },
+    RendererIcons: {
+      applyIconToElement(element, iconName) { element.setAttribute('data-tot-icon', iconName); },
+    },
     RendererI18n: rendererI18n,
     ResultsTimeMultiplier: createNoopSurface(),
     SnapshotSaveTagsModal: {
@@ -520,6 +523,7 @@ async function createRendererHarness({
     },
     TextExtractionStatusUi: statusUi,
     TextTimeCalculatorLauncher: createNoopSurface(),
+    StopwatchTimeCore: require('../../../public/js/lib/stopwatch_time_core'),
     WpmControls: { createController() { return wpmControls; } },
     addEventListener() {},
     dispatchEvent() {},
@@ -553,6 +557,11 @@ async function createRendererHarness({
     window,
   };
   vm.createContext(sandbox);
+  vm.runInContext(
+    fs.readFileSync(path.resolve(__dirname, '../../../public/js/crono.js'), 'utf8'),
+    sandbox,
+    { filename: 'public/js/crono.js' }
+  );
   vm.runInContext(fs.readFileSync(path.resolve(__dirname, '../../../public/js/resource_openers.js'), 'utf8'), sandbox);
   if (missingResourceOpeners) delete window.ResourceOpeners;
   if (useRealMainLogoLinks) {
@@ -1161,17 +1170,24 @@ test('main renderer keeps stopwatch controls named without visual tooltips acros
   const toggle = harness.getElement('cronoToggle');
   const reset = harness.getElement('cronoReset');
 
-  assert.equal(toggle.getAttribute('aria-label'), 'Start or pause stopwatch');
+  assert.equal(toggle.getAttribute('aria-label'), 'Start stopwatch');
   assert.equal(toggle.getAttribute('data-tot-tooltip'), null);
   assert.equal(reset.getAttribute('aria-label'), 'Stop and reset stopwatch');
   assert.equal(reset.getAttribute('data-tot-tooltip'), null);
 
+  harness.subscriptions.cronoState({ elapsed: 1000, running: true });
+  assert.equal(toggle.getAttribute('aria-label'), 'Pause stopwatch');
+  assert.equal(toggle.getAttribute('data-tot-icon'), 'pause');
   await harness.subscriptions.settingsChanged({ language: 'es', modeConteo: 'preciso' });
 
-  assert.equal(toggle.getAttribute('aria-label'), 'Iniciar o pausar cronómetro');
+  assert.equal(toggle.getAttribute('aria-label'), 'Pausar cronómetro');
+  assert.equal(toggle.getAttribute('data-tot-icon'), 'pause');
   assert.equal(toggle.getAttribute('data-tot-tooltip'), null);
   assert.equal(reset.getAttribute('aria-label'), 'Detener y restablecer cronómetro');
   assert.equal(reset.getAttribute('data-tot-tooltip'), null);
+  harness.subscriptions.cronoState({ elapsed: 1000, running: false });
+  assert.equal(toggle.getAttribute('aria-label'), 'Iniciar cronómetro');
+  assert.equal(toggle.getAttribute('data-tot-icon'), 'play');
   assert.deepEqual(harness.errors, []);
 });
 

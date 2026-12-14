@@ -25,8 +25,7 @@
       },
       "crono": {
         "title": "STOPWATCH",
-        "speed": "Kecepatan:",
-        "controls_label": "Kontrol stopwatch"
+        "speed": "Kecepatan:"
       },
       "processing": {
         "current_text_waiting": "Memperbarui teks saat ini...",
@@ -69,7 +68,6 @@
         "reset_presets": "Pulihkan preset bawaan",
         "text_time_calculator": "Buka kalkulator cepat",
         "help_button": "Tampilkan tip berguna",
-        "crono_toggle": "Mulai atau jeda stopwatch",
         "crono_reset": "Reset stopwatch",
         "floating_window": "Jendela mengambang"
       },
@@ -83,9 +81,7 @@
         "wpm_input": "Kata per menit",
         "wpm_slider": "Slider kata per menit",
         "speed_presets": "Preset kecepatan",
-        "crono_controls": "Kontrol stopwatch",
-        "crono_display": "Tampilan stopwatch",
-        "floating_window_group": "Kontrol jendela mengambang"
+        "crono_display": "Tampilan stopwatch"
       },
       "alerts": {
         "modal_action_blocked": "Selesaikan atau tutup dialog atau operasi yang sedang berlangsung, lalu coba lagi.",

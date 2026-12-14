@@ -25,8 +25,7 @@
       },
       "crono": {
         "title": "PACHAYUPIRI",
-        "speed": "Jank’akïwi:",
-        "controls_label": "Pachayupiri apnaqañanaka"
+        "speed": "Jank’akïwi:"
       },
       "processing": {
         "current_text_waiting": "Jichha textox machaqachaskiwa...",
@@ -69,7 +68,6 @@
         "reset_presets": "Nayraqat wakichata presets kutt’ayaña",
         "text_time_calculator": "Jank’a jakhuña jist’araña",
         "help_button": "Wakiskiri iwxt’a uñachayaña",
-        "crono_toggle": "Pachayupiri qalltaña jan ukax samart’ayaña",
         "crono_reset": "Pachayupiri wasitat qalltaña",
         "floating_window": "Tuyuri pachayupiri"
       },
@@ -83,9 +81,7 @@
         "wpm_input": "Sapa minutun arunaka",
         "wpm_slider": "Sapa minutun arunaka llusk’achiri",
         "speed_presets": "Jank’aki preset-naka",
-        "crono_controls": "Pachayupiri apnaqañanaka",
-        "crono_display": "Pachayupiri uñachayiri",
-        "floating_window_group": "Tuyuri pachayupiri apnaqañanaka"
+        "crono_display": "Pachayupiri uñachayiri"
       },
       "alerts": {
         "modal_action_blocked": "Jichha diálogo jan ukax lurawi tukuyam jan ukax jist’antam, ukat wasitat yant’am.",

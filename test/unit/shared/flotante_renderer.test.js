@@ -426,6 +426,9 @@ test('Floating Stopwatch admits live language settings after its initial setting
           }
         },
         tRenderer(key) {
+          if (key === 'renderer.main.names.crono_start' || key === 'renderer.main.names.crono_pause') {
+            return `${transitionLanguages.at(-1)}:${key}`;
+          }
           return key;
         },
       },
@@ -493,7 +496,22 @@ test('Floating Stopwatch admits live language settings after its initial setting
 
   assert.deepEqual(transitionLanguages, ['en', 'es']);
   assert.equal(sandbox.document.title, 'renderer.main.names.floating_window');
-  assert.equal(elements.toggle.getAttribute('aria-label'), 'renderer.main.names.crono_toggle');
+  assert.equal(elements.toggle.getAttribute('aria-label'), 'es:renderer.main.names.crono_pause');
+  assert.equal(elements.toggle.getAttribute('data-tot-icon'), 'pause');
+  assert.equal(elements.crono.getAttribute('aria-label'), 'renderer.main.aria.crono_display');
+  let nameWrites = 0;
+  const setToggleAttribute = elements.toggle.setAttribute;
+  elements.toggle.setAttribute = (name, value) => {
+    if (name === 'aria-label') nameWrites += 1;
+    setToggleAttribute(name, value);
+  };
+  subscriptions.stateChanged({ elapsed: 2000, running: true });
+  assert.equal(nameWrites, 0);
+  subscriptions.stateChanged({ elapsed: 2000, running: false });
+  assert.equal(elements.toggle.getAttribute('aria-label'), 'es:renderer.main.names.crono_start');
+  assert.equal(elements.toggle.getAttribute('data-tot-icon'), 'play');
+  subscriptions.stateChanged({ elapsed: 0, running: false });
+  assert.equal(nameWrites, 1);
   assert.equal(elements.toggle.getAttribute('data-tot-tooltip'), null);
   assert.equal(elements.reset.getAttribute('aria-label'), 'renderer.main.names.crono_reset');
   assert.equal(elements.reset.getAttribute('data-tot-tooltip'), null);

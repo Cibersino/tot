@@ -25,8 +25,7 @@
       },
       "crono": {
         "title": "KRONOMETROA",
-        "speed": "Abiadura:",
-        "controls_label": "Kronometroaren kontrolak"
+        "speed": "Abiadura:"
       },
       "processing": {
         "current_text_waiting": "Uneko testua eguneratzen...",
@@ -69,7 +68,6 @@
         "reset_presets": "Leheneratu aurrezarpen lehenetsiak",
         "text_time_calculator": "Ireki kalkulagailu azkarra",
         "help_button": "Erakutsi aholku erabilgarria",
-        "crono_toggle": "Hasi edo pausatu kronometroa",
         "crono_reset": "Berrezarri kronometroa",
         "floating_window": "Leiho flotatzailea"
       },
@@ -83,9 +81,7 @@
         "wpm_input": "Hitzak minutuko",
         "wpm_slider": "Hitzak minutuko balioaren graduatzailea",
         "speed_presets": "Abiadura-aurrezarpenak",
-        "crono_controls": "Kronometroaren kontrolak",
-        "crono_display": "Kronometroaren pantaila",
-        "floating_window_group": "Leiho flotatzailearen kontrolak"
+        "crono_display": "Kronometroaren pantaila"
       },
       "alerts": {
         "modal_action_blocked": "Amaitu edo itxi uneko elkarrizketa-koadroa edo eragiketa, eta saiatu berriro.",

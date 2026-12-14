@@ -932,11 +932,6 @@ Estados de revisión recomendados:
           "es": "Velocidad:",
           "en": "Speed:"
           // [CONCEPTO_APP] Cronómetro; velocidad de lectura
-        },
-        "controls_label": {
-          "es": "Controles del cronómetro",
-          "en": "Stopwatch controls"
-          // [CONCEPTO_APP] Cronómetro
         }
       },
       "processing": {
@@ -1149,10 +1144,16 @@ Estados de revisión recomendados:
           "en": "Show a useful tip"
           // [PROPÓSITO] Muestra un toast en el idioma por defecto de la app: consejos, información, citas relacionadas con la app, datos curiosos relacionados.
         },
-        "crono_toggle": {
-          "es": "Iniciar o pausar cronómetro",
-          "en": "Start or pause stopwatch"
-          // [PROPÓSITO] Nombre accesible del control iconográfico.
+        "crono_start": {
+          "es": "Iniciar cronómetro",
+          "en": "Start stopwatch"
+          // [PROPÓSITO] Nombre accesible del control para iniciar o reanudar el cronómetro, en Main y Cronómetro Flotante.
+          // [CONCEPTO_APP] Cronómetro
+        },
+        "crono_pause": {
+          "es": "Pausar cronómetro",
+          "en": "Pause stopwatch"
+          // [PROPÓSITO] Nombre accesible del control para pausar el cronómetro, en Main y Cronómetro Flotante.
           // [CONCEPTO_APP] Cronómetro
         },
         "crono_reset": {
@@ -1211,21 +1212,11 @@ Estados de revisión recomendados:
           // [PROPÓSITO] Etiqueta accesible del selector de presets de WPM/velocidad de lectura.
           // [CONCEPTO_APP] preset de velocidad de lectura
         },
-        "crono_controls": {
-          "es": "Controles del cronómetro",
-          "en": "Stopwatch controls"
-          // [CONCEPTO_APP] Cronómetro
-        },
         "crono_display": {
           "es": "Indicador del cronómetro",
           "en": "Stopwatch display"
-          // [PROPÓSITO] Visualización del cronómetro.
+          // [PROPÓSITO] Nombre accesible compartido por el campo editable del cronómetro en Main y el indicador con rol timer del Cronómetro Flotante.
           // [CONCEPTO_APP] Cronómetro
-        },
-        "floating_window_group": {
-          "es": "Controles del Cronómetro Flotante",
-          "en": "Floating Stopwatch controls"
-          // [CONCEPTO_APP] Cronómetro Flotante
         }
       },
       "alerts": {

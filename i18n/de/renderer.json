@@ -25,8 +25,7 @@
       },
       "crono": {
         "title": "STOPPUHR",
-        "speed": "Geschwindigkeit:",
-        "controls_label": "Stoppuhr-Steuerung"
+        "speed": "Geschwindigkeit:"
       },
       "processing": {
         "current_text_waiting": "Aktueller Text wird aktualisiert...",
@@ -69,7 +68,6 @@
         "reset_presets": "Standard-Presets wiederherstellen",
         "text_time_calculator": "Schnellrechner öffnen",
         "help_button": "Zeigen Sie einen nützlichen Tipp an",
-        "crono_toggle": "Stoppuhr starten oder pausieren",
         "crono_reset": "Stoppuhr zurücksetzen",
         "floating_window": "Schwebendes Fenster"
       },
@@ -83,9 +81,7 @@
         "wpm_input": "Wörter pro Minute",
         "wpm_slider": "Regler für Wörter pro Minute",
         "speed_presets": "Geschwindigkeits-Presets",
-        "crono_controls": "Stoppuhr-Steuerelemente",
-        "crono_display": "Stoppuhr-Anzeige",
-        "floating_window_group": "Steuerelemente für schwebendes Fenster"
+        "crono_display": "Stoppuhr-Anzeige"
       },
       "alerts": {
         "modal_action_blocked": "Beenden oder schließen Sie den aktuellen Dialog bzw. Vorgang und versuchen Sie es erneut.",

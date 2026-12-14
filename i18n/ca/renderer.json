@@ -25,8 +25,7 @@
       },
       "crono": {
         "title": "CRONÒMETRE",
-        "speed": "Velocitat:",
-        "controls_label": "Controls del cronòmetre"
+        "speed": "Velocitat:"
       },
       "processing": {
         "current_text_waiting": "S’està actualitzant el text actual...",
@@ -69,7 +68,6 @@
         "reset_presets": "Restaurar els presets per defecte",
         "text_time_calculator": "Obre la calculadora ràpida",
         "help_button": "Mostrar un consell útil",
-        "crono_toggle": "Iniciar o pausar el cronòmetre",
         "crono_reset": "Reiniciar el cronòmetre",
         "floating_window": "Finestra flotant"
       },
@@ -83,9 +81,7 @@
         "wpm_input": "Paraules per minut",
         "wpm_slider": "Control lliscant de paraules per minut",
         "speed_presets": "Presets de velocitat",
-        "crono_controls": "Controls del cronòmetre",
-        "crono_display": "Pantalla del cronòmetre",
-        "floating_window_group": "Control de finestra flotant"
+        "crono_display": "Pantalla del cronòmetre"
       },
       "alerts": {
         "modal_action_blocked": "Acaba o tanca el diàleg o l’operació actual i torna-ho a provar.",

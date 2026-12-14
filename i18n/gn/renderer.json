@@ -25,8 +25,7 @@
       },
       "crono": {
         "title": "CRONÓMETRO",
-        "speed": "Pya’ekue:",
-        "controls_label": "Cronómetro controles"
+        "speed": "Pya’ekue:"
       },
       "processing": {
         "current_text_waiting": "Texto ko’ag̃agua oñembopyahu hína...",
@@ -69,7 +68,6 @@
         "reset_presets": "Emoĩjey ñemboheko ñongatupy ñepyrũrã",
         "text_time_calculator": "Eipe’a papaha pya’e",
         "help_button": "Ehechauka ñe’ẽporã oipytyvõva",
-        "crono_toggle": "Emoñepyrũ térã epytu’u cronómetro",
         "crono_reset": "Emoñepyrũjey cronómetro",
         "floating_window": "Cronómetro ovevýiva"
       },
@@ -83,9 +81,7 @@
         "wpm_input": "Ñe’ẽ peteĩ minuto-pe",
         "wpm_slider": "Ñe’ẽ peteĩ minuto-pe slider",
         "speed_presets": "Pya’ekue presets",
-        "crono_controls": "Cronómetro controles",
-        "crono_display": "Cronómetro display",
-        "floating_window_group": "Ventana ovevýiva controles"
+        "crono_display": "Cronómetro display"
       },
       "alerts": {
         "modal_action_blocked": "Emohu’ã térã emboty pe diálogo térã tembiapo ko’ág̃agua, ha eha’ã jey.",

@@ -25,8 +25,7 @@
       },
       "crono": {
         "title": "स्टॉपवॉच",
-        "speed": "गति:",
-        "controls_label": "स्टॉपवॉच नियंत्रण"
+        "speed": "गति:"
       },
       "processing": {
         "current_text_waiting": "वर्तमान पाठ अपडेट किया जा रहा है...",
@@ -69,7 +68,6 @@
         "reset_presets": "डिफ़ॉल्ट प्रीसेट पुनर्स्थापित करें",
         "text_time_calculator": "त्वरित कैलकुलेटर खोलें",
         "help_button": "उपयोगी सुझाव दिखाएँ",
-        "crono_toggle": "स्टॉपवॉच शुरू या रोकें",
         "crono_reset": "स्टॉपवॉच रीसेट करें",
         "floating_window": "फ़्लोटिंग विंडो"
       },
@@ -83,9 +81,7 @@
         "wpm_input": "प्रति मिनट शब्द",
         "wpm_slider": "प्रति मिनट शब्दों का स्लाइडर",
         "speed_presets": "गति प्रीसेट",
-        "crono_controls": "स्टॉपवॉच नियंत्रण",
-        "crono_display": "स्टॉपवॉच डिस्प्ले",
-        "floating_window_group": "फ़्लोटिंग विंडो नियंत्रण"
+        "crono_display": "स्टॉपवॉच डिस्प्ले"
       },
       "alerts": {
         "modal_action_blocked": "वर्तमान डायलॉग या कार्रवाई को पूरा करें या बंद करें, फिर से प्रयास करें।",

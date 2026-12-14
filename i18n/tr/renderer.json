@@ -25,8 +25,7 @@
       },
       "crono": {
         "title": "KRONOMETRE",
-        "speed": "Hız:",
-        "controls_label": "Kronometre kontrolleri"
+        "speed": "Hız:"
       },
       "processing": {
         "current_text_waiting": "Geçerli metin güncelleniyor...",
@@ -69,7 +68,6 @@
         "reset_presets": "Varsayılan ön ayarları geri yükle",
         "text_time_calculator": "Hızlı hesaplayıcıyı aç",
         "help_button": "Yararlı bir ipucu göster",
-        "crono_toggle": "Kronometreyi başlat veya duraklat",
         "crono_reset": "Kronometreyi sıfırla",
         "floating_window": "Yüzen pencere"
       },
@@ -83,9 +81,7 @@
         "wpm_input": "Dakikadaki kelime",
         "wpm_slider": "Dakikadaki kelime kaydırıcısı",
         "speed_presets": "Hız ön ayarları",
-        "crono_controls": "Kronometre kontrolleri",
-        "crono_display": "Kronometre göstergesi",
-        "floating_window_group": "Yüzen pencere kontrolleri"
+        "crono_display": "Kronometre göstergesi"
       },
       "alerts": {
         "modal_action_blocked": "Mevcut iletişim kutusunu veya işlemi tamamlayın ya da kapatın, ardından yeniden deneyin.",

@@ -25,8 +25,7 @@
       },
       "crono": {
         "title": "ĐỒNG HỒ BẤM GIỜ",
-        "speed": "Tốc độ:",
-        "controls_label": "Điều khiển đồng hồ bấm giờ"
+        "speed": "Tốc độ:"
       },
       "processing": {
         "current_text_waiting": "Đang cập nhật văn bản hiện tại...",
@@ -69,7 +68,6 @@
         "reset_presets": "Khôi phục preset mặc định",
         "text_time_calculator": "Mở máy tính nhanh",
         "help_button": "Hiển thị một mẹo hữu ích",
-        "crono_toggle": "Bắt đầu hoặc tạm dừng đồng hồ bấm giờ",
         "crono_reset": "Đặt lại đồng hồ bấm giờ",
         "floating_window": "Cửa sổ nổi"
       },
@@ -83,9 +81,7 @@
         "wpm_input": "Số từ mỗi phút",
         "wpm_slider": "Thanh trượt số từ mỗi phút",
         "speed_presets": "Preset tốc độ",
-        "crono_controls": "Điều khiển đồng hồ bấm giờ",
-        "crono_display": "Hiển thị đồng hồ bấm giờ",
-        "floating_window_group": "Điều khiển cửa sổ nổi"
+        "crono_display": "Hiển thị đồng hồ bấm giờ"
       },
       "alerts": {
         "modal_action_blocked": "Hãy hoàn tất hoặc đóng hộp thoại hoặc thao tác hiện tại, rồi thử lại.",

@@ -25,8 +25,7 @@
       },
       "crono": {
         "title": "ÜNGÜMWE",
-        "speed": "Lef:",
-        "controls_label": "Üngümwe küzawtuwe"
+        "speed": "Lef:"
       },
       "processing": {
         "current_text_waiting": "Current text updatekünuwküley...",
@@ -69,7 +68,6 @@
         "reset_presets": "Wiño elual preset müyey",
         "text_time_calculator": "Nülan pürüm rakin",
         "help_button": "Pengelün kellu dungu",
-        "crono_toggle": "Amulal kam mütüntual üngümwe",
         "crono_reset": "Wiño püneal üngümwe",
         "floating_window": "Üngümwe weñyefe"
       },
@@ -83,9 +81,7 @@
         "wpm_input": "Dungu kiñe minuto mu",
         "wpm_slider": "WPM slider",
         "speed_presets": "Lef preset",
-        "crono_controls": "Üngümwe küzawtuwe",
-        "crono_display": "Üngümwe pengelün",
-        "floating_window_group": "Ventana weñyefe küzawtuwe"
+        "crono_display": "Üngümwe pengelün"
       },
       "alerts": {
         "modal_action_blocked": "Afelnge kam nürüfünge tüfachi diálogo kam küdaw, feymew wiño fementunge.",

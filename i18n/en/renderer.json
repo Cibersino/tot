@@ -25,8 +25,7 @@
       },
       "crono": {
         "title": "STOPWATCH",
-        "speed": "Speed:",
-        "controls_label": "Stopwatch controls"
+        "speed": "Speed:"
       },
       "processing": {
         "current_text_waiting": "Updating current text...",
@@ -69,7 +68,8 @@
         "reset_presets": "Restore default presets",
         "text_time_calculator": "Open quick calculator",
         "help_button": "Show a useful tip",
-        "crono_toggle": "Start or pause stopwatch",
+        "crono_start": "Start stopwatch",
+        "crono_pause": "Pause stopwatch",
         "crono_reset": "Stop and reset stopwatch",
         "floating_window": "Floating Stopwatch"
       },
@@ -83,9 +83,7 @@
         "wpm_input": "Words per minute",
         "wpm_slider": "Words per minute slider",
         "speed_presets": "Speed presets",
-        "crono_controls": "Stopwatch controls",
-        "crono_display": "Stopwatch display",
-        "floating_window_group": "Floating Stopwatch controls"
+        "crono_display": "Stopwatch display"
       },
       "alerts": {
         "modal_action_blocked": "Finish or close the current dialog or operation, then try again.",

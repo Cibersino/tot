@@ -25,8 +25,7 @@
       },
       "crono": {
         "title": "اسٹاپ واچ",
-        "speed": "رفتار:",
-        "controls_label": "اسٹاپ واچ کنٹرولز"
+        "speed": "رفتار:"
       },
       "processing": {
         "current_text_waiting": "موجودہ متن اپ ڈیٹ ہو رہا ہے...",
@@ -69,7 +68,6 @@
         "reset_presets": "ڈیفالٹ پری سیٹس بحال کریں",
         "text_time_calculator": "فوری کیلکولیٹر کھولیں",
         "help_button": "ایک مفید ٹپ دکھائیں",
-        "crono_toggle": "اسٹاپ واچ شروع کریں یا روکیں",
         "crono_reset": "اسٹاپ واچ ری سیٹ کریں",
         "floating_window": "تیرتی ہوئی ونڈو"
       },
@@ -83,9 +81,7 @@
         "wpm_input": "الفاظ فی منٹ",
         "wpm_slider": "الفاظ فی منٹ کا سلائیڈر",
         "speed_presets": "رفتار کے پری سیٹس",
-        "crono_controls": "اسٹاپ واچ کنٹرولز",
-        "crono_display": "اسٹاپ واچ ڈسپلے",
-        "floating_window_group": "تیرتی ہوئی ونڈو کے کنٹرولز"
+        "crono_display": "اسٹاپ واچ ڈسپلے"
       },
       "alerts": {
         "modal_action_blocked": "موجودہ ڈائیلاگ یا عمل کو مکمل کریں یا بند کریں، پھر دوبارہ کوشش کریں۔",

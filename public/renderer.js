@@ -810,35 +810,27 @@ function applyTranslations() {
   if (preciseModeDescription) {
     preciseModeDescription.textContent = tRenderer('renderer.main.help.precise_mode');
   }
-  // Stopwatch: speed label and controls aria-label
+  // Stopwatch labels and controls
   const realWpmLabel = document.getElementById('realWpmLabel');
   if (realWpmLabel) realWpmLabel.textContent = tRenderer('renderer.main.crono.speed');
-  const cronoControls = document.querySelector('.crono-controls');
-  if (cronoControls) {
-    const ariaLabel = tRenderer('renderer.main.aria.crono_controls');
-    cronoControls.setAttribute('aria-label', ariaLabel);
-  }
   const cronoDisplayEl = document.getElementById('cronoDisplay');
-  const cronoToggleBtn = document.getElementById('cronoToggle');
   const cronoResetBtn = document.getElementById('cronoReset');
   const vfSwitchWrapper = document.querySelector('.vf-switch-wrapper');
   applyAriaLabel(cronoDisplayEl, 'renderer.main.aria.crono_display');
-  [
-    [cronoToggleBtn, 'renderer.main.names.crono_toggle'],
-    [cronoResetBtn, 'renderer.main.names.crono_reset'],
-  ].forEach(([element, key]) => {
-    if (!element) return;
-    const name = tRenderer(key);
-    element.setAttribute('aria-label', name);
-  });
+  applyAriaLabel(cronoResetBtn, 'renderer.main.names.crono_reset');
   applyAriaLabel(toggleVF, 'renderer.main.names.floating_window');
-  applyAriaLabel(vfSwitchWrapper, 'renderer.main.aria.floating_window_group');
   if (vfSwitchWrapper) {
     vfSwitchWrapper.setAttribute('data-tot-tooltip', tRenderer('renderer.main.names.floating_window'));
   }
   const iconsCrono = getCronoIcons();
   if (cronoController && typeof cronoController.updateIcons === 'function') {
     cronoController.updateIcons(iconsCrono);
+  }
+  if (cronoController && typeof cronoController.updateToggleNames === 'function') {
+    cronoController.updateToggleNames({
+      start: tRenderer('renderer.main.names.crono_start'),
+      pause: tRenderer('renderer.main.names.crono_pause'),
+    });
   }
   // Help button name and visual identification
   if (btnHelp) {

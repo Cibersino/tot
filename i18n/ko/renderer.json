@@ -25,8 +25,7 @@
       },
       "crono": {
         "title": "스톱워치",
-        "speed": "속도:",
-        "controls_label": "스톱워치 컨트롤"
+        "speed": "속도:"
       },
       "processing": {
         "current_text_waiting": "현재 텍스트를 업데이트하는 중...",
@@ -69,7 +68,6 @@
         "reset_presets": "기본 프리셋 복원",
         "text_time_calculator": "빠른 계산기 열기",
         "help_button": "유용한 팁 표시",
-        "crono_toggle": "스톱워치 시작 또는 일시정지",
         "crono_reset": "스톱워치 재설정",
         "floating_window": "플로팅 창"
       },
@@ -83,9 +81,7 @@
         "wpm_input": "분당 단어 수",
         "wpm_slider": "분당 단어 수 슬라이더",
         "speed_presets": "속도 프리셋",
-        "crono_controls": "스톱워치 컨트롤",
-        "crono_display": "스톱워치 표시",
-        "floating_window_group": "플로팅 창 컨트롤"
+        "crono_display": "스톱워치 표시"
       },
       "alerts": {
         "modal_action_blocked": "현재 대화 상자 또는 작업을 완료하거나 닫은 후 다시 시도하세요.",

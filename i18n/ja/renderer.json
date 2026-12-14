@@ -25,8 +25,7 @@
       },
       "crono": {
         "title": "ストップウォッチ",
-        "speed": "速度:",
-        "controls_label": "ストップウォッチ操作"
+        "speed": "速度:"
       },
       "processing": {
         "current_text_waiting": "現在のテキストを更新しています...",
@@ -69,7 +68,6 @@
         "reset_presets": "デフォルトプリセットを復元",
         "text_time_calculator": "クイック計算機を開く",
         "help_button": "役立つヒントを表示",
-        "crono_toggle": "ストップウォッチを開始または一時停止",
         "crono_reset": "ストップウォッチをリセット",
         "floating_window": "フローティングウィンドウ"
       },
@@ -83,9 +81,7 @@
         "wpm_input": "1分あたりの語数",
         "wpm_slider": "1分あたりの語数スライダー",
         "speed_presets": "速度プリセット",
-        "crono_controls": "ストップウォッチ操作",
-        "crono_display": "ストップウォッチ表示",
-        "floating_window_group": "フローティングウィンドウ操作"
+        "crono_display": "ストップウォッチ表示"
       },
       "alerts": {
         "modal_action_blocked": "現在のダイアログまたは処理を完了するか閉じてから、再試行してください。",

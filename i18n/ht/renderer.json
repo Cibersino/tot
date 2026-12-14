@@ -25,8 +25,7 @@
       },
       "crono": {
         "title": "KWONOMÈT",
-        "speed": "Vitès:",
-        "controls_label": "Kontwòl kwonomèt"
+        "speed": "Vitès:"
       },
       "processing": {
         "current_text_waiting": "Mizajou tèks aktyèl la...",
@@ -69,7 +68,6 @@
         "reset_presets": "Retabli preset pa defo yo",
         "text_time_calculator": "Louvri kalkilatris rapid",
         "help_button": "Montre yon konsèy itil",
-        "crono_toggle": "Kòmanse oswa poze kwonomèt",
         "crono_reset": "Reyajiste kwonomèt",
         "floating_window": "Fenèt flòtan"
       },
@@ -83,9 +81,7 @@
         "wpm_input": "Mo pa minit",
         "wpm_slider": "Koulis mo pa minit",
         "speed_presets": "Preset vitès",
-        "crono_controls": "Kontwòl kwonomèt",
-        "crono_display": "Afichej kwonomèt",
-        "floating_window_group": "Kontwòl fenèt flòtan"
+        "crono_display": "Afichej kwonomèt"
       },
       "alerts": {
         "modal_action_blocked": "Fini oswa fèmen bwat dyalòg la oswa operasyon k ap fèt la, epi eseye ankò.",

@@ -25,8 +25,7 @@
       },
       "crono": {
         "title": "碼錶",
-        "speed": "速度：",
-        "controls_label": "碼錶控制項"
+        "speed": "速度："
       },
       "processing": {
         "current_text_waiting": "正在更新目前文字...",
@@ -69,7 +68,6 @@
         "reset_presets": "還原預設值",
         "text_time_calculator": "開啟快速計算器",
         "help_button": "顯示實用提示",
-        "crono_toggle": "啟動或暫停碼錶",
         "crono_reset": "重設碼錶",
         "floating_window": "浮動視窗"
       },
@@ -83,9 +81,7 @@
         "wpm_input": "每分鐘詞數",
         "wpm_slider": "每分鐘詞數滑桿",
         "speed_presets": "速度預設值",
-        "crono_controls": "碼錶控制項",
-        "crono_display": "碼錶顯示",
-        "floating_window_group": "浮動視窗控制項"
+        "crono_display": "碼錶顯示"
       },
       "alerts": {
         "modal_action_blocked": "請完成或關閉目前的對話框或作業後再試一次。",

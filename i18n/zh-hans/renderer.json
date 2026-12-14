@@ -25,8 +25,7 @@
       },
       "crono": {
         "title": "秒表",
-        "speed": "速度：",
-        "controls_label": "秒表控件"
+        "speed": "速度："
       },
       "processing": {
         "current_text_waiting": "正在更新当前文本...",
@@ -69,7 +68,6 @@
         "reset_presets": "恢复默认预设",
         "text_time_calculator": "打开快速计算器",
         "help_button": "显示有用提示",
-        "crono_toggle": "启动或暂停秒表",
         "crono_reset": "重置秒表",
         "floating_window": "悬浮窗口"
       },
@@ -83,9 +81,7 @@
         "wpm_input": "每分钟词数",
         "wpm_slider": "每分钟词数滑块",
         "speed_presets": "速度预设",
-        "crono_controls": "秒表控件",
-        "crono_display": "秒表显示",
-        "floating_window_group": "悬浮窗口控件"
+        "crono_display": "秒表显示"
       },
       "alerts": {
         "modal_action_blocked": "请完成或关闭当前对话框或操作后重试。",

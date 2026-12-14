@@ -25,8 +25,7 @@
       },
       "crono": {
         "title": "STOPWATCH",
-        "speed": "Speed:",
-        "controls_label": "Stopwatch controls"
+        "speed": "Speed:"
       },
       "processing": {
         "current_text_waiting": "Dey update current text...",
@@ -69,7 +68,6 @@
         "reset_presets": "Bring back default presets",
         "text_time_calculator": "Open quick calculator",
         "help_button": "Show useful tip",
-        "crono_toggle": "Start or pause di stopwatch",
         "crono_reset": "Reset di stopwatch",
         "floating_window": "Floating Stopwatch"
       },
@@ -83,9 +81,7 @@
         "wpm_input": "Words per minute",
         "wpm_slider": "Words-per-minute slider",
         "speed_presets": "Speed presets",
-        "crono_controls": "Stopwatch controls",
-        "crono_display": "Stopwatch display",
-        "floating_window_group": "Floating Stopwatch controls"
+        "crono_display": "Stopwatch display"
       },
       "alerts": {
         "modal_action_blocked": "Finish or close di current dialog or operation, den try again.",

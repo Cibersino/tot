@@ -25,8 +25,7 @@
       },
       "crono": {
         "title": "کرنومتر",
-        "speed": "سرعت:",
-        "controls_label": "کنترل‌های کرنومتر"
+        "speed": "سرعت:"
       },
       "processing": {
         "current_text_waiting": "در حال به‌روزرسانی متن فعلی...",
@@ -69,7 +68,6 @@
         "reset_presets": "بازگرداندن پیش‌تنظیم‌های پیش‌فرض",
         "text_time_calculator": "باز کردن ماشین‌حساب سریع",
         "help_button": "نمایش یک نکته مفید",
-        "crono_toggle": "شروع یا مکث کرنومتر",
         "crono_reset": "بازنشانی کرنومتر",
         "floating_window": "پنجره شناور"
       },
@@ -83,9 +81,7 @@
         "wpm_input": "واژه در دقیقه",
         "wpm_slider": "لغزنده واژه در دقیقه",
         "speed_presets": "پیش‌تنظیم‌های سرعت",
-        "crono_controls": "کنترل‌های کرنومتر",
-        "crono_display": "نمایشگر کرنومتر",
-        "floating_window_group": "کنترل‌های پنجره شناور"
+        "crono_display": "نمایشگر کرنومتر"
       },
       "alerts": {
         "modal_action_blocked": "کادر محاوره‌ای یا عملیات فعلی را به پایان برسانید یا ببندید، سپس دوباره تلاش کنید.",

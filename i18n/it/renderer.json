@@ -25,8 +25,7 @@
       },
       "crono": {
         "title": "CRONOMETRO",
-        "speed": "Velocità:",
-        "controls_label": "Controlli del cronometro"
+        "speed": "Velocità:"
       },
       "processing": {
         "current_text_waiting": "Aggiornamento del testo corrente...",
@@ -69,7 +68,6 @@
         "reset_presets": "Ripristina i preset predefiniti",
         "text_time_calculator": "Apri calcolatrice rapida",
         "help_button": "Aiuto",
-        "crono_toggle": "Avvia o metti in pausa il cronometro",
         "crono_reset": "Reimposta cronometro",
         "floating_window": "Finestra fluttuante"
       },
@@ -83,9 +81,7 @@
         "wpm_input": "Parole al minuto",
         "wpm_slider": "Cursore parole al minuto",
         "speed_presets": "Preset di velocità",
-        "crono_controls": "Controlli del cronometro",
-        "crono_display": "Display del cronometro",
-        "floating_window_group": "Controlli della finestra fluttuante"
+        "crono_display": "Display del cronometro"
       },
       "alerts": {
         "modal_action_blocked": "Completa o chiudi la finestra di dialogo o l’operazione in corso, poi riprova.",

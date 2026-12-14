@@ -25,8 +25,7 @@
       },
       "crono": {
         "title": "KIPIMA MUDA",
-        "speed": "Kasi:",
-        "controls_label": "Vidhibiti vya kipima muda"
+        "speed": "Kasi:"
       },
       "processing": {
         "current_text_waiting": "Inasasisha maandishi ya sasa...",
@@ -69,7 +68,6 @@
         "reset_presets": "Rejesha preseti chaguo-msingi",
         "text_time_calculator": "Fungua kikokotoo cha haraka",
         "help_button": "Onyesha kidokezo muhimu",
-        "crono_toggle": "Anzisha au simamisha kwa muda kipima muda",
         "crono_reset": "Simamisha na weka upya kipima muda",
         "floating_window": "Kipima Muda Kinachoelea"
       },
@@ -83,9 +81,7 @@
         "wpm_input": "Maneno kwa dakika",
         "wpm_slider": "Kitelezi cha maneno kwa dakika",
         "speed_presets": "Preseti za kasi",
-        "crono_controls": "Vidhibiti vya kipima muda",
-        "crono_display": "Onyesho la kipima muda",
-        "floating_window_group": "Vidhibiti vya Kipima Muda Kinachoelea"
+        "crono_display": "Onyesho la kipima muda"
       },
       "alerts": {
         "modal_action_blocked": "Kamilisha au funga kisanduku cha mazungumzo au operesheni ya sasa, kisha ujaribu tena.",

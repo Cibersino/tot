@@ -25,8 +25,7 @@
       },
       "crono": {
         "title": "PACHAYUPAQ",
-        "speed": "Utqaynin:",
-        "controls_label": "Pachayupaq kamachiqkuna"
+        "speed": "Utqaynin:"
       },
       "processing": {
         "current_text_waiting": "Kunan textoqa musuqyachisqa kachkan...",
@@ -69,7 +68,6 @@
         "reset_presets": "Kikinmanta wakichisqas nisqata kutichiy",
         "text_time_calculator": "Utqay yupana kichay",
         "help_button": "Allin yuyaychayta rikuchiy",
-        "crono_toggle": "Pachayupaqta qallariy utaq samachiy",
         "crono_reset": "Pachayupaqta wakmanta qallariy",
         "floating_window": "Wayraqpi puriq pachayupaq"
       },
@@ -83,9 +81,7 @@
         "wpm_input": "Sapa minutupi simikuna",
         "wpm_slider": "Sapa minutupi simikuna llusk'achiq",
         "speed_presets": "Utqaylla presets",
-        "crono_controls": "Pachayupaq kamachiqkuna",
-        "crono_display": "Pachayupaq qhawachina",
-        "floating_window_group": "Wayraqpi puriq ventanapa kamachiqnin"
+        "crono_display": "Pachayupaq qhawachina"
       },
       "alerts": {
         "modal_action_blocked": "Kunan diálogota utaq rurayta tukuchiy utaq wichq’ay, chaymanta wakmanta ruwapay.",

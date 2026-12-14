@@ -25,8 +25,7 @@
       },
       "crono": {
         "title": "STOPPUR",
-        "speed": "Hastighet:",
-        "controls_label": "Stoppurskontroller"
+        "speed": "Hastighet:"
       },
       "processing": {
         "current_text_waiting": "Uppdaterar aktuell text...",
@@ -69,7 +68,6 @@
         "reset_presets": "Återställ standardförinställningar",
         "text_time_calculator": "Öppna snabbkalkylator",
         "help_button": "Visa ett användbart tips",
-        "crono_toggle": "Starta eller pausa stoppuret",
         "crono_reset": "Nollställ stoppuret",
         "floating_window": "Flytande fönster"
       },
@@ -83,9 +81,7 @@
         "wpm_input": "Ord per minut",
         "wpm_slider": "Reglage för ord per minut",
         "speed_presets": "Hastighetsförinställningar",
-        "crono_controls": "Stoppurskontroller",
-        "crono_display": "Stoppursvisning",
-        "floating_window_group": "Kontroller för flytande fönster"
+        "crono_display": "Stoppursvisning"
       },
       "alerts": {
         "modal_action_blocked": "Slutför eller stäng den aktuella dialogrutan eller åtgärden och försök sedan igen.",

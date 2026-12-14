@@ -360,6 +360,20 @@
     let cronoEditing = false;
     let baselineDisplay = null;
     let bound = false;
+    let toggleNames = null;
+
+    const updateToggleName = () => {
+      if (!elements.tToggle || !toggleNames) return;
+      const name = running ? toggleNames.pause : toggleNames.start;
+      if (elements.tToggle.getAttribute('aria-label') !== name) {
+        elements.tToggle.setAttribute('aria-label', name);
+      }
+    };
+
+    const updateToggleNames = (names) => {
+      toggleNames = names;
+      updateToggleName();
+    };
 
     const updateIcons = (icons = {}) => {
       if (typeof icons.playIconName === 'string') playIconName = icons.playIconName;
@@ -401,6 +415,7 @@
       if (nextState) {
         elapsed = nextState.elapsed;
         running = nextState.running;
+        updateToggleName();
         prevRunning = nextState.prevRunning;
         lastComputedElapsedForWpm = nextState.lastComputedElapsedForWpm;
       }
@@ -445,6 +460,7 @@
         setElapsedRunning: (elapsedVal, runningVal) => {
           elapsed = elapsedVal;
           running = runningVal;
+          updateToggleName();
         },
         playIconName,
         pauseIconName
@@ -564,6 +580,7 @@
       handleState,
       handleTextChange,
       updateIcons,
+      updateToggleNames,
       updateDeps,
       getState: () => ({
         elapsed,

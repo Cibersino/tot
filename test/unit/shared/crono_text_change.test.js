@@ -44,6 +44,31 @@ function createController(crono, getCurrentText) {
   return { controller, cronoDisplay, realWpmDisplay };
 }
 
+test('stopwatch action name follows state and translation changes without repeating tick updates', (t) => {
+  const { crono } = loadRendererCrono(t);
+  const toggle = createDisplayElement();
+  const setAttribute = toggle.setAttribute;
+  let nameWrites = 0;
+  toggle.setAttribute = (name, value) => {
+    if (name === 'aria-label') nameWrites += 1;
+    setAttribute(name, value);
+  };
+  const controller = crono.createController({ elements: { tToggle: toggle } });
+
+  controller.handleState({ elapsed: 1000, running: true });
+  controller.updateToggleNames({ start: 'Start stopwatch', pause: 'Pause stopwatch' });
+  assert.equal(toggle.getAttribute('aria-label'), 'Pause stopwatch');
+  controller.handleState({ elapsed: 2000, running: true });
+  assert.equal(nameWrites, 1);
+  controller.updateToggleNames({ start: 'Iniciar cronómetro', pause: 'Pausar cronómetro' });
+  assert.equal(toggle.getAttribute('aria-label'), 'Pausar cronómetro');
+  controller.handleState({ elapsed: 2000, running: false });
+  assert.equal(toggle.getAttribute('aria-label'), 'Iniciar cronómetro');
+  controller.handleState({ elapsed: 0, running: false });
+  assert.equal(toggle.getAttribute('aria-label'), 'Iniciar cronómetro');
+  assert.equal(nameWrites, 3);
+});
+
 test('Real WPM formatting receives the canonical application-language ID', async (t) => {
   const { crono } = loadRendererCrono(t);
   const languageIds = [];

@@ -25,8 +25,7 @@
       },
       "crono": {
         "title": "ISIBALI-SIKHATHI",
-        "speed": "Ijubane:",
-        "controls_label": "Izilawuli zesibali-sikhathi"
+        "speed": "Ijubane:"
       },
       "processing": {
         "current_text_waiting": "Kubuyekezwa umbhalo wamanje...",
@@ -69,7 +68,6 @@
         "reset_presets": "Buyisela amaphrezethi azenzakalelayo",
         "text_time_calculator": "Vula ikhalekhuletha esheshayo",
         "help_button": "Bonisa icebiso eliwusizo",
-        "crono_toggle": "Qalisa noma misa isibali-sikhathi",
         "crono_reset": "Setha kabusha isibali-sikhathi",
         "floating_window": "Iwindi elintantayo"
       },
@@ -83,9 +81,7 @@
         "wpm_input": "Amagama ngomzuzu",
         "wpm_slider": "Isilayida samagama ngomzuzu",
         "speed_presets": "Amaphrezethi ejubane",
-        "crono_controls": "Izilawuli zesibali-sikhathi",
-        "crono_display": "Isibonisi sesibali-sikhathi",
-        "floating_window_group": "Izilawuli zewindi elintantayo"
+        "crono_display": "Isibonisi sesibali-sikhathi"
       },
       "alerts": {
         "modal_action_blocked": "Qedela noma uvale ibhokisi lengxoxo noma umsebenzi wamanje, bese uzama futhi.",

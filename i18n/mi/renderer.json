@@ -25,8 +25,7 @@
       },
       "crono": {
         "title": "MATAWĀ",
-        "speed": "Tere:",
-        "controls_label": "Ngā mana matawā"
+        "speed": "Tere:"
       },
       "processing": {
         "current_text_waiting": "E whakahōu ana i te kuputuhi onāianei...",
@@ -69,7 +68,6 @@
         "reset_presets": "Whakahoki i ngā preset taunoa",
         "text_time_calculator": "Whakatūwhera tātaitai tere",
         "help_button": "Whakaatu i tētahi tīwhiri whaihua",
-        "crono_toggle": "Tīmata, whakatā rānei i te matawā",
         "crono_reset": "Tautuhi anō i te matawā",
         "floating_window": "Matapihi mānu"
       },
@@ -83,9 +81,7 @@
         "wpm_input": "Kupu ia meneti",
         "wpm_slider": "Rēreti kupu-ia-meneti",
         "speed_presets": "Ngā preset tere",
-        "crono_controls": "Ngā mana matawā",
-        "crono_display": "Whakaaturanga matawā",
-        "floating_window_group": "Ngā mana matapihi mānu"
+        "crono_display": "Whakaaturanga matawā"
       },
       "alerts": {
         "modal_action_blocked": "Whakaotia, katia rānei te pouaka kōrero, te mahi rānei e haere ana, kātahi ka ngana anō.",

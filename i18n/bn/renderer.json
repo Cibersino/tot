@@ -25,8 +25,7 @@
       },
       "crono": {
         "title": "স্টপওয়াচ",
-        "speed": "গতি:",
-        "controls_label": "স্টপওয়াচ নিয়ন্ত্রণ"
+        "speed": "গতি:"
       },
       "processing": {
         "current_text_waiting": "বর্তমান লেখা আপডেট করা হচ্ছে...",
@@ -69,7 +68,6 @@
         "reset_presets": "ডিফল্ট প্রিসেট পুনরুদ্ধার করুন",
         "text_time_calculator": "দ্রুত ক্যালকুলেটর খুলুন",
         "help_button": "উপযোগী টিপ দেখান",
-        "crono_toggle": "স্টপওয়াচ শুরু বা বিরতি দিন",
         "crono_reset": "স্টপওয়াচ রিসেট করুন",
         "floating_window": "ভাসমান উইন্ডো"
       },
@@ -83,9 +81,7 @@
         "wpm_input": "প্রতি মিনিটে শব্দ",
         "wpm_slider": "প্রতি মিনিটে শব্দের স্লাইডার",
         "speed_presets": "গতির প্রিসেট",
-        "crono_controls": "স্টপওয়াচ নিয়ন্ত্রণ",
-        "crono_display": "স্টপওয়াচ ডিসপ্লে",
-        "floating_window_group": "ভাসমান উইন্ডোর নিয়ন্ত্রণ"
+        "crono_display": "স্টপওয়াচ ডিসপ্লে"
       },
       "alerts": {
         "modal_action_blocked": "বর্তমান ডায়ালগ বা প্রক্রিয়াটি শেষ করুন অথবা বন্ধ করুন, তারপর আবার চেষ্টা করুন।",

@@ -25,8 +25,7 @@
       },
       "crono": {
         "title": "CRONÓMETRO DE LUJO",
-        "speed": "Ritmo:",
-        "controls_label": "Botones del reloj"
+        "speed": "Ritmo:"
       },
       "processing": {
         "current_text_waiting": "Actualizando el texto actual...",
@@ -69,7 +68,6 @@
         "reset_presets": "Dejar los presets como venían",
         "text_time_calculator": "Abrir la calculadora rápida",
         "help_button": "Informeishon",
-        "crono_toggle": "Partir o pausar el reloj",
         "crono_reset": "Reiniciar el reloj",
         "floating_window": "Cronómetro Porfiado"
       },
@@ -83,9 +81,7 @@
         "wpm_input": "Palabras por minuto",
         "wpm_slider": "Deslizador de palabras por minuto",
         "speed_presets": "Presets de velocidad",
-        "crono_controls": "Controles del cronómetro",
-        "crono_display": "Display del cronómetro",
-        "floating_window_group": "Grupo de controles del Cronómetro Porfiado"
+        "crono_display": "Display del cronómetro"
       },
       "alerts": {
         "modal_action_blocked": "Termina o cierra el diálogo o la operación actual y prueba otra vez.",

@@ -128,6 +128,7 @@ let pauseIconName = 'pause';
 let translationsLoadedFor = null;
 let flotanteTerminal = false;
 let flotanteSemanticQueue = Promise.resolve();
+let toggleNames = null;
 const { transitionRendererTranslations, tRenderer } = window.RendererI18n || {};
 if (!transitionRendererTranslations || !tRenderer) {
   reportTerminalFlotanteI18nFailure('startup-api');
@@ -154,6 +155,17 @@ function setFlotanteControlsLocked(locked) {
   });
 }
 
+function renderToggle() {
+  const running = !!lastState.running;
+  rendererIcons.applyIconToElement(btnToggle, running ? pauseIconName : playIconName, {
+    preserveContent: false,
+  });
+  if (toggleNames) {
+    const name = running ? toggleNames.pause : toggleNames.start;
+    if (btnToggle.getAttribute('aria-label') !== name) btnToggle.setAttribute('aria-label', name);
+  }
+}
+
 // Refresh view (expected to receive { elapsed, running, display })
 function renderState(state) {
   if (flotanteTerminal) return;
@@ -178,11 +190,7 @@ function renderState(state) {
     }
   }
   // Button status
-  if (btnToggle) {
-    rendererIcons.applyIconToElement(btnToggle, state.running ? pauseIconName : playIconName, {
-      preserveContent: false,
-    });
-  }
+  renderToggle();
 }
 
 async function applyFlotanteTranslations(languageId) {
@@ -194,14 +202,12 @@ async function applyFlotanteTranslations(languageId) {
       playIconName = 'play';
       pauseIconName = 'pause';
       document.title = tRenderer('renderer.main.names.floating_window');
-      if (btnToggle) {
-        const toggleLabel = tRenderer('renderer.main.names.crono_toggle');
-        btnToggle.setAttribute('aria-label', toggleLabel);
-        rendererIcons.applyIconToElement(btnToggle, lastState.running ? pauseIconName : playIconName, {
-          preserveContent: false,
-          ariaLabel: toggleLabel,
-        });
-      }
+      if (cronoEl) cronoEl.setAttribute('aria-label', tRenderer('renderer.main.aria.crono_display'));
+      toggleNames = {
+        start: tRenderer('renderer.main.names.crono_start'),
+        pause: tRenderer('renderer.main.names.crono_pause'),
+      };
+      renderToggle();
       if (btnReset) {
         const resetLabel = tRenderer('renderer.main.names.crono_reset');
         btnReset.setAttribute('aria-label', resetLabel);
