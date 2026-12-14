@@ -197,6 +197,10 @@ body {
   width: 100%;
 }
 
+.note-message {
+  margin: 0;
+}
+
 .status {
   margin-top: 4px;
   min-height: calc(1em * var(--line-height-default));

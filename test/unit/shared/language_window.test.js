@@ -699,7 +699,8 @@ test('markup owns bilingual semantics without adding a visible filter label', ()
   );
   const document = new DOMParser({ errorHandler: { warning: () => {} } }).parseFromString(html, 'text/html');
   const title = document.getElementById('lang-title');
-  const filterLabel = document.getElementById('lang-filter-label');
+  const main = document.getElementsByTagName('main')[0];
+  const filterLabel = document.getElementsByTagName('label')[0];
   const filter = document.getElementById('langFilter');
   const list = document.getElementById('langList');
   const status = document.getElementById('statusLine');
@@ -715,10 +716,15 @@ test('markup owns bilingual semantics without adding a visible filter label', ()
 
   assert.equal(document.documentElement.tagName, 'html');
   assert.equal(document.documentElement.getAttribute('lang'), 'es');
+  assert.ok(main);
+  assert.equal(main.getAttribute('role'), '');
+  assert.equal(main.hasAttribute('aria-labelledby'), false);
   assertBilingualText(title, 'Seleccione idioma', 'Select language');
   assert.ok(filterLabel.getAttribute('class').split(/\s+/).includes('language-visually-hidden'));
+  assert.equal(filterLabel.getAttribute('for'), 'langFilter');
+  assertBilingualText(filterLabel, 'Buscar idioma', 'Search language');
   assert.equal(filter.getAttribute('placeholder'), 'Buscar / Search');
-  assert.equal(filter.getAttribute('aria-labelledby'), 'lang-filter-label');
+  assert.equal(filter.hasAttribute('aria-labelledby'), false);
   assert.equal(filter.hasAttribute('aria-controls'), false);
   assert.equal(list.hasAttribute('role'), false);
   assert.equal(list.hasAttribute('aria-labelledby'), false);
@@ -727,7 +733,6 @@ test('markup owns bilingual semantics without adding a visible filter label', ()
   assert.equal(status.getAttribute('aria-live'), 'polite');
   assert.equal(status.getAttribute('aria-atomic'), 'true');
   assertBilingualText(noMatches, 'Sin coincidencias', 'No matches');
-  assert.equal(document.getElementsByTagName('label').length, 0);
   assert.doesNotMatch(html, /tooltips\.(?:css|js)/);
   assert.equal(filter.hasAttribute('aria-label'), false);
   assert.equal(list.hasAttribute('aria-label'), false);
