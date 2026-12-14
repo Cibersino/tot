@@ -18,168 +18,162 @@
 </head>
 
 <body tabindex="-1">
-  <!-- The textarea takes up all the available space -->
-  <div
-    id="editorWrap"
-    class="editor-wrap"
+  <main
+    id="editorMain"
+    class="editor-main"
     inert
     aria-busy="true"
   >
+    <h1
+      id="editorTitle"
+      class="editor-accessible-title"
+    ></h1>
+    <!-- The textarea takes up all the available space -->
     <div
-      id="editorLayout"
-      class="editor-layout"
+      id="editorWrap"
+      class="editor-wrap"
     >
       <div
-        id="editorLeftGutter"
-        class="editor-gutter editor-gutter-left"
-      ></div>
-      <div
-        id="editorTextColumn"
-        class="editor-text-column"
+        id="editorLayout"
+        class="editor-layout"
       >
-        <textarea
-          id="editorArea"
-          placeholder="Escribe o pega aquí..."
+        <div
+          id="editorLeftGutter"
+          class="editor-gutter editor-gutter-left"
+        ></div>
+        <div
+          id="editorTextColumn"
+          class="editor-text-column"
+        >
+          <textarea
+            id="editorArea"
+            placeholder="Escribe o pega aquí..."
+            disabled
+          ></textarea>
+        </div>
+        <div
+          id="editorRightGutter"
+          class="editor-gutter editor-gutter-right"
+          role="separator"
+          aria-orientation="vertical"
+          aria-describedby="editorWidthDescription"
+          tabindex="-1"
+        >
+          <span id="editorWidthDescription" class="editor-accessible-description"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom bar: Apply | checkboxes | TRASH (right aligned) -->
+    <div
+      id="bottomBar"
+      class="bottom-bar"
+      role="region"
+    >
+      <div class="left-controls">
+        <button
+          id="btnCalc"
+          class="btn-standard"
+          type="button"
           disabled
-        ></textarea>
-      </div>
-      <div
-        id="editorRightGutter"
-        class="editor-gutter editor-gutter-right"
-        role="separator"
-        aria-orientation="vertical"
-        aria-describedby="editorWidthDescription"
-        tabindex="-1"
-      >
-        <span id="editorWidthDescription" class="editor-accessible-description"></span>
-      </div>
-    </div>
-  </div>
-
-  <!-- Bottom bar: Apply | checkboxes | TRASH (right aligned) -->
-  <div
-    id="bottomBar"
-    class="bottom-bar"
-    role="region"
-    aria-label="Controles del Editor de Texto"
-    inert
-    aria-busy="true"
-  >
-    <div class="left-controls">
-      <button
-        id="btnCalc"
-        class="btn-standard"
-        type="button"
-        disabled
-        data-label="Aplicar"
-        aria-label="Aplicar"
-        aria-describedby="editorApplyDescription"
-      ></button>
-      <span
-        id="editorApplyDescription"
-        class="editor-accessible-description"
-      ></span>
-      <label
-        class="calc-label editor-toggle-label"
-        data-label="Auto-aplicar"
-      ><input
-          id="calcWhileTyping"
-          type="checkbox"
-          checked
-          aria-label="Auto-aplicar"
-          aria-describedby="editorAutoApplyDescription"
-        /></label>
-      <span
-        id="editorAutoApplyDescription"
-        class="editor-accessible-description"
-      ></span>
-      <label
-        class="spellcheck-label editor-toggle-label"
-        data-label="Ortografía"
-      ><input
-          id="spellcheckToggle"
-          type="checkbox"
-          checked
-          aria-label="Ortografía"
-          aria-describedby="editorSpellcheckDescription"
-        /></label>
-      <span
-        id="editorSpellcheckDescription"
-        class="editor-accessible-description"
-      ></span>
-      <div
-        id="editorTextSizeControls"
-        class="editor-text-size-controls"
-        role="group"
-        aria-label="Tamaño del texto"
-      >
+          data-label="Aplicar"
+          aria-label="Aplicar"
+          aria-describedby="editorApplyDescription"
+        ></button>
         <span
-          id="editorTextSizeLabel"
-          class="editor-text-size-label"
-          data-label="Tamaño"
+          id="editorApplyDescription"
+          class="editor-accessible-description"
         ></span>
-        <button
-          id="btnTextSizeDecrease"
-          class="btn-standard btn-standard--half-width"
-          type="button"
-          data-label="-"
-          aria-label="Reducir tamaño del texto"
-        ></button>
-        <output
-          id="editorTextSizeValue"
-          class="editor-text-size-value"
-          data-label="20"
-          aria-live="polite"
-          aria-atomic="true"
-          aria-label="20"
-        ></output>
-        <button
-          id="btnTextSizeIncrease"
-          class="btn-standard btn-standard--half-width"
-          type="button"
-          data-label="+"
-          aria-label="Aumentar tamaño del texto"
-        ></button>
-        <button
-          id="btnTextSizeReset"
-          class="btn-standard btn-standard--square-half"
-          type="button"
-          aria-label="Restablecer tamaño del texto"
-          data-tot-icon="reset"
-        ></button>
-      </div>
-      <div
-        id="editorReadProgress"
-        class="editor-read-progress"
-        role="status"
-        aria-live="polite"
-        aria-atomic="true"
-        aria-label="Leído"
-      >
+        <label
+          class="calc-label editor-toggle-label"
+          data-label="Auto-aplicar"
+        ><input
+            id="calcWhileTyping"
+            type="checkbox"
+            checked
+            aria-label="Auto-aplicar"
+            aria-describedby="editorAutoApplyDescription"
+          /></label>
         <span
-          id="editorReadProgressLabel"
-          class="editor-read-progress-label"
-          data-label="Leído"
+          id="editorAutoApplyDescription"
+          class="editor-accessible-description"
         ></span>
-        <output
-          id="editorReadProgressValue"
-          class="editor-read-progress-value"
-          data-label="0%"
-          aria-label="Leído: 0%"
-        ></output>
+        <label
+          class="spellcheck-label editor-toggle-label"
+          data-label="Ortografía"
+        ><input
+            id="spellcheckToggle"
+            type="checkbox"
+            checked
+            aria-label="Ortografía"
+            aria-describedby="editorSpellcheckDescription"
+          /></label>
+        <span
+          id="editorSpellcheckDescription"
+          class="editor-accessible-description"
+        ></span>
+        <div
+          id="editorTextSizeControls"
+          class="editor-text-size-controls"
+          role="group"
+          aria-labelledby="editorTextSizeLabel"
+        >
+          <span
+            id="editorTextSizeLabel"
+            class="editor-text-size-label"
+          >Tamaño</span>
+          <button
+            id="btnTextSizeDecrease"
+            class="btn-standard btn-standard--half-width"
+            type="button"
+            data-label="-"
+            aria-label="Reducir tamaño del texto"
+          ></button>
+          <output
+            id="editorTextSizeValue"
+            class="editor-text-size-value"
+            aria-live="polite"
+            aria-atomic="true"
+            aria-labelledby="editorTextSizeLabel"
+          >20</output>
+          <button
+            id="btnTextSizeIncrease"
+            class="btn-standard btn-standard--half-width"
+            type="button"
+            data-label="+"
+            aria-label="Aumentar tamaño del texto"
+          ></button>
+          <button
+            id="btnTextSizeReset"
+            class="btn-standard btn-standard--square-half"
+            type="button"
+            aria-label="Restablecer tamaño del texto"
+            data-tot-icon="reset"
+          ></button>
+        </div>
+        <dl class="editor-read-progress">
+          <dt
+            id="editorReadProgressLabel"
+            class="editor-read-progress-label"
+          >Leído</dt>
+          <dd
+            id="editorReadProgressValue"
+            class="editor-read-progress-value"
+          >0%</dd>
+        </dl>
+      </div>
+
+      <div class="right-controls">
+        <button
+          id="btnTrash"
+          class="btn-standard btn-standard--square"
+          type="button"
+          aria-label="Vaciar"
+          data-tot-icon="trash"
+        ></button>
       </div>
     </div>
-
-    <div class="right-controls">
-      <button
-        id="btnTrash"
-        class="btn-standard btn-standard--square"
-        type="button"
-        aria-label="Vaciar"
-        data-tot-icon="trash"
-      ></button>
-    </div>
-  </div>
+  </main>
 
   <div
     id="readingTestPrestartOverlay"

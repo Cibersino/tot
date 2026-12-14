@@ -103,6 +103,7 @@ function createEditorUiHarness({ resolveDirection = () => 'ltr', translate = () 
   const readingTestPrestartOverlay = createElement('readingTestPrestartOverlay');
   const readingTestPrestartMessage = createElement('readingTestPrestartMessage');
   const editorWrap = createElement('editorWrap');
+  const editorMain = createElement('editorMain');
   const bottomBar = createElement('bottomBar');
   const otherControl = createElement('otherControl');
   const focusCalls = [];
@@ -172,6 +173,7 @@ function createEditorUiHarness({ resolveDirection = () => 'ltr', translate = () 
       getLocaleTag(language) { return String(language || 'en'); },
     },
     dom: {
+      editorMain,
       editorWrap,
       editorLayout: { clientWidth: 1600 },
       editorLeftGutter: createElement('editorLeftGutter'),
@@ -222,6 +224,7 @@ function createEditorUiHarness({ resolveDirection = () => 'ltr', translate = () 
     editor,
     readingTestPrestartOverlay,
     readingTestPrestartMessage,
+    editorMain,
     editorWrap,
     bottomBar,
     otherControl,
@@ -324,6 +327,8 @@ function createEditorScriptHarness({
     : null;
 
   const elements = {
+    editorMain: createElement('editorMain'),
+    editorTitle: createElement('editorTitle'),
     editorWrap: createElement('editorWrap'),
     editorLayout: createElement('editorLayout'),
     editorLeftGutter: createElement('editorLeftGutter'),
@@ -343,7 +348,6 @@ function createEditorScriptHarness({
     btnTextSizeIncrease: createElement('btnTextSizeIncrease'),
     btnTextSizeReset: createElement('btnTextSizeReset'),
     editorTextSizeValue: createElement('editorTextSizeValue'),
-    editorReadProgress: createElement('editorReadProgress'),
     editorReadProgressLabel: createElement('editorReadProgressLabel'),
     editorReadProgressValue: createElement('editorReadProgressValue'),
     bottomBar: createElement('bottomBar'),
@@ -820,25 +824,23 @@ test('prestart composes background inertness with Editor availability and releas
   const h = createEditorUiHarness();
   h.ui.setNormalInteractionAvailable(true);
   h.ui.applyReadingTestPrestartState({ visible: true });
-  assert.equal(h.editorWrap.inert, true);
-  assert.equal(h.bottomBar.inert, true);
+  assert.equal(h.editorMain.inert, true);
   assert.equal(h.editor.disabled, false);
-  assert.equal(h.editorWrap.getAttribute('aria-busy'), 'false');
+  assert.equal(h.editorMain.getAttribute('aria-busy'), 'false');
   h.ui.setNormalInteractionAvailable(false);
   h.ui.setNormalInteractionAvailable(true);
   h.ui.focusEditorAtTop();
   assert.equal(h.getActiveElement(), h.readingTestPrestartOverlay);
   h.ui.applyReadingTestPrestartState({ visible: false });
-  assert.equal(h.editorWrap.inert, false);
-  assert.equal(h.bottomBar.inert, false);
+  assert.equal(h.editorMain.inert, false);
   assert.equal(h.getActiveElement(), h.editor);
   assert.equal(h.readingTestPrestartOverlay.getAttribute('aria-hidden'), 'true');
 
   h.ui.applyReadingTestPrestartState({ visible: true });
   h.ui.setNormalInteractionAvailable(false);
   h.ui.applyReadingTestPrestartState({ visible: false });
-  assert.equal(h.editorWrap.inert, true);
-  assert.equal(h.bottomBar.inert, true);
+  assert.equal(h.editorMain.inert, true);
+  assert.equal(h.editorMain.getAttribute('aria-busy'), 'true');
   assert.equal(h.editor.disabled, true);
   assert.equal(h.getActiveElement(), h.body);
 });

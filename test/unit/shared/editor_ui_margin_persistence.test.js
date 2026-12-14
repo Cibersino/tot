@@ -242,8 +242,7 @@ test('updateEditorTextSizeUi composes the technical font-size value at the consu
 
   harness.ui.updateEditorTextSizeUi();
 
-  assert.equal(harness.textSizeValue.attributes['data-label'], '20');
-  assert.equal(harness.textSizeValue.attributes['aria-label'], '20');
+  assert.equal(harness.textSizeValue.textContent, '20');
 });
 
 test('persistEditorFontSizePx restores the optimistic size and shows one failure toast', async () => {

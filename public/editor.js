@@ -183,6 +183,8 @@ let latestCurrentTextRevision = 0;
 // =============================================================================
 // DOM references
 // =============================================================================
+const editorMain = document.getElementById('editorMain');
+const editorTitle = document.getElementById('editorTitle');
 const editorWrap = document.getElementById('editorWrap');
 const editorLayout = document.getElementById('editorLayout');
 const editorLeftGutter = document.getElementById('editorLeftGutter');
@@ -205,7 +207,6 @@ const btnTextSizeDecrease = document.getElementById('btnTextSizeDecrease');
 const btnTextSizeIncrease = document.getElementById('btnTextSizeIncrease');
 const btnTextSizeReset = document.getElementById('btnTextSizeReset');
 const textSizeValue = document.getElementById('editorTextSizeValue');
-const readProgress = document.getElementById('editorReadProgress');
 const readProgressLabel = document.getElementById('editorReadProgressLabel');
 const readProgressValue = document.getElementById('editorReadProgressValue');
 const bottomBar = document.getElementById('bottomBar');
@@ -237,6 +238,8 @@ function createEditorContext() {
     editorFindReplaceCore,
     rendererI18n: window.RendererI18n || {},
     dom: {
+      editorMain,
+      editorTitle,
       editorWrap,
       editorLayout,
       editorLeftGutter,
@@ -253,13 +256,11 @@ function createEditorContext() {
       applyDescription,
       autoApplyDescription,
       spellcheckDescription,
-      textSizeControls,
       textSizeLabel,
       btnTextSizeDecrease,
       btnTextSizeIncrease,
       btnTextSizeReset,
       textSizeValue,
-      readProgress,
       readProgressLabel,
       readProgressValue,
       bottomBar,
@@ -328,6 +329,8 @@ function validateEditorBootstrapRequirements() {
   requireBootstrapMethod(ctx.rendererI18n, 'resolveUserTextDirection', 'RendererI18n');
 
   const requiredDom = [
+    editorMain,
+    editorTitle,
     editorWrap,
     editorLayout,
     editorLeftGutter,

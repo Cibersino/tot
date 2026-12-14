@@ -32,11 +32,11 @@ function readRendererValue(language, key) {
 function createHarness() {
   let activeLanguage = 'en';
   const dom = Object.fromEntries([
-    'editorWrap', 'editorLayout', 'editorLeftGutter', 'editorTextColumn', 'editorRightGutter',
+    'editorMain', 'editorTitle', 'editorWrap', 'editorLayout', 'editorLeftGutter', 'editorTextColumn', 'editorRightGutter',
     'editor', 'btnTrash', 'calcWhileTyping', 'spellcheckToggle', 'btnCalc', 'calcLabel',
     'spellcheckLabel', 'applyDescription', 'autoApplyDescription', 'spellcheckDescription',
     'textSizeControls', 'textSizeLabel', 'btnTextSizeDecrease', 'btnTextSizeIncrease',
-    'btnTextSizeReset', 'textSizeValue', 'readProgress', 'readProgressLabel',
+    'btnTextSizeReset', 'textSizeValue', 'readProgressLabel',
     'readProgressValue', 'bottomBar', 'readingTestPrestartOverlay', 'readingTestPrestartMessage',
   ].map((name) => [name, createElement()]));
   const state = {
@@ -97,6 +97,13 @@ test('Editor translation updates keep compact control names separate from shared
 
   await harness.ui.applyEditorTranslations();
 
+  assert.equal(harness.dom.editorTitle.textContent, 'toT — Text Editor');
+  assert.equal(harness.dom.bottomBar.getAttribute('aria-label'), 'Editor controls');
+  assert.equal(harness.dom.textSizeLabel.textContent, 'Size');
+  assert.equal(harness.dom.textSizeValue.textContent, '20');
+  assert.equal(harness.dom.readProgressLabel.textContent, 'Read');
+  assert.equal(harness.dom.readProgressValue.textContent, '100%');
+
   assert.equal(harness.dom.btnCalc.getAttribute('aria-label'), 'Apply');
   assert.equal(
     harness.dom.btnCalc.getAttribute('data-tot-tooltip'),
@@ -128,6 +135,10 @@ test('Editor translation updates keep compact control names separate from shared
   harness.state.idiomaActual = 'es';
   harness.setActiveLanguage('es');
   await harness.ui.applyEditorTranslations();
+  assert.equal(harness.dom.editorTitle.textContent, 'toT — Editor de Texto');
+  assert.equal(harness.dom.bottomBar.getAttribute('aria-label'), 'Controles del editor');
+  assert.equal(harness.dom.textSizeLabel.textContent, 'Tamaño');
+  assert.equal(harness.dom.readProgressLabel.textContent, 'Leído');
   assert.equal(harness.dom.btnCalc.getAttribute('aria-label'), 'Aplicar');
   assert.equal(
     harness.dom.btnCalc.getAttribute('data-tot-tooltip'),
@@ -150,6 +161,13 @@ test('Editor markup relates each compact control to its stable description node'
   assert.match(markup, /id="btnCalc"[^>]*aria-describedby="editorApplyDescription"/);
   assert.match(markup, /id="calcWhileTyping"[^>]*aria-describedby="editorAutoApplyDescription"/);
   assert.match(markup, /id="spellcheckToggle"[^>]*aria-describedby="editorSpellcheckDescription"/);
+});
+
+test('Editor metric markup names the live output and keeps read progress non-live', () => {
+  const markup = fs.readFileSync(path.resolve(__dirname, '../../../public/editor.html'), 'utf8');
+  assert.match(markup, /id="editorTextSizeControls"[^>]*aria-labelledby="editorTextSizeLabel"/);
+  assert.match(markup, /<output\s+id="editorTextSizeValue"[^>]*aria-live="polite"[^>]*aria-labelledby="editorTextSizeLabel"/);
+  assert.match(markup, /<dl class="editor-read-progress">\s*<dt\s+id="editorReadProgressLabel"[^>]*>[^<]*<\/dt>\s*<dd\s+id="editorReadProgressValue"[^>]*>[^<]*<\/dd>\s*<\/dl>/);
 });
 
 test('Editor synchronization isolation disables only canonical-write controls and preserves their descriptions', async () => {

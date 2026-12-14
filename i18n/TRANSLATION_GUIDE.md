@@ -2508,6 +2508,7 @@ Estados de revisión recomendados:
       "title": {
         "es": "toT — Editor de Texto",
         "en": "toT — Text Editor"
+        // [PROPÓSITO] Nombre compartido del documento y del encabezado principal accesible del Editor de Texto.
         // [CONCEPTO_APP] Editor de Texto
         // [PROTEGIDO] `toT`
       },
@@ -2563,6 +2564,13 @@ Estados de revisión recomendados:
       "text_size_label": {
         "es": "Tamaño",
         "en": "Size"
+        // [PROPÓSITO] Etiqueta visible y fuente del nombre accesible del grupo de tamaño y de su valor.
+      },
+      "bottom_bar_label": {
+        "es": "Controles del editor",
+        "en": "Editor controls"
+        // [PROPÓSITO] Nombre accesible de la región de controles inferior del Editor de Texto.
+        // [CONCEPTO_APP] Editor de Texto
       },
       "decrease_text_size": {
         "es": "Reducir tamaño del texto",
