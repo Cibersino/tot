@@ -697,7 +697,6 @@
         "random_value": "隨機作答的期望分數：{percentage}",
         "feedback_title": "回饋",
         "feedback_prefix": "申訴：",
-        "summary_aria": "測試摘要",
         "question_heading": "{number}. {prompt}",
         "incomplete_warning": "評估前必須回答所有問題。",
         "result_summary": "{total} 題中答對 {correct} 題（{percentage}）",

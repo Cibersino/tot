@@ -697,7 +697,6 @@
         "random_value": "এলোমেলো অনুমানে প্রত্যাশিত স্কোর: {percentage}",
         "feedback_title": "প্রতিক্রিয়া",
         "feedback_prefix": "অভিযোগের জন্য:",
-        "summary_aria": "টেস্টের সারাংশ",
         "question_heading": "{number}. {prompt}",
         "incomplete_warning": "মূল্যায়নের আগে সব প্রশ্নের উত্তর দিতে হবে।",
         "result_summary": "{total}টির মধ্যে {correct}টি সঠিক ({percentage})",

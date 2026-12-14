@@ -697,7 +697,6 @@
         "random_value": "यादृच्छिक उत्तर देने पर अपेक्षित स्कोर: {percentage}",
         "feedback_title": "फ़ीडबैक",
         "feedback_prefix": "शिकायतों के लिए:",
-        "summary_aria": "टेस्ट सारांश",
         "question_heading": "{number}. {prompt}",
         "incomplete_warning": "मूल्यांकन से पहले सभी प्रश्नों का उत्तर देना आवश्यक है।",
         "result_summary": "{total} में से {correct} सही ({percentage})",

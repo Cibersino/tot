@@ -697,7 +697,6 @@
         "random_value": "Erwartete Punktzahl bei zufälligem Raten: {percentage}",
         "feedback_title": "Feedback",
         "feedback_prefix": "Für Beschwerden:",
-        "summary_aria": "Testzusammenfassung",
         "question_heading": "{number}. {prompt}",
         "incomplete_warning": "Sie müssen alle Fragen beantworten, bevor Sie auswerten.",
         "result_summary": "{correct} von {total} richtig ({percentage})",

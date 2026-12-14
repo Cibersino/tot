@@ -3986,11 +3986,6 @@ Estados de revisión recomendados:
           "es": "Para reclamos:",
           "en": "For complaints:"
         },
-        "summary_aria": {
-          "es": "Resumen del test",
-          "en": "Test summary"
-          // [PROPÓSITO] Nombre accesible (categoría `name`) de la región de resumen de preguntas (`.reading-test-questions__meta`); no hay un encabezado visible equivalente que pueda nombrarla.
-        },
         "question_heading": {
           "es": "{number}. {prompt}",
           "en": "{number}. {prompt}"

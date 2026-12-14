@@ -124,7 +124,6 @@
       feedbackTitle: document.getElementById('readingTestQuestionsFeedbackTitle'),
       feedbackPrefix: document.getElementById('readingTestQuestionsFeedbackPrefix'),
       feedbackLink: document.getElementById('readingTestQuestionsFeedbackLink'),
-      summaryRegion: document.querySelector('.reading-test-questions__meta'),
       incompleteMessage: document.getElementById('readingTestQuestionsIncomplete'),
       resultMessage: document.getElementById('readingTestQuestionsResult'),
       chanceMessage: document.getElementById('readingTestQuestionsChance'),
@@ -158,7 +157,6 @@
       feedbackTitle,
       feedbackPrefix,
       feedbackLink,
-      summaryRegion,
       incompleteMessage,
       resultMessage,
       chanceMessage,
@@ -347,7 +345,6 @@
       randomTitle.textContent = tr('renderer.reading_test.questions.random_title');
       feedbackTitle.textContent = tr('renderer.reading_test.questions.feedback_title');
       feedbackPrefix.textContent = tr('renderer.reading_test.questions.feedback_prefix');
-      summaryRegion.setAttribute('aria-label', tr('renderer.reading_test.questions.summary_aria'));
       btnCheck.textContent = tr('renderer.reading_test.questions.check_button');
       btnContinue.textContent = tr('renderer.reading_test.questions.continue_button');
     }
@@ -444,8 +441,9 @@
       form.innerHTML = '';
 
       state.questions.forEach((question, index) => {
+        const card = document.createElement('div');
+        card.className = 'reading-test-questions__question';
         const fieldset = document.createElement('fieldset');
-        fieldset.className = 'reading-test-questions__question';
 
         const legend = document.createElement('legend');
         const headingText = mr(
@@ -453,13 +451,8 @@
           { number: index + 1, prompt: question.prompt }
         );
         legend.textContent = headingText;
-        legend.className = 'reading-test-questions__legend-sr';
+        legend.className = 'reading-test-questions__question-heading';
         fieldset.appendChild(legend);
-
-        const heading = document.createElement('div');
-        heading.className = 'reading-test-questions__question-heading';
-        heading.textContent = headingText;
-        fieldset.appendChild(heading);
 
         const optionsList = document.createElement('div');
         optionsList.className = 'reading-test-questions__options';
@@ -488,7 +481,8 @@
         });
 
         fieldset.appendChild(optionsList);
-        form.appendChild(fieldset);
+        card.appendChild(fieldset);
+        form.appendChild(card);
       });
     }
 

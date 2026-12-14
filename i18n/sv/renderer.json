@@ -697,7 +697,6 @@
         "random_value": "Förväntat resultat vid slumpgissning: {percentage}",
         "feedback_title": "Feedback",
         "feedback_prefix": "För klagomål:",
-        "summary_aria": "Testsammanfattning",
         "question_heading": "{number}. {prompt}",
         "incomplete_warning": "Alla frågor måste besvaras innan utvärdering.",
         "result_summary": "{correct} av {total} rätt ({percentage})",

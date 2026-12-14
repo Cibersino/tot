@@ -697,7 +697,6 @@
         "random_value": "随机作答的期望分数：{percentage}",
         "feedback_title": "反馈",
         "feedback_prefix": "投诉联系：",
-        "summary_aria": "测试摘要",
         "question_heading": "{number}. {prompt}",
         "incomplete_warning": "评估前必须回答所有问题。",
         "result_summary": "{total} 题中答对 {correct} 题（{percentage}）",

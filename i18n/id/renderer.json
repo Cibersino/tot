@@ -697,7 +697,6 @@
         "random_value": "Skor yang diharapkan dengan tebakan acak: {percentage}",
         "feedback_title": "Umpan balik",
         "feedback_prefix": "Untuk keluhan:",
-        "summary_aria": "Ringkasan tes",
         "question_heading": "{number}. {prompt}",
         "incomplete_warning": "Semua pertanyaan harus dijawab sebelum evaluasi.",
         "result_summary": "{correct} dari {total} benar ({percentage})",

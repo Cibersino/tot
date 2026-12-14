@@ -697,7 +697,6 @@
         "random_value": "Điểm kỳ vọng khi đoán ngẫu nhiên: {percentage}",
         "feedback_title": "Phản hồi",
         "feedback_prefix": "Khiếu nại:",
-        "summary_aria": "Tóm tắt bài test",
         "question_heading": "{number}. {prompt}",
         "incomplete_warning": "Phải trả lời tất cả câu hỏi trước khi đánh giá.",
         "result_summary": "Đúng {correct} trên {total} ({percentage})",

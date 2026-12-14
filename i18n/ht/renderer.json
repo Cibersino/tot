@@ -697,7 +697,6 @@
         "random_value": "Nòt espere si ou reponn o aza: {percentage}",
         "feedback_title": "Feedback",
         "feedback_prefix": "Pou plent:",
-        "summary_aria": "Rezime tès la",
         "question_heading": "{number}. {prompt}",
         "incomplete_warning": "Ou dwe reponn tout kesyon yo anvan evalyasyon.",
         "result_summary": "{correct} sou {total} kòrèk ({percentage})",

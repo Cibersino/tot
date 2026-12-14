@@ -697,7 +697,6 @@
         "random_value": "Puntaje esperado al responder al achunte: {percentage}",
         "feedback_title": "Feedback",
         "feedback_prefix": "Si te querís quejar:",
-        "summary_aria": "Resumen del test",
         "question_heading": "{number}. {prompt}",
         "incomplete_warning": "Tenís que responder toas las preguntas pa' ver el resultado.",
         "result_summary": "{correct} de {total} correctas ({percentage})",

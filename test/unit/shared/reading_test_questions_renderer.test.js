@@ -46,9 +46,6 @@ function createDocumentHarness({ focusError = null } = {}) {
       return elements.get(id) || null;
     },
     querySelector(selector) {
-      if (selector === '.reading-test-questions__meta') {
-        return elements.get('summaryRegion') || null;
-      }
       if (selector === '.reading-test-questions__actions') {
         return elements.get('actions') || null;
       }
@@ -74,7 +71,6 @@ function createDocumentHarness({ focusError = null } = {}) {
     feedbackTitle: addElement('readingTestQuestionsFeedbackTitle', 'h2'),
     feedbackPrefix: addElement('readingTestQuestionsFeedbackPrefix', 'span'),
     feedbackLink: addElement('readingTestQuestionsFeedbackLink', 'a'),
-    summaryRegion: addElement('summaryRegion', 'section'),
     incompleteMessage: addElement('readingTestQuestionsIncomplete', 'div'),
     resultMessage: addElement('readingTestQuestionsResult', 'div'),
     chanceMessage: addElement('readingTestQuestionsChance', 'div'),
@@ -253,7 +249,6 @@ function createRendererHarness({
       'renderer.reading_test.questions.random_title': 'Random chance',
       'renderer.reading_test.questions.feedback_title': 'Feedback',
       'renderer.reading_test.questions.feedback_prefix': 'Feedback:',
-      'renderer.reading_test.questions.summary_aria': 'Question summary',
       'renderer.reading_test.questions.check_button': 'Check',
       'renderer.reading_test.questions.continue_button': 'Continue',
       'renderer.reading_test.questions.incomplete_warning': 'Complete every question.',
@@ -269,7 +264,6 @@ function createRendererHarness({
       'renderer.reading_test.questions.random_title': 'Probabilidad al azar',
       'renderer.reading_test.questions.feedback_title': 'Comentarios',
       'renderer.reading_test.questions.feedback_prefix': 'Comentarios:',
-      'renderer.reading_test.questions.summary_aria': 'Resumen de preguntas',
       'renderer.reading_test.questions.check_button': 'Comprobar',
       'renderer.reading_test.questions.continue_button': 'Continuar',
       'renderer.reading_test.questions.incomplete_warning': 'Completa todas las preguntas.',

@@ -697,7 +697,6 @@
         "random_value": "امتیاز مورد انتظار در حالت حدس تصادفی: {percentage}",
         "feedback_title": "بازخورد",
         "feedback_prefix": "برای شکایت‌ها:",
-        "summary_aria": "خلاصه آزمون",
         "question_heading": "{number}. {prompt}",
         "incomplete_warning": "پیش از ارزیابی باید به همه پرسش‌ها پاسخ داده شود.",
         "result_summary": "{correct} از {total} پاسخ درست ({percentage})",

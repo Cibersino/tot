@@ -697,7 +697,6 @@
         "random_value": "ランダムに回答した場合の期待スコア: {percentage}",
         "feedback_title": "フィードバック",
         "feedback_prefix": "問い合わせ先:",
-        "summary_aria": "テストの概要",
         "question_heading": "{number}. {prompt}",
         "incomplete_warning": "評価する前にすべての問題に回答してください。",
         "result_summary": "{total} 問中 {correct} 問正解（{percentage}）",

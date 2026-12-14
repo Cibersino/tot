@@ -697,7 +697,6 @@
         "random_value": "Pontuação esperada ao responder ao acaso: {percentage}",
         "feedback_title": "Feedback",
         "feedback_prefix": "Para reclamações:",
-        "summary_aria": "Resumo do teste",
         "question_heading": "{number}. {prompt}",
         "incomplete_warning": "Você precisa responder todas as perguntas antes de avaliar.",
         "result_summary": "{correct} de {total} corretas ({percentage})",

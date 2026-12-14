@@ -697,7 +697,6 @@
         "random_value": "Ausaz erantzunda espero den puntuazioa: {percentage}",
         "feedback_title": "Feedbacka",
         "feedback_prefix": "Kexetarako:",
-        "summary_aria": "Testaren laburpena",
         "question_heading": "{number}. {prompt}",
         "incomplete_warning": "Galdera guztiei erantzun behar diezu ebaluatu aurretik.",
         "result_summary": "{correct} zuzen {total}-tik ({percentage})",

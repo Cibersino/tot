@@ -697,7 +697,6 @@
         "random_value": "بے ترتیب اندازے کے تحت متوقع اسکور: {percentage}",
         "feedback_title": "فیڈ بیک",
         "feedback_prefix": "شکایات کے لیے:",
-        "summary_aria": "ٹیسٹ کا خلاصہ",
         "question_heading": "{number}. {prompt}",
         "incomplete_warning": "جانچ سے پہلے تمام سوالات کے جواب دینا ضروری ہے۔",
         "result_summary": "{total} میں سے {correct} درست ({percentage})",

@@ -697,7 +697,6 @@
         "random_value": "Mayqinpas kutichispa suyakuq puntaje: {percentage}",
         "feedback_title": "Feedback",
         "feedback_prefix": "Reclamopaq:",
-        "summary_aria": "Testpa pisichaynin",
         "question_heading": "{number}. {prompt}",
         "incomplete_warning": "Chaninchanaykipaq ñawpaqta llapan tapukuykunata kutichinayki.",
         "result_summary": "{correct} / {total} allin ({percentage})",

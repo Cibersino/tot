@@ -697,7 +697,6 @@
         "random_value": "무작위로 답할 때의 예상 점수: {percentage}",
         "feedback_title": "피드백",
         "feedback_prefix": "불만 제기:",
-        "summary_aria": "테스트 요약",
         "question_heading": "{number}. {prompt}",
         "incomplete_warning": "평가하기 전에 모든 질문에 답해야 합니다.",
         "result_summary": "{total}개 중 {correct}개 정답({percentage})",

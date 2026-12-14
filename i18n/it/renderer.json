@@ -697,7 +697,6 @@
         "random_value": "Punteggio atteso rispondendo a caso: {percentage}",
         "feedback_title": "Feedback",
         "feedback_prefix": "Per reclami:",
-        "summary_aria": "Riepilogo del test",
         "question_heading": "{number}. {prompt}",
         "incomplete_warning": "Devi rispondere a tutte le domande prima di valutare.",
         "result_summary": "{correct} su {total} corrette ({percentage})",

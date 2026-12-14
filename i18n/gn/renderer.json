@@ -697,7 +697,6 @@
         "random_value": "Puntaje oñeha’arõva reiporavóramo aleatoriamente: {percentage}",
         "feedback_title": "Feedback",
         "feedback_prefix": "Reclamo-pe g̃uarã:",
-        "summary_aria": "Test mombyky",
         "question_heading": "{number}. {prompt}",
         "incomplete_warning": "Embohovái va’erã opaite porandu rehecha mboyve resultado.",
         "result_summary": "{correct} {total}-gui hekopete ({percentage})",

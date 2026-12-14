@@ -697,7 +697,6 @@
         "random_value": "Kaute tūmanako i raro i te matapae matapōkere: {percentage}",
         "feedback_title": "Urupare",
         "feedback_prefix": "Mō ngā amuamu:",
-        "summary_aria": "Whakarāpopoto whakamātautau",
         "question_heading": "{number}. {prompt}",
         "incomplete_warning": "Me whakautu ngā pātai katoa i mua i te aromatawai.",
         "result_summary": "{correct} o te {total} i tika ({percentage})",

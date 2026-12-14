@@ -149,7 +149,6 @@ function createDomHarness(requiredIds, queryElements = {}) {
 
 function createBaseWindow() {
   const translations = {
-    'renderer.reading_test.questions.summary_aria': 'Question summary',
     'renderer.reading_test.result.summary_aria': 'Result summary',
   };
   return {
@@ -233,10 +232,8 @@ test('reading-test questions focuses the first answer and uses Continue when no 
     'readingTestQuestionsCheck',
     'readingTestQuestionsContinue',
     'readingTestQuestionsActions',
-    'readingTestQuestionsSummary',
   ], {
     '.reading-test-questions__actions': 'readingTestQuestionsActions',
-    '.reading-test-questions__meta': 'readingTestQuestionsSummary',
   });
   let onInitData = null;
   const window = {
@@ -273,12 +270,14 @@ test('reading-test questions focuses the first answer and uses Continue when no 
 
   const firstAnswer = dom.elements.readingTestQuestionsForm.querySelector('input[type="radio"]');
   assert.ok(firstAnswer);
+  const card = dom.elements.readingTestQuestionsForm._children[0];
+  const fieldset = card._children[0];
+  assert.equal(card.tagName, 'div');
+  assert.equal(fieldset.tagName, 'fieldset');
+  assert.equal(fieldset._children[0].tagName, 'legend');
+  assert.equal(fieldset._children[0].textContent, 'renderer.reading_test.questions.question_heading');
   assert.equal(firstAnswer.checked, false);
   assert.equal(dom.getActiveElement(), firstAnswer);
-  assert.equal(
-    dom.elements.readingTestQuestionsSummary.getAttribute('aria-label'),
-    'Question summary'
-  );
 
   onInitData({ questions: [] });
   await flushAsyncWork();

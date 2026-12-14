@@ -697,7 +697,6 @@
         "random_value": "Puntuació esperada responent a l’atzar: {percentage}",
         "feedback_title": "Feedback",
         "feedback_prefix": "Per a reclamacions:",
-        "summary_aria": "Resum del test",
         "question_heading": "{number}. {prompt}",
         "incomplete_warning": "Has de respondre totes les preguntes abans d’avaluar.",
         "result_summary": "{correct} de {total} correctes ({percentage})",

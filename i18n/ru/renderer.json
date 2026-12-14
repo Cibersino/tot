@@ -697,7 +697,6 @@
         "random_value": "Ожидаемый результат при случайном угадывании: {percentage}",
         "feedback_title": "Обратная связь",
         "feedback_prefix": "Для жалоб:",
-        "summary_aria": "Сводка теста",
         "question_heading": "{number}. {prompt}",
         "incomplete_warning": "Перед оценкой нужно ответить на все вопросы.",
         "result_summary": "{correct} из {total} правильных ({percentage})",

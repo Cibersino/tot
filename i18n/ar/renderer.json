@@ -697,7 +697,6 @@
         "random_value": "النتيجة المتوقعة عند التخمين العشوائي: {percentage}",
         "feedback_title": "ملاحظات",
         "feedback_prefix": "للشكاوى:",
-        "summary_aria": "ملخص الاختبار",
         "question_heading": "{number}. {prompt}",
         "incomplete_warning": "يجب الإجابة عن كل الأسئلة قبل التقييم.",
         "result_summary": "{correct} من أصل {total} صحيحة ({percentage})",

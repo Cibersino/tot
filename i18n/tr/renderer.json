@@ -697,7 +697,6 @@
         "random_value": "Rastgele tahmin altında beklenen puan: {percentage}",
         "feedback_title": "Geri bildirim",
         "feedback_prefix": "İtirazlar için:",
-        "summary_aria": "Test özeti",
         "question_heading": "{number}. {prompt}",
         "incomplete_warning": "Değerlendirmeden önce tüm sorular yanıtlanmalıdır.",
         "result_summary": "{total} sorudan {correct} doğru ({percentage})",

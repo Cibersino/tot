@@ -697,7 +697,6 @@
         "random_value": "Alama inayotarajiwa kwa kubahatisha bila mpangilio: {percentage}",
         "feedback_title": "Maoni",
         "feedback_prefix": "Kwa malalamiko:",
-        "summary_aria": "Muhtasari wa jaribio",
         "question_heading": "{number}. {prompt}",
         "incomplete_warning": "Maswali yote lazima yajibiwe kabla ya kutathmini.",
         "result_summary": "{correct} kati ya {total} sahihi ({percentage})",

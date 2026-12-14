@@ -697,7 +697,6 @@
         "random_value": "Expected score if person guess at random: {percentage}",
         "feedback_title": "Feedback",
         "feedback_prefix": "For complaints:",
-        "summary_aria": "Test summary",
         "question_heading": "{number}. {prompt}",
         "incomplete_warning": "You must answer all questions before evaluation.",
         "result_summary": "{correct} out of {total} correct ({percentage})",
