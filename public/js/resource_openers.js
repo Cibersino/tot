@@ -8,7 +8,7 @@
   async function request(api, method, destination, errorKey, failureKey) {
     if (!api || typeof api[method] !== 'function') {
       log.warn(`${method} unavailable; resource opening failed:`, destination);
-      return { ok: false, kind: 'unavailable', notificationKey: errorKey };
+      return { ok: false, notificationKey: errorKey };
     }
 
     let result;
@@ -16,16 +16,16 @@
       result = await api[method](destination);
     } catch (error) {
       log.error(`${method} request failed:`, destination, error);
-      return { ok: false, kind: 'request_failed', notificationKey: errorKey };
+      return { ok: false, notificationKey: errorKey };
     }
     if (!result || typeof result !== 'object' || Array.isArray(result)
       || typeof result.ok !== 'boolean') {
       log.error(`${method} returned an invalid result:`, destination, result);
-      return { ok: false, kind: 'invalid_result', notificationKey: errorKey };
+      return { ok: false, notificationKey: errorKey };
     }
     if (result.ok) return { ok: true };
     log.warn(`${method} blocked or failed:`, destination, result);
-    return { ok: false, kind: 'rejected', reason: result.reason, notificationKey: failureKey(result.reason) };
+    return { ok: false, notificationKey: failureKey(result.reason) };
   }
 
   function openExternalUrl(api, url) {

@@ -18,17 +18,20 @@ test('resource opening preserves providers and distinguishes bridge outcomes', a
     openExternalUrl(url) { assert.equal(this, provider); assert.equal(url, 'https://example.com/'); return { ok: true }; },
     openAppDoc(key) { assert.equal(this, provider); assert.equal(key, 'privacy-policy'); return { ok: false, reason: 'not_found' }; },
   };
-  assert.equal((await openers.openExternalUrl(provider, 'https://example.com/')).ok, true);
-  assert.equal((await openers.openAppDoc(provider, 'privacy-policy')).notificationKey, 'renderer.info.appdoc.missing');
-  for (const [api, kind, key] of [
-    [{}, 'unavailable', 'renderer.info.external.error'],
-    [{ openExternalUrl: () => ({ ok: false, reason: 'blocked' }) }, 'rejected', 'renderer.info.external.blocked'],
-    [{ openExternalUrl: () => ({ ok: 'true' }) }, 'invalid_result', 'renderer.info.external.error'],
-    [{ openExternalUrl: () => { throw new Error('sync'); } }, 'request_failed', 'renderer.info.external.error'],
-    [{ openExternalUrl: () => Promise.reject(new Error('async')) }, 'request_failed', 'renderer.info.external.error'],
+  const success = await openers.openExternalUrl(provider, 'https://example.com/');
+  assert.equal(success.ok, true);
+  const missing = await openers.openAppDoc(provider, 'privacy-policy');
+  assert.equal(missing.ok, false);
+  assert.equal(missing.notificationKey, 'renderer.info.appdoc.missing');
+  for (const [api, key] of [
+    [{}, 'renderer.info.external.error'],
+    [{ openExternalUrl: () => ({ ok: false, reason: 'blocked' }) }, 'renderer.info.external.blocked'],
+    [{ openExternalUrl: () => ({ ok: 'true' }) }, 'renderer.info.external.error'],
+    [{ openExternalUrl: () => { throw new Error('sync'); } }, 'renderer.info.external.error'],
+    [{ openExternalUrl: () => Promise.reject(new Error('async')) }, 'renderer.info.external.error'],
   ]) {
     const outcome = await openers.openExternalUrl(api, 'https://example.com/');
-    assert.equal(outcome.kind, kind);
+    assert.equal(outcome.ok, false);
     assert.equal(outcome.notificationKey, key);
   }
   assert.equal(diagnostics.length, 6);
