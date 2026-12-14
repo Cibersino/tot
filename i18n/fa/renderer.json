@@ -382,6 +382,11 @@
         },
         "replace_timeout": "زمان جایگزینی تمام شد. دوباره تلاش کنید.",
         "status_no_matches": "موردی یافت نشد",
+        "status_searching": "در حال جست‌وجو…",
+        "status_unavailable": "جست‌وجو در دسترس نیست",
+        "status_match_position": "مورد {current} از {total}",
+        "status_match_count_one": "{count} مورد",
+        "status_match_count": "{count} مورد",
         "status_empty_query": "برای جست‌وجو تایپ کنید"
       },
       "alerts": {

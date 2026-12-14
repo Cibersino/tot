@@ -382,6 +382,11 @@
         },
         "replace_timeout": "La custión de reemplazo se demoró mucho. Inténtalo de nuevo.",
         "status_no_matches": "No pillamos niuna custión",
+        "status_searching": "Buscando…",
+        "status_unavailable": "Búsqueda no disponible",
+        "status_match_position": "Coincidencia {current} de {total}",
+        "status_match_count_one": "{count} coincidencia",
+        "status_match_count": "{count} coincidencias",
         "status_empty_query": "Escribe algo po"
       },
       "alerts": {

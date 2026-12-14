@@ -382,6 +382,11 @@
         },
         "replace_timeout": "تبدیلی کا وقت ختم ہو گیا۔ دوبارہ کوشش کریں۔",
         "status_no_matches": "کوئی مماثلت نہیں",
+        "status_searching": "تلاش جاری ہے…",
+        "status_unavailable": "تلاش دستیاب نہیں",
+        "status_match_position": "مماثل نتیجہ {current}، کل {total}",
+        "status_match_count_one": "{count} مماثل نتیجہ",
+        "status_match_count": "{count} مماثل نتائج",
         "status_empty_query": "تلاش کے لیے لکھیں"
       },
       "alerts": {

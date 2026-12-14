@@ -382,6 +382,11 @@
         },
         "replace_timeout": "انتهت مهلة الاستبدال. حاول مرة أخرى.",
         "status_no_matches": "لا توجد مطابقات",
+        "status_searching": "جارٍ البحث…",
+        "status_unavailable": "البحث غير متاح",
+        "status_match_position": "المطابقة {current} من {total}",
+        "status_match_count_one": "عدد المطابقات: {count}",
+        "status_match_count": "عدد المطابقات: {count}",
         "status_empty_query": "اكتب للبحث"
       },
       "alerts": {

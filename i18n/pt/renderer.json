@@ -382,6 +382,11 @@
         },
         "replace_timeout": "A substituição demorou demais. Tente novamente.",
         "status_no_matches": "Sem correspondências",
+        "status_searching": "Buscando...",
+        "status_unavailable": "Busca indisponível",
+        "status_match_position": "Correspondência {current} de {total}",
+        "status_match_count_one": "{count} correspondência",
+        "status_match_count": "{count} correspondências",
         "status_empty_query": "Digite para buscar"
       },
       "alerts": {

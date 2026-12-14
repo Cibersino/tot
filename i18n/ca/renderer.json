@@ -382,6 +382,11 @@
         },
         "replace_timeout": "La substitució ha trigat massa. Torna-ho a provar.",
         "status_no_matches": "Sense coincidències",
+        "status_searching": "Cercant…",
+        "status_unavailable": "Cerca no disponible",
+        "status_match_position": "Coincidència {current} de {total}",
+        "status_match_count_one": "{count} coincidència",
+        "status_match_count": "{count} coincidències",
         "status_empty_query": "Escriu per cercar"
       },
       "alerts": {

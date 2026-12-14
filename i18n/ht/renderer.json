@@ -382,6 +382,11 @@
         },
         "replace_timeout": "Ranplasman an pran twòp tan. Eseye ankò.",
         "status_no_matches": "Pa gen korespondans",
+        "status_searching": "Rechèch ap fèt…",
+        "status_unavailable": "Rechèch pa disponib",
+        "status_match_position": "Korespondans {current} sou {total}",
+        "status_match_count_one": "{count} korespondans",
+        "status_match_count": "{count} korespondans",
         "status_empty_query": "Ekri pou chèche"
       },
       "alerts": {

@@ -382,6 +382,11 @@
         },
         "replace_timeout": "替换超时。请重试。",
         "status_no_matches": "没有匹配项",
+        "status_searching": "正在查找…",
+        "status_unavailable": "查找不可用",
+        "status_match_position": "第 {current} 个匹配项，共 {total} 个",
+        "status_match_count_one": "{count} 个匹配项",
+        "status_match_count": "{count} 个匹配项",
         "status_empty_query": "输入内容以搜索"
       },
       "alerts": {

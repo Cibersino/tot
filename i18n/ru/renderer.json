@@ -382,6 +382,11 @@
         },
         "replace_timeout": "Замена заняла слишком много времени. Попробуйте еще раз.",
         "status_no_matches": "Совпадений нет",
+        "status_searching": "Поиск…",
+        "status_unavailable": "Поиск недоступен",
+        "status_match_position": "Совпадение {current} из {total}",
+        "status_match_count_one": "{count} совпадение",
+        "status_match_count": "Совпадений: {count}",
         "status_empty_query": "Введите запрос для поиска"
       },
       "alerts": {

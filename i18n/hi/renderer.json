@@ -382,6 +382,11 @@
         },
         "replace_timeout": "बदलाव में बहुत समय लगा। फिर प्रयास करें।",
         "status_no_matches": "कोई मिलान नहीं",
+        "status_searching": "खोज जारी है…",
+        "status_unavailable": "खोज उपलब्ध नहीं है",
+        "status_match_position": "कुल {total} में से मिलान {current}",
+        "status_match_count_one": "{count} मिलान",
+        "status_match_count": "{count} मिलान",
         "status_empty_query": "खोजने के लिए लिखें"
       },
       "alerts": {

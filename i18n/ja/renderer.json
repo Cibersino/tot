@@ -382,6 +382,11 @@
         },
         "replace_timeout": "置換に時間がかかりすぎました。もう一度お試しください。",
         "status_no_matches": "一致なし",
+        "status_searching": "検索中…",
+        "status_unavailable": "検索できません",
+        "status_match_position": "一致 {total} 件中 {current} 件目",
+        "status_match_count_one": "{count} 件一致",
+        "status_match_count": "{count} 件一致",
         "status_empty_query": "検索語を入力してください"
       },
       "alerts": {

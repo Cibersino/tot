@@ -382,6 +382,11 @@
         },
         "replace_timeout": "Lantintañax sinti jayaw tukuwayi. Wasitat yant’am.",
         "status_no_matches": "Janiw jakthapiwix utjkiti",
+        "status_searching": "Thaqaski…",
+        "status_unavailable": "Janiw thaqañjamäkiti",
+        "status_match_position": "Jakthapiwi {current}, taqpacha {total}",
+        "status_match_count_one": "{count} jakthapiwi",
+        "status_match_count": "{count} jakthapiwi",
         "status_empty_query": "Thaqañatak qillqt’am"
       },
       "alerts": {

@@ -382,6 +382,11 @@
         },
         "replace_timeout": "La sostituzione ha richiesto troppo tempo. Riprova.",
         "status_no_matches": "Nessuna corrispondenza",
+        "status_searching": "Ricerca in corso…",
+        "status_unavailable": "Ricerca non disponibile",
+        "status_match_position": "Corrispondenza {current} di {total}",
+        "status_match_count_one": "{count} corrispondenza",
+        "status_match_count": "{count} corrispondenze",
         "status_empty_query": "Digita per cercare"
       },
       "alerts": {

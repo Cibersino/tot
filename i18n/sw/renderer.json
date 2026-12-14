@@ -382,6 +382,11 @@
         },
         "replace_timeout": "Muda wa kubadilisha umeisha. Jaribu tena.",
         "status_no_matches": "Hakuna ulinganifu",
+        "status_searching": "Inatafuta…",
+        "status_unavailable": "Utafutaji haupatikani",
+        "status_match_position": "Ulinganifu wa {current} kati ya {total}",
+        "status_match_count_one": "Idadi ya ulinganifu: {count}",
+        "status_match_count": "Idadi ya ulinganifu: {count}",
         "status_empty_query": "Andika ili kutafuta"
       },
       "alerts": {

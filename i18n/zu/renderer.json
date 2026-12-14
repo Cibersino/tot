@@ -382,6 +382,11 @@
         },
         "replace_timeout": "Ukubuyisela kuthathe isikhathi eside. Zama futhi.",
         "status_no_matches": "Akukho okufanayo",
+        "status_searching": "Iyasesha…",
+        "status_unavailable": "Ukusesha akutholakali",
+        "status_match_position": "Okufanayo: {current} kokungu-{total}",
+        "status_match_count_one": "Okufanayo: {count}",
+        "status_match_count": "Okufanayo: {count}",
         "status_empty_query": "Bhala ukuze useshe"
       },
       "alerts": {

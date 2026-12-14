@@ -382,6 +382,11 @@
         },
         "replace_timeout": "Ersetzen hat zu lange gedauert. Bitte erneut versuchen.",
         "status_no_matches": "Keine Treffer",
+        "status_searching": "Suche läuft…",
+        "status_unavailable": "Suche nicht verfügbar",
+        "status_match_position": "Treffer {current} von {total}",
+        "status_match_count_one": "{count} Treffer",
+        "status_match_count": "{count} Treffer",
         "status_empty_query": "Zum Suchen tippen"
       },
       "alerts": {

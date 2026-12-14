@@ -382,6 +382,11 @@
         },
         "replace_timeout": "Ñemyengovia ipukueterei. Eha’ã jey.",
         "status_no_matches": "Ndaipóri ojojáva",
+        "status_searching": "Ojeheka hína…",
+        "status_unavailable": "Ndaikatúi ojeheka",
+        "status_match_position": "Ojojáva {current}, opaite {total}",
+        "status_match_count_one": "{count} ojojáva",
+        "status_match_count": "{count} ojojáva",
         "status_empty_query": "Ehai eheka hag̃ua"
       },
       "alerts": {

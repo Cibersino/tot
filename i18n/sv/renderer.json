@@ -382,6 +382,11 @@
         },
         "replace_timeout": "Ersättningen tog för lång tid. Försök igen.",
         "status_no_matches": "Inga träffar",
+        "status_searching": "Söker…",
+        "status_unavailable": "Sökning inte tillgänglig",
+        "status_match_position": "Träff {current} av {total}",
+        "status_match_count_one": "{count} träff",
+        "status_match_count": "{count} träffar",
         "status_empty_query": "Skriv för att söka"
       },
       "alerts": {

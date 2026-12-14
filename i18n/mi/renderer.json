@@ -382,6 +382,11 @@
         },
         "replace_timeout": "Kua pau te wā mō te whakakapi. Ngana anō.",
         "status_no_matches": "Kāore he ōritenga",
+        "status_searching": "E kimi ana…",
+        "status_unavailable": "Kāore e taea te kimi",
+        "status_match_position": "Ōritenga {current}, tapeke {total}",
+        "status_match_count_one": "{count} ōritenga",
+        "status_match_count": "{count} ōritenga",
         "status_empty_query": "Patohia hei kimi"
       },
       "alerts": {

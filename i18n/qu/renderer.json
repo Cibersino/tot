@@ -382,6 +382,11 @@
         },
         "replace_timeout": "Tikrayqa ancha unayta hap'irqan. Wakmanta ruwapay.",
         "status_no_matches": "Mana tinkuyniyuq",
+        "status_searching": "Maskachkan…",
+        "status_unavailable": "Manam maskayta atikunchu",
+        "status_match_position": "Tinkuynin {current}, llapan {total}",
+        "status_match_count_one": "{count} tinkuynin",
+        "status_match_count": "{count} tinkuynin",
         "status_empty_query": "Maskanapaq qillqay"
       },
       "alerts": {

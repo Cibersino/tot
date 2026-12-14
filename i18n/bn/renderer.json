@@ -382,6 +382,11 @@
         },
         "replace_timeout": "প্রতিস্থাপনে সময় শেষ। আবার চেষ্টা করুন।",
         "status_no_matches": "কোনও মিল নেই",
+        "status_searching": "খোঁজা হচ্ছে…",
+        "status_unavailable": "খোঁজা সম্ভব নয়",
+        "status_match_position": "মোট {total}টি মিলের মধ্যে {current} নম্বর",
+        "status_match_count_one": "{count}টি মিল",
+        "status_match_count": "{count}টি মিল",
         "status_empty_query": "খুঁজতে লিখুন"
       },
       "alerts": {

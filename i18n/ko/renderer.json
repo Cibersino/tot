@@ -382,6 +382,11 @@
         },
         "replace_timeout": "바꾸기 시간이 초과되었습니다. 다시 시도하세요.",
         "status_no_matches": "일치 항목 없음",
+        "status_searching": "검색 중…",
+        "status_unavailable": "검색할 수 없음",
+        "status_match_position": "일치 항목 {total}개 중 {current}번째",
+        "status_match_count_one": "일치 항목 {count}개",
+        "status_match_count": "일치 항목 {count}개",
         "status_empty_query": "검색어를 입력하세요"
       },
       "alerts": {

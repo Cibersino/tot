@@ -382,6 +382,11 @@
         },
         "replace_timeout": "Thay thế quá thời gian. Hãy thử lại.",
         "status_no_matches": "Không có kết quả",
+        "status_searching": "Đang tìm kiếm…",
+        "status_unavailable": "Không thể tìm kiếm",
+        "status_match_position": "Kết quả thứ {current} trong tổng số {total}",
+        "status_match_count_one": "{count} kết quả",
+        "status_match_count": "{count} kết quả",
         "status_empty_query": "Nhập để tìm kiếm"
       },
       "alerts": {

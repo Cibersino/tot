@@ -382,6 +382,11 @@
         },
         "replace_timeout": "Ordezteko eragiketak denbora gehiegi hartu du. Saiatu berriro.",
         "status_no_matches": "Ez dago bat-etortzerik",
+        "status_searching": "Bilatzen…",
+        "status_unavailable": "Bilaketa ez dago erabilgarri",
+        "status_match_position": "{total} bat-etortzetik {current}.a",
+        "status_match_count_one": "{count} bat-etortze",
+        "status_match_count": "{count} bat-etortze",
         "status_empty_query": "Idatzi bilatzeko"
       },
       "alerts": {
