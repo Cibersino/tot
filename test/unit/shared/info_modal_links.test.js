@@ -296,7 +296,6 @@ test('Info screenshot enhancements survive content replacement with one delegate
   assert.equal(firstButton.tagName.toLowerCase(), 'button');
   assert.equal(firstButton.type, 'button');
   assert.equal(firstButton.getAttribute('aria-haspopup'), 'dialog');
-  assert.equal(firstButton.getAttribute('aria-labelledby'), `${firstButton._children[0].id} ${firstScreenshot.id}`);
   assert.equal(firstButton._children[0].textContent, 'Enlarge image:');
   assert.equal(firstButton._children[0].getAttribute('lang'), 'en');
   assert.equal(firstScreenshot.alt, 'Example screenshot');

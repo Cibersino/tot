@@ -37,7 +37,6 @@
   let lightboxImageEl = null;
   let lightboxCloseButtonEl = null;
   let infoContainer = null;
-  let screenshotId = 0;
 
   function ensureLightbox() {
     if (lightboxEl) return lightboxEl;
@@ -184,14 +183,10 @@
       button.type = 'button';
       button.className = 'info-media-open';
       button.setAttribute('aria-haspopup', 'dialog');
-      screenshotId += 1;
       const label = document.createElement('span');
       label.className = 'info-media-open-label main-accessible-description';
-      label.id = `info-media-open-label-${screenshotId}`;
       label.textContent = tRenderer('renderer.info.media_lightbox.open_aria');
       label.setAttribute('lang', document.documentElement.lang);
-      if (!screenshot.id) screenshot.id = `info-media-image-${screenshotId}`;
-      button.setAttribute('aria-labelledby', `${label.id} ${screenshot.id}`);
       screenshot.before(button);
       button.appendChild(label);
       button.appendChild(screenshot);
