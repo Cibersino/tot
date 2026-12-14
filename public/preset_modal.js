@@ -43,6 +43,7 @@
     // DOM references and required bootstrap guard
     // =============================================================================
     const headingEl = document.getElementById('presetHeading');
+    const formEl = document.getElementById('presetForm');
     const nameEl = document.getElementById('presetName');
     const wpmEl = document.getElementById('presetWpm');
     const descEl = document.getElementById('presetDesc');
@@ -51,7 +52,7 @@
     const charCountEl = document.getElementById('charCount');
     const hintEl = document.querySelector('.hint');
 
-    if (!headingEl || !nameEl || !wpmEl || !descEl || !btnSave || !btnCancel || !charCountEl) {
+    if (!headingEl || !formEl || !nameEl || !wpmEl || !descEl || !btnSave || !btnCancel || !charCountEl) {
       log.error('BOOTSTRAP: required preset modal DOM unavailable; initialization cannot continue.');
       if (typeof window.close === 'function') window.close();
       return;
@@ -429,8 +430,9 @@
       }
     });
 
-    btnSave.addEventListener('click', async () => {
-      if (presetI18nTerminal) return;
+    formEl.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (presetI18nTerminal || presetInitializationAborted || !presetInitialPayloadPresentationEstablished) return;
       const preset = buildPresetFromInputs();
       if (!preset) return;
 
