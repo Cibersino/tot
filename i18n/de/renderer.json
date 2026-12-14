@@ -68,6 +68,8 @@
         "reset_presets": "Standard-Presets wiederherstellen",
         "text_time_calculator": "Schnellrechner öffnen",
         "help_button": "Zeigen Sie einen nützlichen Tipp an",
+        "crono_start": "Stoppuhr starten",
+        "crono_pause": "Stoppuhr pausieren",
         "crono_reset": "Stoppuhr zurücksetzen",
         "floating_window": "Schwebendes Fenster"
       },

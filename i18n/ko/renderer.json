@@ -68,6 +68,8 @@
         "reset_presets": "기본 프리셋 복원",
         "text_time_calculator": "빠른 계산기 열기",
         "help_button": "유용한 팁 표시",
+        "crono_start": "스톱워치 시작",
+        "crono_pause": "스톱워치 일시정지",
         "crono_reset": "스톱워치 재설정",
         "floating_window": "플로팅 창"
       },

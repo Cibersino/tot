@@ -68,6 +68,8 @@
         "reset_presets": "Dejar los presets como venían",
         "text_time_calculator": "Abrir la calculadora rápida",
         "help_button": "Informeishon",
+        "crono_start": "Iniciar cronómetro",
+        "crono_pause": "Pausar cronómetro",
         "crono_reset": "Reiniciar el reloj",
         "floating_window": "Cronómetro Porfiado"
       },

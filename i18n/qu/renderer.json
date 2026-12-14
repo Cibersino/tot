@@ -68,6 +68,8 @@
         "reset_presets": "Kikinmanta wakichisqas nisqata kutichiy",
         "text_time_calculator": "Utqay yupana kichay",
         "help_button": "Allin yuyaychayta rikuchiy",
+        "crono_start": "Pachayupaqta qallariy",
+        "crono_pause": "Pachayupaqta samachiy",
         "crono_reset": "Pachayupaqta wakmanta qallariy",
         "floating_window": "Wayraqpi puriq pachayupaq"
       },

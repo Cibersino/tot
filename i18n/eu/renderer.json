@@ -68,6 +68,8 @@
         "reset_presets": "Leheneratu aurrezarpen lehenetsiak",
         "text_time_calculator": "Ireki kalkulagailu azkarra",
         "help_button": "Erakutsi aholku erabilgarria",
+        "crono_start": "Hasi kronometroa",
+        "crono_pause": "Pausatu kronometroa",
         "crono_reset": "Berrezarri kronometroa",
         "floating_window": "Leiho flotatzailea"
       },

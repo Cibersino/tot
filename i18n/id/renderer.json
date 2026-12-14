@@ -68,6 +68,8 @@
         "reset_presets": "Pulihkan preset bawaan",
         "text_time_calculator": "Buka kalkulator cepat",
         "help_button": "Tampilkan tip berguna",
+        "crono_start": "Mulai stopwatch",
+        "crono_pause": "Jeda stopwatch",
         "crono_reset": "Reset stopwatch",
         "floating_window": "Jendela mengambang"
       },

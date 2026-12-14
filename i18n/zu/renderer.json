@@ -68,6 +68,8 @@
         "reset_presets": "Buyisela amaphrezethi azenzakalelayo",
         "text_time_calculator": "Vula ikhalekhuletha esheshayo",
         "help_button": "Bonisa icebiso eliwusizo",
+        "crono_start": "Qalisa isibali-sikhathi",
+        "crono_pause": "Misa isibali-sikhathi okwesikhashana",
         "crono_reset": "Setha kabusha isibali-sikhathi",
         "floating_window": "Iwindi elintantayo"
       },

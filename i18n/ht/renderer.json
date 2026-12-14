@@ -68,6 +68,8 @@
         "reset_presets": "Retabli preset pa defo yo",
         "text_time_calculator": "Louvri kalkilatris rapid",
         "help_button": "Montre yon konsèy itil",
+        "crono_start": "Kòmanse kwonomèt la",
+        "crono_pause": "Mete kwonomèt la an poz",
         "crono_reset": "Reyajiste kwonomèt",
         "floating_window": "Fenèt flòtan"
       },

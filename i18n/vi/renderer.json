@@ -68,6 +68,8 @@
         "reset_presets": "Khôi phục preset mặc định",
         "text_time_calculator": "Mở máy tính nhanh",
         "help_button": "Hiển thị một mẹo hữu ích",
+        "crono_start": "Bắt đầu đồng hồ bấm giờ",
+        "crono_pause": "Tạm dừng đồng hồ bấm giờ",
         "crono_reset": "Đặt lại đồng hồ bấm giờ",
         "floating_window": "Cửa sổ nổi"
       },

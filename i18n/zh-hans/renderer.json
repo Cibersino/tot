@@ -68,6 +68,8 @@
         "reset_presets": "恢复默认预设",
         "text_time_calculator": "打开快速计算器",
         "help_button": "显示有用提示",
+        "crono_start": "启动秒表",
+        "crono_pause": "暂停秒表",
         "crono_reset": "重置秒表",
         "floating_window": "悬浮窗口"
       },

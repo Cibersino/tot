@@ -68,6 +68,8 @@
         "reset_presets": "Bring back default presets",
         "text_time_calculator": "Open quick calculator",
         "help_button": "Show useful tip",
+        "crono_start": "Start di stopwatch",
+        "crono_pause": "Pause di stopwatch",
         "crono_reset": "Reset di stopwatch",
         "floating_window": "Floating Stopwatch"
       },

@@ -68,6 +68,8 @@
         "reset_presets": "デフォルトプリセットを復元",
         "text_time_calculator": "クイック計算機を開く",
         "help_button": "役立つヒントを表示",
+        "crono_start": "ストップウォッチを開始",
+        "crono_pause": "ストップウォッチを一時停止",
         "crono_reset": "ストップウォッチをリセット",
         "floating_window": "フローティングウィンドウ"
       },

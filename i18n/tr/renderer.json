@@ -68,6 +68,8 @@
         "reset_presets": "Varsayılan ön ayarları geri yükle",
         "text_time_calculator": "Hızlı hesaplayıcıyı aç",
         "help_button": "Yararlı bir ipucu göster",
+        "crono_start": "Kronometreyi başlat",
+        "crono_pause": "Kronometreyi duraklat",
         "crono_reset": "Kronometreyi sıfırla",
         "floating_window": "Yüzen pencere"
       },

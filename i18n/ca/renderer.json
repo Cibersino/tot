@@ -68,6 +68,8 @@
         "reset_presets": "Restaurar els presets per defecte",
         "text_time_calculator": "Obre la calculadora ràpida",
         "help_button": "Mostrar un consell útil",
+        "crono_start": "Iniciar el cronòmetre",
+        "crono_pause": "Pausar el cronòmetre",
         "crono_reset": "Reiniciar el cronòmetre",
         "floating_window": "Finestra flotant"
       },

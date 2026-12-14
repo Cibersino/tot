@@ -68,6 +68,8 @@
         "reset_presets": "Återställ standardförinställningar",
         "text_time_calculator": "Öppna snabbkalkylator",
         "help_button": "Visa ett användbart tips",
+        "crono_start": "Starta stoppuret",
+        "crono_pause": "Pausa stoppuret",
         "crono_reset": "Nollställ stoppuret",
         "floating_window": "Flytande fönster"
       },

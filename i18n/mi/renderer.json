@@ -68,6 +68,8 @@
         "reset_presets": "Whakahoki i ngā preset taunoa",
         "text_time_calculator": "Whakatūwhera tātaitai tere",
         "help_button": "Whakaatu i tētahi tīwhiri whaihua",
+        "crono_start": "Tīmata i te matawā",
+        "crono_pause": "Whakatā i te matawā",
         "crono_reset": "Tautuhi anō i te matawā",
         "floating_window": "Matapihi mānu"
       },

@@ -68,6 +68,8 @@
         "reset_presets": "ڈیفالٹ پری سیٹس بحال کریں",
         "text_time_calculator": "فوری کیلکولیٹر کھولیں",
         "help_button": "ایک مفید ٹپ دکھائیں",
+        "crono_start": "اسٹاپ واچ شروع کریں",
+        "crono_pause": "اسٹاپ واچ عارضی طور پر روکیں",
         "crono_reset": "اسٹاپ واچ ری سیٹ کریں",
         "floating_window": "تیرتی ہوئی ونڈو"
       },

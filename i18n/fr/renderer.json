@@ -68,6 +68,8 @@
         "reset_presets": "Restaurer les presets par défaut",
         "text_time_calculator": "Ouvrir la calculatrice rapide",
         "help_button": "Afficher une astuce",
+        "crono_start": "Démarrer le chronomètre",
+        "crono_pause": "Mettre le chronomètre en pause",
         "crono_reset": "Réinitialiser le chronomètre",
         "floating_window": "Fenêtre flottante"
       },

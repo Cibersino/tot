@@ -68,6 +68,8 @@
         "reset_presets": "還原預設值",
         "text_time_calculator": "開啟快速計算器",
         "help_button": "顯示實用提示",
+        "crono_start": "啟動碼錶",
+        "crono_pause": "暫停碼錶",
         "crono_reset": "重設碼錶",
         "floating_window": "浮動視窗"
       },

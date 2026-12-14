@@ -68,6 +68,8 @@
         "reset_presets": "بازگرداندن پیش‌تنظیم‌های پیش‌فرض",
         "text_time_calculator": "باز کردن ماشین‌حساب سریع",
         "help_button": "نمایش یک نکته مفید",
+        "crono_start": "شروع کرنومتر",
+        "crono_pause": "توقف موقت کرنومتر",
         "crono_reset": "بازنشانی کرنومتر",
         "floating_window": "پنجره شناور"
       },

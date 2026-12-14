@@ -68,6 +68,8 @@
         "reset_presets": "Rejesha preseti chaguo-msingi",
         "text_time_calculator": "Fungua kikokotoo cha haraka",
         "help_button": "Onyesha kidokezo muhimu",
+        "crono_start": "Anzisha kipima muda",
+        "crono_pause": "Sitisha kipima muda kwa muda",
         "crono_reset": "Simamisha na weka upya kipima muda",
         "floating_window": "Kipima Muda Kinachoelea"
       },
