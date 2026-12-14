@@ -417,7 +417,8 @@ test('empty popup remains open without exposing an empty listbox or a fictitious
   assert.equal(controller.isOpen(), true);
   assert.equal(popup.hidden, false);
   assert.equal(listbox.hidden, true);
-  assert.equal(status.hidden, true);
+  assert.equal(status.hidden, false);
+  assert.equal(status.textContent, '');
   assert.equal(announcement.getAttribute('role'), 'status');
   assert.equal(announcement.textContent, '');
   assert.equal(input.getAttribute('aria-expanded'), 'false');
@@ -426,6 +427,11 @@ test('empty popup remains open without exposing an empty listbox or a fictitious
   assert.equal(status.textContent, 'No presets');
   assert.equal(status.getAttribute('aria-hidden'), 'true');
   assert.equal(announcement.textContent, 'No presets');
+  controller.update({ noResultsLabel: '' });
+  assert.equal(status.hidden, false);
+  assert.equal(status.textContent, '');
+  assert.equal(announcement.textContent, '');
+  controller.update({ noResultsLabel: 'No presets' });
   controller.close();
   assert.equal(announcement.textContent, '');
   controller.open();

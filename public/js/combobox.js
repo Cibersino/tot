@@ -135,11 +135,6 @@
     status.setAttribute('aria-hidden', 'true');
     status.hidden = true;
 
-    const emptySpace = document.createElement('div');
-    emptySpace.className = 'renderer-combobox__status';
-    emptySpace.setAttribute('aria-hidden', 'true');
-    emptySpace.hidden = true;
-
     const announcement = document.createElement('div');
     announcement.className = 'renderer-combobox__announcement';
     announcement.setAttribute('role', 'status');
@@ -148,7 +143,6 @@
     host.appendChild(popup);
     popup.appendChild(listbox);
     popup.appendChild(status);
-    popup.appendChild(emptySpace);
     host.appendChild(announcement);
 
     // =============================================================================
@@ -269,11 +263,10 @@
       input.setAttribute('aria-expanded', hasOptions ? 'true' : 'false');
       popup.hidden = !isOpen;
       listbox.hidden = !hasOptions;
-      status.hidden = !isOpen || hasOptions || !noResultsLabel;
+      status.hidden = !isOpen || hasOptions;
       const statusText = status.hidden ? '' : noResultsLabel;
       if (status.textContent !== statusText) status.textContent = statusText;
       if (announcement.textContent !== statusText) announcement.textContent = statusText;
-      emptySpace.hidden = !isOpen || hasOptions || !!noResultsLabel;
       if (isOpen) {
         renderOptions();
       } else {
