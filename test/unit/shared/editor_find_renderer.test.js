@@ -70,6 +70,7 @@ function createHarness({
   const subscriptions = {};
   const windowListeners = {};
   const transitionLanguages = [];
+  let activeLanguage = 'en';
   let reporterCalls = 0;
   let releaseHeldTransition = null;
   let resolveHeldTransitionReached = null;
@@ -146,10 +147,15 @@ function createHarness({
             resolveHeldTransitionReached();
             await heldTransition;
           }
+          activeLanguage = language;
           if (typeof applyTranslations === 'function') await applyTranslations({ language, restoring: false });
         },
         tRenderer(key) {
           return key;
+        },
+        resolveUserTextDirection(value) {
+          if (!value) return activeLanguage === 'ar' ? 'rtl' : 'ltr';
+          return /^[\u0590-\u08ff]/u.test(value) ? 'rtl' : 'ltr';
         },
       } : undefined,
       RendererIcons: {
@@ -378,6 +384,7 @@ test('find controls apply explicit names and replace descriptions without visual
   const harness = createHarness();
 
   await bootstrapReady();
+  assert.equal(harness.elements.findToggle.getAttribute('aria-expanded'), 'false');
 
   [
     ['findToggle', 'renderer.editor.editor_find.names.show_replace'],
@@ -420,6 +427,16 @@ test('find controls apply explicit names and replace descriptions without visual
     'renderer.editor.editor_find.names.hide_replace'
   );
   assert.equal(harness.elements.findToggle.getAttribute('data-tot-tooltip'), null);
+  assert.equal(harness.elements.findToggle.getAttribute('aria-expanded'), 'true');
+  harness.subscriptions.state({
+    query: 'demo',
+    matches: 1,
+    activeMatchOrdinal: 1,
+    finalUpdate: true,
+    expanded: false,
+    busy: false,
+  });
+  assert.equal(harness.elements.findToggle.getAttribute('aria-expanded'), 'false');
 });
 
 test('find window serializes overlapping language settings updates', async () => {
@@ -455,7 +472,7 @@ test('initial Main state is projected before a bootstrap-pending focus intent is
   await harness.waitForInitialSettingsRequest();
 
   harness.subscriptions.init({
-    query: 'needle',
+    query: 'שלום',
     matches: 1,
     activeMatchOrdinal: 1,
     finalUpdate: true,
@@ -469,7 +486,8 @@ test('initial Main state is projected before a bootstrap-pending focus intent is
   harness.releaseInitialSettings();
   await bootstrapReady();
 
-  assert.equal(harness.elements.findQuery.value, 'needle');
+  assert.equal(harness.elements.findQuery.value, 'שלום');
+  assert.equal(harness.elements.findQuery.getAttribute('dir'), 'rtl');
   assert.equal(harness.elements.findQuery.focusCount, 1);
   assert.equal(harness.elements.findQuery.selectCount, 1);
 });
@@ -554,15 +572,16 @@ test('later translation presentation preserves an in-progress query until Main p
   const harness = createHarness({ holdTransitionLanguage: 'es' });
   await bootstrapReady();
 
-  harness.elements.findQuery.value = 'needle';
+  harness.elements.findQuery.value = 'שלום';
   harness.elements.findQuery.listeners.input();
   const transition = harness.subscriptions.settingsChanged({ language: 'es' });
   await harness.waitForHeldTransition();
   harness.releaseHeldTransition();
   await transition;
 
-  assert.deepEqual(harness.queryCalls, ['needle']);
-  assert.equal(harness.elements.findQuery.value, 'needle');
+  assert.deepEqual(harness.queryCalls, ['שלום']);
+  assert.equal(harness.elements.findQuery.value, 'שלום');
+  assert.equal(harness.elements.findQuery.getAttribute('dir'), 'rtl');
 
   harness.subscriptions.state({
     query: 'authoritative query',
@@ -574,6 +593,28 @@ test('later translation presentation preserves an in-progress query until Main p
   });
 
   assert.equal(harness.elements.findQuery.value, 'authoritative query');
+  assert.equal(harness.elements.findQuery.getAttribute('dir'), 'ltr');
+});
+
+test('find inputs resolve direction independently for editing and language changes', async () => {
+  const harness = createHarness();
+  await bootstrapReady();
+
+  assert.equal(harness.elements.findQuery.getAttribute('dir'), 'ltr');
+  assert.equal(harness.elements.findReplace.getAttribute('dir'), 'ltr');
+  harness.elements.findQuery.value = 'שלום';
+  harness.elements.findQuery.listeners.input();
+  harness.elements.findReplace.value = 'replacement';
+  harness.elements.findReplace.listeners.input();
+  assert.equal(harness.elements.findQuery.getAttribute('dir'), 'rtl');
+  assert.equal(harness.elements.findReplace.getAttribute('dir'), 'ltr');
+
+  harness.elements.findReplace.value = '';
+  harness.elements.findReplace.listeners.input();
+  await harness.subscriptions.settingsChanged({ language: 'ar' });
+  assert.equal(harness.elements.findQuery.value, 'שלום');
+  assert.equal(harness.elements.findQuery.getAttribute('dir'), 'rtl');
+  assert.equal(harness.elements.findReplace.getAttribute('dir'), 'rtl');
 });
 
 test('find window does not apply init or state after terminal i18n failure', async () => {
@@ -608,7 +649,7 @@ test('find window does not apply init or state after terminal i18n failure', asy
   harness.subscriptions.focusTarget({ target: 'replace', selectAll: true });
 
   assert.equal(harness.elements.findQuery.value, '');
-  assert.equal(harness.elements.findWrap.getAttribute('data-expanded'), null);
+  assert.equal(harness.elements.findToggle.getAttribute('aria-expanded'), 'false');
   assert.equal(harness.elements.findReplace.focusCount, 0);
 });
 

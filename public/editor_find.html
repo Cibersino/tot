@@ -14,14 +14,10 @@
   <link rel="stylesheet" href="editor_find.css" />
 </head>
 
-<body
-  data-expanded="false"
-  tabindex="-1"
->
-  <div
+<body tabindex="-1">
+  <search
     id="findWrap"
     class="find-wrap"
-    role="search"
     aria-label="Buscar en el texto"
   >
     <div class="find-row">
@@ -30,6 +26,8 @@
         class="btn-standard btn-standard--square"
         type="button"
         aria-label="Mostrar reemplazo"
+        aria-expanded="false"
+        aria-controls="replaceRow"
         data-tot-icon="expand"
         disabled
       ></button>
@@ -106,7 +104,7 @@
         class="editor-find-accessible-description"
       ></span>
     </div>
-  </div>
+  </search>
 
   <script src="js/log.js"></script>
   <script src="js/generated_icons.js"></script>

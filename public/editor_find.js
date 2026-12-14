@@ -67,8 +67,8 @@ const {
 } = AppConstants;
 let findI18nTerminal = false;
 
-const { transitionRendererTranslations, tRenderer } = window.RendererI18n || {};
-if (!transitionRendererTranslations || !tRenderer) {
+const { transitionRendererTranslations, tRenderer, resolveUserTextDirection } = window.RendererI18n || {};
+if (!transitionRendererTranslations || !tRenderer || !resolveUserTextDirection) {
   reportEarlyTerminalFindI18nFailure('startup-api');
   throw new Error('[editor-find] RendererI18n unavailable; cannot continue.');
 }
@@ -188,6 +188,11 @@ function synchronizeQueryInputFromMainState() {
   if (inputEl.value !== findState.query) {
     inputEl.value = findState.query;
   }
+  updateInputDirection(inputEl);
+}
+
+function updateInputDirection(element) {
+  element.setAttribute('dir', resolveUserTextDirection(element.value));
 }
 
 function projectMainStateIntoUi() {
@@ -196,8 +201,8 @@ function projectMainStateIntoUi() {
 }
 
 function applyUiState() {
-  document.body.setAttribute('data-expanded', findState.expanded ? 'true' : 'false');
   replaceRowEl.hidden = !findState.expanded;
+  toggleEl.setAttribute('aria-expanded', findState.expanded ? 'true' : 'false');
 
   const hasQuery = findState.query.length > 0;
   const hasMatches = findState.matches > 0;
@@ -231,6 +236,8 @@ async function applyTranslations() {
   inputEl.setAttribute('aria-label', tRenderer('renderer.editor.editor_find.input_aria'));
   replaceInputEl.placeholder = tRenderer('renderer.editor.editor_find.replace_placeholder');
   replaceInputEl.setAttribute('aria-label', tRenderer('renderer.editor.editor_find.replace_aria'));
+  updateInputDirection(inputEl);
+  updateInputDirection(replaceInputEl);
 
   replaceOneEl.textContent = tRenderer('renderer.editor.editor_find.replace');
   replaceAllEl.textContent = tRenderer('renderer.editor.editor_find.replace_all');
@@ -414,7 +421,13 @@ replaceInputEl.maxLength = findInputMaxChars;
 
 inputEl.addEventListener('input', () => {
   if (!findSemanticReady || findI18nTerminal) return;
+  updateInputDirection(inputEl);
   pushQuery();
+});
+
+replaceInputEl.addEventListener('input', () => {
+  if (!findSemanticReady || findI18nTerminal) return;
+  updateInputDirection(replaceInputEl);
 });
 
 inputEl.addEventListener('keydown', (event) => {
