@@ -2680,6 +2680,32 @@ Estados de revisión recomendados:
           "es": "Sin coincidencias",
           "en": "No matches"
         },
+        "status_searching": {
+          "es": "Buscando…",
+          "en": "Searching…"
+          // [PROPÓSITO] Estado de búsqueda todavía no completada en la barra Buscar del Editor de Texto.
+        },
+        "status_unavailable": {
+          "es": "Búsqueda no disponible",
+          "en": "Search unavailable"
+          // [PROPÓSITO] La búsqueda no pudo establecer un resultado disponible.
+        },
+        "status_match_position": {
+          "es": "Coincidencia {current} de {total}",
+          "en": "Match {current} of {total}"
+          // [PROPÓSITO] Texto accesible para el contador visual compacto de coincidencias.
+          // [VARIABLES] {current}: posición activa; {total}: número total de coincidencias.
+        },
+        "status_match_count_one": {
+          "es": "{count} coincidencia",
+          "en": "{count} match"
+          // [VARIABLES] {count}: número de coincidencias cuando no se conoce la posición activa.
+        },
+        "status_match_count": {
+          "es": "{count} coincidencias",
+          "en": "{count} matches"
+          // [VARIABLES] {count}: número de coincidencias cuando no se conoce la posición activa.
+        },
         "status_empty_query": {
           "es": "Escribe para buscar",
           "en": "Type to search"

@@ -67,8 +67,8 @@ const {
 } = AppConstants;
 let findI18nTerminal = false;
 
-const { transitionRendererTranslations, tRenderer, resolveUserTextDirection } = window.RendererI18n || {};
-if (!transitionRendererTranslations || !tRenderer || !resolveUserTextDirection) {
+const { transitionRendererTranslations, tRenderer, msgRenderer, resolveUserTextDirection } = window.RendererI18n || {};
+if (!transitionRendererTranslations || !tRenderer || !msgRenderer || !resolveUserTextDirection) {
   reportEarlyTerminalFindI18nFailure('startup-api');
   throw new Error('[editor-find] RendererI18n unavailable; cannot continue.');
 }
@@ -100,7 +100,8 @@ const inputEl = document.getElementById('findQuery');
 const prevEl = document.getElementById('findPrev');
 const nextEl = document.getElementById('findNext');
 const closeEl = document.getElementById('findClose');
-const statusEl = document.getElementById('findStatus');
+const statusVisibleEl = document.getElementById('findStatusVisible');
+const statusAccessibleEl = document.getElementById('findStatusAccessible');
 const replaceRowEl = document.getElementById('replaceRow');
 const replaceInputEl = document.getElementById('findReplace');
 const replaceOneEl = document.getElementById('findReplaceOne');
@@ -115,7 +116,8 @@ if (
   !prevEl ||
   !nextEl ||
   !closeEl ||
-  !statusEl ||
+  !statusVisibleEl ||
+  !statusAccessibleEl ||
   !replaceRowEl ||
   !replaceInputEl ||
   !replaceOneEl ||
@@ -139,6 +141,7 @@ const findState = {
   query: '',
   matches: 0,
   activeMatchOrdinal: 0,
+  resultAvailability: 'pending',
   finalUpdate: true,
   expanded: false,
   busy: false,
@@ -167,20 +170,47 @@ function normalizeState(payload) {
   findState.query = query;
   findState.matches = Number.isFinite(matches) && matches > 0 ? Math.floor(matches) : 0;
   findState.activeMatchOrdinal = Number.isFinite(active) && active > 0 ? Math.floor(active) : 0;
+  findState.resultAvailability = payload.resultAvailability;
   findState.finalUpdate = !!payload.finalUpdate;
   findState.expanded = !!payload.expanded;
   findState.busy = !!payload.busy;
 }
 
 function resolveStatusText() {
+  let text;
   if (!findState.query) {
-    return tRenderer('renderer.editor.editor_find.status_empty_query');
+    text = tRenderer('renderer.editor.editor_find.status_empty_query');
+  } else if (findState.resultAvailability === 'unavailable') {
+    text = tRenderer('renderer.editor.editor_find.status_unavailable');
+  } else if (findState.resultAvailability !== 'available') {
+    text = tRenderer('renderer.editor.editor_find.status_searching');
+  } else if (findState.matches <= 0) {
+    text = tRenderer('renderer.editor.editor_find.status_no_matches');
+  } else if (findState.activeMatchOrdinal > 0 && findState.activeMatchOrdinal <= findState.matches) {
+    return {
+      visible: `${findState.activeMatchOrdinal}/${findState.matches}`,
+      accessible: msgRenderer('renderer.editor.editor_find.status_match_position', {
+        current: `\u2068${findState.activeMatchOrdinal}\u2069`,
+        total: `\u2068${findState.matches}\u2069`,
+      }),
+      direction: 'ltr',
+    };
+  } else {
+    text = msgRenderer(
+      findState.matches === 1
+        ? 'renderer.editor.editor_find.status_match_count_one'
+        : 'renderer.editor.editor_find.status_match_count',
+      { count: `\u2068${findState.matches}\u2069` }
+    );
   }
-  if (findState.matches <= 0) {
-    return tRenderer('renderer.editor.editor_find.status_no_matches');
-  }
-  const current = Math.max(1, Math.min(findState.activeMatchOrdinal || 1, findState.matches));
-  return `${current}/${findState.matches}`;
+  return { visible: text, accessible: text, direction: 'auto' };
+}
+
+function updateStatus() {
+  const { visible, accessible, direction } = resolveStatusText();
+  if (statusVisibleEl.textContent !== visible) statusVisibleEl.textContent = visible;
+  if (statusAccessibleEl.textContent !== accessible) statusAccessibleEl.textContent = accessible;
+  if (statusVisibleEl.getAttribute('dir') !== direction) statusVisibleEl.setAttribute('dir', direction);
 }
 
 function synchronizeQueryInputFromMainState() {
@@ -205,7 +235,7 @@ function applyUiState() {
   toggleEl.setAttribute('aria-expanded', findState.expanded ? 'true' : 'false');
 
   const hasQuery = findState.query.length > 0;
-  const hasMatches = findState.matches > 0;
+  const hasMatches = findState.resultAvailability === 'available' && findState.matches > 0;
   const commandsAvailable = findSemanticReady && !findI18nTerminal;
   inputEl.disabled = !commandsAvailable || findState.busy;
   replaceInputEl.disabled = !commandsAvailable || findState.busy;
@@ -215,7 +245,7 @@ function applyUiState() {
   replaceAllEl.disabled = !commandsAvailable || findState.busy || !hasQuery || !hasMatches || !findState.finalUpdate;
   toggleEl.disabled = !commandsAvailable || findState.busy;
   closeEl.disabled = false;
-  statusEl.textContent = resolveStatusText();
+  updateStatus();
   rendererIcons.applyIconToElement(toggleEl, findState.expanded ? 'collapse' : 'expand', {
     preserveContent: false,
   });

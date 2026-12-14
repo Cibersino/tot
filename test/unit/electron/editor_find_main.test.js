@@ -228,6 +228,77 @@ async function setupFindHarness() {
   };
 }
 
+test('find publishes result availability across search, navigation, refresh and start failure', async () => {
+  const h = await setupFindHarness();
+  try {
+    const state = () => getLastMessage(h.findWin.webContents.sentMessages, 'editor-find-state').payload;
+    await h.ipcMain.invoke('editor-find-set-query', h.findEvent, 'alpha');
+    const first = h.editorWin.webContents.findCalls.at(-1).requestId;
+    assert.equal(state().resultAvailability, 'pending');
+    h.editorWin.webContents.emit('found-in-page', {}, { requestId: first, matches: 2, activeMatchOrdinal: 0, finalUpdate: false });
+    assert.equal(state().resultAvailability, 'pending');
+    h.editorWin.webContents.emit('found-in-page', {}, { requestId: first, matches: 2, activeMatchOrdinal: 1, finalUpdate: true });
+    assert.equal(state().resultAvailability, 'available');
+    assert.equal(state().matches, 2);
+
+    await h.ipcMain.invoke('editor-find-next', h.findEvent);
+    const next = h.editorWin.webContents.findCalls.at(-1).requestId;
+    assert.equal(state().resultAvailability, 'available');
+    h.editorWin.webContents.emit('found-in-page', {}, { requestId: next, matches: 0, activeMatchOrdinal: 0, finalUpdate: false });
+    assert.equal(state().matches, 2);
+    h.editorWin.webContents.emit('found-in-page', {}, { requestId: next, matches: 2, activeMatchOrdinal: 2, finalUpdate: true });
+    assert.equal(state().activeMatchOrdinal, 2);
+
+    h.findWin.emit('focus');
+    await tick();
+    const refresh = h.editorWin.webContents.findCalls.at(-1).requestId;
+    assert.equal(state().resultAvailability, 'pending');
+    h.editorWin.webContents.emit('found-in-page', {}, { requestId: refresh, matches: 0, activeMatchOrdinal: 0, finalUpdate: true });
+    await tick();
+    assert.equal(state().resultAvailability, 'available');
+    assert.equal(state().matches, 0);
+
+    const findInPage = h.editorWin.webContents.findInPage;
+    h.editorWin.webContents.findInPage = () => { throw new Error('search failed'); };
+    const failure = await h.ipcMain.invoke('editor-find-set-query', h.findEvent, 'beta');
+    assert.equal(failure.ok, false);
+    assert.equal(state().resultAvailability, 'unavailable');
+    h.editorWin.webContents.emit('found-in-page', {}, { requestId: refresh, matches: 2, activeMatchOrdinal: 1, finalUpdate: true });
+    assert.equal(state().resultAvailability, 'unavailable');
+    const replacement = await h.ipcMain.invoke('editor-find-replace-all', h.findEvent, 'x');
+    assert.equal(replacement.status, 'resync-start-failed');
+    assert.equal(state().resultAvailability, 'unavailable');
+    assert.equal(state().finalUpdate, true);
+
+    h.editorWin.webContents.findInPage = findInPage;
+    await h.ipcMain.invoke('editor-find-next', h.findEvent);
+    const recovered = h.editorWin.webContents.findCalls.at(-1).requestId;
+    assert.equal(state().resultAvailability, 'pending');
+    h.editorWin.webContents.emit('found-in-page', {}, { requestId: recovered, matches: 1, activeMatchOrdinal: 1, finalUpdate: true });
+    assert.equal(state().resultAvailability, 'available');
+  } finally {
+    h.restore();
+  }
+});
+
+test('find publishes unavailable when a replacement search completion times out', async (t) => {
+  const h = await setupFindHarness();
+  try {
+    await h.ipcMain.invoke('editor-find-set-query', h.findEvent, 'alpha');
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const replacement = h.ipcMain.invoke('editor-find-replace-all', h.findEvent, 'x');
+    const state = () => getLastMessage(h.findWin.webContents.sentMessages, 'editor-find-state').payload;
+    assert.equal(state().resultAvailability, 'pending');
+    t.mock.timers.tick(4000);
+    const result = await replacement;
+    assert.equal(result.status, 'timeout');
+    assert.equal(state().resultAvailability, 'unavailable');
+    assert.equal(state().busy, false);
+  } finally {
+    h.restore();
+  }
+});
+
 test('prestart blocks Editor shortcuts until arming ends', async () => {
   const { editorFindMain, restore } = loadEditorFindMainWithMocks();
   const editorWin = new MockWindow();

@@ -69,6 +69,7 @@ function createSession({
     state.requestId = null;
     state.matches = 0;
     state.activeMatchOrdinal = 0;
+    state.resultAvailability = 'pending';
     state.finalUpdate = true;
     state.busy = false;
     pendingResyncRequestId = null;
@@ -89,9 +90,12 @@ function createSession({
   }
 
   function runFind(options) {
+    state.requestId = null;
     const editorWin = resolveEditorWindow();
     if (!editorWin) {
       log.warn('runFind ignored: Text Editor window unavailable.');
+      state.resultAvailability = 'unavailable';
+      publishState();
       return { ok: false, error: 'Text Editor window unavailable' };
     }
 
@@ -101,6 +105,8 @@ function createSession({
       return { ok: true, requestId };
     } catch (error) {
       log.error('Error calling webContents.findInPage:', error);
+      state.resultAvailability = 'unavailable';
+      publishState();
       return { ok: false, error: String(error) };
     }
   }
@@ -120,6 +126,7 @@ function createSession({
 
     state.matches = 0;
     state.activeMatchOrdinal = 0;
+    state.resultAvailability = 'pending';
     state.finalUpdate = false;
     publishState();
 
@@ -142,6 +149,7 @@ function createSession({
     }
 
     pendingResyncRequestId = null;
+    if (state.resultAvailability !== 'available') state.resultAvailability = 'pending';
     state.finalUpdate = false;
     publishState();
 
@@ -158,15 +166,18 @@ function createSession({
     if (!result || typeof result !== 'object') return;
 
     const requestId = Number(result.requestId);
-    if (state.requestId !== null && Number.isFinite(requestId) && requestId !== state.requestId) {
+    if (state.requestId === null || !Number.isFinite(requestId) || requestId !== state.requestId) {
       return;
     }
 
-    const matches = Number(result.matches);
-    const active = Number(result.activeMatchOrdinal);
-    state.matches = Number.isFinite(matches) && matches > 0 ? Math.floor(matches) : 0;
-    state.activeMatchOrdinal = Number.isFinite(active) && active > 0 ? Math.floor(active) : 0;
     state.finalUpdate = !!result.finalUpdate;
+    if (state.finalUpdate) {
+      const matches = Number(result.matches);
+      const active = Number(result.activeMatchOrdinal);
+      state.matches = Number.isFinite(matches) && matches > 0 ? Math.floor(matches) : 0;
+      state.activeMatchOrdinal = Number.isFinite(active) && active > 0 ? Math.floor(active) : 0;
+      state.resultAvailability = 'available';
+    }
     if (
       pendingResyncRequestId !== null &&
       Number.isFinite(requestId) &&
@@ -236,6 +247,10 @@ function createSession({
         if (!pendingSearchWait || pendingSearchWait.requestId !== requestId) return;
         pendingSearchWait = null;
         log.warn('findInPage completion timed out (ignored):', requestId);
+        if (state.requestId === requestId) {
+          state.resultAvailability = 'unavailable';
+          publishState();
+        }
         resolve({ ok: false, status: 'timeout' });
       }, timeoutMs);
 
@@ -400,6 +415,7 @@ function createSession({
 
     state.matches = 0;
     state.activeMatchOrdinal = 0;
+    state.resultAvailability = 'pending';
     state.finalUpdate = false;
     publishState();
 

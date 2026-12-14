@@ -75,7 +75,7 @@ body {
   overflow: hidden;
 }
 
-.editor-find-accessible-description {
+.editor-find-visually-hidden {
   position: absolute;
   width: 1px;
   height: 1px;

@@ -59,7 +59,14 @@
         class="find-status"
         role="status"
         aria-live="polite"
-      >Escribe para buscar</span>
+        aria-atomic="true"
+      ><span
+          id="findStatusVisible"
+          aria-hidden="true"
+        >Escribe para buscar</span><span
+          id="findStatusAccessible"
+          class="editor-find-visually-hidden"
+        ></span></span>
       <button
         id="findClose"
         class="btn-standard btn-standard--square"
@@ -90,7 +97,7 @@
       >Reemplazar</button>
       <span
         id="findReplaceOneDescription"
-        class="editor-find-accessible-description"
+        class="editor-find-visually-hidden"
       ></span>
       <button
         id="findReplaceAll"
@@ -101,7 +108,7 @@
       >Reemplazar todo</button>
       <span
         id="findReplaceAllDescription"
-        class="editor-find-accessible-description"
+        class="editor-find-visually-hidden"
       ></span>
     </div>
   </search>
