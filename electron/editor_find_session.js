@@ -89,7 +89,7 @@ function createSession({
     publishState();
   }
 
-  function runFind(options) {
+  function runFind(options, { stopPrevious = false } = {}) {
     state.requestId = null;
     const editorWin = resolveEditorWindow();
     if (!editorWin) {
@@ -99,12 +99,17 @@ function createSession({
       return { ok: false, error: 'Text Editor window unavailable' };
     }
 
+    let operation = stopPrevious ? 'stopFindInPage' : 'findInPage';
     try {
+      if (stopPrevious) {
+        editorWin.webContents.stopFindInPage('clearSelection');
+        operation = 'findInPage';
+      }
       const requestId = editorWin.webContents.findInPage(state.query, options);
       state.requestId = requestId;
       return { ok: true, requestId };
     } catch (error) {
-      log.error('Error calling webContents.findInPage:', error);
+      log.error(`Error calling webContents.${operation}:`, error);
       state.resultAvailability = 'unavailable';
       publishState();
       return { ok: false, error: String(error) };
@@ -423,7 +428,7 @@ function createSession({
       forward: true,
       findNext: true,
       matchCase: false,
-    });
+    }, { stopPrevious: true });
     if (!res.ok) {
       state.finalUpdate = true;
       publishState();

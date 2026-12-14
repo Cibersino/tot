@@ -40,6 +40,7 @@ class MockWebContents extends EventEmitter {
     this.sentMessages = [];
     this.findCalls = [];
     this.stopFindCalls = [];
+    this.searchOperations = [];
   }
 
   isLoadingMainFrame() {
@@ -58,11 +59,13 @@ class MockWebContents extends EventEmitter {
     const requestId = this._nextFindRequestId;
     this._nextFindRequestId += 1;
     this.findCalls.push({ text, options, requestId });
+    this.searchOperations.push('find');
     return requestId;
   }
 
   stopFindInPage(action) {
     this.stopFindCalls.push(action);
+    this.searchOperations.push(`stop:${action}`);
   }
 
   focus() {}
@@ -299,6 +302,29 @@ test('find publishes unavailable when a replacement search completion times out'
   }
 });
 
+test('failed native search stop makes resynchronization unavailable without starting another search', async () => {
+  const h = await setupFindHarness();
+  try {
+    await h.ipcMain.invoke('editor-find-set-query', h.findEvent, 'alpha');
+    const requestId = h.editorWin.webContents.findCalls.at(-1).requestId;
+    h.editorWin.webContents.emit('found-in-page', {}, { requestId, matches: 2, activeMatchOrdinal: 1, finalUpdate: true });
+    h.editorWin.webContents.stopFindInPage = () => { throw new Error('native stop failed'); };
+
+    const result = await h.ipcMain.invoke('editor-find-replace-current', h.findEvent, 'beta');
+    const state = () => getLastMessage(h.findWin.webContents.sentMessages, 'editor-find-state').payload;
+    assert.equal(result.status, 'resync-start-failed');
+    assert.equal(state().resultAvailability, 'unavailable');
+    assert.equal(state().busy, false);
+    assert.equal(h.editorWin.webContents.findCalls.length, 1);
+    assert.equal(getLastMessage(h.editorWin.webContents.sentMessages, 'editor-replace-request'), null);
+
+    h.editorWin.webContents.emit('found-in-page', {}, { requestId, matches: 2, activeMatchOrdinal: 1, finalUpdate: true });
+    assert.equal(state().resultAvailability, 'unavailable');
+  } finally {
+    h.restore();
+  }
+});
+
 test('prestart blocks Editor shortcuts until arming ends', async () => {
   const { editorFindMain, restore } = loadEditorFindMainWithMocks();
   const editorWin = new MockWindow();
@@ -504,6 +530,7 @@ test('find window focus reruns the current query on current editor text', async 
     await tick();
 
     const resyncCall = editorWin.webContents.findCalls.at(-1);
+    assert.deepEqual(editorWin.webContents.searchOperations, ['find', 'stop:clearSelection', 'find']);
     assert.notEqual(resyncCall.requestId, initialRequestId);
     assert.equal(resyncCall.text, 'prueba');
     assert.deepEqual(resyncCall.options, {
@@ -560,7 +587,7 @@ test('replace-current waits for matching search completion and authorized matchi
     );
     assert.ok(replaceRequestMessage, 'expected editor replace request to be sent');
     assert.equal(replaceRequestMessage.payload.activeMatchOrdinal, 1);
-    assert.deepEqual(editorWin.webContents.stopFindCalls, []);
+    assert.deepEqual(editorWin.webContents.stopFindCalls, ['clearSelection']);
 
     ipcMain.emitChannel('editor-replace-response', { sender: {} }, {
       requestId: replaceRequestMessage.payload.requestId,
@@ -599,6 +626,9 @@ test('replace-current waits for matching search completion and authorized matchi
 
     const refreshRequestId = editorWin.webContents.findCalls.at(-1).requestId;
     assert.notEqual(refreshRequestId, resyncRequestId);
+    assert.deepEqual(editorWin.webContents.searchOperations, [
+      'find', 'stop:clearSelection', 'find', 'stop:clearSelection', 'find',
+    ]);
 
     editorWin.webContents.emit('found-in-page', {}, {
       requestId: refreshRequestId,
@@ -738,7 +768,7 @@ test('replace-all waits for matching search completion and authorized matching r
     });
     await tick();
 
-    assert.deepEqual(editorWin.webContents.stopFindCalls, []);
+    assert.deepEqual(editorWin.webContents.stopFindCalls, ['clearSelection']);
 
     const replaceRequestMessage = getLastMessage(
       editorWin.webContents.sentMessages,
@@ -758,6 +788,7 @@ test('replace-all waits for matching search completion and authorized matching r
 
     const refreshRequestId = editorWin.webContents.findCalls.at(-1).requestId;
     assert.notEqual(refreshRequestId, resyncRequestId);
+    assert.deepEqual(editorWin.webContents.stopFindCalls, ['clearSelection', 'clearSelection']);
 
     editorWin.webContents.emit('found-in-page', {}, {
       requestId: refreshRequestId,
