@@ -1,9 +1,24 @@
 // public/js/resource_openers.js
 'use strict';
 
-// Request resource openings through the supplied window's preload provider.
+// =============================================================================
+// Overview
+// =============================================================================
+// Responsibilities:
+// - Request external URLs and app documents through the supplied window's preload provider.
+// - Validate results and diagnose request failures, returning notification keys for failures.
+// - Leave notification presentation to the calling feature.
+
 (() => {
+  // =============================================================================
+  // Logger
+  // =============================================================================
+
   const log = window.getLogger('resource-openers');
+
+  // =============================================================================
+  // Shared request handling
+  // =============================================================================
 
   async function request(api, method, destination, errorKey, failureKey) {
     if (!api || typeof api[method] !== 'function') {
@@ -28,6 +43,10 @@
     return { ok: false, notificationKey: failureKey(result.reason) };
   }
 
+  // =============================================================================
+  // Resource opening operations
+  // =============================================================================
+
   function openExternalUrl(api, url) {
     const errorKey = 'renderer.info.external.error';
     return request(api, 'openExternalUrl', url, errorKey, (reason) => (
@@ -45,6 +64,10 @@
       return errorKey;
     });
   }
+
+  // =============================================================================
+  // Public surface
+  // =============================================================================
 
   window.ResourceOpeners = { openExternalUrl, openAppDoc };
 })();
