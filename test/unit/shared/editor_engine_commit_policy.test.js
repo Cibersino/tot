@@ -44,6 +44,7 @@ function createHarness({
   autoEnabled = true,
   latestNonEditorRevisionSeen = 1,
   setCurrentTextImpl = null,
+  toastThrows = false,
 } = {}) {
   const execCalls = [];
   const setRangeTextCalls = [];
@@ -151,7 +152,10 @@ function createHarness({
         };
       },
       Notify: {
-        toast(...args) { notifyEditorCalls.push(args); },
+        toast(...args) {
+          if (toastThrows) throw new Error('notification prerequisite unavailable');
+          notifyEditorCalls.push(args);
+        },
       },
     },
     document,
@@ -813,4 +817,17 @@ test('append_newline setRangeText fallback dispatches input after text mutation'
 
   assert.equal(editor.value, 'alpha\nbeta');
   assert.deepEqual(dispatchedEvents, ['input']);
+});
+
+
+test('truncated insertion still synchronizes after a notification prerequisite failure', () => {
+  const harness = createHarness({ initialValue: 'abc', maxTextChars: 5, toastThrows: true });
+  harness.engine.handleTextTransferInsert(
+    { preventDefault() {}, stopPropagation() {} },
+    { getText: () => 'XYZ', insertOptions: { action: 'paste' } }
+  );
+  assert.equal(harness.editor.value, 'abcXY');
+  assert.equal(harness.setCurrentTextCalls.length, 1);
+  assert.equal(harness.setCurrentTextCalls[0].text, 'abcXY');
+  assert.ok(harness.errorLogs.some(([message]) => message === 'Text insertion truncation notice failed:'));
 });

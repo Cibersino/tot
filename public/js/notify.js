@@ -30,6 +30,23 @@
     return RendererI18n.msgRenderer(key, params);
   }
 
+  function requireInformationalI18n() {
+    const { RendererI18n } = window;
+    if (!RendererI18n || typeof RendererI18n.msgRenderer !== 'function'
+      || typeof RendererI18n.assertRendererTranslationState !== 'function') {
+      throw new Error('[notify] required RendererI18n notification methods unavailable');
+    }
+    RendererI18n.assertRendererTranslationState();
+    return RendererI18n;
+  }
+
+  function notificationErrorCategory(error) {
+    if (error instanceof TypeError) return 'TypeError';
+    if (error instanceof RangeError) return 'RangeError';
+    if (error instanceof SyntaxError) return 'SyntaxError';
+    return 'Error';
+  }
+
   function ensureToastContainer() {
     let container = document.getElementById('totToastContainer');
     if (!container) {
@@ -210,7 +227,12 @@
         'focus({ preventScroll: true }) failed; falling back to focus().',
         error
       );
-      element.focus();
+      try {
+        element.focus();
+      } catch {
+        log.warn('Fallback focus failed; focus was not moved.');
+        return false;
+      }
     }
     return document.activeElement === element;
   }
@@ -382,8 +404,19 @@
   // Dialog helpers and public entry points
   // =============================================================================
   function alertNotice(key, params = {}) {
-    const msg = resolveText(key, params);
-    alertText(msg);
+    const i18n = requireInformationalI18n();
+    let msg;
+    try {
+      msg = i18n.msgRenderer(key, params);
+    } catch (error) {
+      log.error('Informational alert message resolution failed:', notificationErrorCategory(error));
+      return;
+    }
+    try {
+      alertText(msg);
+    } catch (error) {
+      log.error('Informational alert presentation failed:', notificationErrorCategory(error));
+    }
   }
 
   // Toast fallbacks receive display text, not i18n keys, so they must not resolve it again.
@@ -422,15 +455,22 @@
       log.warn('Invalid toast duration; using short duration:', duration);
       durationMs = 4500;
     }
-    const msg = resolveText(key, params);
+    const i18n = requireInformationalI18n();
+    let msg;
+    try {
+      msg = i18n.msgRenderer(key, params);
+    } catch (error) {
+      log.error('Informational toast message resolution failed:', notificationErrorCategory(error));
+      return;
+    }
     try {
       toastText(msg, durationMs);
     } catch (error) {
-      log.warn('Toast presentation failed; falling back to alert:', error);
+      log.warn('Toast presentation failed; falling back to alert:', notificationErrorCategory(error));
       try {
         alertText(msg);
       } catch (error) {
-        log.error('Toast alert fallback failed:', error);
+        log.error('Toast alert fallback failed:', notificationErrorCategory(error));
       }
     }
   }

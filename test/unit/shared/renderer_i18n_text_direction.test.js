@@ -196,6 +196,7 @@ function createHarness(uiDirection = 'ltr', options = {}) {
 
   return {
     i18n: sandbox.window.RendererI18n,
+    sandbox,
     documentElement,
     logEntries,
     logMethods,
@@ -840,4 +841,37 @@ test('RendererI18n exposes no direct renderer-state commit or root-attribute mut
 
   assert.equal(i18n.loadRendererTranslations, undefined);
   assert.equal(i18n.applyWindowLanguageAttributes, undefined);
+});
+
+
+test('translation state assertion shares the required renderer state guard', async () => {
+  const { i18n } = createHarness();
+  assert.throws(() => i18n.assertRendererTranslationState(), /before renderer translation state/);
+  assert.throws(() => i18n.getRendererValue('renderer.any'), /before renderer translation state/);
+});
+
+
+test('individual notification failure does not roll back an otherwise valid language transition', async () => {
+  const { i18n, sandbox, documentElement } = createHarness('ltr', {
+    defaultLang: 'en',
+    async fetchImpl(pathname) {
+      if (pathname === '../i18n/en/renderer.json') {
+        return { ok: true, text: async () => JSON.stringify({ renderer: { label: 'English' } }) };
+      }
+      return { ok: false, status: 404, text: async () => '' };
+    },
+  });
+  sandbox.alert = () => {};
+  sandbox.confirm = () => true;
+  sandbox.setTimeout = setTimeout;
+  sandbox.clearTimeout = clearTimeout;
+  const source = fs.readFileSync(path.resolve(__dirname, '../../../public/js/notify.js'), 'utf8');
+  vm.runInContext(source, sandbox, { filename: 'public/js/notify.js' });
+  await i18n.transitionRendererTranslations('en', { applyTranslations() {} });
+  const params = new Proxy({}, { ownKeys() { throw new Error('message interpolation failed'); } });
+  await i18n.transitionRendererTranslations('fr', {
+    applyTranslations() { sandbox.window.Notify.alert('renderer.label', params); },
+  });
+  assert.equal(documentElement.getAttribute('lang'), 'fr');
+  assert.equal(i18n.tRenderer('renderer.label'), 'English');
 });

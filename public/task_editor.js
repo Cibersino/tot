@@ -2249,8 +2249,14 @@ function registerTaskEditorCloseGuard() {
       sendTaskEditorCloseResponse({ kind: 'normal', allow: true });
       return;
     }
-    const allow = window.Notify.confirm('renderer.tasks.alerts.close_unsaved') === true;
-    sendTaskEditorCloseResponse({ kind: 'normal', allow });
+    let allow = false;
+    try {
+      allow = window.Notify.confirm('renderer.tasks.alerts.close_unsaved') === true;
+    } catch (error) {
+      log.error('Task Editor close confirmation failed:', error);
+    } finally {
+      sendTaskEditorCloseResponse({ kind: 'normal', allow });
+    }
   });
 }
 

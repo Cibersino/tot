@@ -1203,22 +1203,26 @@ function createTextTimeCalculatorWindow() {
     // A close can abort loadFile(). Ordinary Calculator closure owns that disposition and is not an F18 required-initial-document failure.
     if (createdTextTimeCalculatorWindowClosing || !isAliveWindow(createdTextTimeCalculatorWin)) return;
 
-    log.error('Text-time calculator initial document load failed:', error);
-
-    showNativeFailureDisclosure({
-      log,
-      titleKey: 'window_problem_title',
-      messageKey: 'text_time_calculator_initial_document_failure_message',
-      sourceWindow: createdTextTimeCalculatorWin,
-      logContext: 'Text-time calculator initial document load',
-    });
-
     try {
-      if (isAliveWindow(createdTextTimeCalculatorWin)) {
-        createdTextTimeCalculatorWin.close();
+      log.error('Text-time calculator initial document load failed:', error);
+
+      showNativeFailureDisclosure({
+        log,
+        titleKey: 'window_problem_title',
+        messageKey: 'text_time_calculator_initial_document_failure_message',
+        sourceWindow: createdTextTimeCalculatorWin,
+        logContext: 'Text-time calculator initial document load',
+      });
+    } catch (disclosureError) {
+      log.error('Calculator initial document failure disclosure failed:', disclosureError);
+    } finally {
+      try {
+        if (isAliveWindow(createdTextTimeCalculatorWin)) {
+          createdTextTimeCalculatorWin.close();
+        }
+      } catch (error) {
+        log.error('Text-time calculator initial document load window close failed:', error);
       }
-    } catch (error) {
-      log.error('Text-time calculator initial document load window close failed:', error);
     }
   });
 
@@ -1288,22 +1292,26 @@ function createPresetWindow(initialData) {
     // A close can abort loadFile(). Ordinary Preset closure owns that disposition and is not an F23 required-initial-document failure.
     if (createdPresetWindowClosing || !isAliveWindow(createdPresetWin)) return;
 
-    log.error('Preset modal initial document load failed:', error);
-
-    showNativeFailureDisclosure({
-      log,
-      titleKey: 'window_problem_title',
-      messageKey: 'preset_modal_initial_document_failure_message',
-      sourceWindow: createdPresetWin,
-      logContext: 'Preset modal initial document load',
-    });
-
     try {
-      if (isAliveWindow(createdPresetWin)) {
-        createdPresetWin.close();
+      log.error('Preset modal initial document load failed:', error);
+
+      showNativeFailureDisclosure({
+        log,
+        titleKey: 'window_problem_title',
+        messageKey: 'preset_modal_initial_document_failure_message',
+        sourceWindow: createdPresetWin,
+        logContext: 'Preset modal initial document load',
+      });
+    } catch (disclosureError) {
+      log.error('Preset initial document failure disclosure failed:', disclosureError);
+    } finally {
+      try {
+        if (isAliveWindow(createdPresetWin)) {
+          createdPresetWin.close();
+        }
+      } catch (error) {
+        log.error('Preset modal initial document load window close failed:', error);
       }
-    } catch (error) {
-      log.error('Preset modal initial document load window close failed:', error);
     }
   });
 
@@ -1384,28 +1392,32 @@ function createLanguageWindow() {
       // A close can abort loadFile(). Ordinary chooser closure owns that disposition and is not an F26/F27 required-initial-document failure.
       if (createdLanguageWindowClosing || !isAliveWindow(createdLanguageWin)) return;
 
-      log.error('Language chooser initial document load failed:', error);
-
-      const messageKey = isFirstRunLanguageChooser
-        ? 'language_chooser_first_run_initial_document_failure_message'
-        : 'language_chooser_initial_document_failure_message';
-      // The first-run chooser runs before settings.language is established.
-      showNativeFailureDisclosure({
-        log,
-        titleKey: 'language_selection_problem_title',
-        messageKey,
-        language: isFirstRunLanguageChooser ? DEFAULT_LANG : null,
-        getSourceWindow: () => mainWin,
-        parentMode: isFirstRunLanguageChooser ? 'none' : 'required',
-        logContext: 'Language chooser initial document load',
-      });
-
       try {
-        if (isAliveWindow(createdLanguageWin)) {
-          createdLanguageWin.close();
+        log.error('Language chooser initial document load failed:', error);
+
+        const messageKey = isFirstRunLanguageChooser
+          ? 'language_chooser_first_run_initial_document_failure_message'
+          : 'language_chooser_initial_document_failure_message';
+        // The first-run chooser runs before settings.language is established.
+        showNativeFailureDisclosure({
+          log,
+          titleKey: 'language_selection_problem_title',
+          messageKey,
+          language: isFirstRunLanguageChooser ? DEFAULT_LANG : null,
+          getSourceWindow: () => mainWin,
+          parentMode: isFirstRunLanguageChooser ? 'none' : 'required',
+          logContext: 'Language chooser initial document load',
+        });
+      } catch (disclosureError) {
+        log.error('Language initial document failure disclosure failed:', disclosureError);
+      } finally {
+        try {
+          if (isAliveWindow(createdLanguageWin)) {
+            createdLanguageWin.close();
+          }
+        } catch (error) {
+          log.error('Language chooser initial document load window close failed:', error);
         }
-      } catch (error) {
-        log.error('Language chooser initial document load window close failed:', error);
       }
     });
 
@@ -1621,32 +1633,37 @@ function closeRendererAfterI18nFailure(event, payload) {
     return;
   }
 
-  const selectedLanguage = getSelectedLanguage();
-  const isSettingsListenerFailure = failureKind === 'settings-listener';
-  const messageKey = failureKind === 'init-listener'
-    ? 'reading_test_init_listener_failure_message'
-    : isSettingsListenerFailure
-    ? 'renderer_settings_listener_failure_message'
-    : 'renderer_i18n_failure_message';
-  showNativeFailureDisclosure({
-    log,
-    titleKey: 'interface_problem_title',
-    messageKey,
-    sourceWindow,
-    language: selectedLanguage,
-    logContext: failureKind === 'init-listener' ? 'Reading-test initialization failure' : 'Renderer i18n failure',
-  });
-
-  log.error(failureKind === 'init-listener'
-    ? 'Reading-test initialization failure closing affected window:'
-    : 'Renderer i18n failure closing affected window:', {
-    failureKind,
-    isMainWindow: sourceWindow === mainWin,
-  });
   try {
-    sourceWindow.close();
+    const selectedLanguage = getSelectedLanguage();
+    const isSettingsListenerFailure = failureKind === 'settings-listener';
+    const messageKey = failureKind === 'init-listener'
+      ? 'reading_test_init_listener_failure_message'
+      : isSettingsListenerFailure
+      ? 'renderer_settings_listener_failure_message'
+      : 'renderer_i18n_failure_message';
+    showNativeFailureDisclosure({
+      log,
+      titleKey: 'interface_problem_title',
+      messageKey,
+      sourceWindow,
+      language: selectedLanguage,
+      logContext: failureKind === 'init-listener' ? 'Reading-test initialization failure' : 'Renderer i18n failure',
+    });
+
+    log.error(failureKind === 'init-listener'
+      ? 'Reading-test initialization failure closing affected window:'
+      : 'Renderer i18n failure closing affected window:', {
+      failureKind,
+      isMainWindow: sourceWindow === mainWin,
+    });
   } catch (error) {
-    log.error('Renderer i18n failure window close failed:', error);
+    log.error('Renderer terminal disclosure failed:', error);
+  } finally {
+    try {
+      sourceWindow.close();
+    } catch (error) {
+      log.error('Renderer i18n failure window close failed:', error);
+    }
   }
 }
 
@@ -2034,18 +2051,27 @@ ipcMain.handle('flotante-open', async () => {
     return { ok: false, error: 'not ready' };
   }
   try {
-    await ensureFlotanteWindowOpen();
-    return { ok: true };
-  } catch (error) {
-    if (error && error.code === FLOTANTE_INITIAL_DOCUMENT_LOAD_FAILED) {
-      showFlotanteInitialDocumentFailureDisclosure();
+    const opening = ensureFlotanteWindowOpen();
+    const openingWindow = flotanteWin;
+    try {
+      await opening;
+    } catch (error) {
+      if (!error || error.code !== FLOTANTE_INITIAL_DOCUMENT_LOAD_FAILED) throw error;
       try {
-        requestCloseFlotanteWindow();
-      } catch (error) {
-        log.error('Floating Stopwatch initial document load window close failed:', error);
+        showFlotanteInitialDocumentFailureDisclosure();
+      } catch (disclosureError) {
+        log.error('Floating Stopwatch initial document failure disclosure failed:', disclosureError);
+      } finally {
+        try {
+          if (flotanteWin === openingWindow && isAliveWindow(openingWindow)) requestCloseFlotanteWindow();
+        } catch (closeError) {
+          log.error('Floating Stopwatch initial document load window close failed:', closeError);
+        }
       }
       return { ok: false, error: error.code };
     }
+    return { ok: true };
+  } catch (error) {
     log.error('Error processing flotante-open:', error);
     return { ok: false, error: String(error) };
   }

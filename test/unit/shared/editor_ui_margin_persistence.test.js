@@ -210,7 +210,7 @@ function createHarness({ editorAPI, toastError = null } = {}) {
   };
 }
 
-test('accepted maximized width survives a failed non-persistence notice', async () => {
+test('accepted maximized width survives a failed notification prerequisite', async () => {
   const toastError = new Error('notice failed');
   const harness = createHarness({
     toastError,
@@ -218,6 +218,22 @@ test('accepted maximized width survives a failed non-persistence notice', async 
   });
   assert.equal(await harness.ui.persistEditorMaximizedTextWidthPx(1100), true);
   assert.equal(harness.state.maximizedTextWidthPx, 1100);
+  assert.ok(harness.errors.some(([message, error]) => /persistence notice failed/.test(message) && error === toastError));
+});
+
+test('dragged width remains accepted when its notification prerequisite fails', async () => {
+  const toastError = new Error('notice failed');
+  const harness = createHarness({
+    toastError,
+    editorAPI: { async setMaximizedTextWidthPx(value) { return { ok: true, maximizedTextWidthPx: value, persisted: false }; } },
+  });
+  harness.ui.handleEditorMarginPointerDown({ clientX: 100, pointerId: 7, preventDefault() {} }, 'right');
+  harness.windowListeners.get('pointermove')({ clientX: 180, pointerId: 7 });
+  const draggedWidth = harness.state.maximizedTextWidthPx;
+  harness.windowListeners.get('pointerup')({ pointerId: 7, type: 'pointerup' });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.notEqual(draggedWidth, 960);
+  assert.equal(harness.state.maximizedTextWidthPx, draggedWidth);
   assert.ok(harness.errors.some(([message, error]) => /persistence notice failed/.test(message) && error === toastError));
 });
 
