@@ -1,9 +1,24 @@
 // public/js/resource_openers.js
 'use strict';
 
-// Request resource openings through the supplied window's preload provider.
+// =============================================================================
+// Overview
+// =============================================================================
+// Responsibilities:
+// - Request external URLs and app documents through the supplied window's preload provider.
+// - Validate results and diagnose request failures, returning notification keys for failures.
+// - Leave notification presentation to the calling feature.
+
 (() => {
+  // =============================================================================
+  // Logger
+  // =============================================================================
+
   const log = window.getLogger('resource-openers');
+
+  // =============================================================================
+  // Shared request handling
+  // =============================================================================
 
   async function request(api, method, destination, errorKey, failureKey) {
     if (!api || typeof api[method] !== 'function') {
@@ -28,21 +43,31 @@
     return { ok: false, notificationKey: failureKey(result.reason) };
   }
 
+  // =============================================================================
+  // Resource opening operations
+  // =============================================================================
+
   function openExternalUrl(api, url) {
-    return request(api, 'openExternalUrl', url, 'renderer.info.external.error', (reason) => (
-      reason === 'blocked' ? 'renderer.info.external.blocked' : 'renderer.info.external.error'
+    const errorKey = 'renderer.info.external.error';
+    return request(api, 'openExternalUrl', url, errorKey, (reason) => (
+      reason === 'blocked' ? 'renderer.info.external.blocked' : errorKey
     ));
   }
 
   function openAppDoc(api, docKey) {
-    return request(api, 'openAppDoc', docKey, 'renderer.info.appdoc.error', (reason) => {
+    const errorKey = 'renderer.info.appdoc.error';
+    return request(api, 'openAppDoc', docKey, errorKey, (reason) => {
       if (reason === 'blocked') return 'renderer.info.appdoc.blocked';
       if (['not_found', 'not_available_in_dev', 'not_available_on_platform'].includes(reason)) {
         return 'renderer.info.appdoc.missing';
       }
-      return 'renderer.info.appdoc.error';
+      return errorKey;
     });
   }
+
+  // =============================================================================
+  // Public surface
+  // =============================================================================
 
   window.ResourceOpeners = { openExternalUrl, openAppDoc };
 })();

@@ -1,17 +1,36 @@
 // electron/navigation_protection.js
 'use strict';
 
-// Protect every BrowserWindow at creation and verify protection before use.
+// =============================================================================
+// Overview
+// =============================================================================
+// Responsibilities:
+// - Install navigation and window-opening restrictions when BrowserWindows are created.
+// - Verify protection before returning or showing a window from createWindow.
+// - Attempt to dispose of failed windows and terminate if disposal cannot be confirmed.
+
+// =============================================================================
+// Logger and shared state
+// =============================================================================
+
+const Log = require('./log');
+const log = Log.get('navigation-protection');
+
 let controller = null;
 let disposingFailedWindow = false;
 
-function install({ app, log }) {
+// =============================================================================
+// Protection installation and window creation
+// =============================================================================
+
+function install({ app }) {
   if (controller) throw new Error('[navigation-protection] already installed');
   const results = new WeakMap();
   let containmentFailed = false;
 
   function contain(win, error) {
     try {
+      // Main suppresses its ordinary last-window quit while disposal is in progress.
       disposingFailedWindow = true;
       if (!win.isDestroyed()) win.destroy();
       if (!win.isDestroyed()) throw new Error('BrowserWindow remained alive after destruction');
@@ -68,6 +87,10 @@ function createWindow(BrowserWindow, options) {
   }
   return win;
 }
+
+// =============================================================================
+// Module surface
+// =============================================================================
 
 module.exports = { install, createWindow, isDisposingFailedWindow: () => disposingFailedWindow };
 

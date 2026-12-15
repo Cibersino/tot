@@ -13,8 +13,13 @@ function createHarness() {
   app.exit = () => { exits += 1; };
   const module = { exports: {} };
   const source = fs.readFileSync(path.resolve(__dirname, '../../../electron/navigation_protection.js'), 'utf8');
-  vm.runInNewContext(source, { module });
-  module.exports.install({ app, log: { error() {} } });
+  const log = { error() {} };
+  const require = (id) => {
+    assert.equal(id, './log');
+    return { get: () => log };
+  };
+  vm.runInNewContext(source, { module, require });
+  module.exports.install({ app });
   return { app, protection: module.exports, getExits: () => exits };
 }
 
