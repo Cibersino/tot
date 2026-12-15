@@ -105,7 +105,7 @@ const {
 // =============================================================================
 
 const log = Log.get('main');
-navigationProtection.install({ app, log });
+navigationProtection.install({ app });
 const { formatStopwatchMs } = stopwatchTimeCore.createStopwatchTimeUtils();
 const showNativeFailureDisclosure = nativeFailureDisclosure.create({
   dialog,

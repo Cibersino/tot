@@ -1,11 +1,14 @@
 // electron/navigation_protection.js
 'use strict';
 
+const Log = require('./log');
+const log = Log.get('navigation-protection');
+
 // Protect every BrowserWindow at creation and verify protection before use.
 let controller = null;
 let disposingFailedWindow = false;
 
-function install({ app, log }) {
+function install({ app }) {
   if (controller) throw new Error('[navigation-protection] already installed');
   const results = new WeakMap();
   let containmentFailed = false;
