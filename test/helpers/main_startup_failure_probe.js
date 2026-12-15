@@ -340,6 +340,14 @@ function createBrowserWindowDouble() {
 
     setMenu() {}
 
+    show() {}
+
+    destroy() {
+      if (this.destroyed) return;
+      this.destroyed = true;
+      this.emit('closed');
+    }
+
     close() {
       if (this.destroyed) return;
       const event = {

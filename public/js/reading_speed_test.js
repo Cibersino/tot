@@ -821,13 +821,7 @@
     const onNotice = readElectronMethod('onReadingTestNotice');
     if (onNotice) {
       try {
-        onNotice((notice) => {
-          try {
-            handleReadingTestNotice(notice);
-          } catch (error) {
-            log.error('Reading-test notice handler failed:', error);
-          }
-        });
+        onNotice((notice) => handleReadingTestNotice(notice));
         noticeSubscriptionEstablished = true;
       } catch (error) {
         log.warn(

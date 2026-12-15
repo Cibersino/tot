@@ -47,6 +47,7 @@ function createHarness(options = {}) {
   const terminalReporterThrows = options.terminalReporterThrows === true;
   let activeElement = null;
   let onInit = null;
+  let onRequestClose = null;
   let onSettingsChanged = null;
   let resolveTranslationsLoaded = null;
   const translationsLoaded = new Promise((resolve) => {
@@ -354,7 +355,7 @@ function createHarness(options = {}) {
         modalOpeners.delete(modal);
         if (opener) opener.focus();
       },
-      confirm() { return true; },
+      confirm: options.confirmImpl || (() => true),
       toast(key) { notifications.push(key); },
     },
     TaskEditorColumnLayout: options.taskEditorColumnLayout === undefined
@@ -385,7 +386,7 @@ function createHarness(options = {}) {
       onRequestClose(handler) {
         if (bootstrapProbe) bootstrapProbe.bridgeSubscriptions.push('onRequestClose');
         if (options.failCloseListenerRegistration) throw new Error('close listener registration failed');
-        void handler;
+        onRequestClose = handler;
       },
       onSettingsChanged(handler) {
         if (bootstrapProbe) bootstrapProbe.bridgeSubscriptions.push('onSettingsChanged');
@@ -496,6 +497,7 @@ function createHarness(options = {}) {
     dirtyStateCalls,
     terminalStateCalls,
     closeResponseCalls,
+    requestClose() { onRequestClose(); },
     findByIcon,
     findByIconIn,
     findInputByHeaderId,
@@ -2277,4 +2279,17 @@ test('Task Editor resets persistent task-name validation only at successful sess
   assert.equal(harness.elements.taskNameInput.value, '');
   assert.equal(harness.elements.taskNameInput.classList.contains('is-invalid'), false);
   assert.equal(harness.elements.taskNameInput.getAttribute('aria-invalid'), 'false');
+});
+
+
+test('failed close confirmation denies the request without authorizing draft discard', async () => {
+  const harness = createHarness({ confirmImpl() { throw new Error('confirmation unavailable'); } });
+  await harness.initializeRow();
+  harness.elements.taskNameInput.value = 'Edited task';
+  harness.elements.taskNameInput.dispatch('input');
+  harness.requestClose();
+  assert.equal(harness.closeResponseCalls.length, 1);
+  assert.equal(harness.closeResponseCalls[0].kind, 'normal');
+  assert.equal(harness.closeResponseCalls[0].allow, false);
+  assert.ok(harness.errorLogs.some((entry) => String(entry[0]).includes('close confirmation failed')));
 });

@@ -330,8 +330,12 @@
     return { html: null, descriptor: null };
   }
 
+  function assertRendererTranslationState() {
+    if (!rendererTranslations) throw new Error('[i18n] called before renderer translation state was established');
+  }
+
   function tRenderer(path) {
-    if (!rendererTranslations) throw new Error('[i18n] tRenderer called before renderer translation state was established');
+    assertRendererTranslationState();
     const value = getPath(rendererTranslations, path);
     if (typeof value === 'string') return value;
     log.warn('Missing translation key (using key path):', { path, languageId: rendererTranslationsLang });
@@ -354,7 +358,7 @@
   }
 
   function getRendererValue(path) {
-    if (!rendererTranslations) throw new Error('[i18n] getRendererValue called before renderer translation state was established');
+    assertRendererTranslationState();
     return getPath(rendererTranslations, path);
   }
 
@@ -362,6 +366,7 @@
   // Exports / module surface
   // =============================================================================
   window.RendererI18n = {
+    assertRendererTranslationState,
     getLanguageDescriptor,
     getLanguageDirection,
     getLocaleTag,

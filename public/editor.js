@@ -599,11 +599,7 @@ function handleCanonicalTextSyncIsolation(result) {
     return;
   }
 
-  try {
-    window.Notify.alert('renderer.editor.alerts.sync_isolated');
-  } catch (error) {
-    log.error('Text Editor synchronization isolation alert failed:', error);
-  }
+  window.Notify.alert('renderer.editor.alerts.sync_isolated');
 }
 
 function registerEditorMarginGutter(gutter, side) {

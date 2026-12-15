@@ -15,6 +15,7 @@ function loadSnapshotsModule({
   saveResult = { ok: true },
   loadResult = { ok: true },
   realToast = false,
+  noticeFailure = false,
 } = {}) {
   const saveCalls = [];
   const toastCalls = [];
@@ -62,6 +63,7 @@ function loadSnapshotsModule({
           return promptResult;
         },
         toast(key, options) {
+          if (noticeFailure) throw new Error('required notification state unavailable');
           toastCalls.push({ key, options });
         },
       },
@@ -85,7 +87,7 @@ function loadSnapshotsModule({
   vm.createContext(sandbox);
   if (realToast) {
     const prompt = sandbox.window.Notify.promptSnapshotSave;
-    sandbox.window.RendererI18n = { msgRenderer: (key) => key };
+    sandbox.window.RendererI18n = { assertRendererTranslationState() {}, msgRenderer: (key) => key };
     sandbox.window.getComputedStyle = () => ({ getPropertyValue: () => '0' });
     const notifySource = fs.readFileSync(path.resolve(__dirname, '../../../public/js/notify.js'), 'utf8');
     vm.runInContext(notifySource, sandbox, { filename: 'public/js/notify.js' });
@@ -345,4 +347,15 @@ test('manual snapshot operations preserve valid caller-specific cancellation res
 
   assert.deepEqual(saveHarness.toastCalls, []);
   assert.deepEqual(loadHarness.toastCalls, []);
+});
+
+
+test('committed snapshot results survive a notification prerequisite failure', async () => {
+  const harness = loadSnapshotsModule({ promptResult: { tags: {} }, noticeFailure: true });
+  const save = await harness.snapshots.saveSnapshot();
+  const load = await harness.snapshots.loadSnapshot();
+  assert.equal(save.ok, true);
+  assert.equal(load.ok, true);
+  assert.equal(harness.saveCalls.length, 1);
+  assert.equal(harness.logCalls.filter((entry) => entry.level === 'error').length, 2);
 });
