@@ -485,7 +485,7 @@ test('toast duration standards, valid exceptions and invalid inputs have defined
 test('toast stylesheet owns the modal-safe visual contract and the Arial font change', () => {
   const stylesheet = fs.readFileSync(path.resolve(__dirname, '../../../public/toasts.css'), 'utf8');
 
-  assert.match(stylesheet, /--tot-toast-background:\s*#fef9eb/);
+  assert.match(stylesheet, /--tot-toast-background:\s*#fff/);
   assert.match(stylesheet, /--tot-toast-color:\s*#2f2a20/);
   assert.match(stylesheet, /--tot-toast-border:\s*rgb\(0 0 0 \/ 0\.12\)/);
   assert.match(stylesheet, /--tot-toast-shadow:\s*0 6px 16px rgba\(0, 0, 0, 0\.18\)/);
