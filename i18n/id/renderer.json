@@ -1,7 +1,8 @@
 {
   "renderer": {
     "main": {
-      "selector_title": "Bagian awal dan akhir teks yang dianalisis:",
+      "selector_section_title": "Teks dan alat bantu membaca",
+      "text_preview_title": "Bagian awal dan akhir teks yang dianalisis:",
       "selector_empty": "(kosong)",
       "reading_tools": {
         "reading_speed_test": "Tes kecepatan membaca",
@@ -9,22 +10,22 @@
       },
       "speed": {
         "title": "KECEPATAN MEMBACA",
-        "wpm_label": "kata per menit (WPM)"
+        "wpm_label": "kata per menit (WPM)",
+        "no_presets": "Tidak ada preset kecepatan membaca yang tersedia"
       },
       "results": {
         "title": "HASIL HITUNG",
         "time_label": "⏱ Perkiraan waktu membaca: ",
-        "words": "Kata: {n}",
-        "chars_no_space": "Karakter (tanpa spasi): {n}",
-        "chars": "Karakter: {n}",
+        "words": "Kata: ",
+        "chars_no_space": "Karakter (tanpa spasi): ",
+        "chars": "Karakter: ",
         "value_pending": "tertunda...",
         "value_unavailable": "tidak tersedia",
         "precise_mode": "Mode presisi"
       },
       "crono": {
         "title": "STOPWATCH",
-        "speed": "Kecepatan:",
-        "controls_label": "Kontrol stopwatch"
+        "speed": "Kecepatan:"
       },
       "processing": {
         "current_text_waiting": "Memperbarui teks saat ini...",
@@ -67,7 +68,8 @@
         "reset_presets": "Pulihkan preset bawaan",
         "text_time_calculator": "Buka kalkulator cepat",
         "help_button": "Tampilkan tip berguna",
-        "crono_toggle": "Mulai atau jeda stopwatch",
+        "crono_start": "Mulai stopwatch",
+        "crono_pause": "Jeda stopwatch",
         "crono_reset": "Reset stopwatch",
         "floating_window": "Jendela mengambang"
       },
@@ -81,9 +83,7 @@
         "wpm_input": "Kata per menit",
         "wpm_slider": "Slider kata per menit",
         "speed_presets": "Preset kecepatan",
-        "crono_controls": "Kontrol stopwatch",
-        "crono_display": "Tampilan stopwatch",
-        "floating_window_group": "Kontrol jendela mengambang"
+        "crono_display": "Tampilan stopwatch"
       },
       "alerts": {
         "modal_action_blocked": "Selesaikan atau tutup dialog atau operasi yang sedang berlangsung, lalu coba lagi.",
@@ -341,6 +341,7 @@
     },
     "editor": {
       "title": "toT — Teks lengkap",
+      "bottom_bar_label": "Kontrol editor",
       "placeholder": "Ketik atau tempel di sini...",
       "textarea_aria": "Teks editor",
       "calc_button": "HITUNG/SIMPAN",
@@ -379,6 +380,11 @@
         },
         "replace_timeout": "Penggantian kehabisan waktu. Coba lagi.",
         "status_no_matches": "Tidak ada kecocokan",
+        "status_searching": "Sedang mencari…",
+        "status_unavailable": "Pencarian tidak tersedia",
+        "status_match_position": "Kecocokan {current} dari {total}",
+        "status_match_count_one": "{count} kecocokan",
+        "status_match_count": "{count} kecocokan",
         "status_empty_query": "Ketik untuk mencari"
       },
       "alerts": {
@@ -514,6 +520,7 @@
     },
     "tasks": {
       "title": "toT — Tugas",
+      "readings_title": "Bacaan",
       "name": "Nama",
       "name_placeholder": "mis.: Rencana membaca",
       "save_button": "Simpan",
@@ -649,7 +656,7 @@
         "words": "Masukkan bilangan bulat tidak negatif.",
         "time": "Masukkan waktu dalam format H+:MM:SS.",
         "wpm": "Masukkan bilangan bulat positif.",
-        "formula": "WPM tidak dapat dihitung dari 00:00:00."
+        "formula": "Hasil yang valid tidak dapat dihitung dari nilai yang dimasukkan."
       }
     },
     "reading_test": {
@@ -694,7 +701,6 @@
         "random_value": "Skor yang diharapkan dengan tebakan acak: {percentage}",
         "feedback_title": "Umpan balik",
         "feedback_prefix": "Untuk keluhan:",
-        "summary_aria": "Ringkasan tes",
         "question_heading": "{number}. {prompt}",
         "incomplete_warning": "Semua pertanyaan harus dijawab sebelum evaluasi.",
         "result_summary": "{correct} dari {total} benar ({percentage})",
@@ -778,6 +784,7 @@
       "missing_content": "Tidak ada konten yang tersedia untuk '{name}'.",
       "close_aria": "Tutup informasi",
       "media_lightbox": {
+        "open_aria": "Perbesar gambar:",
         "title": "Pratinjau tangkapan layar yang diperbesar",
         "close_aria": "Tutup pratinjau"
       },

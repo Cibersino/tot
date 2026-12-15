@@ -9,7 +9,7 @@
 // - Read the current selection and available languages through languageAPI.
 // - Keep the selected language separate from roving keyboard focus.
 // - Apply a selection and close after the preload operation succeeds.
-// - Attempt local closure after a first-run bootstrap failure so main can resolve startup language.
+// - Attempt local closure after a bootstrap failure, preserving first-run reporting.
 
 // =============================================================================
 // Startup context, logger, and DOM references
@@ -20,10 +20,9 @@ const locationSearch = window.location && typeof window.location.search === 'str
 const isFirstRunLanguageChooser = /(?:^|[?&])languageChooserFirstRun=1(?:&|$)/.test(locationSearch);
 
 // First-run bootstrap failure reports through the narrow chooser bridge before closing so main can distinguish it from voluntary closure. Main owns the subsequent fallback and startup resolution.
-const closeFirstRunChooserAfterBootstrapFailure = async () => {
-  if (!isFirstRunLanguageChooser) return;
+const closeChooserAfterBootstrapFailure = async () => {
   try {
-    if (window.languageAPI && typeof window.languageAPI.reportBootstrapFailure === 'function') {
+    if (isFirstRunLanguageChooser && window.languageAPI && typeof window.languageAPI.reportBootstrapFailure === 'function') {
       await window.languageAPI.reportBootstrapFailure();
     }
   } catch (error) {
@@ -32,14 +31,14 @@ const closeFirstRunChooserAfterBootstrapFailure = async () => {
   try {
     window.close();
   } catch (error) {
-    console.error('[language] failed to close first-run chooser after bootstrap failure:', error);
+    console.error('[language] failed to close chooser after bootstrap failure:', error);
   }
 };
 
 if (typeof window.getLogger !== 'function') {
   const error = new Error('[language] window.getLogger unavailable; cannot continue');
   console.error(error);
-  closeFirstRunChooserAfterBootstrapFailure();
+  void closeChooserAfterBootstrapFailure();
   throw error;
 }
 let log;
@@ -47,7 +46,7 @@ try {
   log = window.getLogger('language');
 } catch (error) {
   console.error('[language] window.getLogger failed; cannot continue:', error);
-  closeFirstRunChooserAfterBootstrapFailure();
+  void closeChooserAfterBootstrapFailure();
   throw error;
 }
 const langFilter = document.getElementById('langFilter');
@@ -62,7 +61,7 @@ const statusNodes = Object.freeze({
 if (!langFilter || !langList) {
   const error = new Error('[language] required language chooser controls unavailable; cannot continue');
   log.error('Language chooser bootstrap failed:', error);
-  closeFirstRunChooserAfterBootstrapFailure();
+  void closeChooserAfterBootstrapFailure();
   throw error;
 }
 
@@ -116,7 +115,9 @@ const setBusy = (busy, statusId) => {
   isBusy = busy;
   langFilter.disabled = busy;
   langList.classList.toggle('is-disabled', busy);
-  langList.setAttribute('aria-disabled', busy ? 'true' : 'false');
+  if (filteredLanguages.length) {
+    langList.setAttribute('aria-disabled', busy ? 'true' : 'false');
+  }
   if (statusId !== undefined) {
     setStatus(statusId, false);
   }
@@ -151,10 +152,15 @@ const renderList = () => {
   focusedIndex = -1;
 
   if (!filteredLanguages.length) {
+    langList.removeAttribute('role');
+    langList.removeAttribute('aria-labelledby');
+    langList.removeAttribute('aria-disabled');
+    langFilter.removeAttribute('aria-controls');
     setStatus(STATUS_IDS.NO_MATCHES);
     return;
   }
 
+  setStatus(STATUS_IDS.NONE);
   filteredLanguages.forEach((lang, index) => {
     const item = document.createElement('div');
     item.className = 'lang-item';
@@ -181,6 +187,11 @@ const renderList = () => {
     item.append(label, tag);
     langList.appendChild(item);
   });
+
+  langList.setAttribute('role', 'listbox');
+  langList.setAttribute('aria-labelledby', 'lang-list-label');
+  langList.setAttribute('aria-disabled', isBusy ? 'true' : 'false');
+  langFilter.setAttribute('aria-controls', 'langList');
 
   const selectedIndex = filteredLanguages.findIndex((lang) => {
     return lang.id === selectedLanguageId;
@@ -216,7 +227,6 @@ const selectLanguage = async (lang) => {
 // =============================================================================
 langFilter.addEventListener('input', () => {
   if (isBusy) return;
-  setStatus(STATUS_IDS.NONE);
   renderList();
 });
 
@@ -328,10 +338,20 @@ const loadCurrentLanguage = async () => {
   try {
     selectedLanguageId = await loadCurrentLanguage();
     await loadLanguages();
-    langFilter.focus();
   } catch (error) {
     log.error('BOOTSTRAP: language window initialization failed; closing because the required catalog is unavailable:', error);
-    closeFirstRunChooserAfterBootstrapFailure();
+    void closeChooserAfterBootstrapFailure();
+    return;
+  }
+  try {
+    langFilter.focus();
+  } catch (error) {
+    if (isFirstRunLanguageChooser) {
+      log.error('BOOTSTRAP: first-run language chooser focus failed:', error);
+      void closeChooserAfterBootstrapFailure();
+    } else {
+      log.warn('BOOTSTRAP: language chooser focus failed (ignored):', error);
+    }
   }
 })();
 // Main owns no-selection fallback during first-run startup; see createLanguageWindow() in electron/main.js.

@@ -70,7 +70,7 @@ body {
   color: var(--text-color);
 }
 
-body > h1 {
+main > h1 {
   margin: 0 0 16px;
   font-size: var(--font-size-10);
   font-weight: 600;
@@ -164,10 +164,11 @@ input[type="number"] {
 .hint {
   font-size: var(--font-size-3);
   color: var(--text-soft);
-  margin-top: 6px;
+  margin: 6px 0 0;
 }
 
 #charCount {
+  display: block;
   font-size: var(--font-size-3);
   font-variant-numeric: tabular-nums;
   color: var(--text-soft);

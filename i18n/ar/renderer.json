@@ -1,7 +1,8 @@
 {
   "renderer": {
     "main": {
-      "selector_title": "أول وآخر جزء من النص المُحلَّل:",
+      "selector_section_title": "النص وأدوات القراءة",
+      "text_preview_title": "أول وآخر جزء من النص المُحلَّل:",
       "selector_empty": "(فارغ)",
       "reading_tools": {
         "reading_speed_test": "اختبار سرعة القراءة",
@@ -9,22 +10,22 @@
       },
       "speed": {
         "title": "سرعة القراءة",
-        "wpm_label": "كلمة في الدقيقة (WPM)"
+        "wpm_label": "كلمة في الدقيقة (WPM)",
+        "no_presets": "لا توجد إعدادات مسبقة لسرعة القراءة"
       },
       "results": {
         "title": "نتائج العد",
         "time_label": "⏱ زمن القراءة المقدَّر: ",
-        "words": "الكلمات: {n}",
-        "chars_no_space": "الأحرف (من دون مسافات): {n}",
-        "chars": "الأحرف: {n}",
+        "words": "الكلمات: ",
+        "chars_no_space": "الأحرف (من دون مسافات): ",
+        "chars": "الأحرف: ",
         "value_pending": "قيد الانتظار...",
         "value_unavailable": "غير متاح",
         "precise_mode": "الوضع الدقيق"
       },
       "crono": {
         "title": "ساعة الإيقاف",
-        "speed": "السرعة:",
-        "controls_label": "عناصر التحكم في ساعة الإيقاف"
+        "speed": "السرعة:"
       },
       "processing": {
         "current_text_waiting": "جارٍ تحديث النص الحالي...",
@@ -67,7 +68,8 @@
         "reset_presets": "استعادة الإعدادات المسبقة الافتراضية",
         "text_time_calculator": "فتح الحاسبة السريعة",
         "help_button": "عرض نصيحة مفيدة",
-        "crono_toggle": "بدء ساعة الإيقاف أو إيقافها مؤقتًا",
+        "crono_start": "بدء ساعة الإيقاف",
+        "crono_pause": "إيقاف ساعة الإيقاف مؤقتًا",
         "crono_reset": "إعادة ضبط ساعة الإيقاف",
         "floating_window": "النافذة العائمة"
       },
@@ -81,9 +83,7 @@
         "wpm_input": "كلمات في الدقيقة",
         "wpm_slider": "شريط تمرير الكلمات في الدقيقة",
         "speed_presets": "إعدادات السرعة المسبقة",
-        "crono_controls": "عناصر التحكم في ساعة الإيقاف",
-        "crono_display": "عرض ساعة الإيقاف",
-        "floating_window_group": "عناصر التحكم في النافذة العائمة"
+        "crono_display": "عرض ساعة الإيقاف"
       },
       "alerts": {
         "modal_action_blocked": "أكمل أو أغلق مربع الحوار الحالي أو العملية الحالية، ثم حاول مرة أخرى.",
@@ -341,6 +341,7 @@
     },
     "editor": {
       "title": "toT — النص الكامل",
+      "bottom_bar_label": "عناصر التحكم في المحرر",
       "placeholder": "اكتب أو الصق هنا...",
       "textarea_aria": "نص المحرر",
       "calc_button": "احسب/احفظ",
@@ -379,6 +380,11 @@
         },
         "replace_timeout": "انتهت مهلة الاستبدال. حاول مرة أخرى.",
         "status_no_matches": "لا توجد مطابقات",
+        "status_searching": "جارٍ البحث…",
+        "status_unavailable": "البحث غير متاح",
+        "status_match_position": "المطابقة {current} من {total}",
+        "status_match_count_one": "عدد المطابقات: {count}",
+        "status_match_count": "عدد المطابقات: {count}",
         "status_empty_query": "اكتب للبحث"
       },
       "alerts": {
@@ -514,6 +520,7 @@
     },
     "tasks": {
       "title": "toT — المهام",
+      "readings_title": "القراءات",
       "name": "الاسم",
       "name_placeholder": "مثال: خطة قراءة",
       "save_button": "حفظ",
@@ -649,7 +656,7 @@
         "words": "أدخل عددًا صحيحًا غير سالب.",
         "time": "أدخل الوقت بصيغة H+:MM:SS.",
         "wpm": "أدخل عددًا صحيحًا موجبًا.",
-        "formula": "لا يمكن حساب WPM من 00:00:00."
+        "formula": "لا يمكن حساب نتيجة صالحة من القيم المدخلة."
       }
     },
     "reading_test": {
@@ -694,7 +701,6 @@
         "random_value": "النتيجة المتوقعة عند التخمين العشوائي: {percentage}",
         "feedback_title": "ملاحظات",
         "feedback_prefix": "للشكاوى:",
-        "summary_aria": "ملخص الاختبار",
         "question_heading": "{number}. {prompt}",
         "incomplete_warning": "يجب الإجابة عن كل الأسئلة قبل التقييم.",
         "result_summary": "{correct} من أصل {total} صحيحة ({percentage})",
@@ -778,6 +784,7 @@
       "missing_content": "لا يوجد محتوى متاح لـ '{name}'.",
       "close_aria": "إغلاق المعلومات",
       "media_lightbox": {
+        "open_aria": "تكبير الصورة:",
         "title": "معاينة موسعة للقطة الشاشة",
         "close_aria": "إغلاق المعاينة"
       },

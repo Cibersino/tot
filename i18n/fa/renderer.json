@@ -1,7 +1,8 @@
 {
   "renderer": {
     "main": {
-      "selector_title": "بخش آغازین و پایانی متنِ تحلیل‌شده:",
+      "selector_section_title": "متن و ابزارهای خواندن",
+      "text_preview_title": "بخش آغازین و پایانی متنِ تحلیل‌شده:",
       "selector_empty": "(خالی)",
       "reading_tools": {
         "reading_speed_test": "آزمون سرعت خواندن",
@@ -9,22 +10,22 @@
       },
       "speed": {
         "title": "سرعت خواندن",
-        "wpm_label": "واژه در دقیقه (WPM)"
+        "wpm_label": "واژه در دقیقه (WPM)",
+        "no_presets": "هیچ پیش‌تنظیمی برای سرعت خواندن در دسترس نیست"
       },
       "results": {
         "title": "نتایج شمارش",
         "time_label": "⏱ زمان تخمینی خواندن: ",
-        "words": "واژه‌ها: {n}",
-        "chars_no_space": "نویسه‌ها (بدون فاصله): {n}",
-        "chars": "نویسه‌ها: {n}",
+        "words": "واژه‌ها: ",
+        "chars_no_space": "نویسه‌ها (بدون فاصله): ",
+        "chars": "نویسه‌ها: ",
         "value_pending": "در انتظار...",
         "value_unavailable": "در دسترس نیست",
         "precise_mode": "حالت دقیق"
       },
       "crono": {
         "title": "کرنومتر",
-        "speed": "سرعت:",
-        "controls_label": "کنترل‌های کرنومتر"
+        "speed": "سرعت:"
       },
       "processing": {
         "current_text_waiting": "در حال به‌روزرسانی متن فعلی...",
@@ -67,7 +68,8 @@
         "reset_presets": "بازگرداندن پیش‌تنظیم‌های پیش‌فرض",
         "text_time_calculator": "باز کردن ماشین‌حساب سریع",
         "help_button": "نمایش یک نکته مفید",
-        "crono_toggle": "شروع یا مکث کرنومتر",
+        "crono_start": "شروع کرنومتر",
+        "crono_pause": "توقف موقت کرنومتر",
         "crono_reset": "بازنشانی کرنومتر",
         "floating_window": "پنجره شناور"
       },
@@ -81,9 +83,7 @@
         "wpm_input": "واژه در دقیقه",
         "wpm_slider": "لغزنده واژه در دقیقه",
         "speed_presets": "پیش‌تنظیم‌های سرعت",
-        "crono_controls": "کنترل‌های کرنومتر",
-        "crono_display": "نمایشگر کرنومتر",
-        "floating_window_group": "کنترل‌های پنجره شناور"
+        "crono_display": "نمایشگر کرنومتر"
       },
       "alerts": {
         "modal_action_blocked": "کادر محاوره‌ای یا عملیات فعلی را به پایان برسانید یا ببندید، سپس دوباره تلاش کنید.",
@@ -341,6 +341,7 @@
     },
     "editor": {
       "title": "toT — متن کامل",
+      "bottom_bar_label": "کنترل‌های ویرایشگر",
       "placeholder": "اینجا بنویسید یا بچسبانید...",
       "textarea_aria": "متن ویرایشگر",
       "calc_button": "محاسبه/ذخیره",
@@ -379,6 +380,11 @@
         },
         "replace_timeout": "زمان جایگزینی تمام شد. دوباره تلاش کنید.",
         "status_no_matches": "موردی یافت نشد",
+        "status_searching": "در حال جست‌وجو…",
+        "status_unavailable": "جست‌وجو در دسترس نیست",
+        "status_match_position": "مورد {current} از {total}",
+        "status_match_count_one": "{count} مورد",
+        "status_match_count": "{count} مورد",
         "status_empty_query": "برای جست‌وجو تایپ کنید"
       },
       "alerts": {
@@ -514,6 +520,7 @@
     },
     "tasks": {
       "title": "toT — کارها",
+      "readings_title": "خواندنی‌ها",
       "name": "نام",
       "name_placeholder": "مثلاً: برنامهٔ مطالعه",
       "save_button": "ذخیره",
@@ -649,7 +656,7 @@
         "words": "یک عدد صحیح نامنفی وارد کنید.",
         "time": "زمان را با قالب H+:MM:SS وارد کنید.",
         "wpm": "یک عدد صحیح مثبت وارد کنید.",
-        "formula": "WPM را نمی‌توان از 00:00:00 محاسبه کرد."
+        "formula": "با مقادیر واردشده نمی‌توان نتیجهٔ معتبری محاسبه کرد."
       }
     },
     "reading_test": {
@@ -694,7 +701,6 @@
         "random_value": "امتیاز مورد انتظار در حالت حدس تصادفی: {percentage}",
         "feedback_title": "بازخورد",
         "feedback_prefix": "برای شکایت‌ها:",
-        "summary_aria": "خلاصه آزمون",
         "question_heading": "{number}. {prompt}",
         "incomplete_warning": "پیش از ارزیابی باید به همه پرسش‌ها پاسخ داده شود.",
         "result_summary": "{correct} از {total} پاسخ درست ({percentage})",
@@ -778,6 +784,7 @@
       "missing_content": "هیچ محتوایی برای «{name}» در دسترس نیست.",
       "close_aria": "بستن اطلاعات",
       "media_lightbox": {
+        "open_aria": "بزرگ کردن تصویر:",
         "title": "پیش‌نمایش بزرگ‌شدهٔ اسکرین‌شات",
         "close_aria": "بستن پیش‌نمایش"
       },

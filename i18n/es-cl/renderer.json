@@ -1,7 +1,8 @@
 {
   "renderer": {
     "main": {
-      "selector_title": "El principio y el final del coso:",
+      "selector_section_title": "Texto y herramientas pa' leer",
+      "text_preview_title": "El principio y el final del coso:",
       "selector_empty": "(pelao)",
       "reading_tools": {
         "reading_speed_test": "Prueba tu ritmo de lectura",
@@ -9,22 +10,22 @@
       },
       "speed": {
         "title": "QUÉ TAN RÁPIDO LEÍS",
-        "wpm_label": "palabras por minuto (WPM)"
+        "wpm_label": "palabras por minuto (WPM)",
+        "no_presets": "No hay presets de velocidad pa' elegir"
       },
       "results": {
         "title": "EL CONTEO DE LA CUSTIÓN",
         "time_label": "⏱ Si leís como decís: ",
-        "words": "Palabras: {n}",
-        "chars_no_space": "Letras (sin spaces): {n}",
-        "chars": "Letras totales: {n}",
+        "words": "Palabras: ",
+        "chars_no_space": "Letras (sin spaces): ",
+        "chars": "Letras totales: ",
         "value_pending": "pendiente...",
         "value_unavailable": "no disponible",
         "precise_mode": "Modo fino"
       },
       "crono": {
         "title": "CRONÓMETRO DE LUJO",
-        "speed": "Ritmo:",
-        "controls_label": "Botones del reloj"
+        "speed": "Ritmo:"
       },
       "processing": {
         "current_text_waiting": "Actualizando el texto actual...",
@@ -67,7 +68,8 @@
         "reset_presets": "Dejar los presets como venían",
         "text_time_calculator": "Abrir la calculadora rápida",
         "help_button": "Informeishon",
-        "crono_toggle": "Partir o pausar el reloj",
+        "crono_start": "Iniciar cronómetro",
+        "crono_pause": "Pausar cronómetro",
         "crono_reset": "Reiniciar el reloj",
         "floating_window": "Cronómetro Porfiado"
       },
@@ -81,9 +83,7 @@
         "wpm_input": "Palabras por minuto",
         "wpm_slider": "Deslizador de palabras por minuto",
         "speed_presets": "Presets de velocidad",
-        "crono_controls": "Controles del cronómetro",
-        "crono_display": "Display del cronómetro",
-        "floating_window_group": "Grupo de controles del Cronómetro Porfiado"
+        "crono_display": "Display del cronómetro"
       },
       "alerts": {
         "modal_action_blocked": "Termina o cierra el diálogo o la operación actual y prueba otra vez.",
@@ -341,6 +341,7 @@
     },
     "editor": {
       "title": "toT — El texto completito",
+      "bottom_bar_label": "Controles del editor",
       "placeholder": "Escribe o pega la custión aquí...",
       "textarea_aria": "Texto del editor",
       "calc_button": "Aplicar",
@@ -379,6 +380,11 @@
         },
         "replace_timeout": "La custión de reemplazo se demoró mucho. Inténtalo de nuevo.",
         "status_no_matches": "No pillamos niuna custión",
+        "status_searching": "Buscando…",
+        "status_unavailable": "Búsqueda no disponible",
+        "status_match_position": "Coincidencia {current} de {total}",
+        "status_match_count_one": "{count} coincidencia",
+        "status_match_count": "{count} coincidencias",
         "status_empty_query": "Escribe algo po"
       },
       "alerts": {
@@ -514,6 +520,7 @@
     },
     "tasks": {
       "title": "toT — Misiones",
+      "readings_title": "Lecturas",
       "name": "Mote",
       "name_placeholder": "Ej.: Plan de lectura",
       "save_button": "Salvar",
@@ -649,7 +656,7 @@
         "words": "Mete un número entero no negativo.",
         "time": "Mete el tiempo con formato H+:MM:SS.",
         "wpm": "Mete un número entero positivo.",
-        "formula": "No podís calcular el WPM con 00:00:00."
+        "formula": "No se puede obtener un resultado válido con los valores ingresados."
       }
     },
     "reading_test": {
@@ -694,7 +701,6 @@
         "random_value": "Puntaje esperado al responder al achunte: {percentage}",
         "feedback_title": "Feedback",
         "feedback_prefix": "Si te querís quejar:",
-        "summary_aria": "Resumen del test",
         "question_heading": "{number}. {prompt}",
         "incomplete_warning": "Tenís que responder toas las preguntas pa' ver el resultado.",
         "result_summary": "{correct} de {total} correctas ({percentage})",
@@ -778,6 +784,7 @@
       "missing_content": "No hay contenido pa '{name}'.",
       "close_aria": "Cerrar info",
       "media_lightbox": {
+        "open_aria": "Agrandar imagen:",
         "title": "Vista grande de la captura de pantalla",
         "close_aria": "Cerrar vista previa grande"
       },

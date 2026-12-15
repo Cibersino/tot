@@ -96,6 +96,7 @@ function createHarness({
     : null;
   const elements = {
     presetHeading: createElement('presetHeading', 'h1'),
+    presetForm: createElement('presetForm', 'form'),
     presetNameLabel: createElement('presetNameLabel', 'label'),
     presetWpmLabel: createElement('presetWpmLabel', 'label'),
     presetDescriptionLabel: createElement('presetDescriptionLabel', 'label'),
@@ -331,6 +332,26 @@ test('preset translation populates initially empty placeholders', async () => {
   assert.equal(harness.elements.presetDesc.placeholder, 'renderer.presets.preset_modal.description_placeholder');
 });
 
+test('form submission prevents navigation and stays locked until initial presentation', async () => {
+  const created = [];
+  const harness = createHarness({ createPresetImpl(preset) { created.push(preset); return { ok: true }; } });
+  harness.elements.presetName.value = 'Draft';
+  harness.elements.presetWpm.value = '250';
+  let prevented = 0;
+  const submit = () => harness.elements.presetForm.dispatch('submit', { preventDefault() { prevented += 1; } });
+  submit();
+  assert.equal(prevented, 1);
+  assert.equal(created.length, 0);
+
+  harness.subscriptions.onInit({ wpm: 250 });
+  await harness.waitForTransitionCount(1);
+  await harness.settleSemanticWork();
+  submit();
+  await harness.settleSemanticWork();
+  assert.equal(prevented, 2);
+  assert.equal(created.length, 1);
+});
+
 test('a proposed WPM is editable and the edited value is submitted when creating a preset', async () => {
   const created = [];
   const harness = createHarness({
@@ -340,15 +361,33 @@ test('a proposed WPM is editable and the edited value is submitted when creating
     },
   });
   harness.subscriptions.onInit({ wpm: 700 });
+  await harness.waitForTransitionCount(1);
   await harness.settleSemanticWork();
   assert.equal(harness.elements.presetWpm.value, 700);
   harness.elements.presetName.value = 'Measured';
   harness.elements.presetWpm.value = '325';
-  harness.elements.btnSave.dispatch('click');
+  harness.elements.presetForm.dispatch('submit', { preventDefault() {} });
   await harness.settleSemanticWork();
 
   assert.deepEqual(created, [{ name: 'Measured', wpm: 325, description: '' }]);
   assert.equal(harness.getCloseCalls(), 1);
+});
+
+test('form submission retains preset name and WPM validation', async () => {
+  let createCalls = 0;
+  const harness = createHarness({ createPresetImpl() { createCalls += 1; return { ok: true }; } });
+  harness.subscriptions.onInit({ wpm: 250 });
+  await harness.waitForTransitionCount(1);
+  await harness.settleSemanticWork();
+
+  harness.elements.presetName.value = ' ';
+  harness.elements.presetForm.dispatch('submit', { preventDefault() {} });
+  assert.equal(harness.notifications.at(-1), 'renderer.presets.alerts.name_empty');
+  harness.elements.presetName.value = 'Draft';
+  harness.elements.presetWpm.value = '5';
+  harness.elements.presetForm.dispatch('submit', { preventDefault() {} });
+  assert.equal(harness.notifications.at(-1), 'renderer.presets.alerts.wpm_invalid');
+  assert.equal(createCalls, 0);
 });
 
 test('canceling a preset proposal closes without creating a preset', async () => {
@@ -370,7 +409,7 @@ test('Reading Test preset payload remains a creation request', async () => {
   await harness.settleSemanticWork();
   assert.equal(harness.elements.btnSave.disabled, false);
   assert.equal(harness.elements.presetWpm.value, 300);
-  harness.elements.btnSave.dispatch('click');
+  harness.elements.presetForm.dispatch('submit', { preventDefault() {} });
   await harness.settleSemanticWork();
   assert.equal(created.length, 1);
   assert.equal(created[0].wpm, 300);
@@ -379,8 +418,9 @@ test('Reading Test preset payload remains a creation request', async () => {
 test('a rejected preset creation leaves the proposal open', async () => {
   const harness = createHarness({ createPresetImpl: () => ({ ok: false, code: 'SAVE_FAILED' }) });
   harness.subscriptions.onInit({ wpm: 300 });
+  await harness.waitForTransitionCount(1);
   await harness.settleSemanticWork();
-  harness.elements.btnSave.dispatch('click');
+  harness.elements.presetForm.dispatch('submit', { preventDefault() {} });
   await harness.settleSemanticWork();
 
   assert.equal(harness.getCloseCalls(), 0);
@@ -391,10 +431,11 @@ test('a rejected preset creation leaves the proposal open', async () => {
 test('a failed preset edit keeps the entered values and displays the error', async () => {
   const harness = createHarness({ editPresetImpl: () => ({ ok: false, error: 'disk full' }) });
   harness.subscriptions.onInit({ mode: 'edit', preset: { name: 'Original', wpm: 250, description: 'Before' } });
+  await harness.waitForTransitionCount(1);
   await harness.settleSemanticWork();
   harness.elements.presetName.value = 'Changed';
   harness.elements.presetDesc.value = 'After';
-  harness.elements.btnSave.dispatch('click');
+  harness.elements.presetForm.dispatch('submit', { preventDefault() {} });
   await harness.settleSemanticWork();
 
   assert.equal(harness.getCloseCalls(), 0);
@@ -481,7 +522,7 @@ test('preset modal aborts DOM initialization when presetAPI.onInit registration 
   assert.equal(harness.subscriptions.onSettingsChanged, undefined);
   assert.equal(harness.elements.presetDesc.listenerCount('input'), 0);
   assert.equal(harness.elements.presetName.listenerCount('input'), 0);
-  assert.equal(harness.elements.btnSave.listenerCount('click'), 0);
+  assert.equal(harness.elements.presetForm.listenerCount('submit'), 0);
   assert.equal(harness.elements.btnCancel.listenerCount('click'), 0);
   assert.equal(harness.elements.presetWpm.listenerCount('input'), 0);
 });
@@ -559,7 +600,7 @@ test('incomplete edit refresh preserves the established edit and entered values'
   assert.deepEqual(harness.notifications, []);
   assert.ok(harness.getLogs().some((entry) => entry.level === 'warn'
     && entry.args[0].includes('preserving established modal presentation')));
-  harness.elements.btnSave.dispatch('click');
+  harness.elements.presetForm.dispatch('submit', { preventDefault() {} });
   await harness.settleSemanticWork();
   assert.equal(creates, 0);
   assert.equal(edits.length, 1);
@@ -582,7 +623,7 @@ test('incomplete edit refresh preserves an established creation form', async () 
   await harness.settleSemanticWork();
   assert.equal(harness.elements.presetName.value, 'Draft');
   assert.equal(harness.getCloseCalls(), 0);
-  harness.elements.btnSave.dispatch('click');
+  harness.elements.presetForm.dispatch('submit', { preventDefault() {} });
   await harness.settleSemanticWork();
   assert.equal(edits, 0);
   assert.equal(created.length, 1);

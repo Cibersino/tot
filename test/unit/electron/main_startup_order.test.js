@@ -25,7 +25,7 @@ function countFunctionCalls(source, functionName) {
   return [...source.matchAll(callPattern)].length;
 }
 
-function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferences, getSelectableLanguages = () => [], onSend = () => undefined, onQuit = () => undefined, processingController = null, extractionController = null, readingTestController = null, development = false, shortcutRegistered = true, windowDriver = null, initialLanguage = 'en', nativeDialogTexts = null, realTermination = false }) {
+function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferences, getSelectableLanguages = () => [], onSend = () => undefined, onQuit = () => undefined, processingController = null, extractionController = null, readingTestController = null, development = false, shortcutRegistered = true, windowDriver = null, initialLanguage = 'en', nativeDialogTexts = null, realTermination = false, additionalWindows = [] }) {
   const sentEvents = [];
   const listeners = new Map();
   const handlers = new Map();
@@ -75,7 +75,7 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
     }
 
     static fromWebContents(contents) {
-      return mainWindow && mainWindow.webContents === contents ? mainWindow : null;
+      return [mainWindow, ...additionalWindows].find((win) => win && win.webContents === contents) || null;
     }
 
     static getFocusedWindow() {
@@ -141,6 +141,7 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
     }],
     ['path', path],
     ['./log', { get: () => logger }],
+    ['./navigation_protection', { install: noop, createWindow: (Window, options) => new Window(options), isDisposingFailedWindow: () => false }],
     ['./app_temp_paths', { cleanupRuntimeTempRoot: noop }],
     ['./constants_main', {
       DEFAULT_LANG: 'es',
@@ -694,7 +695,7 @@ test('unsupported floating set commands cannot alter active Reading Test or stop
   assert.deepEqual(actions, []);
 });
 
-test('required renderer startup failure settles the initial request before managed quit', () => {
+test('required renderer startup failure requests quit without settling initial processing', () => {
   const events = [];
   const harness = createMainDecoratorHarness({
     decorateSpellcheck: (settings) => settings,
@@ -709,7 +710,7 @@ test('required renderer startup failure settles the initial request before manag
   const event = { sender: harness.getMainWindow().webContents };
   harness.listeners.get('startup:renderer-failed')(event, { kind: 'required-initialization' });
   harness.listeners.get('startup:renderer-core-ready')(event);
-  assert.deepEqual(events, [['resolve', 7, false], ['quit']]);
+  assert.deepEqual(events, [['quit']]);
   assert.equal(harness.sentEvents.some(([channel]) => channel === 'startup:ready'), false);
 });
 
@@ -944,6 +945,28 @@ test('renderer i18n failure still closes its source when dialog copy is unavaila
   assert.ok(harness.errors.some(([message]) => message === 'Renderer i18n failure closing affected window:'));
 });
 
+test('reading-test init listener failure accepts only owned result or questions senders', () => {
+  const result = { webContents: {}, isDestroyed: () => false, closeCalls: 0, close() { this.closeCalls += 1; } };
+  const questions = { webContents: {}, isDestroyed: () => false, closeCalls: 0, close() { this.closeCalls += 1; } };
+  const unrelated = { webContents: {}, isDestroyed: () => false, closeCalls: 0, close() { this.closeCalls += 1; } };
+  const harness = createMainDecoratorHarness({
+    decorateSpellcheck: (settings) => settings,
+    getSnapshotTagPreferences: () => ({}),
+    additionalWindows: [result, questions, unrelated],
+    readingTestController: { getSettingsWindows: () => ({ readingTestResultWin: result, readingTestQuestionsWin: questions }), registerIpc() {}, isInteractionLocked: () => false },
+    nativeDialogTexts: { interface_problem_title: 'Problem', reading_test_init_listener_failure_message: 'Reading test data unavailable', ok: 'OK' },
+  });
+  const report = harness.listeners.get('renderer-i18n-failed');
+  report({ sender: unrelated.webContents }, { kind: 'init-listener' });
+  assert.equal(unrelated.closeCalls, 0);
+  assert.equal(harness.nativeDialogCalls.length, 0);
+  for (const win of [result, questions]) {
+    report({ sender: win.webContents }, { kind: 'init-listener' });
+    assert.equal(win.closeCalls, 1);
+    assert.equal(harness.nativeDialogCalls.at(-1)[1].message, 'Reading test data unavailable');
+  }
+});
+
 test('failed development shortcut registration is reported without blocking startup', () => {
   const harness = createMainDecoratorHarness({
     decorateSpellcheck: (settings) => settings,
@@ -1073,7 +1096,7 @@ test('first-run selection defers settings-side menu rebuilding to the startup re
 test('runtime menu-rebuild failure notice uses only the Language Window', () => {
   const notice = sourceSection(
     'async function showMenuRebuildFailureNotice(language) {',
-    'function settleInitialCurrentTextProcessingForStartupFailure() {'
+    'function showEarlyRequiredStartupFailureNotice() {'
   );
 
   assert.match(notice, /if \(!isAliveWindow\(langWin\)\)/);
@@ -1084,21 +1107,19 @@ test('runtime menu-rebuild failure notice uses only the Language Window', () => 
   assert.doesNotMatch(notice, /showMessageBox\(\{\s*/);
 });
 
-test('main startup terminates an initial main-document failure after resolving initial current-text processing', () => {
+test('main startup terminates an initial main-document failure without special processing settlement', () => {
   const createMainWindow = sourceSection(
     'function createMainWindow()',
     '/**\n * Create the Text Editor window'
   );
   const termination = sourceSection(
-    'function settleInitialCurrentTextProcessingForStartupFailure()',
+    'function terminateAfterRequiredStartupFailure(',
     '/**\n * Developer-only global shortcuts'
   );
 
   assert.match(createMainWindow, /initialMainDocumentLoad\.catch/);
   assert.match(createMainWindow, /startup_main_document_failure_message/);
-  assert.match(termination, /action !== 'initial_load'/);
-  assert.match(termination, /requestId: processingState\.requestId/);
-  assert.match(termination, /ok: false/);
+  assert.doesNotMatch(termination, /settleInitialCurrentTextProcessingForStartupFailure/);
   assert.match(termination, /app\.quit\(\)/);
 });
 

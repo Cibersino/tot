@@ -1,7 +1,8 @@
 {
   "renderer": {
     "main": {
-      "selector_title": "Qhawasqa qillqapa ñawpaq kaqnin hinallataq qhipa kaqnin:",
+      "selector_section_title": "Qillqa hinaspa ñawinchaypa llamk’anakuna",
+      "text_preview_title": "Qhawasqa qillqapa ñawpaq kaqnin hinallataq qhipa kaqnin:",
       "selector_empty": "(ch'usaq)",
       "reading_tools": {
         "reading_speed_test": "Ñawinchay utqayninpa testnin",
@@ -9,22 +10,22 @@
       },
       "speed": {
         "title": "ÑAWINCHAY UTQAYNIN",
-        "wpm_label": "sapa minutupi simikuna (WPM)"
+        "wpm_label": "sapa minutupi simikuna (WPM)",
+        "no_presets": "Ñawinchay utqayninpaq wakichisqakuna mana kanchu"
       },
       "results": {
         "title": "YUPAYPA RUWASQAN",
         "time_label": "⏱ Ñawinchaypaq yuyasqa pacha: ",
-        "words": "Simikuna: {n}",
-        "chars_no_space": "Sanampakuna (ch'usaqkunawan mana): {n}",
-        "chars": "Sanampakuna: {n}",
+        "words": "Simikuna: ",
+        "chars_no_space": "Sanampakuna (ch'usaqkunawan mana): ",
+        "chars": "Sanampakuna: ",
         "value_pending": "suyasqa...",
         "value_unavailable": "mana kanchu",
         "precise_mode": "Chiqap modo"
       },
       "crono": {
         "title": "PACHAYUPAQ",
-        "speed": "Utqaynin:",
-        "controls_label": "Pachayupaq kamachiqkuna"
+        "speed": "Utqaynin:"
       },
       "processing": {
         "current_text_waiting": "Kunan textoqa musuqyachisqa kachkan...",
@@ -67,7 +68,8 @@
         "reset_presets": "Kikinmanta wakichisqas nisqata kutichiy",
         "text_time_calculator": "Utqay yupana kichay",
         "help_button": "Allin yuyaychayta rikuchiy",
-        "crono_toggle": "Pachayupaqta qallariy utaq samachiy",
+        "crono_start": "Pachayupaqta qallariy",
+        "crono_pause": "Pachayupaqta samachiy",
         "crono_reset": "Pachayupaqta wakmanta qallariy",
         "floating_window": "Wayraqpi puriq pachayupaq"
       },
@@ -81,9 +83,7 @@
         "wpm_input": "Sapa minutupi simikuna",
         "wpm_slider": "Sapa minutupi simikuna llusk'achiq",
         "speed_presets": "Utqaylla presets",
-        "crono_controls": "Pachayupaq kamachiqkuna",
-        "crono_display": "Pachayupaq qhawachina",
-        "floating_window_group": "Wayraqpi puriq ventanapa kamachiqnin"
+        "crono_display": "Pachayupaq qhawachina"
       },
       "alerts": {
         "modal_action_blocked": "Kunan diálogota utaq rurayta tukuchiy utaq wichq’ay, chaymanta wakmanta ruwapay.",
@@ -341,6 +341,7 @@
     },
     "editor": {
       "title": "toT — Hunt'a qillqa",
+      "bottom_bar_label": "Qillqa allichanapa kamachiqkuna",
       "placeholder": "Kaypi qillqay utaq k'askachiy...",
       "textarea_aria": "Qillqa allichanapa qillqan",
       "calc_button": "YUPAY/WAQAYCHAY",
@@ -379,6 +380,11 @@
         },
         "replace_timeout": "Tikrayqa ancha unayta hap'irqan. Wakmanta ruwapay.",
         "status_no_matches": "Mana tinkuyniyuq",
+        "status_searching": "Maskachkan…",
+        "status_unavailable": "Manam maskayta atikunchu",
+        "status_match_position": "Tinkuynin {current}, llapan {total}",
+        "status_match_count_one": "{count} tinkuynin",
+        "status_match_count": "{count} tinkuynin",
         "status_empty_query": "Maskanapaq qillqay"
       },
       "alerts": {
@@ -514,6 +520,7 @@
     },
     "tasks": {
       "title": "toT — Llamk'anakuna",
+      "readings_title": "Ñawinchaykuna",
       "name": "Suti",
       "name_placeholder": "Qhawachiy: Ñawinchay plan",
       "save_button": "Waqaychay",
@@ -649,7 +656,7 @@
         "words": "Mana zeromanta aswan huch’uy kaqchu hunt’a yupayta qillqay.",
         "time": "Pachata H+:MM:SS nisqapi qillqay.",
         "wpm": "Zeromanta aswan hatun hunt’a yupayta qillqay.",
-        "formula": "WPM mana atikun 00:00:00 nisqamanta yupayta."
+        "formula": "Qillqasqa yupaykunawan manam allin resultadota yupayta atikunchu."
       }
     },
     "reading_test": {
@@ -694,7 +701,6 @@
         "random_value": "Mayqinpas kutichispa suyakuq puntaje: {percentage}",
         "feedback_title": "Feedback",
         "feedback_prefix": "Reclamopaq:",
-        "summary_aria": "Testpa pisichaynin",
         "question_heading": "{number}. {prompt}",
         "incomplete_warning": "Chaninchanaykipaq ñawpaqta llapan tapukuykunata kutichinayki.",
         "result_summary": "{correct} / {total} allin ({percentage})",
@@ -778,6 +784,7 @@
       "missing_content": "'{name}' nisqapaq mana contenido kanchu.",
       "close_aria": "Willakuyta wichq’ay",
       "media_lightbox": {
+        "open_aria": "Siqita hatunyachiy:",
         "title": "Jach’achasqa ñawpaq qhaway",
         "close_aria": "Ñawpaq qhawayta wichq’ay"
       },

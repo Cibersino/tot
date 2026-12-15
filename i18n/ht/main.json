@@ -83,6 +83,7 @@
       "interface_problem_title": "Pwoblèm nan koòdone a",
       "renderer_i18n_failure_message": "Entèfas la pa t ka chaje resous lang li bezwen yo. Fenèt la ap fèmen.",
       "renderer_settings_listener_failure_message": "Entèfas la pa t ka etabli senkronizasyon ki nesesè ak paramèt yo. Fenèt la ap fèmen.",
+      "reading_test_init_listener_failure_message": "Fenèt tès lekti a pa t ka resevwa done ki nesesè pou etap sa a. Fenèt la ap fèmen.",
       "window_problem_title": "Pwoblèm nan fenèt la",
       "text_time_calculator_initial_document_failure_message": "Kalkilatris rapid la pa t ka chaje epi l ap fèmen.",
       "preset_modal_initial_document_failure_message": "Modal preset la pa t ka chaje epi l ap fèmen.",

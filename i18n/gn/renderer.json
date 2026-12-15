@@ -1,7 +1,8 @@
 {
   "renderer": {
     "main": {
-      "selector_title": "Jehaipy oñehesa’ỹijóva pehẽngue ñepyrũ ha paha:",
+      "selector_section_title": "Jehai ha moñe’ẽ tembiporukuéra",
+      "text_preview_title": "Jehaipy oñehesa’ỹijóva pehẽngue ñepyrũ ha paha:",
       "selector_empty": "(nandi)",
       "reading_tools": {
         "reading_speed_test": "Moñe’ẽ pya’ekue test",
@@ -9,22 +10,22 @@
       },
       "speed": {
         "title": "MOÑE’Ẽ PYA’EKUE",
-        "wpm_label": "ñe’ẽ peteĩ minuto-pe (WPM)"
+        "wpm_label": "ñe’ẽ peteĩ minuto-pe (WPM)",
+        "no_presets": "Ndaipóri ñemboheko ñongatupy moñe’ẽ pya’ekue rehegua"
       },
       "results": {
         "title": "PAPA RESULTADO",
         "time_label": "⏱ Moñe’ẽ aravo oñeha’ãrõva: ",
-        "words": "Ñe’ẽ: {n}",
-        "chars_no_space": "Tai/karakter (pa’ũ’ỹre): {n}",
-        "chars": "Tai/karakter: {n}",
+        "words": "Ñe’ẽ: ",
+        "chars_no_space": "Tai/karakter (pa’ũ’ỹre): ",
+        "chars": "Tai/karakter: ",
         "value_pending": "oha’arõva...",
         "value_unavailable": "ndaipóri",
         "precise_mode": "Modo preciso"
       },
       "crono": {
         "title": "CRONÓMETRO",
-        "speed": "Pya’ekue:",
-        "controls_label": "Cronómetro controles"
+        "speed": "Pya’ekue:"
       },
       "processing": {
         "current_text_waiting": "Texto ko’ag̃agua oñembopyahu hína...",
@@ -67,7 +68,8 @@
         "reset_presets": "Emoĩjey ñemboheko ñongatupy ñepyrũrã",
         "text_time_calculator": "Eipe’a papaha pya’e",
         "help_button": "Ehechauka ñe’ẽporã oipytyvõva",
-        "crono_toggle": "Emoñepyrũ térã epytu’u cronómetro",
+        "crono_start": "Emoñepyrũ cronómetro",
+        "crono_pause": "Emombytu’u cronómetro",
         "crono_reset": "Emoñepyrũjey cronómetro",
         "floating_window": "Cronómetro ovevýiva"
       },
@@ -81,9 +83,7 @@
         "wpm_input": "Ñe’ẽ peteĩ minuto-pe",
         "wpm_slider": "Ñe’ẽ peteĩ minuto-pe slider",
         "speed_presets": "Pya’ekue presets",
-        "crono_controls": "Cronómetro controles",
-        "crono_display": "Cronómetro display",
-        "floating_window_group": "Ventana ovevýiva controles"
+        "crono_display": "Cronómetro display"
       },
       "alerts": {
         "modal_action_blocked": "Emohu’ã térã emboty pe diálogo térã tembiapo ko’ág̃agua, ha eha’ã jey.",
@@ -341,6 +341,7 @@
     },
     "editor": {
       "title": "toT — Jehai henyhẽva",
+      "bottom_bar_label": "Jehai myatyrõha rembiporukuéra",
       "placeholder": "Ehai térã emboja ko’ápe...",
       "textarea_aria": "Jehai myatyrõha jehaipy",
       "calc_button": "PAPA/ÑONGATU",
@@ -379,6 +380,11 @@
         },
         "replace_timeout": "Ñemyengovia ipukueterei. Eha’ã jey.",
         "status_no_matches": "Ndaipóri ojojáva",
+        "status_searching": "Ojeheka hína…",
+        "status_unavailable": "Ndaikatúi ojeheka",
+        "status_match_position": "Ojojáva {current}, opaite {total}",
+        "status_match_count_one": "{count} ojojáva",
+        "status_match_count": "{count} ojojáva",
         "status_empty_query": "Ehai eheka hag̃ua"
       },
       "alerts": {
@@ -514,6 +520,7 @@
     },
     "tasks": {
       "title": "toT — Tembiaporã",
+      "readings_title": "Moñe’ẽnguéra",
       "name": "Téra",
       "name_placeholder": "Techapyrã: Moñe'ẽrã",
       "save_button": "Ñongatu",
@@ -649,7 +656,7 @@
         "words": "Ehai peteĩ papapy oso’ỹva, zerogui michĩvéva’ỹva.",
         "time": "Ehai aravo H+:MM:SS ra’ãnga rehe.",
         "wpm": "Ehai peteĩ papapy oso’ỹva, zerogui tuichavéva.",
-        "formula": "WPM ndaikatúi ojekalkula 00:00:00-gui."
+        "formula": "Ndaikatúi ojekalkula peteĩ resultado oikóva umi papapy ojehaívagui."
       }
     },
     "reading_test": {
@@ -694,7 +701,6 @@
         "random_value": "Puntaje oñeha’arõva reiporavóramo aleatoriamente: {percentage}",
         "feedback_title": "Feedback",
         "feedback_prefix": "Reclamo-pe g̃uarã:",
-        "summary_aria": "Test mombyky",
         "question_heading": "{number}. {prompt}",
         "incomplete_warning": "Embohovái va’erã opaite porandu rehecha mboyve resultado.",
         "result_summary": "{correct} {total}-gui hekopete ({percentage})",
@@ -778,6 +784,7 @@
       "missing_content": "Ndaipóri contenido '{name}'-pe g̃uarã.",
       "close_aria": "Emboty marandu",
       "media_lightbox": {
+        "open_aria": "Embotuicha ta’ãnga:",
         "title": "Ta’ãnga jehecha tuicháva",
         "close_aria": "Emboty jehecha mboyve"
       },

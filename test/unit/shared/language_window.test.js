@@ -87,6 +87,9 @@ function createElement(document, tagName = 'div') {
     getAttribute(name) {
       return Object.prototype.hasOwnProperty.call(attributes, name) ? attributes[name] : null;
     },
+    removeAttribute(name) {
+      delete attributes[name];
+    },
     querySelectorAll(selector) {
       if (selector !== '.lang-item') return [];
       return children.filter((child) => child.classList.contains('lang-item'));
@@ -141,6 +144,7 @@ async function createHarness({
   firstRun = false,
   reportBootstrapFailure = null,
   onClose = null,
+  focusError = null,
 } = {}) {
   const document = { activeElement: null };
   const elements = new Map();
@@ -152,6 +156,7 @@ async function createHarness({
   };
 
   const langFilter = register('langFilter', 'input');
+  if (focusError) langFilter.focus = () => { throw focusError; };
   const langList = register('langList');
   langList.className = 'lang-list';
   const statusLine = register('statusLine');
@@ -314,7 +319,7 @@ function runBootstrapFailureHarness({ failureKind, firstRun }) {
   return { bootstrapError, closeCount, consoleErrors, loggedErrors };
 }
 
-test('first-run bootstrap guards close locally without changing later chooser behavior', () => {
+test('bootstrap guards close first-run and later chooser instances', () => {
   const failureKinds = [
     'missingLogger',
     'throwingLogger',
@@ -339,11 +344,11 @@ test('first-run bootstrap guards close locally without changing later chooser be
       1,
       `${failureKind} should retain a bootstrap diagnostic`
     );
-    assert.equal(laterOpen.closeCount, 0, `${failureKind} must not change F25 behavior`);
+    assert.equal(laterOpen.closeCount, 1, `${failureKind} should close the later chooser`);
   });
 });
 
-test('first-run catalog bootstrap failure reports before closing without changing later chooser behavior', async () => {
+test('first-run catalog failure reports before closing; later chooser closes locally', async () => {
   const firstRunEvents = [];
   const firstRun = await createHarness({
     firstRun: true,
@@ -368,12 +373,24 @@ test('first-run catalog bootstrap failure reports before closing without changin
   });
 
   assert.equal(laterReportCalls, 0);
-  assert.equal(laterOpen.getCloseCount(), 0);
+  assert.equal(laterOpen.getCloseCount(), 1);
   assert.equal(laterOpen.errors.length, 2);
+});
+
+test('later chooser retains its catalog when initial focus fails', async () => {
+  const harness = await createHarness({ focusError: new Error('focus failed') });
+  assert.equal(harness.getCloseCount(), 0);
+  assert.equal(harness.langList.children.length, 3);
+  assert.ok(harness.warnings.some(([message]) => /focus failed/.test(message)));
 });
 
 test('current language selection remains separate from roving keyboard focus', async () => {
   const harness = await createHarness();
+  harness.langFilter.value = 'no matching language';
+  harness.langFilter.dispatch('input');
+  assert.equal(harness.langList.getAttribute('role'), null);
+  harness.langFilter.value = '';
+  harness.langFilter.dispatch('input');
   const items = harness.langList.children;
 
   assert.equal(harness.document.activeElement, harness.langFilter);
@@ -407,6 +424,10 @@ test('current language selection remains separate from roving keyboard focus', a
 
   harness.langList.dispatch('keydown', { key: ' ', target: items[2] });
   assert.equal(harness.statusApplying.hidden, false);
+  assert.equal(harness.langFilter.disabled, true);
+  assert.equal(harness.langList.getAttribute('aria-disabled'), 'true');
+  harness.langList.dispatch('click', { target: items[0] });
+  assert.deepEqual(harness.selectedLanguages, ['es']);
   await harness.settle();
   assert.deepEqual(harness.selectedLanguages, ['es']);
   assert.equal(harness.getCloseCount(), 1);
@@ -463,16 +484,50 @@ test('first run has no selected option and empty filtering uses the external liv
     false
   );
   assert.equal(harness.langList.children[0].getAttribute('tabindex'), '0');
+  assert.equal(harness.langList.getAttribute('role'), 'listbox');
+  assert.equal(harness.langList.getAttribute('aria-labelledby'), 'lang-list-label');
+  assert.equal(harness.langFilter.getAttribute('aria-controls'), 'langList');
 
   harness.langFilter.value = 'missing-language';
   harness.langFilter.dispatch('input');
   assert.equal(harness.langList.children.length, 0);
   assert.equal(harness.statusNoMatches.hidden, false);
+  assert.equal(harness.langList.getAttribute('role'), null);
+  assert.equal(harness.langList.getAttribute('aria-labelledby'), null);
+  assert.equal(harness.langList.getAttribute('aria-disabled'), null);
+  assert.equal(harness.langFilter.getAttribute('aria-controls'), null);
+  assert.equal(harness.langFilter.dispatch('keydown', { key: 'ArrowDown' }).defaultPrevented, false);
 
   harness.langFilter.value = '';
   harness.langFilter.dispatch('input');
   assert.equal(harness.langList.children.length, 3);
   assert.equal(harness.statusNoMatches.hidden, true);
+  assert.equal(harness.langList.getAttribute('role'), 'listbox');
+  assert.equal(harness.langList.getAttribute('aria-labelledby'), 'lang-list-label');
+  assert.equal(harness.langList.getAttribute('aria-disabled'), 'false');
+  assert.equal(harness.langFilter.getAttribute('aria-controls'), 'langList');
+  assert.equal(harness.langList.children[0].getAttribute('tabindex'), '0');
+  assert.equal(harness.langList.children.some((item) => item.getAttribute('aria-selected') === 'true'), false);
+});
+
+test('initial loading keeps an empty container semantic-free until filtered options arrive', async () => {
+  let resolveCatalog;
+  const availableLanguages = new Promise((resolve) => { resolveCatalog = resolve; });
+  const harness = await createHarness({ availableLanguages });
+  assert.equal(harness.langList.getAttribute('role'), null);
+  assert.equal(harness.langFilter.getAttribute('aria-controls'), null);
+
+  harness.langFilter.value = 'english';
+  harness.langFilter.dispatch('input');
+  assert.equal(harness.statusNoMatches.hidden, false);
+  resolveCatalog([{ id: 'en', label: 'English', localeTag: 'en', searchTerms: [] }]);
+  await harness.settle();
+
+  assert.equal(harness.statusNoMatches.hidden, true);
+  assert.equal(harness.langList.getAttribute('role'), 'listbox');
+  assert.equal(harness.langList.getAttribute('aria-labelledby'), 'lang-list-label');
+  assert.equal(harness.langFilter.getAttribute('aria-controls'), 'langList');
+  assert.equal(harness.langList.children[0].getAttribute('aria-selected'), 'true');
 });
 
 test('catalog search covers approved names, IDs and selectable ordering', async () => {
@@ -605,7 +660,7 @@ test('a required catalog failure exposes no hard-coded fallback choices', async 
 
   assert.equal(harness.langList.children.length, 0);
   assert.equal(harness.warnings.length, 1);
-  assert.equal(harness.getCloseCount(), 0);
+  assert.equal(harness.getCloseCount(), 1);
   assert.equal(harness.errors.length, 2);
 });
 
@@ -644,7 +699,8 @@ test('markup owns bilingual semantics without adding a visible filter label', ()
   );
   const document = new DOMParser({ errorHandler: { warning: () => {} } }).parseFromString(html, 'text/html');
   const title = document.getElementById('lang-title');
-  const filterLabel = document.getElementById('lang-filter-label');
+  const main = document.getElementsByTagName('main')[0];
+  const filterLabel = document.getElementsByTagName('label')[0];
   const filter = document.getElementById('langFilter');
   const list = document.getElementById('langList');
   const status = document.getElementById('statusLine');
@@ -660,18 +716,23 @@ test('markup owns bilingual semantics without adding a visible filter label', ()
 
   assert.equal(document.documentElement.tagName, 'html');
   assert.equal(document.documentElement.getAttribute('lang'), 'es');
+  assert.ok(main);
+  assert.equal(main.getAttribute('role'), '');
+  assert.equal(main.hasAttribute('aria-labelledby'), false);
   assertBilingualText(title, 'Seleccione idioma', 'Select language');
   assert.ok(filterLabel.getAttribute('class').split(/\s+/).includes('language-visually-hidden'));
+  assert.equal(filterLabel.getAttribute('for'), 'langFilter');
+  assertBilingualText(filterLabel, 'Buscar idioma', 'Search language');
   assert.equal(filter.getAttribute('placeholder'), 'Buscar / Search');
-  assert.equal(filter.getAttribute('aria-labelledby'), 'lang-filter-label');
-  assert.equal(filter.getAttribute('aria-controls'), 'langList');
-  assert.equal(list.getAttribute('role'), 'listbox');
-  assert.equal(list.getAttribute('aria-labelledby'), 'lang-list-label');
+  assert.equal(filter.hasAttribute('aria-labelledby'), false);
+  assert.equal(filter.hasAttribute('aria-controls'), false);
+  assert.equal(list.hasAttribute('role'), false);
+  assert.equal(list.hasAttribute('aria-labelledby'), false);
+  assert.equal(list.hasAttribute('aria-disabled'), false);
   assert.equal(status.getAttribute('role'), 'status');
   assert.equal(status.getAttribute('aria-live'), 'polite');
   assert.equal(status.getAttribute('aria-atomic'), 'true');
   assertBilingualText(noMatches, 'Sin coincidencias', 'No matches');
-  assert.equal(document.getElementsByTagName('label').length, 0);
   assert.doesNotMatch(html, /tooltips\.(?:css|js)/);
   assert.equal(filter.hasAttribute('aria-label'), false);
   assert.equal(list.hasAttribute('aria-label'), false);

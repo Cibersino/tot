@@ -75,7 +75,7 @@ body {
   overflow: hidden;
 }
 
-.editor-find-accessible-description {
+.editor-find-visually-hidden {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -126,7 +126,6 @@ body {
 }
 
 .replace-row {
-  display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   min-width: 0;
@@ -134,9 +133,8 @@ body {
   padding-left: calc(var(--control-height-md) + var(--column-gap));
 }
 
-/* Expanded/collapsed state */
-body[data-expanded="false"] .replace-row {
-  display: none;
+.replace-row:where(:not([hidden])) {
+  display: grid;
 }
 
 /* Form controls */

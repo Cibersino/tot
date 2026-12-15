@@ -20,6 +20,7 @@
 const { app, BrowserWindow, ipcMain, screen, globalShortcut, shell, dialog } = require('electron');
 const path = require('path');
 const Log = require('./log');
+const navigationProtection = require('./navigation_protection');
 const {
   cleanupRuntimeTempRoot,
 } = require('./app_temp_paths');
@@ -104,6 +105,7 @@ const {
 // =============================================================================
 
 const log = Log.get('main');
+navigationProtection.install({ app, log });
 const { formatStopwatchMs } = stopwatchTimeCore.createStopwatchTimeUtils();
 const showNativeFailureDisclosure = nativeFailureDisclosure.create({
   dialog,
@@ -587,35 +589,6 @@ async function showMenuRebuildFailureNotice(language) {
   });
 }
 
-function settleInitialCurrentTextProcessingForStartupFailure() {
-  let processingState;
-  try {
-    processingState = currentTextProcessingStateController.getState();
-  } catch (error) {
-    log.error('Startup current-text processing state read failed:', error);
-    return;
-  }
-
-  if (!processingState
-    || processingState.active !== true
-    || processingState.action !== 'initial_load'
-    || !Number.isInteger(processingState.requestId)) {
-    return;
-  }
-
-  try {
-    const result = currentTextProcessingStateController.resolve({
-      requestId: processingState.requestId,
-      ok: false,
-    });
-    if (!result || result.ok !== true) {
-      log.error('Startup initial current-text processing could not be resolved as failed:', result);
-    }
-  } catch (error) {
-    log.error('Startup initial current-text processing resolution failed:', error);
-  }
-}
-
 function showEarlyRequiredStartupFailureNotice() {
   // Approved bootstrap exception: these failures occur before required language resources exist, so this fixed Spanish notice must remain independent of i18n.
   try {
@@ -680,7 +653,6 @@ function terminateAfterRequiredStartupFailure({
       language,
     });
   } finally {
-    settleInitialCurrentTextProcessingForStartupFailure();
     try {
       app.quit();
     } catch (quitError) {
@@ -801,7 +773,7 @@ function unregisterShortcuts() {
 function createMainWindow() {
   // NOTE: useContentSize:true => width/height apply to the content area (exclude window borders).
   const mainPreloadPath = path.join(__dirname, 'preload.js');
-  mainWin = new BrowserWindow({
+  mainWin = navigationProtection.createWindow(BrowserWindow, {
     width: 828,
     height: 450,
     useContentSize: true,
@@ -946,7 +918,7 @@ function createEditorWindow(options = {}) {
     typeof state.reduced.y === 'number';
 
   // Create window using saved bounds if available; otherwise use defaults.
-  editorWin = new BrowserWindow({
+  editorWin = navigationProtection.createWindow(BrowserWindow, {
     width: hasReduced ? state.reduced.width : 1200,
     height: hasReduced ? state.reduced.height : 800,
     x: hasReduced ? state.reduced.x : undefined,
@@ -1073,7 +1045,7 @@ function createTaskEditorWindow() {
     typeof state.reduced.height === 'number' &&
     typeof state.reduced.x === 'number' &&
     typeof state.reduced.y === 'number';
-  taskEditorWin = new BrowserWindow({
+  taskEditorWin = navigationProtection.createWindow(BrowserWindow, {
     width: hasReduced ? state.reduced.width : taskEditorState.DEFAULT_REDUCED_WIDTH,
     height: hasReduced ? state.reduced.height : taskEditorState.DEFAULT_REDUCED_HEIGHT,
     x: hasReduced ? state.reduced.x : undefined,
@@ -1199,7 +1171,7 @@ function createTextTimeCalculatorWindow() {
     return textTimeCalculatorWin;
   }
 
-  textTimeCalculatorWin = new BrowserWindow({
+  textTimeCalculatorWin = navigationProtection.createWindow(BrowserWindow, {
     width: 308,
     height: 240,
     useContentSize: true,
@@ -1284,7 +1256,7 @@ function createPresetWindow(initialData) {
     return presetWin;
   }
 
-  presetWin = new BrowserWindow({
+  presetWin = navigationProtection.createWindow(BrowserWindow, {
     width: 460,
     height: 405,
     useContentSize: true,
@@ -1375,7 +1347,7 @@ function createLanguageWindow() {
 
   const isFirstRunLanguageChooser = !languageResolved;
   try {
-    langWin = new BrowserWindow({
+    langWin = navigationProtection.createWindow(BrowserWindow, {
       width: 420,
       height: 400,
       useContentSize: true,
@@ -1626,8 +1598,17 @@ function closeRendererAfterI18nFailure(event, payload) {
     return;
   }
 
+  if (failureKind === 'init-listener') {
+    const windows = readingTestSessionController && readingTestSessionController.getSettingsWindows();
+    if (!windows || (sourceWindow !== windows.readingTestResultWin
+      && sourceWindow !== windows.readingTestQuestionsWin)) {
+      log.warn('Reading-test initialization failure ignored for an unrelated window.');
+      return;
+    }
+  }
+
   // The main renderer cannot enter READY until its required RendererI18n API, translation state, and translated semantics have been established.
-  // Its initial failure is a required startup failure, not an ordinary affected-window close: initial_load is still active and would veto a direct close until it is settled.
+  // Initial Main renderer i18n failure belongs to the required startup owner.
   if (sourceWindow === mainWin
     && (failureKind === 'startup' || failureKind === 'startup-api')
     && mainReadyState === 'PRE_READY') {
@@ -1642,7 +1623,9 @@ function closeRendererAfterI18nFailure(event, payload) {
 
   const selectedLanguage = getSelectedLanguage();
   const isSettingsListenerFailure = failureKind === 'settings-listener';
-  const messageKey = isSettingsListenerFailure
+  const messageKey = failureKind === 'init-listener'
+    ? 'reading_test_init_listener_failure_message'
+    : isSettingsListenerFailure
     ? 'renderer_settings_listener_failure_message'
     : 'renderer_i18n_failure_message';
   showNativeFailureDisclosure({
@@ -1651,10 +1634,12 @@ function closeRendererAfterI18nFailure(event, payload) {
     messageKey,
     sourceWindow,
     language: selectedLanguage,
-    logContext: 'Renderer i18n failure',
+    logContext: failureKind === 'init-listener' ? 'Reading-test initialization failure' : 'Renderer i18n failure',
   });
 
-  log.error('Renderer i18n failure closing affected window:', {
+  log.error(failureKind === 'init-listener'
+    ? 'Reading-test initialization failure closing affected window:'
+    : 'Renderer i18n failure closing affected window:', {
     failureKind,
     isMainWindow: sourceWindow === mainWin,
   });
@@ -1902,7 +1887,7 @@ async function createFlotanteWindow() {
 
   const createOpts = { ...bwOpts, ...pos };
 
-  flotanteWin = new BrowserWindow(createOpts);
+  flotanteWin = navigationProtection.createWindow(BrowserWindow, createOpts);
   const win = flotanteWin;
 
   installWorkAreaGuard(win, { endMoveMs: 80 });
@@ -2622,6 +2607,7 @@ app.whenReady().then(() => {
 
 // Windows/Linux behavior: quit when the last window is closed.
 app.on('window-all-closed', () => {
+  if (navigationProtection.isDisposingFailedWindow()) return;
   if (process.platform !== 'darwin') app.quit();
 });
 

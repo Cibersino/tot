@@ -29,6 +29,8 @@
   function createEditorUI(ctx) {
     const { editorAPI, DEFAULT_LANG, dom, state } = ctx;
     const {
+      editorMain,
+      editorTitle,
       editorWrap,
       editorLayout,
       editorLeftGutter,
@@ -45,13 +47,11 @@
       applyDescription,
       autoApplyDescription,
       spellcheckDescription,
-      textSizeControls,
       textSizeLabel,
       btnTextSizeDecrease,
       btnTextSizeIncrease,
       btnTextSizeReset,
       textSizeValue,
-      readProgress,
       readProgressLabel,
       readProgressValue,
       bottomBar,
@@ -93,6 +93,7 @@
     async function applyEditorTranslations(language) {
       applyEditorLanguage(language);
       document.title = tr('renderer.editor.title');
+      if (editorTitle) editorTitle.textContent = tr('renderer.editor.title');
       if (editor) {
         editor.setAttribute('placeholder', tr('renderer.editor.placeholder'));
         editor.setAttribute('aria-label', tr('renderer.editor.textarea_aria'));
@@ -127,16 +128,8 @@
         if (spellcheckDescription) spellcheckDescription.textContent = spellcheckHelp;
         if (spellcheckToggle) spellcheckToggle.setAttribute('aria-label', spellcheckText);
       }
-      if (textSizeControls) {
-        const textSizeGroupText = tr('renderer.editor.text_size_label');
-        textSizeControls.setAttribute('aria-label', textSizeGroupText);
-        if (textSizeLabel) textSizeLabel.setAttribute('data-label', textSizeGroupText);
-      }
-      if (readProgress) {
-        const readProgressText = tr('renderer.editor.read_progress_label');
-        readProgress.setAttribute('aria-label', readProgressText);
-        if (readProgressLabel) readProgressLabel.setAttribute('data-label', readProgressText);
-      }
+      if (textSizeLabel) textSizeLabel.textContent = tr('renderer.editor.text_size_label');
+      if (readProgressLabel) readProgressLabel.textContent = tr('renderer.editor.read_progress_label');
       if (readingTestPrestartMessage) {
         readingTestPrestartMessage.textContent = tr('renderer.reading_test.prestart.reminder');
       }
@@ -164,7 +157,7 @@
         btnTrash.setAttribute('data-tot-tooltip', clearName);
       }
       if (bottomBar) {
-        bottomBar.setAttribute('aria-label', tr('renderer.editor.title'));
+        bottomBar.setAttribute('aria-label', tr('renderer.editor.bottom_bar_label'));
       }
       syncCanonicalTextSyncControls();
       updateEditorTextSizeUi();
@@ -186,12 +179,9 @@
     }
 
     function syncInteractionRegions() {
-      const interactionRegions = [editorWrap, bottomBar];
-      interactionRegions.forEach((region) => {
-        if (!region) return;
-        region.inert = !normalInteractionAvailable || readingTestPrestartActive;
-        region.setAttribute('aria-busy', normalInteractionAvailable ? 'false' : 'true');
-      });
+      if (!editorMain) return;
+      editorMain.inert = !normalInteractionAvailable || readingTestPrestartActive;
+      editorMain.setAttribute('aria-busy', normalInteractionAvailable ? 'false' : 'true');
     }
 
     function setNormalInteractionAvailable(available) {
@@ -310,9 +300,7 @@
 
     function updateEditorTextSizeUi() {
       if (textSizeValue) {
-        const valueText = formatEditorTextSizeValue(state.editorFontSizePx);
-        textSizeValue.setAttribute('data-label', valueText);
-        textSizeValue.setAttribute('aria-label', valueText);
+        textSizeValue.textContent = formatEditorTextSizeValue(state.editorFontSizePx);
       }
       if (btnTextSizeDecrease) btnTextSizeDecrease.disabled = state.editorFontSizePx <= ctx.EDITOR_FONT_SIZE_MIN_PX;
       if (btnTextSizeIncrease) btnTextSizeIncrease.disabled = state.editorFontSizePx >= ctx.EDITOR_FONT_SIZE_MAX_PX;
@@ -347,11 +335,7 @@
       if (!readProgressValue) return;
 
       const readProgressPercent = computeReadProgressPercent();
-      const percentValueText = `${readProgressPercent}%`;
-      const ariaText = `${tr('renderer.editor.read_progress_label')}: ${percentValueText}`;
-
-      readProgressValue.setAttribute('data-label', percentValueText);
-      readProgressValue.setAttribute('aria-label', ariaText);
+      readProgressValue.textContent = `${readProgressPercent}%`;
     }
 
     function scheduleReadProgressUiUpdate() {
@@ -557,9 +541,11 @@
           throw new Error(result && result.error ? String(result.error) : 'unknown');
         }
         if (result.persisted === false) {
-          window.Notify.toast(
-            'renderer.editor.alerts.maximized_text_width_not_persisted'
-          );
+          try {
+            window.Notify.toast('renderer.editor.alerts.maximized_text_width_not_persisted');
+          } catch (error) {
+            log.error('Text Editor width persistence notice failed:', error);
+          }
         }
         return true;
       } catch (error) {

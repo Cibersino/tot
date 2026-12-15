@@ -46,9 +46,6 @@ function createDocumentHarness({ focusError = null } = {}) {
       return elements.get(id) || null;
     },
     querySelector(selector) {
-      if (selector === '.reading-test-questions__meta') {
-        return elements.get('summaryRegion') || null;
-      }
       if (selector === '.reading-test-questions__actions') {
         return elements.get('actions') || null;
       }
@@ -74,7 +71,6 @@ function createDocumentHarness({ focusError = null } = {}) {
     feedbackTitle: addElement('readingTestQuestionsFeedbackTitle', 'h2'),
     feedbackPrefix: addElement('readingTestQuestionsFeedbackPrefix', 'span'),
     feedbackLink: addElement('readingTestQuestionsFeedbackLink', 'a'),
-    summaryRegion: addElement('summaryRegion', 'section'),
     incompleteMessage: addElement('readingTestQuestionsIncomplete', 'div'),
     resultMessage: addElement('readingTestQuestionsResult', 'div'),
     chanceMessage: addElement('readingTestQuestionsChance', 'div'),
@@ -84,6 +80,11 @@ function createDocumentHarness({ focusError = null } = {}) {
     btnContinue: addElement('readingTestQuestionsContinue', 'button'),
     actions: addElement('actions', 'div'),
   };
+
+  const html = fs.readFileSync(path.resolve(__dirname, '../../../public/reading_test_questions.html'), 'utf8');
+  const feedback = html.match(/id="readingTestQuestionsFeedbackLink"[^>]*href="([^"]+)"[^>]*>([^<]+)<\/a>/);
+  namedElements.feedbackLink.href = feedback[1];
+  namedElements.feedbackLink.textContent = feedback[2];
 
   return {
     document,
@@ -226,10 +227,13 @@ function createRendererHarness({
   questionsCoreOverride = null,
   missingRequiredElement = '',
   focusError = null,
+  feedbackOpener = null,
+  missingResourceOpeners = false,
 } = {}) {
   const dom = createDocumentHarness({ focusError });
   if (missingRequiredElement) dom.removeElement(missingRequiredElement);
   const callbacks = {};
+  const notifications = [];
   const logEntries = { error: [], warn: [] };
   const translationRequests = [];
   const deferredLoads = new Map();
@@ -245,7 +249,6 @@ function createRendererHarness({
       'renderer.reading_test.questions.random_title': 'Random chance',
       'renderer.reading_test.questions.feedback_title': 'Feedback',
       'renderer.reading_test.questions.feedback_prefix': 'Feedback:',
-      'renderer.reading_test.questions.summary_aria': 'Question summary',
       'renderer.reading_test.questions.check_button': 'Check',
       'renderer.reading_test.questions.continue_button': 'Continue',
       'renderer.reading_test.questions.incomplete_warning': 'Complete every question.',
@@ -261,7 +264,6 @@ function createRendererHarness({
       'renderer.reading_test.questions.random_title': 'Probabilidad al azar',
       'renderer.reading_test.questions.feedback_title': 'Comentarios',
       'renderer.reading_test.questions.feedback_prefix': 'Comentarios:',
-      'renderer.reading_test.questions.summary_aria': 'Resumen de preguntas',
       'renderer.reading_test.questions.check_button': 'Comprobar',
       'renderer.reading_test.questions.continue_button': 'Continuar',
       'renderer.reading_test.questions.incomplete_warning': 'Completa todas las preguntas.',
@@ -287,6 +289,7 @@ function createRendererHarness({
 
   const window = {
     AppConstants: { DEFAULT_LANG: 'en' },
+    Notify: { alert(key) { notifications.push(key); } },
     FormatUtils: {
       async obtenerSeparadoresDeNumeros(language, settings) {
         const languageBase = String(language || 'en').split(/[-_]/u)[0];
@@ -392,6 +395,7 @@ function createRendererHarness({
     };
   }
   if (missingGetSettings) delete window.readingTestQuestionsAPI.getSettings;
+  if (feedbackOpener) window.readingTestQuestionsAPI.openExternalUrl = feedbackOpener;
 
   const sandbox = {
     console,
@@ -400,6 +404,8 @@ function createRendererHarness({
     window,
   };
   vm.createContext(sandbox);
+  vm.runInContext(fs.readFileSync(path.resolve(__dirname, '../../../public/js/resource_openers.js'), 'utf8'), sandbox);
+  if (missingResourceOpeners) delete window.ResourceOpeners;
   const source = fs.readFileSync(
     path.resolve(__dirname, '../../../public/reading_test_questions.js'),
     'utf8'
@@ -409,6 +415,7 @@ function createRendererHarness({
 
   return {
     callbacks,
+    notifications,
     elements: dom.elements,
     getInputs() {
       return dom.elements.form.querySelectorAll('input[type="radio"]');
@@ -656,6 +663,7 @@ test('Reading Test renderer scripts fail-close direct pre-wiring bootstrap abort
         getLogger() {
           return {
             debug() {},
+            warn() {},
             error(...args) {
               apiErrors.push(args);
             },
@@ -674,6 +682,33 @@ test('Reading Test renderer scripts fail-close direct pre-wiring bootstrap abort
     assert.equal(incompleteApiCloseCalls, 1);
     assert.equal(apiErrors.length, 1);
   });
+});
+
+test('Result and Questions report an unavailable init listener with local fallback', () => {
+  for (const [file, apiName] of [
+    ['reading_test_result.js', 'readingTestResultAPI'],
+    ['reading_test_questions.js', 'readingTestQuestionsAPI'],
+  ]) {
+    for (const mode of ['available', 'absent', 'throws']) {
+      const reports = [];
+      let closes = 0;
+      const api = {};
+      if (mode !== 'absent') api.reportRendererI18nFailure = (payload) => {
+        reports.push(payload.kind);
+        if (mode === 'throws') throw new Error('reporter unavailable');
+      };
+      const window = {
+        [apiName]: api,
+        getLogger() { return { error() {}, warn() {} }; },
+        close() { closes += 1; },
+      };
+      const context = vm.createContext({ window, document: { addEventListener() {} }, console });
+      const source = fs.readFileSync(path.resolve(__dirname, '../../../public', file), 'utf8');
+      assert.throws(() => vm.runInContext(source, context), /onInitData unavailable/);
+      assert.deepEqual(reports, mode === 'absent' ? [] : ['init-listener']);
+      assert.equal(closes, mode === 'available' ? 0 : 1);
+    }
+  }
 });
 
 test('Reading Test renderer scripts report an unavailable settings listener before DOM wiring', () => {
@@ -799,7 +834,6 @@ test('Questions retains a rendered questionnaire when initial focus fails', asyn
   await flushRendererWork();
 
   harness.callbacks.initData({
-    developerEmail: 'support@example.test',
     questions: [{
       id: 'q1',
       prompt: 'Question one?',
@@ -851,7 +885,6 @@ test('Questions continues percentage processing when a translation omits its pla
   await flushRendererWork();
 
   harness.callbacks.initData({
-    developerEmail: 'support@example.test',
     questions: [{
       id: 'q1',
       prompt: 'Question one?',
@@ -898,7 +931,6 @@ test('Questions continues percentage processing when a translation omits its pla
 
 test('Questions ignores init after settings-listener registration throws', async () => {
   const questionPayload = {
-    developerEmail: 'support@example.test',
     questions: [{
       id: 'q1',
       prompt: 'Question one?',
@@ -924,7 +956,6 @@ test('Questions ignores init after settings-listener registration throws', async
 
 test('Questions contains synchronous init-listener registration failures', async () => {
   const questionPayload = {
-    developerEmail: 'support@example.test',
     questions: [{
       id: 'q1',
       prompt: 'Question one?',
@@ -945,9 +976,9 @@ test('Questions contains synchronous init-listener registration failures', async
     if (scenario.deliverPayloadAfterFailure) harness.callbacks.initData(questionPayload);
     await flushRendererWork();
 
-    assert.equal(harness.getCloseCalls(), 1);
+    assert.equal(harness.getCloseCalls(), 0);
     assert.equal(harness.getGetSettingsCalls(), 0);
-    assert.equal(harness.getReporterCalls(), 0);
+    assert.equal(harness.getReporterCalls(), 1);
     assert.equal(harness.getSettingsListenerRegistrations(), 0);
     assert.ok(harness.getErrorLogEntries().some(([message, error]) => (
       /onInitData/u.test(message) && error === registrationError
@@ -971,7 +1002,6 @@ test('Questions ignores unrelated settings updates and uses current focus at lan
   await flushRendererWork();
 
   harness.callbacks.initData({
-    developerEmail: 'support@example.test',
     questions: [
       {
         id: 'q1',
@@ -1057,7 +1087,6 @@ test('Questions preserves its established language and formatting after translat
   await flushRendererWork();
 
   harness.callbacks.initData({
-    developerEmail: 'support@example.test',
     questions: [
       {
         id: 'q1',
@@ -1096,7 +1125,6 @@ test('Questions renders a later valid payload while the language remains unchang
   await flushRendererWork();
 
   harness.callbacks.initData({
-    developerEmail: 'support@example.test',
     questions: [{
       id: 'q1',
       prompt: 'Initial question?',
@@ -1110,7 +1138,6 @@ test('Questions renders a later valid payload while the language remains unchang
   assert.equal(harness.getInputs().length, 2);
 
   harness.callbacks.initData({
-    developerEmail: 'support@example.test',
     questions: [{
       id: 'q2',
       prompt: 'Replacement question?',
@@ -1130,7 +1157,6 @@ test('Questions treats an init render transition failure as recoverable after in
     rejectTransitionRequestNumber: 2,
   });
   harness.callbacks.initData({
-    developerEmail: 'support@example.test',
     questions: [{
       id: 'q1',
       prompt: 'Question one?',
@@ -1168,7 +1194,6 @@ test('Questions stops queued init and settings work after terminal i18n failure'
   await flushRendererWork();
 
   harness.callbacks.initData({
-    developerEmail: 'support@example.test',
     questions: [{
       id: 'q1',
       prompt: 'Question one?',
@@ -1199,7 +1224,6 @@ test('Questions keeps Check and native answer controls unavailable after termina
   await flushRendererWork();
 
   harness.callbacks.initData({
-    developerEmail: 'support@example.test',
     questions: [{
       id: 'q1',
       prompt: 'Question one?',
@@ -1215,7 +1239,6 @@ test('Questions keeps Check and native answer controls unavailable after termina
 
   await harness.callbacks.settingsChanged({ language: 'es' });
   harness.callbacks.initData({
-    developerEmail: 'support@example.test',
     questions: [{
       id: 'q2',
       prompt: 'Later question?',
@@ -1277,4 +1300,21 @@ test('Questions can establish translation state when the native i18n diagnostic 
 
   assert.deepEqual(harness.translationRequests, ['en']);
   assert.equal(harness.elements.title.textContent, 'Questions');
+});
+
+test('Questions feedback uses its bridge and contains unavailable integration', async () => {
+  const opened = [];
+  const normal = createRendererHarness({ feedbackOpener(url) { opened.push(url); return { ok: true }; } });
+  const unavailable = createRendererHarness({ missingResourceOpeners: true });
+  await flushRendererWork();
+  for (const harness of [normal, unavailable]) {
+    let prevented = false;
+    harness.elements.feedbackLink.dispatch('click', { preventDefault() { prevented = true; } });
+    assert.equal(prevented, true);
+  }
+  await flushRendererWork();
+  assert.deepEqual(opened, ['mailto:cibersino@gmail.com']);
+  assert.deepEqual(normal.notifications, []);
+  assert.deepEqual(unavailable.notifications, ['renderer.info.external.error']);
+  assert.equal(unavailable.getCloseCalls(), 0);
 });

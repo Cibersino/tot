@@ -1,7 +1,8 @@
 {
   "renderer": {
     "main": {
-      "selector_title": "Phần đầu và phần cuối của văn bản được phân tích:",
+      "selector_section_title": "Văn bản và công cụ đọc",
+      "text_preview_title": "Phần đầu và phần cuối của văn bản được phân tích:",
       "selector_empty": "(trống)",
       "reading_tools": {
         "reading_speed_test": "Bài kiểm tra tốc độ đọc",
@@ -9,22 +10,22 @@
       },
       "speed": {
         "title": "TỐC ĐỘ ĐỌC",
-        "wpm_label": "từ mỗi phút (WPM)"
+        "wpm_label": "từ mỗi phút (WPM)",
+        "no_presets": "Không có preset tốc độ đọc khả dụng"
       },
       "results": {
         "title": "KẾT QUẢ ĐẾM",
         "time_label": "⏱ Thời gian đọc ước tính: ",
-        "words": "Từ: {n}",
-        "chars_no_space": "Ký tự (không tính khoảng trắng): {n}",
-        "chars": "Ký tự: {n}",
+        "words": "Từ: ",
+        "chars_no_space": "Ký tự (không tính khoảng trắng): ",
+        "chars": "Ký tự: ",
         "value_pending": "đang chờ...",
         "value_unavailable": "không khả dụng",
         "precise_mode": "Chế độ chính xác"
       },
       "crono": {
         "title": "ĐỒNG HỒ BẤM GIỜ",
-        "speed": "Tốc độ:",
-        "controls_label": "Điều khiển đồng hồ bấm giờ"
+        "speed": "Tốc độ:"
       },
       "processing": {
         "current_text_waiting": "Đang cập nhật văn bản hiện tại...",
@@ -67,7 +68,8 @@
         "reset_presets": "Khôi phục preset mặc định",
         "text_time_calculator": "Mở máy tính nhanh",
         "help_button": "Hiển thị một mẹo hữu ích",
-        "crono_toggle": "Bắt đầu hoặc tạm dừng đồng hồ bấm giờ",
+        "crono_start": "Bắt đầu đồng hồ bấm giờ",
+        "crono_pause": "Tạm dừng đồng hồ bấm giờ",
         "crono_reset": "Đặt lại đồng hồ bấm giờ",
         "floating_window": "Cửa sổ nổi"
       },
@@ -81,9 +83,7 @@
         "wpm_input": "Số từ mỗi phút",
         "wpm_slider": "Thanh trượt số từ mỗi phút",
         "speed_presets": "Preset tốc độ",
-        "crono_controls": "Điều khiển đồng hồ bấm giờ",
-        "crono_display": "Hiển thị đồng hồ bấm giờ",
-        "floating_window_group": "Điều khiển cửa sổ nổi"
+        "crono_display": "Hiển thị đồng hồ bấm giờ"
       },
       "alerts": {
         "modal_action_blocked": "Hãy hoàn tất hoặc đóng hộp thoại hoặc thao tác hiện tại, rồi thử lại.",
@@ -341,6 +341,7 @@
     },
     "editor": {
       "title": "toT — Toàn bộ văn bản",
+      "bottom_bar_label": "Các điều khiển của trình chỉnh sửa",
       "placeholder": "Nhập hoặc dán vào đây...",
       "textarea_aria": "Văn bản trong trình chỉnh sửa",
       "calc_button": "TÍNH/LƯU",
@@ -379,6 +380,11 @@
         },
         "replace_timeout": "Thay thế quá thời gian. Hãy thử lại.",
         "status_no_matches": "Không có kết quả",
+        "status_searching": "Đang tìm kiếm…",
+        "status_unavailable": "Không thể tìm kiếm",
+        "status_match_position": "Kết quả thứ {current} trong tổng số {total}",
+        "status_match_count_one": "{count} kết quả",
+        "status_match_count": "{count} kết quả",
         "status_empty_query": "Nhập để tìm kiếm"
       },
       "alerts": {
@@ -514,6 +520,7 @@
     },
     "tasks": {
       "title": "toT — Tác vụ",
+      "readings_title": "Các mục đọc",
       "name": "Tên",
       "name_placeholder": "ví dụ: Kế hoạch đọc",
       "save_button": "Lưu",
@@ -649,7 +656,7 @@
         "words": "Nhập một số nguyên không âm.",
         "time": "Nhập thời gian theo định dạng H+:MM:SS.",
         "wpm": "Nhập một số nguyên dương.",
-        "formula": "Không thể tính WPM từ 00:00:00."
+        "formula": "Không thể tính được kết quả hợp lệ từ các giá trị đã nhập."
       }
     },
     "reading_test": {
@@ -694,7 +701,6 @@
         "random_value": "Điểm kỳ vọng khi đoán ngẫu nhiên: {percentage}",
         "feedback_title": "Phản hồi",
         "feedback_prefix": "Khiếu nại:",
-        "summary_aria": "Tóm tắt bài test",
         "question_heading": "{number}. {prompt}",
         "incomplete_warning": "Phải trả lời tất cả câu hỏi trước khi đánh giá.",
         "result_summary": "Đúng {correct} trên {total} ({percentage})",
@@ -778,6 +784,7 @@
       "missing_content": "Không có nội dung cho '{name}'.",
       "close_aria": "Đóng thông tin",
       "media_lightbox": {
+        "open_aria": "Phóng to ảnh:",
         "title": "Bản xem trước ảnh chụp màn hình phóng to",
         "close_aria": "Đóng bản xem trước"
       },

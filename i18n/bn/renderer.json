@@ -1,7 +1,8 @@
 {
   "renderer": {
     "main": {
-      "selector_title": "বিশ্লেষিত লেখার প্রথম ও শেষ অংশ:",
+      "selector_section_title": "লেখা ও পড়ার সরঞ্জাম",
+      "text_preview_title": "বিশ্লেষিত লেখার প্রথম ও শেষ অংশ:",
       "selector_empty": "(খালি)",
       "reading_tools": {
         "reading_speed_test": "পড়ার গতি পরীক্ষা",
@@ -9,22 +10,22 @@
       },
       "speed": {
         "title": "পড়ার গতি",
-        "wpm_label": "প্রতি মিনিটে শব্দ (WPM)"
+        "wpm_label": "প্রতি মিনিটে শব্দ (WPM)",
+        "no_presets": "পড়ার গতির কোনো প্রিসেট উপলব্ধ নেই"
       },
       "results": {
         "title": "গণনার ফলাফল",
         "time_label": "⏱ আনুমানিক পড়ার সময়: ",
-        "words": "শব্দ: {n}",
-        "chars_no_space": "অক্ষর (স্পেস ছাড়া): {n}",
-        "chars": "অক্ষর: {n}",
+        "words": "শব্দ: ",
+        "chars_no_space": "অক্ষর (স্পেস ছাড়া): ",
+        "chars": "অক্ষর: ",
         "value_pending": "অপেক্ষমাণ...",
         "value_unavailable": "উপলভ্য নয়",
         "precise_mode": "নির্ভুল মোড"
       },
       "crono": {
         "title": "স্টপওয়াচ",
-        "speed": "গতি:",
-        "controls_label": "স্টপওয়াচ নিয়ন্ত্রণ"
+        "speed": "গতি:"
       },
       "processing": {
         "current_text_waiting": "বর্তমান লেখা আপডেট করা হচ্ছে...",
@@ -67,7 +68,8 @@
         "reset_presets": "ডিফল্ট প্রিসেট পুনরুদ্ধার করুন",
         "text_time_calculator": "দ্রুত ক্যালকুলেটর খুলুন",
         "help_button": "উপযোগী টিপ দেখান",
-        "crono_toggle": "স্টপওয়াচ শুরু বা বিরতি দিন",
+        "crono_start": "স্টপওয়াচ শুরু করুন",
+        "crono_pause": "স্টপওয়াচ সাময়িকভাবে থামান",
         "crono_reset": "স্টপওয়াচ রিসেট করুন",
         "floating_window": "ভাসমান উইন্ডো"
       },
@@ -81,9 +83,7 @@
         "wpm_input": "প্রতি মিনিটে শব্দ",
         "wpm_slider": "প্রতি মিনিটে শব্দের স্লাইডার",
         "speed_presets": "গতির প্রিসেট",
-        "crono_controls": "স্টপওয়াচ নিয়ন্ত্রণ",
-        "crono_display": "স্টপওয়াচ ডিসপ্লে",
-        "floating_window_group": "ভাসমান উইন্ডোর নিয়ন্ত্রণ"
+        "crono_display": "স্টপওয়াচ ডিসপ্লে"
       },
       "alerts": {
         "modal_action_blocked": "বর্তমান ডায়ালগ বা প্রক্রিয়াটি শেষ করুন অথবা বন্ধ করুন, তারপর আবার চেষ্টা করুন।",
@@ -341,6 +341,7 @@
     },
     "editor": {
       "title": "toT — সম্পূর্ণ লেখা",
+      "bottom_bar_label": "এডিটরের নিয়ন্ত্রণ",
       "placeholder": "এখানে লিখুন বা পেস্ট করুন...",
       "textarea_aria": "এডিটরের টেক্সট",
       "calc_button": "গণনা/সংরক্ষণ",
@@ -379,6 +380,11 @@
         },
         "replace_timeout": "প্রতিস্থাপনে সময় শেষ। আবার চেষ্টা করুন।",
         "status_no_matches": "কোনও মিল নেই",
+        "status_searching": "খোঁজা হচ্ছে…",
+        "status_unavailable": "খোঁজা সম্ভব নয়",
+        "status_match_position": "মোট {total}টি মিলের মধ্যে {current} নম্বর",
+        "status_match_count_one": "{count}টি মিল",
+        "status_match_count": "{count}টি মিল",
         "status_empty_query": "খুঁজতে লিখুন"
       },
       "alerts": {
@@ -514,6 +520,7 @@
     },
     "tasks": {
       "title": "toT — টাস্ক",
+      "readings_title": "পাঠসমূহ",
       "name": "নাম",
       "name_placeholder": "যেমন: পড়ার পরিকল্পনা",
       "save_button": "সংরক্ষণ",
@@ -649,7 +656,7 @@
         "words": "একটি অঋণাত্মক পূর্ণসংখ্যা লিখুন।",
         "time": "H+:MM:SS ফরম্যাটে সময় লিখুন।",
         "wpm": "একটি ধনাত্মক পূর্ণসংখ্যা লিখুন।",
-        "formula": "00:00:00 থেকে WPM হিসাব করা যায় না।"
+        "formula": "প্রবেশ করানো মানগুলি থেকে বৈধ ফলাফল হিসাব করা যায় না।"
       }
     },
     "reading_test": {
@@ -694,7 +701,6 @@
         "random_value": "এলোমেলো অনুমানে প্রত্যাশিত স্কোর: {percentage}",
         "feedback_title": "প্রতিক্রিয়া",
         "feedback_prefix": "অভিযোগের জন্য:",
-        "summary_aria": "টেস্টের সারাংশ",
         "question_heading": "{number}. {prompt}",
         "incomplete_warning": "মূল্যায়নের আগে সব প্রশ্নের উত্তর দিতে হবে।",
         "result_summary": "{total}টির মধ্যে {correct}টি সঠিক ({percentage})",
@@ -778,6 +784,7 @@
       "missing_content": "'{name}'-এর জন্য কোনও বিষয়বস্তু উপলব্ধ নেই।",
       "close_aria": "তথ্য বন্ধ করুন",
       "media_lightbox": {
+        "open_aria": "ছবি বড় করুন:",
         "title": "স্ক্রিনশটের বড় প্রিভিউ",
         "close_aria": "প্রিভিউ বন্ধ করুন"
       },

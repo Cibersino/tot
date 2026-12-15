@@ -83,6 +83,7 @@
       "interface_problem_title": "インターフェースの問題",
       "renderer_i18n_failure_message": "インターフェースは必要な言語リソースを読み込めませんでした。ウィンドウを閉じます。",
       "renderer_settings_listener_failure_message": "インターフェースは必要な設定同期を確立できませんでした。ウィンドウを閉じます。",
+      "reading_test_init_listener_failure_message": "読書テストのウィンドウは、この段階で必要なデータを受信できませんでした。ウィンドウを閉じます。",
       "window_problem_title": "ウィンドウの問題",
       "text_time_calculator_initial_document_failure_message": "クイック計算機を読み込めなかったため閉じます。",
       "preset_modal_initial_document_failure_message": "プリセットモーダルを読み込めなかったため閉じます。",

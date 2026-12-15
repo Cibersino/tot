@@ -67,6 +67,10 @@ function createHarness({ languageDirection = 'rtl', electronAPI } = {}) {
     textExtractionOcrActivationDisclosureClose: createElement('textExtractionOcrActivationDisclosureClose'),
   };
 
+  const markup = fs.readFileSync(path.resolve(__dirname, '../../../public/index.html'), 'utf8');
+  const privacyHref = markup.match(/id="textExtractionOcrActivationDisclosurePrivacy"[^>]*href="([^"]+)"/)[1];
+  elements.textExtractionOcrActivationDisclosurePrivacy.setAttribute('href', privacyHref);
+
   const windowListeners = new Map();
   const translations = {
     'renderer.text_extraction.ocr_activation_disclosure.title': 'Review Google OCR activation',
@@ -138,6 +142,7 @@ function createHarness({ languageDirection = 'rtl', electronAPI } = {}) {
   };
 
   vm.createContext(sandbox);
+  vm.runInContext(fs.readFileSync(path.resolve(__dirname, '../../../public/js/resource_openers.js'), 'utf8'), sandbox);
   const source = fs.readFileSync(
     path.resolve(__dirname, '../../../public/js/text_extraction_ocr_activation_disclosure_modal.js'),
     'utf8'
@@ -201,10 +206,12 @@ test('privacy policy success and failures after closing do not show an error', a
   await request;
   assert.deepEqual(harness.notifications, []);
 
-  const success = createHarness({ electronAPI: { openAppDoc: async () => ({ ok: true }) } });
+  const opened = [];
+  const success = createHarness({ electronAPI: { openAppDoc: async (key) => { opened.push(key); return { ok: true }; } } });
   const successPrompt = success.prompt();
   await success.elements.textExtractionOcrActivationDisclosurePrivacy.dispatch('click', { preventDefault() {} });
   assert.deepEqual(success.notifications, []);
+  assert.deepEqual(opened, ['privacy-policy']);
   success.elements.textExtractionOcrActivationDisclosureCancel.dispatch('click');
   assert.equal(await successPrompt, false);
 });

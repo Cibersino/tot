@@ -88,6 +88,9 @@ function createHarness({
     resChars: createElement('resChars'),
     resCharsNoSpace: createElement('resCharsNoSpace'),
     resWords: createElement('resWords'),
+    resCharsLabel: createElement('resCharsLabel'),
+    resCharsNoSpaceLabel: createElement('resCharsNoSpaceLabel'),
+    resWordsLabel: createElement('resWordsLabel'),
     resTime: createElement('resTime'),
     selectorSection: createElement('selectorSection'),
     resultsSection: createElement('resultsSection'),
@@ -336,7 +339,8 @@ test('current-text display formatting resolves its preference scope from the app
   assert.equal(countOptions.modoConteo, 'preciso');
   assert.equal(countOptions.idioma, 'fr-CA');
   assert.deepEqual(harness.separatorLanguageIds, ['app-french-canada']);
-  assert.equal(harness.elements.resWords.textContent, 'renderer.main.results.words:2[ ,]');
+  assert.equal(harness.elements.resWords.textContent, '2[ ,]');
+  assert.equal(harness.elements.resWordsLabel.textContent, 'renderer.main.results.words');
 });
 
 test('current-text Precise counting resolves a missing locale from its graph-owned default provider', async () => {
@@ -383,7 +387,7 @@ test('standalone full refresh enters pending before deferred recount starts and 
   assert.equal(harness.standalonePendingCalls[0].state.active, true);
   assert.equal(
     harness.elements.resChars.textContent,
-    'renderer.main.results.chars:[pending]'
+    '[pending]'
   );
   assert.equal(
     harness.elements.selectorSection.classList.contains('current-text-status--pending'),
@@ -420,13 +424,13 @@ test('display-only refreshes queue behind a standalone full refresh before count
   assert.equal(harness.countCalls.length, 1);
   assert.equal(
     harness.elements.resChars.textContent,
-    'renderer.main.results.chars:[pending]'
+    '[pending]'
   );
 
   await flushAsyncWork();
 
   assert.equal(harness.countCalls.length, 2);
-  assert.equal(harness.elements.resChars.textContent, 'renderer.main.results.chars:12[ ;]');
+  assert.equal(harness.elements.resChars.textContent, '12[ ;]');
 });
 
 test('standalone full refresh failure clears pending and leaves degraded values visible', async () => {
@@ -450,7 +454,7 @@ test('standalone full refresh failure clears pending and leaves degraded values 
   );
   assert.equal(
     harness.elements.resChars.textContent,
-    'renderer.main.results.chars:[unavailable]'
+    '[unavailable]'
   );
   assert.equal(harness.errors.length > 0, true);
 });
@@ -527,8 +531,8 @@ test('stats_display refresh reuses cached stats without recounting or rerenderin
 
   assert.equal(harness.countCalls.length, countCallsBefore);
   assert.equal(harness.previewCalls.length, previewCallsBefore);
-  assert.equal(harness.elements.resChars.textContent, 'renderer.main.results.chars:12[ ;]');
-  assert.equal(harness.elements.resWords.textContent, 'renderer.main.results.words:3[ ;]');
+  assert.equal(harness.elements.resChars.textContent, '12[ ;]');
+  assert.equal(harness.elements.resWords.textContent, '3[ ;]');
 });
 
 test('stats_display refresh rerenders the localized empty preview without recounting', async () => {
@@ -671,8 +675,8 @@ test('stats_display requests queue behind an in-flight standalone full derive wh
   await flushAsyncWork();
 
   assert.equal(harness.countCalls.length, 1);
-  assert.equal(harness.elements.resChars.textContent, 'renderer.main.results.chars:12[ ;]');
-  assert.equal(harness.elements.resWords.textContent, 'renderer.main.results.words:3[ ;]');
+  assert.equal(harness.elements.resChars.textContent, '12[ ;]');
+  assert.equal(harness.elements.resWords.textContent, '3[ ;]');
 });
 
 test('stats_display merges into pending current-text settling without an extra preview rerender', async () => {
@@ -722,7 +726,7 @@ test('syncBootstrapState with active startup pending installs placeholders witho
   assert.equal(harness.countCalls.length, 0);
   assert.equal(
     harness.elements.resChars.textContent,
-    'renderer.main.results.chars:[pending]'
+    '[pending]'
   );
 
   await flushAsyncWork();
@@ -899,7 +903,7 @@ test('stale queued standalone follow-up does not leak into a later successful fu
   await flushAsyncWork();
 
   assert.equal(harness.separatorCalls, 2);
-  assert.equal(harness.elements.resChars.textContent, 'renderer.main.results.chars:12[ ;]');
+  assert.equal(harness.elements.resChars.textContent, '12[ ;]');
 
   firstDeferredSeparators.resolve();
   await flushAsyncWork();
@@ -931,5 +935,5 @@ test('failed queued standalone follow-up does not leak into a later successful f
   await flushAsyncWork();
 
   assert.equal(harness.separatorCalls, 2);
-  assert.equal(harness.elements.resChars.textContent, 'renderer.main.results.chars:12[ ;]');
+  assert.equal(harness.elements.resChars.textContent, '12[ ;]');
 });

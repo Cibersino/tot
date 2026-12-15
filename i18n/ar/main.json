@@ -83,6 +83,7 @@
       "interface_problem_title": "مشكلة في الواجهة",
       "renderer_i18n_failure_message": "تعذّر على الواجهة تحميل موارد اللغة المطلوبة. ستُغلَق النافذة.",
       "renderer_settings_listener_failure_message": "تعذّر على الواجهة إنشاء المزامنة المطلوبة مع الإعدادات. ستُغلَق النافذة.",
+      "reading_test_init_listener_failure_message": "تعذّر على نافذة اختبار القراءة تلقّي البيانات اللازمة لهذه الخطوة. ستُغلَق النافذة.",
       "window_problem_title": "مشكلة في النافذة",
       "text_time_calculator_initial_document_failure_message": "تعذّر تحميل الحاسبة السريعة وستُغلَق.",
       "preset_modal_initial_document_failure_message": "تعذّر تحميل مربع حوار الإعداد المسبق وسيُغلَق.",

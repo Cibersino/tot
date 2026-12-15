@@ -33,7 +33,6 @@ test('Floating Stopwatch open leaves the main toggle clear after a failed Main o
   });
 
   assert.equal(toggleVF.checked, false);
-  assert.equal(toggleVF.getAttribute('aria-checked'), 'false');
 });
 
 test('Floating Stopwatch open retains the main toggle after Main accepts the window', async (t) => {
@@ -51,7 +50,6 @@ test('Floating Stopwatch open retains the main toggle after Main accepts the win
   });
 
   assert.equal(toggleVF.checked, true);
-  assert.equal(toggleVF.getAttribute('aria-checked'), 'true');
   assert.equal(logs.some(({ level, args }) => (
     level === 'warn' && args[0].includes('direct stopwatch refresh skipped')
   )), true);
@@ -72,7 +70,6 @@ test('Floating Stopwatch close reports a rejected Main result while clearing the
   });
 
   assert.equal(toggleVF.checked, false);
-  assert.equal(toggleVF.getAttribute('aria-checked'), 'false');
   assert.equal(logs.some(({ level, args }) => (
     level === 'warn' && args[0].includes('close request was not accepted (ignored)') && args[1] === 'not ready'
   )), true);

@@ -1,7 +1,8 @@
 {
   "renderer": {
     "main": {
-      "selector_title": "분석된 텍스트의 처음과 마지막 부분:",
+      "selector_section_title": "텍스트 및 읽기 도구",
+      "text_preview_title": "분석된 텍스트의 처음과 마지막 부분:",
       "selector_empty": "(비어 있음)",
       "reading_tools": {
         "reading_speed_test": "읽기 속도 테스트",
@@ -9,22 +10,22 @@
       },
       "speed": {
         "title": "읽기 속도",
-        "wpm_label": "분당 단어 수(WPM)"
+        "wpm_label": "분당 단어 수(WPM)",
+        "no_presets": "사용 가능한 읽기 속도 프리셋이 없습니다"
       },
       "results": {
         "title": "계수 결과",
         "time_label": "⏱ 예상 읽기 시간: ",
-        "words": "단어: {n}",
-        "chars_no_space": "문자(공백 제외): {n}",
-        "chars": "문자: {n}",
+        "words": "단어: ",
+        "chars_no_space": "문자(공백 제외): ",
+        "chars": "문자: ",
         "value_pending": "대기 중...",
         "value_unavailable": "사용할 수 없음",
         "precise_mode": "정밀 모드"
       },
       "crono": {
         "title": "스톱워치",
-        "speed": "속도:",
-        "controls_label": "스톱워치 컨트롤"
+        "speed": "속도:"
       },
       "processing": {
         "current_text_waiting": "현재 텍스트를 업데이트하는 중...",
@@ -67,7 +68,8 @@
         "reset_presets": "기본 프리셋 복원",
         "text_time_calculator": "빠른 계산기 열기",
         "help_button": "유용한 팁 표시",
-        "crono_toggle": "스톱워치 시작 또는 일시정지",
+        "crono_start": "스톱워치 시작",
+        "crono_pause": "스톱워치 일시정지",
         "crono_reset": "스톱워치 재설정",
         "floating_window": "플로팅 창"
       },
@@ -81,9 +83,7 @@
         "wpm_input": "분당 단어 수",
         "wpm_slider": "분당 단어 수 슬라이더",
         "speed_presets": "속도 프리셋",
-        "crono_controls": "스톱워치 컨트롤",
-        "crono_display": "스톱워치 표시",
-        "floating_window_group": "플로팅 창 컨트롤"
+        "crono_display": "스톱워치 표시"
       },
       "alerts": {
         "modal_action_blocked": "현재 대화 상자 또는 작업을 완료하거나 닫은 후 다시 시도하세요.",
@@ -341,6 +341,7 @@
     },
     "editor": {
       "title": "toT — 전체 텍스트",
+      "bottom_bar_label": "편집기 컨트롤",
       "placeholder": "여기에 입력하거나 붙여넣으세요...",
       "textarea_aria": "편집기 텍스트",
       "calc_button": "계산/저장",
@@ -379,6 +380,11 @@
         },
         "replace_timeout": "바꾸기 시간이 초과되었습니다. 다시 시도하세요.",
         "status_no_matches": "일치 항목 없음",
+        "status_searching": "검색 중…",
+        "status_unavailable": "검색할 수 없음",
+        "status_match_position": "일치 항목 {total}개 중 {current}번째",
+        "status_match_count_one": "일치 항목 {count}개",
+        "status_match_count": "일치 항목 {count}개",
         "status_empty_query": "검색어를 입력하세요"
       },
       "alerts": {
@@ -514,6 +520,7 @@
     },
     "tasks": {
       "title": "toT — 작업",
+      "readings_title": "읽기 항목",
       "name": "이름",
       "name_placeholder": "예: 독서 계획",
       "save_button": "저장",
@@ -649,7 +656,7 @@
         "words": "음수가 아닌 정수를 입력하세요.",
         "time": "시간을 H+:MM:SS 형식으로 입력하세요.",
         "wpm": "양의 정수를 입력하세요.",
-        "formula": "00:00:00에서는 WPM을 계산할 수 없습니다."
+        "formula": "입력한 값으로 유효한 결과를 계산할 수 없습니다."
       }
     },
     "reading_test": {
@@ -694,7 +701,6 @@
         "random_value": "무작위로 답할 때의 예상 점수: {percentage}",
         "feedback_title": "피드백",
         "feedback_prefix": "불만 제기:",
-        "summary_aria": "테스트 요약",
         "question_heading": "{number}. {prompt}",
         "incomplete_warning": "평가하기 전에 모든 질문에 답해야 합니다.",
         "result_summary": "{total}개 중 {correct}개 정답({percentage})",
@@ -778,6 +784,7 @@
       "missing_content": "'{name}'에 사용할 수 있는 콘텐츠가 없습니다.",
       "close_aria": "정보 닫기",
       "media_lightbox": {
+        "open_aria": "이미지 확대:",
         "title": "확대된 스크린샷 미리보기",
         "close_aria": "미리보기 닫기"
       },

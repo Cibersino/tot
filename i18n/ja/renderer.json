@@ -1,7 +1,8 @@
 {
   "renderer": {
     "main": {
-      "selector_title": "解析されたテキストの冒頭と末尾:",
+      "selector_section_title": "テキストと読書ツール",
+      "text_preview_title": "解析されたテキストの冒頭と末尾:",
       "selector_empty": "（空）",
       "reading_tools": {
         "reading_speed_test": "読書速度テスト",
@@ -9,22 +10,22 @@
       },
       "speed": {
         "title": "読書速度",
-        "wpm_label": "1分あたりの語数（WPM）"
+        "wpm_label": "1分あたりの語数（WPM）",
+        "no_presets": "利用可能な読書速度プリセットがありません"
       },
       "results": {
         "title": "カウント結果",
         "time_label": "⏱ 推定読書時間: ",
-        "words": "語数: {n}",
-        "chars_no_space": "文字数（空白なし）: {n}",
-        "chars": "文字数: {n}",
+        "words": "語数: ",
+        "chars_no_space": "文字数（空白なし）: ",
+        "chars": "文字数: ",
         "value_pending": "保留中...",
         "value_unavailable": "利用不可",
         "precise_mode": "精密モード"
       },
       "crono": {
         "title": "ストップウォッチ",
-        "speed": "速度:",
-        "controls_label": "ストップウォッチ操作"
+        "speed": "速度:"
       },
       "processing": {
         "current_text_waiting": "現在のテキストを更新しています...",
@@ -67,7 +68,8 @@
         "reset_presets": "デフォルトプリセットを復元",
         "text_time_calculator": "クイック計算機を開く",
         "help_button": "役立つヒントを表示",
-        "crono_toggle": "ストップウォッチを開始または一時停止",
+        "crono_start": "ストップウォッチを開始",
+        "crono_pause": "ストップウォッチを一時停止",
         "crono_reset": "ストップウォッチをリセット",
         "floating_window": "フローティングウィンドウ"
       },
@@ -81,9 +83,7 @@
         "wpm_input": "1分あたりの語数",
         "wpm_slider": "1分あたりの語数スライダー",
         "speed_presets": "速度プリセット",
-        "crono_controls": "ストップウォッチ操作",
-        "crono_display": "ストップウォッチ表示",
-        "floating_window_group": "フローティングウィンドウ操作"
+        "crono_display": "ストップウォッチ表示"
       },
       "alerts": {
         "modal_action_blocked": "現在のダイアログまたは処理を完了するか閉じてから、再試行してください。",
@@ -341,6 +341,7 @@
     },
     "editor": {
       "title": "toT — 全文テキスト",
+      "bottom_bar_label": "エディターの操作コントロール",
       "placeholder": "ここに入力または貼り付け...",
       "textarea_aria": "エディターのテキスト",
       "calc_button": "計算/保存",
@@ -379,6 +380,11 @@
         },
         "replace_timeout": "置換に時間がかかりすぎました。もう一度お試しください。",
         "status_no_matches": "一致なし",
+        "status_searching": "検索中…",
+        "status_unavailable": "検索できません",
+        "status_match_position": "一致 {total} 件中 {current} 件目",
+        "status_match_count_one": "{count} 件一致",
+        "status_match_count": "{count} 件一致",
         "status_empty_query": "検索語を入力してください"
       },
       "alerts": {
@@ -514,6 +520,7 @@
     },
     "tasks": {
       "title": "toT — タスク",
+      "readings_title": "読書項目",
       "name": "名前",
       "name_placeholder": "例：読書計画",
       "save_button": "保存",
@@ -649,7 +656,7 @@
         "words": "0 以上の整数を入力してください。",
         "time": "時間を H+:MM:SS 形式で入力してください。",
         "wpm": "正の整数を入力してください。",
-        "formula": "00:00:00 から WPM を計算することはできません。"
+        "formula": "入力された値から有効な結果を計算することはできません。"
       }
     },
     "reading_test": {
@@ -694,7 +701,6 @@
         "random_value": "ランダムに回答した場合の期待スコア: {percentage}",
         "feedback_title": "フィードバック",
         "feedback_prefix": "問い合わせ先:",
-        "summary_aria": "テストの概要",
         "question_heading": "{number}. {prompt}",
         "incomplete_warning": "評価する前にすべての問題に回答してください。",
         "result_summary": "{total} 問中 {correct} 問正解（{percentage}）",
@@ -778,6 +784,7 @@
       "missing_content": "「{name}」の内容は利用できません。",
       "close_aria": "情報を閉じる",
       "media_lightbox": {
+        "open_aria": "画像を拡大：",
         "title": "スクリーンショットの拡大プレビュー",
         "close_aria": "プレビューを閉じる"
       },

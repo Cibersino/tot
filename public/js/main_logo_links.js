@@ -22,11 +22,9 @@
   // =============================================================================
   const LOGO_LINK_CONFIG = Object.freeze({
     devLogoLink: Object.freeze({
-      url: 'https://totapp.org/',
       nameKey: 'renderer.main.names.cibersino_website',
     }),
     kofiLogoLink: Object.freeze({
-      url: 'https://ko-fi.com/cibersino/',
       nameKey: 'renderer.main.names.cibersino_kofi',
     }),
   });
@@ -36,9 +34,11 @@
   // =============================================================================
   function getLogoControl(id) {
     const element = document.getElementById(id);
-    if (element) return element;
-    log.warn('Main logo link element missing:', id);
-    return null;
+    if (!element) throw new Error(`[main-logo-links] required logo link missing: ${id}`);
+    if (element.tagName !== 'A' || !element.getAttribute('href')) {
+      throw new Error(`[main-logo-links] required logo destination missing: ${id}`);
+    }
+    return element;
   }
 
   function setControlLabel(element, label) {
@@ -58,50 +58,38 @@
 
     Object.entries(LOGO_LINK_CONFIG).forEach(([id, config]) => {
       const element = getLogoControl(id);
-      if (!element) return;
       const translatedLabel = tRenderer(config.nameKey);
       setControlLabel(element, translatedLabel);
     });
   }
 
   function bindBrandLinks({ canAcceptBrandLinkAction } = {}) {
-    Object.entries(LOGO_LINK_CONFIG).forEach(([id, config]) => {
-      const element = getLogoControl(id);
-      if (!element) return;
-
-      element.addEventListener('click', async () => {
-        if (typeof canAcceptBrandLinkAction === 'function' && !canAcceptBrandLinkAction()) {
+    if (typeof canAcceptBrandLinkAction !== 'function') {
+      throw new Error('[main-logo-links] readiness predicate unavailable; cannot bind links');
+    }
+    const elements = Object.keys(LOGO_LINK_CONFIG).map(getLogoControl);
+    elements.forEach((element) => {
+      const activate = async (event) => {
+        if (event.type === 'auxclick') {
+          if (event.button === 1) event.preventDefault();
+          return;
+        }
+        event.preventDefault();
+        if (!canAcceptBrandLinkAction()) {
           log.warn(
-            'Main logo external URL action ignored: main renderer or logo capability is unavailable.',
-            id
+            'Main logo external URL action ignored: main renderer is not ready.',
+            element.id
           );
           return;
         }
 
-        const api = window.electronAPI;
-        if (!api || typeof api.openExternalUrl !== 'function') {
-          log.warn('openExternalUrl unavailable; main logo external link open failed (ignored).');
-          window.Notify.alert('renderer.info.external.error');
-          return;
-        }
-
-        let result;
-        try {
-          result = await api.openExternalUrl(config.url);
-        } catch (error) {
-          log.error('Main logo external URL request failed:', config.url, error);
-          window.Notify.alert('renderer.info.external.error');
-          return;
-        }
-
-        if (!result || result.ok !== true) {
-          log.warn('Main logo external URL blocked or failed:', config.url, result);
-          window.Notify.alert(result && result.ok === false && result.reason === 'blocked'
-            ? 'renderer.info.external.blocked'
-            : 'renderer.info.external.error');
-        }
-      });
+        const result = await window.ResourceOpeners.openExternalUrl(window.electronAPI, element.href);
+        if (!result.ok) window.Notify.alert(result.notificationKey);
+      };
+      element.addEventListener('click', activate);
+      element.addEventListener('auxclick', activate);
     });
+    elements.forEach((element) => { element.inert = false; });
   }
 
   window.MainLogoLinks = {

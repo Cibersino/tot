@@ -473,17 +473,14 @@
 
     if (selectorControlsNormal) {
       selectorControlsNormal.hidden = active;
-      selectorControlsNormal.setAttribute('aria-hidden', active ? 'true' : 'false');
     }
     if (selectorControlsProcessing) {
       selectorControlsProcessing.hidden = !active;
-      selectorControlsProcessing.setAttribute('aria-hidden', active ? 'false' : 'true');
     }
     if (btnTextExtractionAbort) {
       const abortButtonVisible = processingActive && !abortFinalizationActive;
       btnTextExtractionAbort.hidden = !abortButtonVisible;
       btnTextExtractionAbort.disabled = !abortButtonVisible;
-      btnTextExtractionAbort.setAttribute('aria-hidden', abortButtonVisible ? 'false' : 'true');
       btnTextExtractionAbort.tabIndex = abortButtonVisible ? 0 : -1;
     }
   }
@@ -529,7 +526,6 @@
       : '';
     const showElapsed = !!elapsedValueText;
     textExtractionProcessingElapsed.hidden = !showElapsed;
-    textExtractionProcessingElapsed.setAttribute('aria-hidden', showElapsed ? 'false' : 'true');
     if (!showElapsed) {
       textExtractionProcessingElapsed.textContent = '';
       return;

@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const { EventEmitter } = require('node:events');
+const { DOMParser } = require('@xmldom/xmldom');
 const taskEditorLifecycle = require('../../../electron/task_editor_window_lifecycle');
 const menuBuilder = require('../../../electron/menu_builder');
 const { createStopwatchTimeUtils } = require('../../../public/js/lib/stopwatch_time_core');
@@ -187,7 +188,7 @@ function createHarness(options = {}) {
   }
 
   const ids = [
-    'taskNameLabel', 'taskNameInput', 'btnTaskSave', 'btnTaskDelete',
+    'taskEditorTitle', 'taskReadingsTitle', 'taskNameLabel', 'taskNameInput', 'btnTaskSave', 'btnTaskDelete',
     'taskSummaryTotalLabel', 'taskSummaryTotalValue', 'taskSummaryLeftLabel',
     'taskSummaryLeftValue', 'btnTaskAddRow', 'btnTaskAddFiles', 'btnTaskLoadLibrary',
     'taskTableBody', 'thTexto', 'thTiempo', 'thPercent', 'thFalta', 'thEnlace',
@@ -1123,6 +1124,14 @@ test('Task Editor leaves a snapshot-path translation without {path} malformed wi
   assert.doesNotMatch(snapshotDescription.textContent, /canonical-target\.txt/);
 });
 
+test('Task Editor applies translations to its main and readings headings', async () => {
+  const harness = createHarness();
+  await harness.waitForTranslations();
+
+  assert.equal(harness.elements.taskEditorTitle.textContent, 'renderer.tasks.title');
+  assert.equal(harness.elements.taskReadingsTitle.textContent, 'renderer.tasks.readings_title');
+});
+
 test('Task Editor assigns expanded names and visual tooltips to abbreviated headers', async () => {
   const harness = createHarness();
   await harness.waitForTranslations();
@@ -1763,6 +1772,33 @@ test('Task Editor modal markup gives every dialog an accessible name and describ
   const markup = fs.readFileSync(path.resolve(__dirname, '../../../public/task_editor.html'), 'utf8');
   const styles = fs.readFileSync(path.resolve(__dirname, '../../../public/task_editor.css'), 'utf8');
   const buttonStyles = fs.readFileSync(path.resolve(__dirname, '../../../public/buttons.css'), 'utf8');
+  const doc = new DOMParser({ errorHandler: { warning: () => {} } }).parseFromString(markup, 'text/html');
+  const main = Array.from(doc.getElementsByTagName('main'));
+  assert.equal(main.length, 1);
+  assert.equal(main[0].getAttribute('class'), 'task-editor');
+  assert.equal(main[0].hasAttribute('inert'), true);
+  assert.equal(main[0].getAttribute('aria-busy'), 'true');
+  for (const metric of ['Total', 'Left']) {
+    const label = doc.getElementById(`taskSummary${metric}Label`);
+    const value = doc.getElementById(`taskSummary${metric}Value`);
+    assert.equal(label.tagName, 'dt');
+    assert.equal(value.tagName, 'dd');
+    assert.equal(value.parentNode.parentNode.tagName, 'dl');
+    assert.equal(value.parentNode.parentNode.getAttribute('aria-live'), 'polite');
+  }
+  assert.equal(doc.getElementById('taskEditorTitle').tagName, 'h1');
+  assert.equal(doc.getElementById('taskReadingsTitle').tagName, 'h2');
+  assert.equal(doc.getElementById('taskTable').getAttribute('aria-labelledby'), 'taskReadingsTitle');
+  assert.equal(doc.getElementById('taskReadingsTitle').parentNode.getAttribute('aria-labelledby'), 'taskReadingsTitle');
+  const wrappers = Array.from(doc.getElementsByTagName('div'));
+  for (const [className, count] of [['modal-header', 5], ['modal-body', 5], ['modal-actions', 4]]) {
+    assert.equal(wrappers.filter((element) => element.getAttribute('class') === className).length, count);
+  }
+  assert.equal(Array.from(doc.getElementsByTagName('header'))
+    .some((element) => element.getAttribute('class') === 'task-header'), true);
+  for (const id of ['commentTitle', 'snapshotSourceReminderTitle', 'snapshotDetailsConfirmTitle', 'libraryTitle', 'includeCommentTitle']) {
+    assert.equal(doc.getElementById(id).tagName, 'h1');
+  }
 
   assert.match(markup, /id="commentModal"[^>]*aria-labelledby="commentTitle"/);
   assert.match(markup, /id="libraryModal"[^>]*aria-labelledby="libraryTitle"/);

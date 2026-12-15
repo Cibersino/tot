@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-function createHarness() {
+function createHarness({ observerAvailable = true, observerThrows = false } = {}) {
   let activeElement = null;
   let screenshots = [];
   const windowListeners = new Map();
@@ -14,6 +14,8 @@ function createHarness() {
   const modalFocusStack = [];
   const notifications = [];
   const logs = [];
+  let openLabel = 'Enlarge image:';
+  let modalObserverCallback;
 
   function createElement(tagName = 'div') {
     const attributes = {};
@@ -21,6 +23,8 @@ function createHarness() {
     const children = [];
     const element = {
       tagName,
+      id: '',
+      textContent: '',
       className: '',
       dataset: {},
       alt: '',
@@ -32,9 +36,18 @@ function createHarness() {
         return children;
       },
       appendChild(child) {
+        if (child.parentNode) {
+          const siblings = child.parentNode._children;
+          siblings.splice(siblings.indexOf(child), 1);
+        }
         child.parentNode = this;
         children.push(child);
         return child;
+      },
+      before(sibling) {
+        const siblings = this.parentNode._children;
+        sibling.parentNode = this.parentNode;
+        siblings.splice(siblings.indexOf(this), 0, sibling);
       },
       addEventListener(type, handler) {
         if (!listeners.has(type)) listeners.set(type, []);
@@ -50,7 +63,7 @@ function createHarness() {
           stopImmediatePropagation() {},
           ...event,
         };
-        (listeners.get(type) || []).forEach((handler) => handler(safeEvent));
+        return (listeners.get(type) || []).map((handler) => handler(safeEvent));
       },
       setAttribute(name, value) {
         attributes[name] = String(value);
@@ -71,6 +84,9 @@ function createHarness() {
         let current = this;
         while (current) {
           if (selector === '.instrucciones-media img' && screenshots.includes(current)) return current;
+          if (selector === '.info-media-open' && current.className.split(/\s+/).includes('info-media-open')) return current;
+          if (selector === '[lang]' && current.getAttribute('lang') !== null) return current;
+          if (selector === '[dir]' && current.getAttribute('dir') !== null) return current;
           if (selector === 'a' && current.tagName.toLowerCase() === 'a') return current;
           current = current.parentNode;
         }
@@ -81,7 +97,8 @@ function createHarness() {
         const pending = children.slice();
         while (pending.length) {
           const candidate = pending.shift();
-          if (className && String(candidate.className).split(/\s+/).includes(className)) {
+          if ((selector === 'img' && candidate.tagName.toLowerCase() === 'img')
+            || (className && String(candidate.className).split(/\s+/).includes(className))) {
             return candidate;
           }
           pending.push(...candidate._children);
@@ -89,7 +106,11 @@ function createHarness() {
         return null;
       },
       querySelectorAll(selector) {
-        return selector === '.instrucciones-media img' ? screenshots.slice() : [];
+        if (selector === '.instrucciones-media img') return screenshots.slice();
+        if (selector === '.info-media-open-label') {
+          return screenshots.map((screenshot) => screenshot.parentNode._children[0]);
+        }
+        return [];
       },
       focus() {
         activeElement = this;
@@ -102,6 +123,8 @@ function createHarness() {
   const infoModal = createElement();
   infoModal.setAttribute('aria-hidden', 'false');
   const container = createElement();
+  container.setAttribute('lang', 'es');
+  container.setAttribute('dir', 'ltr');
   const createScreenshot = () => {
     const screenshot = createElement('img');
     screenshot.currentSrc = './example.png';
@@ -113,6 +136,7 @@ function createHarness() {
 
   const document = {
     body,
+    documentElement: { lang: 'en' },
     get activeElement() {
       return activeElement;
     },
@@ -144,6 +168,7 @@ function createHarness() {
     RendererI18n: {
       tRenderer(key) {
         const translations = {
+          'renderer.info.media_lightbox.open_aria': openLabel,
           'renderer.info.media_lightbox.title': 'Expanded screenshot',
           'renderer.info.media_lightbox.close_aria': 'Close expanded screenshot',
         };
@@ -182,16 +207,18 @@ function createHarness() {
   };
 
   class MutationObserver {
-    observe() {}
+    constructor(callback) { modalObserverCallback = callback; }
+    observe() { if (observerThrows) throw new Error('observer failed'); }
   }
 
   const sandbox = {
     window,
     document,
-    MutationObserver,
+    MutationObserver: observerAvailable ? MutationObserver : undefined,
     console,
   };
   vm.createContext(sandbox);
+  vm.runInContext(fs.readFileSync(path.resolve(__dirname, '../../../public/js/resource_openers.js'), 'utf8'), sandbox);
   const source = fs.readFileSync(
     path.resolve(__dirname, '../../../public/js/info_modal_links.js'),
     'utf8'
@@ -204,6 +231,10 @@ function createHarness() {
     logs,
     notifications,
     window,
+    setOpenTranslation(lang, label) {
+      document.documentElement.lang = lang;
+      openLabel = label;
+    },
     createLink(href) {
       const link = createElement('a');
       link.setAttribute('href', href);
@@ -243,64 +274,70 @@ function createHarness() {
       (windowListeners.get('keydown') || []).forEach((handler) => handler(event));
       return event;
     },
+    closeInfoModal() {
+      infoModal.setAttribute('aria-hidden', 'true');
+      modalObserverCallback();
+    },
   };
 }
 
-test('Info screenshot enhancements survive content replacement without duplicating delegated listeners', () => {
+test('Info link binding fails when the modal observer cannot be established', () => {
+  assert.throws(() => createHarness({ observerAvailable: false }).bind(), /MutationObserver/);
+  assert.throws(() => createHarness({ observerThrows: true }).bind(), /observer failed/);
+});
+
+test('Info screenshot enhancements survive content replacement with one delegated binding', () => {
   const harness = createHarness();
   const firstScreenshot = harness.getScreenshot();
   harness.enhance();
   harness.bind();
 
-  assert.equal(firstScreenshot.getAttribute('tabindex'), '0');
-  assert.equal(firstScreenshot.getAttribute('role'), 'button');
-  assert.equal(firstScreenshot.getAttribute('aria-haspopup'), 'dialog');
-
-  harness.bind();
+  const firstButton = firstScreenshot.parentNode;
+  assert.equal(firstButton.tagName.toLowerCase(), 'button');
+  assert.equal(firstButton.type, 'button');
+  assert.equal(firstButton.getAttribute('aria-haspopup'), 'dialog');
+  assert.equal(firstButton._children[0].textContent, 'Enlarge image:');
+  assert.equal(firstButton._children[0].getAttribute('lang'), 'en');
+  assert.equal(firstScreenshot.alt, 'Example screenshot');
   assert.equal(harness.getContainerListenerCount('click'), 1);
-  assert.equal(harness.getContainerListenerCount('keydown'), 1);
+  assert.equal(harness.getContainerListenerCount('keydown'), 0);
+  harness.setOpenTranslation('fr', 'Agrandir l’image :');
+  harness.window.InfoModalLinks.applyTranslations();
+  assert.equal(firstButton._children[0].textContent, 'Agrandir l’image :');
+  assert.equal(firstButton._children[0].getAttribute('lang'), 'fr');
 
-  harness.container.dispatch('keydown', {
-    key: 'Enter',
-    target: firstScreenshot,
-    preventDefault() {},
-  });
+  harness.container.dispatch('click', { target: firstButton });
 
   const lightbox = harness.body._children[0];
   const panel = lightbox.querySelector('.info-media-lightbox-panel');
   const closeButton = lightbox.querySelector('.info-media-lightbox-close');
   assert.equal(lightbox.getAttribute('aria-hidden'), 'false');
   assert.equal(panel.getAttribute('aria-label'), 'Expanded screenshot');
+  assert.equal(lightbox.querySelector('.info-media-lightbox-image').alt, 'Example screenshot');
+  assert.equal(lightbox.querySelector('.info-media-lightbox-image').getAttribute('lang'), 'es');
+  assert.equal(lightbox.querySelector('.info-media-lightbox-image').getAttribute('dir'), 'ltr');
   assert.equal(closeButton.getAttribute('aria-label'), 'Close expanded screenshot');
   assert.equal(closeButton.getAttribute('data-tot-tooltip'), null);
   assert.equal(harness.getActiveElement(), closeButton);
 
   harness.pressEscape();
   assert.equal(lightbox.getAttribute('aria-hidden'), 'true');
-  assert.equal(harness.getActiveElement(), firstScreenshot);
+  assert.equal(harness.getActiveElement(), firstButton);
 
   const replacementScreenshot = harness.replaceScreenshot();
   harness.enhance();
-  harness.bind();
-
-  assert.equal(replacementScreenshot.getAttribute('tabindex'), '0');
-  assert.equal(replacementScreenshot.getAttribute('role'), 'button');
-  assert.equal(replacementScreenshot.getAttribute('aria-haspopup'), 'dialog');
+  const replacementButton = replacementScreenshot.parentNode;
+  assert.equal(replacementButton.tagName.toLowerCase(), 'button');
+  assert.equal(replacementButton.getAttribute('aria-haspopup'), 'dialog');
   assert.equal(harness.getContainerListenerCount('click'), 1);
-  assert.equal(harness.getContainerListenerCount('keydown'), 1);
-
-  harness.container.dispatch('keydown', {
-    key: ' ',
-    target: replacementScreenshot,
-    preventDefault() {},
-  });
+  assert.equal(harness.getContainerListenerCount('keydown'), 0);
+  harness.container.dispatch('click', { target: replacementScreenshot });
 
   assert.equal(lightbox.getAttribute('aria-hidden'), 'false');
   assert.equal(harness.getActiveElement(), closeButton);
 
-  harness.pressEscape();
+  harness.closeInfoModal();
   assert.equal(lightbox.getAttribute('aria-hidden'), 'true');
-  assert.equal(harness.getActiveElement(), replacementScreenshot);
 });
 
 test('Info links diagnose an intercepted hash with no matching target on each attempt', () => {
@@ -322,6 +359,7 @@ test('Info links diagnose an intercepted hash with no matching target on each at
 
 test('Info screenshot activation diagnoses an unavailable image source', () => {
   const harness = createHarness();
+  harness.enhance();
   harness.bind();
   const screenshot = harness.getScreenshot();
   screenshot.currentSrc = '';
@@ -335,23 +373,20 @@ test('Info screenshot activation diagnoses an unavailable image source', () => {
   assert.ok(harness.logs.some((entry) => entry.args[0] === 'Info media lightbox could not open: screenshot source unavailable.'));
 });
 
-test('Info link unavailability is diagnosed even if notification throws', () => {
+test('Info opening diagnostics remain distinct from notification failure', async () => {
   const harness = createHarness();
   harness.bind();
   harness.window.Notify.alert = () => { throw new Error('notification failed'); };
-  const link = harness.createLink('appdoc:license');
-
-  harness.container.dispatch('click', { target: link });
-
+  const [completion] = harness.container.dispatch('click', { target: harness.createLink('appdoc:license') });
+  await assert.rejects(completion, /notification failed/);
   assert.equal(harness.logs[0].level, 'warn');
-  assert.equal(harness.logs[0].args[0], 'openAppDoc not available; blocked app doc:');
-  assert.equal(harness.logs[0].args[1], 'license');
-  assert.equal(harness.logs[1].level, 'error');
-  assert.equal(harness.logs[1].args[0], 'Error handling info modal link click:');
+  assert.match(harness.logs[0].args[0], /openAppDoc unavailable/);
+  assert.equal(harness.logs.length, 1);
 });
 
 test('Info links acquire the current provider only for bridge actions', async () => {
   const harness = createHarness();
+  harness.enhance();
   const calls = [];
   let reads = 0;
   let currentProvider = null;
@@ -410,10 +445,22 @@ test('Info bridge actions preserve missing and failed operation feedback', async
   await new Promise((resolve) => setImmediate(resolve));
 
   assert.deepEqual(harness.notifications, [
-    'renderer.info.appdoc.blocked',
-    'renderer.info.external.blocked',
+    'renderer.info.appdoc.error',
+    'renderer.info.external.error',
     'renderer.info.appdoc.missing',
     'renderer.info.external.error',
   ]);
-  assert.deepEqual(harness.logs.map((entry) => entry.level), ['warn', 'warn', 'warn', 'warn']);
+  assert.deepEqual(harness.logs.map((entry) => entry.level), ['warn', 'warn', 'warn', 'error']);
+});
+
+
+test('Info links cancel middle activation for resources and manual fragments', () => {
+  const harness = createHarness();
+  harness.bind();
+  for (const href of ['https://example.com/', '#faq']) {
+    let prevented = false;
+    harness.container.dispatch('auxclick', { target: harness.createLink(href), button: 1, preventDefault() { prevented = true; } });
+    assert.equal(prevented, true);
+  }
+  assert.deepEqual(harness.notifications, []);
 });

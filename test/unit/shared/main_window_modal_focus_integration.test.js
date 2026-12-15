@@ -120,6 +120,10 @@ function createEnvironment(ids) {
   ids.forEach((id) => {
     elements[id] = createElement(id);
     elements[id].ownerDocument = document;
+    if (id === 'browserExtensionChromeStoreLink' || id === 'readingTestEntryModalGetMoreFiles') {
+      const markup = fs.readFileSync(path.resolve(__dirname, '../../../public/index.html'), 'utf8');
+      elements[id].href = markup.match(new RegExp(`id="${id}"[^>]*href="([^"]+)"`))[1];
+    }
   });
 
   const Notify = {
@@ -168,6 +172,9 @@ function createEnvironment(ids) {
   function run(relativePath) {
     const sandbox = { window, document, console };
     vm.createContext(sandbox);
+    if (!window.ResourceOpeners) {
+      vm.runInContext(fs.readFileSync(path.resolve(__dirname, '../../../public/js/resource_openers.js'), 'utf8'), sandbox);
+    }
     const source = fs.readFileSync(path.resolve(__dirname, relativePath), 'utf8');
     vm.runInContext(source, sandbox, { filename: relativePath });
   }
@@ -267,7 +274,7 @@ test('browser-extension configuration rejects invalid admission without installi
   }
   env.elements.browserExtensionLogoLink.dispatch('click');
   assert.equal(env.elements.browserExtensionModal.getAttribute('aria-hidden'), 'true');
-  assert.equal(env.elements.browserExtensionChromeStoreLink.href, '');
+  assert.equal(env.elements.browserExtensionChromeStoreLink.href, 'https://chromewebstore.google.com/detail/aaadjdlieimolidjdkbimjcdojologld');
 
   let blocked = true;
   provider = { openExternalUrl: (url) => { opened.push(url); return { ok: true }; } };
@@ -396,7 +403,7 @@ test('an explicit capability lock closes the browser-extension modal', () => {
 
 test('store-link failure paths retain their feedback and leave the modal open', async () => {
   const cases = [
-    { open: null, key: 'renderer.info.external.blocked', level: 'warn' },
+    { open: null, key: 'renderer.info.external.error', level: 'warn' },
     { open: () => ({ ok: false, reason: 'blocked' }), key: 'renderer.info.external.blocked', level: 'warn' },
     { open: () => ({ ok: false, reason: 'error' }), key: 'renderer.info.external.error', level: 'warn' },
     { open: () => ({}), key: 'renderer.info.external.error', level: 'error' },

@@ -83,6 +83,7 @@
       "interface_problem_title": "Problema na interface",
       "renderer_i18n_failure_message": "A interface não pôde carregar os recursos de idioma necessários. A janela será fechada.",
       "renderer_settings_listener_failure_message": "A interface não pôde estabelecer a sincronização necessária com as configurações. A janela será fechada.",
+      "reading_test_init_listener_failure_message": "A janela do teste de leitura não pôde receber os dados necessários para esta etapa. A janela será fechada.",
       "window_problem_title": "Problema na janela",
       "text_time_calculator_initial_document_failure_message": "A calculadora rápida não pôde ser carregada e será fechada.",
       "preset_modal_initial_document_failure_message": "O diálogo de preset não pôde ser carregado e será fechado.",

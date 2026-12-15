@@ -260,14 +260,10 @@
     renderModalCopy();
 
     btnReturnToPages.hidden = false;
-    btnReturnToPages.setAttribute('aria-hidden', btnReturnToPages.hidden ? 'true' : 'false');
     btnUseNative.hidden = !canUseNative;
-    btnUseNative.setAttribute('aria-hidden', btnUseNative.hidden ? 'true' : 'false');
     const canRevealGeneratedPdf = hasRevealableGeneratedPdf && typeof onRevealGeneratedPdf === 'function';
     revealActions.hidden = !canRevealGeneratedPdf;
-    revealActions.setAttribute('aria-hidden', revealActions.hidden ? 'true' : 'false');
     btnReveal.hidden = !canRevealGeneratedPdf;
-    btnReveal.setAttribute('aria-hidden', btnReveal.hidden ? 'true' : 'false');
     btnReveal.disabled = !canRevealGeneratedPdf;
 
     return new Promise((resolve) => {

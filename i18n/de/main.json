@@ -83,6 +83,7 @@
       "interface_problem_title": "Problem mit der Benutzeroberfläche",
       "renderer_i18n_failure_message": "Die Oberfläche konnte die erforderlichen Sprachressourcen nicht laden. Das Fenster wird geschlossen.",
       "renderer_settings_listener_failure_message": "Die Oberfläche konnte die erforderliche Synchronisierung mit den Einstellungen nicht herstellen. Das Fenster wird geschlossen.",
+      "reading_test_init_listener_failure_message": "Das Fenster des Lesetests konnte die für diesen Schritt benötigten Daten nicht empfangen. Das Fenster wird geschlossen.",
       "window_problem_title": "Problem mit dem Fenster",
       "text_time_calculator_initial_document_failure_message": "Der Schnellrechner konnte nicht geladen werden und wird geschlossen.",
       "preset_modal_initial_document_failure_message": "Der Preset-Dialog konnte nicht geladen werden und wird geschlossen.",

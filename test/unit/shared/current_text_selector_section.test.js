@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { DOMParser } = require('@xmldom/xmldom');
 
 function createClassList() {
   const values = new Set();
@@ -100,7 +101,8 @@ function createHarness({ languageDirection = 'ltr' } = {}) {
   const resolveCalls = [];
   const notifications = [];
   const elements = {
-    'selector-title': createElement('selector-title'),
+    'selector-section-title': createElement('selector-section-title'),
+    'text-preview-title': createElement('text-preview-title'),
     textPreview: createElement('textPreview', 'pre'),
     btnTextExtraction: createElement('btnTextExtraction'),
     btnOverwriteClipboard: createElement('btnOverwriteClipboard'),
@@ -205,6 +207,31 @@ function bindSelectorActions(api, onPreviewSpoilerEnabledChange) {
     onPreviewSpoilerEnabledChange,
   });
 }
+
+test('selector section heading and preview text keep their structure and update with language', () => {
+  const html = fs.readFileSync(path.resolve(__dirname, '../../../public/index.html'), 'utf8');
+  const document = new DOMParser({ errorHandler: { warning: () => {} } }).parseFromString(html, 'text/html');
+  const sectionTitle = document.getElementById('selector-section-title');
+  const previewTitle = document.getElementById('text-preview-title');
+  assert.equal(sectionTitle.tagName, 'h2');
+  assert.equal(sectionTitle.getAttribute('class'), 'main-accessible-title');
+  assert.equal(sectionTitle.parentNode.getAttribute('aria-labelledby'), 'selector-section-title');
+  assert.equal(previewTitle.parentNode, sectionTitle.parentNode);
+  assert.equal(previewTitle.tagName, 'p');
+  assert.equal(previewTitle.getAttribute('class'), 'text-preview-title');
+
+  const harness = createHarness();
+  for (const language of ['en', 'es']) {
+    const bundle = JSON.parse(fs.readFileSync(path.resolve(__dirname, `../../../i18n/${language}/renderer.json`), 'utf8'));
+    harness.api.applyTranslations({
+      tRenderer(key) {
+        return key.split('.').reduce((value, part) => value?.[part], bundle) ?? key;
+      },
+    });
+    assert.equal(harness.elements['selector-section-title'].textContent, bundle.renderer.main.selector_section_title);
+    assert.equal(harness.elements['text-preview-title'].textContent, bundle.renderer.main.text_preview_title);
+  }
+});
 
 test('empty preview direction follows UI fallback instead of placeholder script', () => {
   const harness = createHarness({ languageDirection: 'rtl' });
@@ -378,7 +405,6 @@ test('Spoiler remains disabled when persistence capability is unavailable', asyn
 
   assert.equal(toggle.checked, false);
   assert.equal(toggle.disabled, true);
-  assert.equal(toggle.getAttribute('aria-disabled'), 'true');
   assert.equal(harness.elements.textPreview.childNodes.length, 1);
 
   toggle.checked = true;
@@ -386,7 +412,6 @@ test('Spoiler remains disabled when persistence capability is unavailable', asyn
 
   assert.equal(toggle.checked, false);
   assert.equal(toggle.disabled, true);
-  assert.equal(toggle.getAttribute('aria-disabled'), 'true');
   assert.equal(harness.elements.textPreview.childNodes.length, 1);
 
   harness.api.setInteractionLocked(true);
@@ -395,7 +420,6 @@ test('Spoiler remains disabled when persistence capability is unavailable', asyn
 
   assert.equal(toggle.checked, true);
   assert.equal(toggle.disabled, true);
-  assert.equal(toggle.getAttribute('aria-disabled'), 'true');
 });
 
 test('Spanish and English define the Spoiler shared help source', () => {

@@ -11,6 +11,7 @@
 // - Normalize pointer and keyboard activation for value and action options.
 // - Restore committed display text when editable queries are dismissed.
 // - Expose a per-instance controller for updates, focus, and cleanup.
+// - Fix each instance's mode at creation; update() does not change it.
 
 (() => {
   // =============================================================================
@@ -78,7 +79,7 @@
       throw new Error('[combobox] host unavailable; cannot create combobox');
     }
 
-    let mode = config.mode;
+    const mode = config.mode;
     if (mode !== 'select' && mode !== 'editable') {
       throw new Error('[combobox] mode must be "select" or "editable"');
     }
@@ -102,6 +103,7 @@
     let destroyed = false;
     let typeAheadText = '';
     let typeAheadTimer = null;
+    let popupPointerDown = false;
 
     host.classList.add('renderer-combobox');
     host.dataset.mode = mode;
@@ -109,23 +111,39 @@
     const input = document.createElement('input');
     input.id = inputId;
     input.className = 'renderer-combobox__input';
-    input.type = 'text';
-    input.autocomplete = 'off';
+    input.type = mode === 'select' ? 'button' : 'text';
+    if (mode === 'editable') input.autocomplete = 'off';
+    if (mode === 'select') input.setAttribute('dir', 'auto');
     input.setAttribute('role', 'combobox');
     input.setAttribute('aria-haspopup', 'listbox');
     input.setAttribute('aria-autocomplete', mode === 'editable' ? 'list' : 'none');
     input.setAttribute('aria-controls', listboxId);
     input.setAttribute('aria-expanded', 'false');
 
+    const popup = document.createElement('div');
+    popup.className = 'renderer-combobox__popup';
+    popup.hidden = true;
+
     const listbox = document.createElement('div');
     listbox.id = listboxId;
     listbox.className = 'renderer-combobox__listbox';
     listbox.setAttribute('role', 'listbox');
-    listbox.setAttribute('aria-hidden', 'true');
     listbox.hidden = true;
 
+    const status = document.createElement('div');
+    status.className = 'renderer-combobox__status';
+    status.setAttribute('aria-hidden', 'true');
+    status.hidden = true;
+
+    const announcement = document.createElement('div');
+    announcement.className = 'renderer-combobox__announcement';
+    announcement.setAttribute('role', 'status');
+
     host.appendChild(input);
-    host.appendChild(listbox);
+    host.appendChild(popup);
+    popup.appendChild(listbox);
+    popup.appendChild(status);
+    host.appendChild(announcement);
 
     // =============================================================================
     // Rendering and state helpers
@@ -207,12 +225,6 @@
     function renderOptions() {
       listbox.replaceChildren();
       if (!visibleOptions.length) {
-        const empty = document.createElement('div');
-        empty.className = 'renderer-combobox__option is-disabled is-empty';
-        empty.setAttribute('role', 'option');
-        empty.setAttribute('aria-disabled', 'true');
-        empty.textContent = noResultsLabel;
-        listbox.appendChild(empty);
         input.removeAttribute('aria-activedescendant');
         return;
       }
@@ -233,7 +245,6 @@
           !isActionOption(option) && option.value === value ? 'true' : 'false'
         );
         optionElement.textContent = option.label;
-        optionElement.addEventListener('mousedown', (event) => event.preventDefault());
         optionElement.addEventListener('mouseenter', () => setHoveredActiveIndex(index));
         optionElement.addEventListener('click', () => activateOption(index));
         listbox.appendChild(optionElement);
@@ -248,9 +259,14 @@
     }
 
     function renderOpenState() {
-      input.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-      listbox.hidden = !isOpen;
-      listbox.setAttribute('aria-hidden', isOpen ? 'false' : 'true');
+      const hasOptions = isOpen && visibleOptions.length > 0;
+      input.setAttribute('aria-expanded', hasOptions ? 'true' : 'false');
+      popup.hidden = !isOpen;
+      listbox.hidden = !hasOptions;
+      status.hidden = !isOpen || hasOptions;
+      const statusText = status.hidden ? '' : noResultsLabel;
+      if (status.textContent !== statusText) status.textContent = statusText;
+      if (announcement.textContent !== statusText) announcement.textContent = statusText;
       if (isOpen) {
         renderOptions();
       } else {
@@ -277,7 +293,11 @@
     function close() {
       if (destroyed) return;
       isOpen = false;
+      popupPointerDown = false;
       if (openController === controller) openController = null;
+      if (typeAheadTimer) window.clearTimeout(typeAheadTimer);
+      typeAheadTimer = null;
+      typeAheadText = '';
       if (mode === 'editable') setClosedDisplay();
       renderOpenState();
     }
@@ -353,7 +373,7 @@
       if (!isOpen) open();
       resolveVisibleOptions();
       setDefaultActiveIndex();
-      renderOptions();
+      renderOpenState();
     }
 
     function onInputKeyDown(event) {
@@ -390,6 +410,19 @@
         close();
         return;
       }
+      if (mode === 'select' && event.key === ' ') {
+        event.preventDefault();
+        if (!isUnmodifiedCharacterKey(event)) return;
+        if (typeAheadText) {
+          if (!isOpen) open();
+          applyTypeAhead(' ');
+        } else if (!isOpen) {
+          open();
+        } else {
+          activateOption(activeIndex);
+        }
+        return;
+      }
       if (mode === 'select' && isUnmodifiedCharacterKey(event)) {
         if (!isOpen) open();
         applyTypeAhead(event.key);
@@ -405,20 +438,33 @@
 
     function onDocumentMouseDown(event) {
       if (!isOpen || host.contains(event.target)) return;
+      popupPointerDown = false;
       close();
+    }
+
+    function onDocumentFocusIn(event) {
+      if (isOpen && popupPointerDown && event.target === document.body && event.relatedTarget === input) {
+        input.focus({ preventScroll: true });
+        return;
+      }
+      if (isOpen && !host.contains(event.target)) close();
+    }
+
+    function onPopupMouseDown(event) {
+      // The popup owns the native scrollbar; cancelling its mouse-down prevents dragging.
+      if (event.target === popup) {
+        popupPointerDown = true;
+        return;
+      }
+      event.preventDefault();
+    }
+
+    function clearPopupPointerDown() {
+      popupPointerDown = false;
     }
 
     function update(nextConfig = {}) {
       if (destroyed) return;
-      if (Object.prototype.hasOwnProperty.call(nextConfig, 'mode')) {
-        if (nextConfig.mode !== 'select' && nextConfig.mode !== 'editable') {
-          throw new Error('[combobox] update mode must be "select" or "editable"');
-        }
-        mode = nextConfig.mode;
-        host.dataset.mode = mode;
-        input.readOnly = mode === 'select';
-        input.setAttribute('aria-autocomplete', mode === 'editable' ? 'list' : 'none');
-      }
       if (Object.prototype.hasOwnProperty.call(nextConfig, 'options')) {
         options = normalizeOptions(nextConfig.options);
       }
@@ -443,17 +489,16 @@
       if (Object.prototype.hasOwnProperty.call(nextConfig, 'onAction')) {
         onAction = typeof nextConfig.onAction === 'function' ? nextConfig.onAction : null;
       }
+      if (mode === 'editable' && nextConfig.resetQuery === true) input.value = '';
       applyAccessibleName(nextConfig);
-      input.placeholder = placeholder;
+      if (mode === 'editable') input.placeholder = placeholder;
       input.disabled = disabled;
-      input.setAttribute('aria-disabled', disabled ? 'true' : 'false');
       if (disabled && isOpen) close();
+      if (mode === 'select' || !isOpen) setClosedDisplay();
       if (isOpen) {
         resolveVisibleOptions();
         setDefaultActiveIndex();
-        renderOptions();
-      } else {
-        setClosedDisplay();
+        renderOpenState();
       }
     }
 
@@ -469,7 +514,11 @@
       input.removeEventListener('click', onInputClick);
       input.removeEventListener('input', onInputChanged);
       input.removeEventListener('keydown', onInputKeyDown);
+      popup.removeEventListener('mousedown', onPopupMouseDown);
       document.removeEventListener('mousedown', onDocumentMouseDown);
+      document.removeEventListener('mouseup', clearPopupPointerDown);
+      document.removeEventListener('focusin', onDocumentFocusIn);
+      window.removeEventListener('blur', clearPopupPointerDown);
       host.replaceChildren();
       host.classList.remove('renderer-combobox');
       delete host.dataset.mode;
@@ -482,6 +531,9 @@
     const controller = {
       update,
       getValue: () => value,
+      isOpen: () => isOpen,
+      input,
+      popup,
       open,
       close,
       focus,
@@ -491,8 +543,11 @@
     input.addEventListener('click', onInputClick);
     input.addEventListener('input', onInputChanged);
     input.addEventListener('keydown', onInputKeyDown);
+    popup.addEventListener('mousedown', onPopupMouseDown);
     document.addEventListener('mousedown', onDocumentMouseDown);
-    input.readOnly = mode === 'select';
+    document.addEventListener('mouseup', clearPopupPointerDown);
+    document.addEventListener('focusin', onDocumentFocusIn);
+    window.addEventListener('blur', clearPopupPointerDown);
     applyAccessibleName(config);
     update(config);
 

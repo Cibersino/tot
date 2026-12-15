@@ -1,7 +1,8 @@
 {
   "renderer": {
     "main": {
-      "selector_title": "Te wāhanga tuatahi me te wāhanga whakamutunga o te kuputuhi kua tātaritia:",
+      "selector_section_title": "Kuputuhi me ngā taputapu pānui",
+      "text_preview_title": "Te wāhanga tuatahi me te wāhanga whakamutunga o te kuputuhi kua tātaritia:",
       "selector_empty": "(kāore he mea)",
       "reading_tools": {
         "reading_speed_test": "Whakamātautau tere pānui",
@@ -9,29 +10,29 @@
       },
       "speed": {
         "title": "TERE PĀNUI",
-        "wpm_label": "kupu ia meneti (WPM)"
+        "wpm_label": "kupu ia meneti (WPM)",
+        "no_presets": "Kāore he preset tere pānui e wātea ana"
       },
       "results": {
         "title": "NGĀ HUA TATAU",
         "time_label": "⏱ Wā pānui kua whakatau tata: ",
-        "words": "Kupu: {n}",
-        "chars_no_space": "Pūāhua (kāore he mokowā): {n}",
-        "chars": "Pūāhua: {n}",
+        "words": "Kupu: ",
+        "chars_no_space": "Pūāhua (kāore he mokowā): ",
+        "chars": "Pūāhua: ",
         "value_pending": "e tāria ana...",
         "value_unavailable": "kāore i te wātea",
         "precise_mode": "Aratau tōtika"
       },
       "crono": {
         "title": "MATAWĀ",
-        "speed": "Tere:",
-        "controls_label": "Ngā mana matawā"
+        "speed": "Tere:"
       },
       "processing": {
         "current_text_waiting": "E whakahōu ana i te kuputuhi onāianei...",
         "current_text_recount_waiting": "E tātai anō ana i ngā hua o te kuputuhi onāianei...",
         "current_text_waiting_startup": "E whakau ana i te kuputuhi onāianei...",
-        "current_text_waiting_editor": "E tukutahi ana i ngā panonitanga Text Editor...",
-        "editor_loading": "E uta ana i te Text Editor...",
+        "current_text_waiting_editor": "E tukutahi ana i ngā panonitanga o te Kaiwhakatika Kuputuhi...",
+        "editor_loading": "E uta ana i te Kaiwhakatika Kuputuhi...",
         "text_extraction_placeholder": "Kei te tukatuka tangohanga...",
         "text_extraction_preparing": "Kei te whakarite i te ara tango...",
         "text_extraction_cancellation_pending": "Kua tonoa te whakakore. Taihoa...",
@@ -53,7 +54,7 @@
         "overwrite_clipboard": "Whakakapi i te kuputuhi o nāianei ki tā te papatopenga",
         "append_clipboard": "Tāpiri tā te papatopenga ki te mutunga o te kuputuhi o nāianei (rārangi hou)",
         "clipboard_repeat_count": "Ngā tāruaruatanga whakapiri",
-        "edit": "Whakatuwhera i te matapihi kuputuhi katoa o nāianei",
+        "edit": "Whakatuwhera i te Kaiwhakatika Kuputuhi",
         "clear": "Ūkui i te kuputuhi o nāianei",
         "snapshot_load": "Uta hopunga kuputuhi",
         "snapshot_save": "Tiaki i te kuputuhi o nāianei hei hopunga",
@@ -67,7 +68,8 @@
         "reset_presets": "Whakahoki i ngā preset taunoa",
         "text_time_calculator": "Whakatūwhera tātaitai tere",
         "help_button": "Whakaatu i tētahi tīwhiri whaihua",
-        "crono_toggle": "Tīmata, whakatā rānei i te matawā",
+        "crono_start": "Tīmata i te matawā",
+        "crono_pause": "Whakatā i te matawā",
         "crono_reset": "Tautuhi anō i te matawā",
         "floating_window": "Matapihi mānu"
       },
@@ -81,9 +83,7 @@
         "wpm_input": "Kupu ia meneti",
         "wpm_slider": "Rēreti kupu-ia-meneti",
         "speed_presets": "Ngā preset tere",
-        "crono_controls": "Ngā mana matawā",
-        "crono_display": "Whakaaturanga matawā",
-        "floating_window_group": "Ngā mana matapihi mānu"
+        "crono_display": "Whakaaturanga matawā"
       },
       "alerts": {
         "modal_action_blocked": "Whakaotia, katia rānei te pouaka kōrero, te mahi rānei e haere ana, kātahi ka ngana anō.",
@@ -340,9 +340,10 @@
       }
     },
     "editor": {
-      "title": "toT — Kuputuhi katoa",
+      "title": "toT — Kaiwhakatika Kuputuhi",
+      "bottom_bar_label": "Ngā mana o te ētita",
       "placeholder": "Patohia, whakapirihia rānei ki konei...",
-      "textarea_aria": "Kuputuhi o te etita",
+      "textarea_aria": "Kuputuhi o te ētita",
       "calc_button": "TATAU/TIAKI",
       "calc_while_typing": "Aunoa",
       "spellcheck": "Taki takikupu",
@@ -355,9 +356,9 @@
       "column_width_instructions": "Whakamahia ngā pātuhi pere mauī me te pere matau hei whakatika i te whānui. Puritia te pātuhi Shift mō ngā whakatikatika ririki. Pēhia te pātuhi Enter hei whakahoki i te whānui ki tōna uara taunoa.",
       "clear": "Ūkui",
       "help": {
-        "apply": "Hoatu te kuputuhi o te etita hei kuputuhi onāianei",
-        "auto_apply": "Hoatu aunoatia ngā panonitanga etita ki te kuputuhi onāianei i a koe e patopato ana",
-        "spellcheck": "Whakakā, whakaweto rānei i te kaitaki takikupu mō te kuputuhi etita"
+        "apply": "Hoatu te kuputuhi o te ētita hei kuputuhi onāianei",
+        "auto_apply": "Hoatu aunoatia ngā panonitanga ētita ki te kuputuhi onāianei i a koe e patopato ana",
+        "spellcheck": "Whakakā, whakaweto rānei i te kaitaki takikupu mō te kuputuhi ētita"
       },
       "editor_find": {
         "input_placeholder": "Kimi...",
@@ -379,6 +380,11 @@
         },
         "replace_timeout": "Kua pau te wā mō te whakakapi. Ngana anō.",
         "status_no_matches": "Kāore he ōritenga",
+        "status_searching": "E kimi ana…",
+        "status_unavailable": "Kāore e taea te kimi",
+        "status_match_position": "Ōritenga {current}, tapeke {total}",
+        "status_match_count_one": "{count} ōritenga",
+        "status_match_count": "{count} ōritenga",
         "status_empty_query": "Patohia hei kimi"
       },
       "alerts": {
@@ -514,6 +520,7 @@
     },
     "tasks": {
       "title": "toT — Ngā tūmahi",
+      "readings_title": "Ngā pānuitanga",
       "name": "Ingoa",
       "name_placeholder": "hei tauira: Mahere pānui",
       "save_button": "Tiaki",
@@ -649,7 +656,7 @@
         "words": "Tāuruhia he tau tōpū kore-kino.",
         "time": "Tāuruhia te wā ki te hōputu H+:MM:SS.",
         "wpm": "Tāuruhia he tau tōpū tōrunga.",
-        "formula": "Kāore e taea te tātai WPM mai i 00:00:00."
+        "formula": "Kāore e taea te tātai i tētahi hua tika mai i ngā uara kua tāurua."
       }
     },
     "reading_test": {
@@ -694,7 +701,6 @@
         "random_value": "Kaute tūmanako i raro i te matapae matapōkere: {percentage}",
         "feedback_title": "Urupare",
         "feedback_prefix": "Mō ngā amuamu:",
-        "summary_aria": "Whakarāpopoto whakamātautau",
         "question_heading": "{number}. {prompt}",
         "incomplete_warning": "Me whakautu ngā pātai katoa i mua i te aromatawai.",
         "result_summary": "{correct} o te {total} i tika ({percentage})",
@@ -778,6 +784,7 @@
       "missing_content": "Kāore he ihirangi e wātea ana mō '{name}'.",
       "close_aria": "Katia ngā mōhiohio",
       "media_lightbox": {
+        "open_aria": "Whakarahihia te whakaahua:",
         "title": "Arokite whakaahua mata kua whakarahihia",
         "close_aria": "Katia te arokite"
       },

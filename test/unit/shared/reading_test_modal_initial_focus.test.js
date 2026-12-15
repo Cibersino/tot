@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { DOMParser } = require('@xmldom/xmldom');
 
 const questionsCore = require('../../../public/js/lib/reading_test_questions_core');
 
@@ -104,6 +105,19 @@ function createDomHarness(requiredIds, queryElements = {}) {
   requiredIds.forEach((id) => {
     elements[id] = createElement(id);
   });
+  if (elements.readingTestResultSummary) {
+    for (const name of ['Elapsed', 'Words']) {
+      const metric = createElement(`readingTestResult${name}Metric`);
+      const label = createElement(`readingTestResult${name}Label`);
+      const value = createElement(`readingTestResult${name}Value`);
+      elements[metric.id] = metric;
+      elements[label.id] = label;
+      elements[value.id] = value;
+      metric.appendChild(label);
+      metric.appendChild(value);
+      elements.readingTestResultSummary.appendChild(metric);
+    }
+  }
   Object.entries(queryElements).forEach(([selector, id]) => {
     elements[id] = elements[id] || createElement(id);
     queryElements[selector] = elements[id];
@@ -149,7 +163,6 @@ function createDomHarness(requiredIds, queryElements = {}) {
 
 function createBaseWindow() {
   const translations = {
-    'renderer.reading_test.questions.summary_aria': 'Question summary',
     'renderer.reading_test.result.summary_aria': 'Result summary',
   };
   return {
@@ -233,10 +246,8 @@ test('reading-test questions focuses the first answer and uses Continue when no 
     'readingTestQuestionsCheck',
     'readingTestQuestionsContinue',
     'readingTestQuestionsActions',
-    'readingTestQuestionsSummary',
   ], {
     '.reading-test-questions__actions': 'readingTestQuestionsActions',
-    '.reading-test-questions__meta': 'readingTestQuestionsSummary',
   });
   let onInitData = null;
   const window = {
@@ -273,16 +284,35 @@ test('reading-test questions focuses the first answer and uses Continue when no 
 
   const firstAnswer = dom.elements.readingTestQuestionsForm.querySelector('input[type="radio"]');
   assert.ok(firstAnswer);
+  const card = dom.elements.readingTestQuestionsForm._children[0];
+  const fieldset = card._children[0];
+  assert.equal(card.tagName, 'div');
+  assert.equal(fieldset.tagName, 'fieldset');
+  assert.equal(fieldset._children[0].tagName, 'legend');
+  assert.equal(fieldset._children[0].textContent, 'renderer.reading_test.questions.question_heading');
   assert.equal(firstAnswer.checked, false);
   assert.equal(dom.getActiveElement(), firstAnswer);
-  assert.equal(
-    dom.elements.readingTestQuestionsSummary.getAttribute('aria-label'),
-    'Question summary'
-  );
 
   onInitData({ questions: [] });
   await flushAsyncWork();
   assert.equal(dom.getActiveElement(), dom.elements.readingTestQuestionsContinue);
+});
+
+test('reading-test result exposes measured and summary metrics as descriptions', () => {
+  const html = fs.readFileSync(path.resolve(__dirname, '../../../public/reading_test_result.html'), 'utf8');
+  const doc = new DOMParser({ errorHandler: { warning: () => {} } }).parseFromString(html, 'text/html');
+  const label = doc.getElementById('readingTestResultWpmLabel');
+  const value = doc.getElementById('readingTestResultWpmValue');
+  assert.equal(label.tagName, 'dt');
+  assert.equal(value.tagName, 'dd');
+  assert.equal(label.parentNode.tagName, 'dl');
+  assert.equal(label.parentNode.parentNode.getAttribute('aria-live'), 'polite');
+  assert.equal(doc.getElementById('readingTestResultSummary').tagName, 'dl');
+  for (const name of ['Elapsed', 'Words']) {
+    assert.equal(doc.getElementById(`readingTestResult${name}Label`).tagName, 'dt');
+    assert.equal(doc.getElementById(`readingTestResult${name}Value`).parentNode.tagName, 'dd');
+    assert.equal(doc.getElementById(`readingTestResult${name}Value`).getAttribute('dir'), 'ltr');
+  }
 });
 
 test('reading-test result focuses Continue after result data renders', async () => {
@@ -321,6 +351,10 @@ test('reading-test result focuses Continue after result data renders', async () 
   await flushAsyncWork();
 
   assert.equal(dom.elements.readingTestResultWpmValue.textContent, '240');
+  assert.equal(dom.elements.readingTestResultElapsedValue.textContent, '00:01:00');
+  assert.equal(dom.elements.readingTestResultWordsValue.textContent, '240');
+  assert.equal(dom.elements.readingTestResultElapsedMetric.dir, 'ltr');
+  assert.equal(dom.elements.readingTestResultWordsMetric.dir, 'ltr');
   assert.equal(dom.getActiveElement(), dom.elements.readingTestResultContinue);
   assert.equal(
     dom.elements.readingTestResultSummaryRegion.getAttribute('aria-label'),
@@ -333,6 +367,15 @@ test('reading-test result focuses Continue after result data renders', async () 
 
   assert.equal(dom.elements.readingTestResultSummary._children[0], originalSummaryRow);
   assert.equal(dom.getActiveElement(), dom.elements.readingTestResultContinue);
+
+  dom.document.documentElement.dataset.languageDirection = 'rtl';
+  onSettingsChanged({ language: 'ar' });
+  await flushAsyncWork();
+  assert.equal(dom.elements.readingTestResultSummary._children[0], originalSummaryRow);
+  assert.equal(dom.elements.readingTestResultElapsedMetric.dir, 'rtl');
+  assert.equal(dom.elements.readingTestResultWordsMetric.dir, 'rtl');
+  assert.equal(dom.elements.readingTestResultElapsedValue.textContent, '00:01:00');
+  assert.equal(dom.elements.readingTestResultWordsValue.textContent, '240');
 });
 
 test('reading-test result preserves canonical Chinese application IDs during settings transitions', async () => {
@@ -572,7 +615,8 @@ test('reading-test result ignores init after its registration throws', async () 
       onSettingsChanged() {
         settingsListenerRegistrations += 1;
       },
-      reportRendererI18nFailure() {
+      reportRendererI18nFailure(payload) {
+        assert.equal(payload.kind, 'init-listener');
         reporterCalls += 1;
       },
     },
@@ -586,9 +630,9 @@ test('reading-test result ignores init after its registration throws', async () 
   onInitData({ measuredWpm: 200, elapsedMs: 60000, wordCount: 200 });
   await flushAsyncWork();
 
-  assert.equal(closeCalls, 1);
+  assert.equal(closeCalls, 0);
   assert.equal(getSettingsCalls, 0);
-  assert.equal(reporterCalls, 0);
+  assert.equal(reporterCalls, 1);
   assert.equal(settingsListenerRegistrations, 0);
   assert.ok(errors.some(([message, error]) => (
     /onInitData/u.test(message) && error === registrationError

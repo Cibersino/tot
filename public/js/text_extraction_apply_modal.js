@@ -142,7 +142,6 @@
       );
       message.classList.toggle('text-extraction-apply-modal-message--no-text', isNoText);
       elapsed.hidden = !normalizedElapsedValueText;
-      elapsed.setAttribute('aria-hidden', elapsed.hidden ? 'true' : 'false');
       if (normalizedElapsedValueText) {
         renderLocalizedLabelWithInvariantValue(elapsed, {
           labelText: tRenderer('renderer.text_extraction.apply_modal.elapsed'),
@@ -161,7 +160,6 @@
       btnOverwrite.disabled = !canApply;
       btnAppend.disabled = !canApply;
       savedPdf.hidden = !hasRetainedGeneratedPdf;
-      savedPdf.setAttribute('aria-hidden', savedPdf.hidden ? 'true' : 'false');
       if (hasRetainedGeneratedPdf) {
         savedPdfMessage.textContent = tRenderer('renderer.text_extraction.apply_modal.saved_pdf_message');
         renderLocalizedLabelWithInvariantValue(savedPdfFile, {
@@ -174,7 +172,6 @@
         savedPdfFile.textContent = '';
       }
       btnRevealSavedPdf.hidden = !canRevealGeneratedPdf;
-      btnRevealSavedPdf.setAttribute('aria-hidden', btnRevealSavedPdf.hidden ? 'true' : 'false');
       if (canRevealGeneratedPdf) {
         btnRevealSavedPdf.textContent = tRenderer('renderer.text_extraction.apply_modal.reveal_saved_pdf_button');
         btnRevealSavedPdf.disabled = revealPending;

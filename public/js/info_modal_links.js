@@ -5,8 +5,8 @@
 // Overview
 // =============================================================================
 // Responsibilities:
-// - Enhance current info-modal screenshots with keyboard/lightbox semantics.
-// - Bind delegated click and keyboard handlers once per info modal link container.
+// - Enhance current info-modal screenshots with native lightbox buttons.
+// - Bind delegated click handlers once per info modal link container.
 // - Route hash links to in-modal scroll with a manual fallback.
 // - Route appdoc: links via electronAPI.openAppDoc.
 // - Route external links via electronAPI.openExternalUrl.
@@ -31,32 +31,12 @@
   const { tRenderer } = window.RendererI18n;
 
   // =============================================================================
-  // Link failure mapping
-  // =============================================================================
-  function mapExternalFailureReasonToKey(reason) {
-    if (reason === 'blocked') return 'renderer.info.external.blocked';
-    return 'renderer.info.external.error';
-  }
-
-  function mapAppDocFailureReasonToKey(reason) {
-    if (reason === 'blocked') return 'renderer.info.appdoc.blocked';
-    if (
-      reason === 'not_found'
-      || reason === 'not_available_in_dev'
-      || reason === 'not_available_on_platform'
-    ) {
-      return 'renderer.info.appdoc.missing';
-    }
-    return 'renderer.info.appdoc.error';
-  }
-
-  // =============================================================================
   // Lightbox state and helpers
   // =============================================================================
   let lightboxEl = null;
   let lightboxImageEl = null;
   let lightboxCloseButtonEl = null;
-  let modalStateObserver = null;
+  let infoContainer = null;
 
   function ensureLightbox() {
     if (lightboxEl) return lightboxEl;
@@ -114,19 +94,32 @@
     window.Notify.deactivateModalFocus(lightboxEl);
     if (lightboxImageEl) {
       lightboxImageEl.removeAttribute('src');
+      lightboxImageEl.removeAttribute('lang');
+      lightboxImageEl.removeAttribute('dir');
       lightboxImageEl.alt = '';
     }
   }
 
   function applyTranslations() {
-    if (!lightboxEl) return;
-    const panel = lightboxEl.querySelector('.info-media-lightbox-panel');
-    if (panel) panel.setAttribute('aria-label', tRenderer('renderer.info.media_lightbox.title'));
-    if (lightboxCloseButtonEl) {
-      lightboxCloseButtonEl.setAttribute(
-        'aria-label',
-        tRenderer('renderer.info.media_lightbox.close_aria')
-      );
+    if (infoContainer) {
+      const labels = infoContainer.querySelectorAll('.info-media-open-label');
+      if (labels.length) {
+        const action = tRenderer('renderer.info.media_lightbox.open_aria');
+        labels.forEach((label) => {
+          label.textContent = action;
+          label.setAttribute('lang', document.documentElement.lang);
+        });
+      }
+    }
+    if (lightboxEl) {
+      const panel = lightboxEl.querySelector('.info-media-lightbox-panel');
+      if (panel) panel.setAttribute('aria-label', tRenderer('renderer.info.media_lightbox.title'));
+      if (lightboxCloseButtonEl) {
+        lightboxCloseButtonEl.setAttribute(
+          'aria-label',
+          tRenderer('renderer.info.media_lightbox.close_aria')
+        );
+      }
     }
   }
 
@@ -145,6 +138,11 @@
 
     lightboxImageEl.src = source;
     lightboxImageEl.alt = sourceEl.alt || '';
+    for (const attribute of ['lang', 'dir']) {
+      const owner = sourceEl.closest(`[${attribute}]`);
+      if (owner) lightboxImageEl.setAttribute(attribute, owner.getAttribute(attribute));
+      else lightboxImageEl.removeAttribute(attribute);
+    }
     overlay.setAttribute('aria-hidden', 'false');
     window.Notify.activateModalFocus(overlay, {
       initialFocus: lightboxCloseButtonEl,
@@ -153,20 +151,8 @@
   }
 
   function ensureModalObserver() {
-    if (modalStateObserver) return;
-    if (typeof MutationObserver !== 'function') {
-      log.warn(
-        'Info media lightbox: MutationObserver unavailable; automatic closure when the info modal closes is unavailable.'
-      );
-      return;
-    }
     const infoModal = document.getElementById('infoModal');
-    if (!infoModal) {
-      log.warn('Info media lightbox: info modal unavailable; automatic closure cannot be observed.');
-      return;
-    }
-
-    modalStateObserver = new MutationObserver(() => {
+    const modalStateObserver = new MutationObserver(() => {
       if (infoModal.getAttribute('aria-hidden') === 'true') {
         closeLightbox();
       }
@@ -193,21 +179,28 @@
 
     const screenshots = container.querySelectorAll('.instrucciones-media img');
     screenshots.forEach((screenshot) => {
-      screenshot.setAttribute('tabindex', '0');
-      screenshot.setAttribute('role', 'button');
-      screenshot.setAttribute('aria-haspopup', 'dialog');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'info-media-open';
+      button.setAttribute('aria-haspopup', 'dialog');
+      const label = document.createElement('span');
+      label.className = 'info-media-open-label main-accessible-description';
+      label.textContent = tRenderer('renderer.info.media_lightbox.open_aria');
+      label.setAttribute('lang', document.documentElement.lang);
+      screenshot.before(button);
+      button.appendChild(label);
+      button.appendChild(screenshot);
     });
   }
 
   function bindInfoModalLinks(container) {
-    if (!container || container.dataset.externalLinksBound === '1') return;
-    container.dataset.externalLinksBound = '1';
     ensureModalObserver();
+    infoContainer = container;
 
-    const openScreenshot = (screenshot, event) => {
+    const openScreenshot = (button, event) => {
       event.preventDefault();
-      screenshot.focus({ preventScroll: true });
-      openLightbox(screenshot);
+      button.focus({ preventScroll: true });
+      openLightbox(button.querySelector('img'));
     };
 
     container.addEventListener('click', (ev) => {
@@ -215,9 +208,9 @@
         const target = ev.target;
         if (!target || typeof target.closest !== 'function') return;
 
-        const screenshot = target.closest('.instrucciones-media img');
-        if (screenshot && container.contains(screenshot)) {
-          openScreenshot(screenshot, ev);
+        const screenshotButton = target.closest('.info-media-open');
+        if (screenshotButton && container.contains(screenshotButton)) {
+          openScreenshot(screenshotButton, ev);
           return;
         }
 
@@ -267,69 +260,22 @@
         }
 
         ev.preventDefault();
-        const api = window.electronAPI;
-
-        if (rawHref.startsWith('appdoc:')) {
-          const docKey = rawHref.slice('appdoc:'.length).trim();
-          if (!api || typeof api.openAppDoc !== 'function') {
-            log.warn(
-              'openAppDoc not available; blocked app doc:',
-              docKey
-            );
-            window.Notify.alert('renderer.info.appdoc.blocked');
-            return;
-          }
-
-          api.openAppDoc(docKey)
-            .then((result) => {
-              if (!result || result.ok !== true) {
-                const notificationKey = mapAppDocFailureReasonToKey(result && result.reason);
-                log.warn('App doc blocked or failed:', docKey, result);
-                window.Notify.alert(notificationKey);
-              }
-            })
-            .catch((error) => {
-              log.warn('App doc request or result handling failed:', docKey, error);
-              window.Notify.alert('renderer.info.appdoc.error');
-            });
-          return;
-        }
-
-        const resolvedHref = link.href || rawHref;
-        if (!api || typeof api.openExternalUrl !== 'function') {
-          log.warn(
-            'openExternalUrl not available; blocked navigation to:',
-            resolvedHref
-          );
-          window.Notify.alert('renderer.info.external.blocked');
-          return;
-        }
-
-        api.openExternalUrl(resolvedHref)
-          .then((result) => {
-            if (!result || result.ok !== true) {
-              const notificationKey = mapExternalFailureReasonToKey(result && result.reason);
-              log.warn('External URL blocked or failed:', resolvedHref, result);
-              window.Notify.alert(notificationKey);
-            }
-          })
-          .catch((error) => {
-            log.warn('External URL request or result handling failed:', resolvedHref, error);
-            window.Notify.alert('renderer.info.external.error');
-          });
+        const request = rawHref.startsWith('appdoc:')
+          ? window.ResourceOpeners.openAppDoc(window.electronAPI, rawHref.slice('appdoc:'.length).trim())
+          : window.ResourceOpeners.openExternalUrl(window.electronAPI, link.href || rawHref);
+        return request.then((result) => {
+          if (!result.ok) window.Notify.alert(result.notificationKey);
+        });
       } catch (error) {
         log.error('Error handling info modal link click:', error);
       }
     });
 
-    container.addEventListener('keydown', (ev) => {
-      if (ev.key !== 'Enter' && ev.key !== ' ') return;
-      const target = ev.target;
-      if (!target || typeof target.closest !== 'function') return;
-      const screenshot = target.closest('.instrucciones-media img');
-      if (!screenshot || !container.contains(screenshot)) return;
-      openScreenshot(screenshot, ev);
+    container.addEventListener('auxclick', (ev) => {
+      const link = ev.target && typeof ev.target.closest === 'function' ? ev.target.closest('a') : null;
+      if (ev.button === 1 && link && container.contains(link)) ev.preventDefault();
     });
+
   }
 
   // =============================================================================

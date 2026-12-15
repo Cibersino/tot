@@ -1,7 +1,8 @@
 {
   "renderer": {
     "main": {
-      "selector_title": "Aztertutako testuaren lehen eta azken zatia:",
+      "selector_section_title": "Testua eta irakurketa-tresnak",
+      "text_preview_title": "Aztertutako testuaren lehen eta azken zatia:",
       "selector_empty": "(hutsik)",
       "reading_tools": {
         "reading_speed_test": "Irakurketa-abiaduraren testa",
@@ -9,22 +10,22 @@
       },
       "speed": {
         "title": "IRAKURKETA-ABIADURA",
-        "wpm_label": "hitz minutuko (WPM)"
+        "wpm_label": "hitz minutuko (WPM)",
+        "no_presets": "Ez dago irakurketa-abiaduraren aurrezarpenik"
       },
       "results": {
         "title": "ZENBAKETAREN EMAITZAK",
         "time_label": "⏱ Irakurketa-denbora: ",
-        "words": "Hitzak: {n}",
-        "chars_no_space": "Karaktereak (zuriunerik gabe): {n}",
-        "chars": "Karaktereak: {n}",
+        "words": "Hitzak: ",
+        "chars_no_space": "Karaktereak (zuriunerik gabe): ",
+        "chars": "Karaktereak: ",
         "value_pending": "zain...",
         "value_unavailable": "ez dago erabilgarri",
         "precise_mode": "Modu zehatza"
       },
       "crono": {
         "title": "KRONOMETROA",
-        "speed": "Abiadura:",
-        "controls_label": "Kronometroaren kontrolak"
+        "speed": "Abiadura:"
       },
       "processing": {
         "current_text_waiting": "Uneko testua eguneratzen...",
@@ -67,7 +68,8 @@
         "reset_presets": "Leheneratu aurrezarpen lehenetsiak",
         "text_time_calculator": "Ireki kalkulagailu azkarra",
         "help_button": "Erakutsi aholku erabilgarria",
-        "crono_toggle": "Hasi edo pausatu kronometroa",
+        "crono_start": "Hasi kronometroa",
+        "crono_pause": "Pausatu kronometroa",
         "crono_reset": "Berrezarri kronometroa",
         "floating_window": "Leiho flotatzailea"
       },
@@ -81,9 +83,7 @@
         "wpm_input": "Hitzak minutuko",
         "wpm_slider": "Hitzak minutuko balioaren graduatzailea",
         "speed_presets": "Abiadura-aurrezarpenak",
-        "crono_controls": "Kronometroaren kontrolak",
-        "crono_display": "Kronometroaren pantaila",
-        "floating_window_group": "Leiho flotatzailearen kontrolak"
+        "crono_display": "Kronometroaren pantaila"
       },
       "alerts": {
         "modal_action_blocked": "Amaitu edo itxi uneko elkarrizketa-koadroa edo eragiketa, eta saiatu berriro.",
@@ -341,6 +341,7 @@
     },
     "editor": {
       "title": "toT — Testu osoa",
+      "bottom_bar_label": "Editorearen kontrolak",
       "placeholder": "Idatzi edo itsatsi hemen...",
       "textarea_aria": "Editoreko testua",
       "calc_button": "KALK/GORDE",
@@ -379,6 +380,11 @@
         },
         "replace_timeout": "Ordezteko eragiketak denbora gehiegi hartu du. Saiatu berriro.",
         "status_no_matches": "Ez dago bat-etortzerik",
+        "status_searching": "Bilatzen…",
+        "status_unavailable": "Bilaketa ez dago erabilgarri",
+        "status_match_position": "{total} bat-etortzetik {current}.a",
+        "status_match_count_one": "{count} bat-etortze",
+        "status_match_count": "{count} bat-etortze",
         "status_empty_query": "Idatzi bilatzeko"
       },
       "alerts": {
@@ -514,6 +520,7 @@
     },
     "tasks": {
       "title": "toT — Atazak",
+      "readings_title": "Irakurketak",
       "name": "Izena",
       "name_placeholder": "adib.: Irakurketa-plana",
       "save_button": "Gorde",
@@ -649,7 +656,7 @@
         "words": "Sartu zenbaki oso ez-negatibo bat.",
         "time": "Sartu denbora H+:MM:SS formatuan.",
         "wpm": "Sartu zenbaki oso positibo bat.",
-        "formula": "WPM ezin da kalkulatu 00:00:00 erabilita."
+        "formula": "Ezin da baliozko emaitzarik kalkulatu sartutako balioekin."
       }
     },
     "reading_test": {
@@ -694,7 +701,6 @@
         "random_value": "Ausaz erantzunda espero den puntuazioa: {percentage}",
         "feedback_title": "Feedbacka",
         "feedback_prefix": "Kexetarako:",
-        "summary_aria": "Testaren laburpena",
         "question_heading": "{number}. {prompt}",
         "incomplete_warning": "Galdera guztiei erantzun behar diezu ebaluatu aurretik.",
         "result_summary": "{correct} zuzen {total}-tik ({percentage})",
@@ -778,6 +784,7 @@
       "missing_content": "Ez dago edukirik erabilgarri '{name}' elementuarentzat.",
       "close_aria": "Itxi informazioa",
       "media_lightbox": {
+        "open_aria": "Handitu irudia:",
         "title": "Pantaila-argazkiaren aurrebista handitua",
         "close_aria": "Itxi aurrebista"
       },

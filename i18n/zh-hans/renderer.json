@@ -1,7 +1,8 @@
 {
   "renderer": {
     "main": {
-      "selector_title": "已分析文本的开头和结尾部分：",
+      "selector_section_title": "文本和阅读工具",
+      "text_preview_title": "已分析文本的开头和结尾部分：",
       "selector_empty": "（空）",
       "reading_tools": {
         "reading_speed_test": "阅读速度测试",
@@ -9,22 +10,22 @@
       },
       "speed": {
         "title": "阅读速度",
-        "wpm_label": "每分钟词数（WPM）"
+        "wpm_label": "每分钟词数（WPM）",
+        "no_presets": "没有可用的阅读速度预设"
       },
       "results": {
         "title": "计数结果",
         "time_label": "⏱ 预计阅读时间：",
-        "words": "词数：{n}",
-        "chars_no_space": "字符数（不含空格）：{n}",
-        "chars": "字符数：{n}",
+        "words": "词数：",
+        "chars_no_space": "字符数（不含空格）：",
+        "chars": "字符数：",
         "value_pending": "待处理...",
         "value_unavailable": "不可用",
         "precise_mode": "精确模式"
       },
       "crono": {
         "title": "秒表",
-        "speed": "速度：",
-        "controls_label": "秒表控件"
+        "speed": "速度："
       },
       "processing": {
         "current_text_waiting": "正在更新当前文本...",
@@ -67,7 +68,8 @@
         "reset_presets": "恢复默认预设",
         "text_time_calculator": "打开快速计算器",
         "help_button": "显示有用提示",
-        "crono_toggle": "启动或暂停秒表",
+        "crono_start": "启动秒表",
+        "crono_pause": "暂停秒表",
         "crono_reset": "重置秒表",
         "floating_window": "悬浮窗口"
       },
@@ -81,9 +83,7 @@
         "wpm_input": "每分钟词数",
         "wpm_slider": "每分钟词数滑块",
         "speed_presets": "速度预设",
-        "crono_controls": "秒表控件",
-        "crono_display": "秒表显示",
-        "floating_window_group": "悬浮窗口控件"
+        "crono_display": "秒表显示"
       },
       "alerts": {
         "modal_action_blocked": "请完成或关闭当前对话框或操作后重试。",
@@ -341,6 +341,7 @@
     },
     "editor": {
       "title": "toT — 完整文本",
+      "bottom_bar_label": "编辑器控件",
       "placeholder": "在此输入或粘贴...",
       "textarea_aria": "编辑器文本",
       "calc_button": "计算/保存",
@@ -379,6 +380,11 @@
         },
         "replace_timeout": "替换超时。请重试。",
         "status_no_matches": "没有匹配项",
+        "status_searching": "正在查找…",
+        "status_unavailable": "查找不可用",
+        "status_match_position": "第 {current} 个匹配项，共 {total} 个",
+        "status_match_count_one": "{count} 个匹配项",
+        "status_match_count": "{count} 个匹配项",
         "status_empty_query": "输入内容以搜索"
       },
       "alerts": {
@@ -514,6 +520,7 @@
     },
     "tasks": {
       "title": "toT — 任务",
+      "readings_title": "阅读条目",
       "name": "名称",
       "name_placeholder": "例如：阅读计划",
       "save_button": "保存",
@@ -649,7 +656,7 @@
         "words": "输入非负整数。",
         "time": "以 H+:MM:SS 格式输入时间。",
         "wpm": "输入正整数。",
-        "formula": "无法从 00:00:00 计算 WPM。"
+        "formula": "无法根据输入的数值计算出有效结果。"
       }
     },
     "reading_test": {
@@ -694,7 +701,6 @@
         "random_value": "随机作答的期望分数：{percentage}",
         "feedback_title": "反馈",
         "feedback_prefix": "投诉联系：",
-        "summary_aria": "测试摘要",
         "question_heading": "{number}. {prompt}",
         "incomplete_warning": "评估前必须回答所有问题。",
         "result_summary": "{total} 题中答对 {correct} 题（{percentage}）",
@@ -778,6 +784,7 @@
       "missing_content": "没有可用于“{name}”的内容。",
       "close_aria": "关闭信息",
       "media_lightbox": {
+        "open_aria": "放大图片：",
         "title": "放大的屏幕截图预览",
         "close_aria": "关闭预览"
       },

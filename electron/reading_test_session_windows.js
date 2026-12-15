@@ -16,6 +16,7 @@
 // =============================================================================
 
 const { BrowserWindow } = require('electron');
+const navigationProtection = require('./navigation_protection');
 
 // =============================================================================
 // Window readiness helpers
@@ -199,7 +200,6 @@ function openQuestionsWindow(questions, options = {}) {
     log,
     questionsWindowPreload,
     questionsWindowHtml,
-    developerEmail,
     onWindowCreated,
     onWindowClosed,
   } = options;
@@ -231,7 +231,7 @@ function openQuestionsWindow(questions, options = {}) {
     };
 
     try {
-      win = new BrowserWindow({
+      win = navigationProtection.createWindow(BrowserWindow, {
         width: 760,
         height: 464,
         minWidth: 680,
@@ -271,7 +271,6 @@ function openQuestionsWindow(questions, options = {}) {
         if (!loaded || settled || win.isDestroyed()) return;
         try {
           win.webContents.send('reading-test-questions-init', {
-            developerEmail,
             questions,
           });
         } catch (error) {
@@ -342,7 +341,7 @@ function openResultWindow(resultInfo, options = {}) {
     };
 
     try {
-      win = new BrowserWindow({
+      win = navigationProtection.createWindow(BrowserWindow, {
         width: 420,
         height: 320,
         parent: mainWin,

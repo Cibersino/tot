@@ -1,7 +1,8 @@
 {
   "renderer": {
     "main": {
-      "selector_title": "First and last part of di text wey app analyze:",
+      "selector_section_title": "Text and tools for reading",
+      "text_preview_title": "First and last part of di text wey app analyze:",
       "selector_empty": "(empty)",
       "reading_tools": {
         "reading_speed_test": "Reading speed test",
@@ -9,22 +10,22 @@
       },
       "speed": {
         "title": "READING SPEED",
-        "wpm_label": "words per minute (WPM)"
+        "wpm_label": "words per minute (WPM)",
+        "no_presets": "No reading speed presets dey available"
       },
       "results": {
         "title": "COUNT RESULTS",
         "time_label": "⏱ Estimated reading time: ",
-        "words": "Words: {n}",
-        "chars_no_space": "Characters (no spaces): {n}",
-        "chars": "Characters: {n}",
+        "words": "Words: ",
+        "chars_no_space": "Characters (no spaces): ",
+        "chars": "Characters: ",
         "value_pending": "dey wait...",
         "value_unavailable": "no dey available",
         "precise_mode": "Precise mode"
       },
       "crono": {
         "title": "STOPWATCH",
-        "speed": "Speed:",
-        "controls_label": "Stopwatch controls"
+        "speed": "Speed:"
       },
       "processing": {
         "current_text_waiting": "Dey update current text...",
@@ -67,7 +68,8 @@
         "reset_presets": "Bring back default presets",
         "text_time_calculator": "Open quick calculator",
         "help_button": "Show useful tip",
-        "crono_toggle": "Start or pause di stopwatch",
+        "crono_start": "Start di stopwatch",
+        "crono_pause": "Pause di stopwatch",
         "crono_reset": "Reset di stopwatch",
         "floating_window": "Floating Stopwatch"
       },
@@ -81,9 +83,7 @@
         "wpm_input": "Words per minute",
         "wpm_slider": "Words-per-minute slider",
         "speed_presets": "Speed presets",
-        "crono_controls": "Stopwatch controls",
-        "crono_display": "Stopwatch display",
-        "floating_window_group": "Floating Stopwatch controls"
+        "crono_display": "Stopwatch display"
       },
       "alerts": {
         "modal_action_blocked": "Finish or close di current dialog or operation, den try again.",
@@ -341,6 +341,7 @@
     },
     "editor": {
       "title": "toT — Full text",
+      "bottom_bar_label": "Editor controls",
       "placeholder": "Type or paste here...",
       "textarea_aria": "Editor text",
       "calc_button": "CALC/SAVE",
@@ -379,6 +380,11 @@
         },
         "replace_timeout": "Replace take too long. Try again.",
         "status_no_matches": "No matches",
+        "status_searching": "Dey find…",
+        "status_unavailable": "Search no dey available",
+        "status_match_position": "Match {current} out of {total}",
+        "status_match_count_one": "{count} match",
+        "status_match_count": "{count} matches",
         "status_empty_query": "Type to search"
       },
       "alerts": {
@@ -514,6 +520,7 @@
     },
     "tasks": {
       "title": "toT — Tasks",
+      "readings_title": "Readings",
       "name": "Name",
       "name_placeholder": "e.g.: Reading plan",
       "save_button": "Save",
@@ -649,7 +656,7 @@
         "words": "Enter whole number wey no be negative.",
         "time": "Enter time for H+:MM:SS format.",
         "wpm": "Enter positive whole number.",
-        "formula": "WPM no fit calculate from 00:00:00."
+        "formula": "E no possible to calculate valid result from di values wey you enter."
       }
     },
     "reading_test": {
@@ -694,7 +701,6 @@
         "random_value": "Expected score if person guess at random: {percentage}",
         "feedback_title": "Feedback",
         "feedback_prefix": "For complaints:",
-        "summary_aria": "Test summary",
         "question_heading": "{number}. {prompt}",
         "incomplete_warning": "You must answer all questions before evaluation.",
         "result_summary": "{correct} out of {total} correct ({percentage})",
@@ -778,6 +784,7 @@
       "missing_content": "No content dey available for '{name}'.",
       "close_aria": "Close di info",
       "media_lightbox": {
+        "open_aria": "Make di image bigger:",
         "title": "Large screenshot preview",
         "close_aria": "Close di preview"
       },

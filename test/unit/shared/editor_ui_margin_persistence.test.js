@@ -57,9 +57,10 @@ function createElementDouble() {
   };
 }
 
-function createHarness({ editorAPI } = {}) {
+function createHarness({ editorAPI, toastError = null } = {}) {
   const editorApiCalls = [];
   const editorToastCalls = [];
+  const errors = [];
   const windowListeners = new Map();
   const documentElement = { style: createStyleRecorder(), lang: 'es' };
   const body = { classList: createClassList() };
@@ -68,13 +69,14 @@ function createHarness({ editorAPI } = {}) {
       return {
         warn() {},
         warnOnce() {},
-        error() {},
+        error(...args) { errors.push(args); },
         debug() {},
       };
     },
     Notify: {
       toast(...args) {
         editorToastCalls.push(args);
+        if (toastError) throw toastError;
       },
     },
     addEventListener(eventName, listener) {
@@ -198,6 +200,7 @@ function createHarness({ editorAPI } = {}) {
     state,
     editorApiCalls,
     editorToastCalls,
+    errors,
     windowListeners,
     documentElement,
     editorWrap,
@@ -206,6 +209,17 @@ function createHarness({ editorAPI } = {}) {
     spellcheckToggle,
   };
 }
+
+test('accepted maximized width survives a failed non-persistence notice', async () => {
+  const toastError = new Error('notice failed');
+  const harness = createHarness({
+    toastError,
+    editorAPI: { async setMaximizedTextWidthPx(value) { return { ok: true, maximizedTextWidthPx: value, persisted: false }; } },
+  });
+  assert.equal(await harness.ui.persistEditorMaximizedTextWidthPx(1100), true);
+  assert.equal(harness.state.maximizedTextWidthPx, 1100);
+  assert.ok(harness.errors.some(([message, error]) => /persistence notice failed/.test(message) && error === toastError));
+});
 
 test('setLocalSpellcheckState keeps the saved preference checked while disabling unavailable spellcheck', () => {
   const harness = createHarness();
@@ -228,8 +242,7 @@ test('updateEditorTextSizeUi composes the technical font-size value at the consu
 
   harness.ui.updateEditorTextSizeUi();
 
-  assert.equal(harness.textSizeValue.attributes['data-label'], '20');
-  assert.equal(harness.textSizeValue.attributes['aria-label'], '20');
+  assert.equal(harness.textSizeValue.textContent, '20');
 });
 
 test('persistEditorFontSizePx restores the optimistic size and shows one failure toast', async () => {

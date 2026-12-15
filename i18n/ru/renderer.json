@@ -1,7 +1,8 @@
 {
   "renderer": {
     "main": {
-      "selector_title": "Первая и последняя часть анализируемого текста:",
+      "selector_section_title": "Текст и инструменты для чтения",
+      "text_preview_title": "Первая и последняя часть анализируемого текста:",
       "selector_empty": "(пусто)",
       "reading_tools": {
         "reading_speed_test": "Тест скорости чтения",
@@ -9,22 +10,22 @@
       },
       "speed": {
         "title": "СКОРОСТЬ ЧТЕНИЯ",
-        "wpm_label": "слов в минуту (WPM)"
+        "wpm_label": "слов в минуту (WPM)",
+        "no_presets": "Нет доступных пресетов скорости чтения"
       },
       "results": {
         "title": "РЕЗУЛЬТАТЫ ПОДСЧЕТА",
         "time_label": "⏱ Расчетное время чтения: ",
-        "words": "Слова: {n}",
-        "chars_no_space": "Символы (без пробелов): {n}",
-        "chars": "Символы: {n}",
+        "words": "Слова: ",
+        "chars_no_space": "Символы (без пробелов): ",
+        "chars": "Символы: ",
         "value_pending": "ожидание...",
         "value_unavailable": "недоступно",
         "precise_mode": "Точный режим"
       },
       "crono": {
         "title": "СЕКУНДОМЕР",
-        "speed": "Скорость:",
-        "controls_label": "Управление секундомером"
+        "speed": "Скорость:"
       },
       "processing": {
         "current_text_waiting": "Обновление текущего текста...",
@@ -67,7 +68,8 @@
         "reset_presets": "Восстановить пресеты по умолчанию",
         "text_time_calculator": "Открыть быстрый калькулятор",
         "help_button": "Показать полезный совет",
-        "crono_toggle": "Запустить или приостановить секундомер",
+        "crono_start": "Запустить секундомер",
+        "crono_pause": "Приостановить секундомер",
         "crono_reset": "Сбросить секундомер",
         "floating_window": "Плавающее окно"
       },
@@ -81,9 +83,7 @@
         "wpm_input": "Слов в минуту",
         "wpm_slider": "Ползунок слов в минуту",
         "speed_presets": "Пресеты скорости",
-        "crono_controls": "Управление секундомером",
-        "crono_display": "Дисплей секундомера",
-        "floating_window_group": "Управление плавающим окном"
+        "crono_display": "Дисплей секундомера"
       },
       "alerts": {
         "modal_action_blocked": "Завершите или закройте текущий диалог или операцию, затем попробуйте снова.",
@@ -341,6 +341,7 @@
     },
     "editor": {
       "title": "toT — Полный текст",
+      "bottom_bar_label": "Элементы управления редактором",
       "placeholder": "Введите или вставьте здесь...",
       "textarea_aria": "Текст редактора",
       "calc_button": "РАСЧ./СОХР.",
@@ -379,6 +380,11 @@
         },
         "replace_timeout": "Замена заняла слишком много времени. Попробуйте еще раз.",
         "status_no_matches": "Совпадений нет",
+        "status_searching": "Поиск…",
+        "status_unavailable": "Поиск недоступен",
+        "status_match_position": "Совпадение {current} из {total}",
+        "status_match_count_one": "{count} совпадение",
+        "status_match_count": "Совпадений: {count}",
         "status_empty_query": "Введите запрос для поиска"
       },
       "alerts": {
@@ -514,6 +520,7 @@
     },
     "tasks": {
       "title": "toT — Задачи",
+      "readings_title": "Записи для чтения",
       "name": "Название",
       "name_placeholder": "напр.: План чтения",
       "save_button": "Сохранить",
@@ -649,7 +656,7 @@
         "words": "Введите неотрицательное целое число.",
         "time": "Введите время в формате H+:MM:SS.",
         "wpm": "Введите положительное целое число.",
-        "formula": "WPM нельзя рассчитать из 00:00:00."
+        "formula": "По введённым значениям невозможно вычислить допустимый результат."
       }
     },
     "reading_test": {
@@ -694,7 +701,6 @@
         "random_value": "Ожидаемый результат при случайном угадывании: {percentage}",
         "feedback_title": "Обратная связь",
         "feedback_prefix": "Для жалоб:",
-        "summary_aria": "Сводка теста",
         "question_heading": "{number}. {prompt}",
         "incomplete_warning": "Перед оценкой нужно ответить на все вопросы.",
         "result_summary": "{correct} из {total} правильных ({percentage})",
@@ -778,6 +784,7 @@
       "missing_content": "Нет доступного содержимого для '{name}'.",
       "close_aria": "Закрыть информацию",
       "media_lightbox": {
+        "open_aria": "Увеличить изображение:",
         "title": "Увеличенный предпросмотр снимка экрана",
         "close_aria": "Закрыть предпросмотр"
       },

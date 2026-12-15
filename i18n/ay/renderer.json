@@ -1,7 +1,8 @@
 {
   "renderer": {
     "main": {
-      "selector_title": "Uñakipata qillqatan qallta ukat tukuy chiqanaka:",
+      "selector_section_title": "Qillqata ukat ullañ yänaka",
+      "text_preview_title": "Uñakipata qillqatan qallta ukat tukuy chiqanaka:",
       "selector_empty": "(ch’usa)",
       "reading_tools": {
         "reading_speed_test": "Ullañ jank’akïwi test",
@@ -9,22 +10,22 @@
       },
       "speed": {
         "title": "ULLAÑ JANK’AKÏWI",
-        "wpm_label": "sapa minutun arunaka (WPM)"
+        "wpm_label": "sapa minutun arunaka (WPM)",
+        "no_presets": "Janiw ullañ jank’akïwi preset-nakax utjkiti"
       },
       "results": {
         "title": "JAKHUWIJA APSUTANAKA",
         "time_label": "⏱ Uñt’ayata ullañ pacha: ",
-        "words": "Arunaka: {n}",
-        "chars_no_space": "Chimpunaka (jan ch’usa chiqanakampi): {n}",
-        "chars": "Chimpunaka: {n}",
+        "words": "Arunaka: ",
+        "chars_no_space": "Chimpunaka (jan ch’usa chiqanakampi): ",
+        "chars": "Chimpunaka: ",
         "value_pending": "suyt’asa...",
         "value_unavailable": "janiw utjkiti",
         "precise_mode": "Chiqapa modo"
       },
       "crono": {
         "title": "PACHAYUPIRI",
-        "speed": "Jank’akïwi:",
-        "controls_label": "Pachayupiri apnaqañanaka"
+        "speed": "Jank’akïwi:"
       },
       "processing": {
         "current_text_waiting": "Jichha textox machaqachaskiwa...",
@@ -67,7 +68,8 @@
         "reset_presets": "Nayraqat wakichata presets kutt’ayaña",
         "text_time_calculator": "Jank’a jakhuña jist’araña",
         "help_button": "Wakiskiri iwxt’a uñachayaña",
-        "crono_toggle": "Pachayupiri qalltaña jan ukax samart’ayaña",
+        "crono_start": "Pachayupiri qalltaña",
+        "crono_pause": "Pachayupiri samart’ayaña",
         "crono_reset": "Pachayupiri wasitat qalltaña",
         "floating_window": "Tuyuri pachayupiri"
       },
@@ -81,9 +83,7 @@
         "wpm_input": "Sapa minutun arunaka",
         "wpm_slider": "Sapa minutun arunaka llusk’achiri",
         "speed_presets": "Jank’aki preset-naka",
-        "crono_controls": "Pachayupiri apnaqañanaka",
-        "crono_display": "Pachayupiri uñachayiri",
-        "floating_window_group": "Tuyuri pachayupiri apnaqañanaka"
+        "crono_display": "Pachayupiri uñachayiri"
       },
       "alerts": {
         "modal_action_blocked": "Jichha diálogo jan ukax lurawi tukuyam jan ukax jist’antam, ukat wasitat yant’am.",
@@ -341,6 +341,7 @@
     },
     "editor": {
       "title": "toT — Phuqhata qillqata",
+      "bottom_bar_label": "Qillqa askichiri apnaqañanaka",
       "placeholder": "Akan qillqt’am jan ukax k’askacham...",
       "textarea_aria": "Qillqa askichirin qillqatapa",
       "calc_button": "JAKHU/IMAÑA",
@@ -379,6 +380,11 @@
         },
         "replace_timeout": "Lantintañax sinti jayaw tukuwayi. Wasitat yant’am.",
         "status_no_matches": "Janiw jakthapiwix utjkiti",
+        "status_searching": "Thaqaski…",
+        "status_unavailable": "Janiw thaqañjamäkiti",
+        "status_match_position": "Jakthapiwi {current}, taqpacha {total}",
+        "status_match_count_one": "{count} jakthapiwi",
+        "status_match_count": "{count} jakthapiwi",
         "status_empty_query": "Thaqañatak qillqt’am"
       },
       "alerts": {
@@ -514,6 +520,7 @@
     },
     "tasks": {
       "title": "toT — Tareanaka",
+      "readings_title": "Ullañanaka",
       "name": "Suti",
       "name_placeholder": "Uñacht'äwi: Ullaña amta",
       "save_button": "Imaña",
@@ -649,7 +656,7 @@
         "words": "Cero jan ukax jilïri phuqha jakhüwi qillqt’am.",
         "time": "Pacha H+:MM:SS ukham qillqt’am.",
         "wpm": "Cero ukat jilïri phuqha jakhüwi qillqt’am.",
-        "formula": "WPM janiw 00:00:00 ukamp jakhsuskaspati."
+        "formula": "Qillqat jakhunakampix janiw mä chiqap apsutax jakhsuskaspati."
       }
     },
     "reading_test": {
@@ -694,7 +701,6 @@
         "random_value": "Kawkïr jaysasax suyata puntaje: {percentage}",
         "feedback_title": "Feedback",
         "feedback_prefix": "Reclamos ukataki:",
-        "summary_aria": "Test jisk’a aruskipäwi",
         "question_heading": "{number}. {prompt}",
         "incomplete_warning": "Uñakipañ nayraqatax taqi jiskt’awinakar jaysañamawa.",
         "result_summary": "{correct} / {total} chiqapa ({percentage})",
@@ -778,6 +784,7 @@
       "missing_content": "'{name}' ukatakix janiw contenido utjkiti.",
       "close_aria": "Yatiyäwi jist’antaña",
       "media_lightbox": {
+        "open_aria": "Jamuqa jach’aptayaña:",
         "title": "Jach’a nayra uñtawi",
         "close_aria": "Nayra uñtaña jist’antaña"
       },

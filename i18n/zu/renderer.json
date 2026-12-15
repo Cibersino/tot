@@ -1,7 +1,8 @@
 {
   "renderer": {
     "main": {
-      "selector_title": "Ingxenye yokuqala neyokugcina yombhalo ohlaziyiweyo:",
+      "selector_section_title": "Umbhalo namathuluzi okufunda",
+      "text_preview_title": "Ingxenye yokuqala neyokugcina yombhalo ohlaziyiweyo:",
       "selector_empty": "(akunalutho)",
       "reading_tools": {
         "reading_speed_test": "Ukuhlolwa kwejubane lokufunda",
@@ -9,22 +10,22 @@
       },
       "speed": {
         "title": "IJUBANE LOKUFUNDA",
-        "wpm_label": "amagama ngomzuzu (WPM)"
+        "wpm_label": "amagama ngomzuzu (WPM)",
+        "no_presets": "Awekho amaphrezethi ejubane lokufunda"
       },
       "results": {
         "title": "IMIPHUMELA YOKUBALA",
         "time_label": "⏱ Isikhathi sokufunda: ",
-        "words": "Amagama: {n}",
-        "chars_no_space": "Izinhlamvu (ngaphandle kwezikhala): {n}",
-        "chars": "Izinhlamvu: {n}",
+        "words": "Amagama: ",
+        "chars_no_space": "Izinhlamvu (ngaphandle kwezikhala): ",
+        "chars": "Izinhlamvu: ",
         "value_pending": "kulindile...",
         "value_unavailable": "akutholakali",
         "precise_mode": "Imodi enembile"
       },
       "crono": {
         "title": "ISIBALI-SIKHATHI",
-        "speed": "Ijubane:",
-        "controls_label": "Izilawuli zesibali-sikhathi"
+        "speed": "Ijubane:"
       },
       "processing": {
         "current_text_waiting": "Kubuyekezwa umbhalo wamanje...",
@@ -67,7 +68,8 @@
         "reset_presets": "Buyisela amaphrezethi azenzakalelayo",
         "text_time_calculator": "Vula ikhalekhuletha esheshayo",
         "help_button": "Bonisa icebiso eliwusizo",
-        "crono_toggle": "Qalisa noma misa isibali-sikhathi",
+        "crono_start": "Qalisa isibali-sikhathi",
+        "crono_pause": "Misa isibali-sikhathi okwesikhashana",
         "crono_reset": "Setha kabusha isibali-sikhathi",
         "floating_window": "Iwindi elintantayo"
       },
@@ -81,9 +83,7 @@
         "wpm_input": "Amagama ngomzuzu",
         "wpm_slider": "Isilayida samagama ngomzuzu",
         "speed_presets": "Amaphrezethi ejubane",
-        "crono_controls": "Izilawuli zesibali-sikhathi",
-        "crono_display": "Isibonisi sesibali-sikhathi",
-        "floating_window_group": "Izilawuli zewindi elintantayo"
+        "crono_display": "Isibonisi sesibali-sikhathi"
       },
       "alerts": {
         "modal_action_blocked": "Qedela noma uvale ibhokisi lengxoxo noma umsebenzi wamanje, bese uzama futhi.",
@@ -341,6 +341,7 @@
     },
     "editor": {
       "title": "toT — Umbhalo ophelele",
+      "bottom_bar_label": "Izilawuli zomhleli",
       "placeholder": "Bhala noma unamathisele lapha...",
       "textarea_aria": "Umbhalo womhleli",
       "calc_button": "BALA/GCINA",
@@ -379,6 +380,11 @@
         },
         "replace_timeout": "Ukubuyisela kuthathe isikhathi eside. Zama futhi.",
         "status_no_matches": "Akukho okufanayo",
+        "status_searching": "Iyasesha…",
+        "status_unavailable": "Ukusesha akutholakali",
+        "status_match_position": "Okufanayo: {current} kokungu-{total}",
+        "status_match_count_one": "Okufanayo: {count}",
+        "status_match_count": "Okufanayo: {count}",
         "status_empty_query": "Bhala ukuze useshe"
       },
       "alerts": {
@@ -514,6 +520,7 @@
     },
     "tasks": {
       "title": "toT — Imisebenzi",
+      "readings_title": "Okufundwayo",
       "name": "Igama",
       "name_placeholder": "isb.: Uhlelo lokufunda",
       "save_button": "Gcina",
@@ -649,7 +656,7 @@
         "words": "Faka inombolo ephelele engeyona engezansi kuka-zero.",
         "time": "Faka isikhathi ngefomethi ethi H+:MM:SS.",
         "wpm": "Faka inombolo ephelele enhle.",
-        "formula": "I-WPM ayikwazi ukubalwa kusukela ku-00:00:00."
+        "formula": "Umphumela ovumelekile awukwazi ukubalwa kusetshenziswa amanani afakiwe."
       }
     },
     "reading_test": {
@@ -694,7 +701,6 @@
         "random_value": "Umphumela olindelekile uma uphendula ngokuqagela: {percentage}",
         "feedback_title": "Impendulo",
         "feedback_prefix": "Ngezimangalo:",
-        "summary_aria": "Isifinyezo sokuhlolwa",
         "question_heading": "{number}. {prompt}",
         "incomplete_warning": "Kufanele uphendule yonke imibuzo ngaphambi kokuhlola.",
         "result_summary": "{correct} kokungu-{total} okulungile ({percentage})",
@@ -778,6 +784,7 @@
       "missing_content": "Akukho okuqukethwe okutholakalayo kwe-'{name}'.",
       "close_aria": "Vala ulwazi",
       "media_lightbox": {
+        "open_aria": "Khulisa isithombe:",
         "title": "Ukubuka kuqala okwandisiwe kwesithombe-skrini",
         "close_aria": "Vala ukubuka kuqala"
       },

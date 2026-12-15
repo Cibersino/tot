@@ -1,7 +1,8 @@
 {
   "renderer": {
     "main": {
-      "selector_title": "Premye ak dènye pati tèks ki analize a:",
+      "selector_section_title": "Tèks ak zouti lekti",
+      "text_preview_title": "Premye ak dènye pati tèks ki analize a:",
       "selector_empty": "(vid)",
       "reading_tools": {
         "reading_speed_test": "Tès vitès lekti",
@@ -9,22 +10,22 @@
       },
       "speed": {
         "title": "VITÈS LEKTI",
-        "wpm_label": "mo pa minit (WPM)"
+        "wpm_label": "mo pa minit (WPM)",
+        "no_presets": "Pa gen preset vitès lekti ki disponib"
       },
       "results": {
         "title": "REZILTA KONTAJ",
         "time_label": "⏱ Tan lekti estime: ",
-        "words": "Mo: {n}",
-        "chars_no_space": "Karaktè (san espas): {n}",
-        "chars": "Karaktè: {n}",
+        "words": "Mo: ",
+        "chars_no_space": "Karaktè (san espas): ",
+        "chars": "Karaktè: ",
         "value_pending": "an atant...",
         "value_unavailable": "pa disponib",
         "precise_mode": "Mòd presi"
       },
       "crono": {
         "title": "KWONOMÈT",
-        "speed": "Vitès:",
-        "controls_label": "Kontwòl kwonomèt"
+        "speed": "Vitès:"
       },
       "processing": {
         "current_text_waiting": "Mizajou tèks aktyèl la...",
@@ -67,7 +68,8 @@
         "reset_presets": "Retabli preset pa defo yo",
         "text_time_calculator": "Louvri kalkilatris rapid",
         "help_button": "Montre yon konsèy itil",
-        "crono_toggle": "Kòmanse oswa poze kwonomèt",
+        "crono_start": "Kòmanse kwonomèt la",
+        "crono_pause": "Mete kwonomèt la an poz",
         "crono_reset": "Reyajiste kwonomèt",
         "floating_window": "Fenèt flòtan"
       },
@@ -81,9 +83,7 @@
         "wpm_input": "Mo pa minit",
         "wpm_slider": "Koulis mo pa minit",
         "speed_presets": "Preset vitès",
-        "crono_controls": "Kontwòl kwonomèt",
-        "crono_display": "Afichej kwonomèt",
-        "floating_window_group": "Kontwòl fenèt flòtan"
+        "crono_display": "Afichej kwonomèt"
       },
       "alerts": {
         "modal_action_blocked": "Fini oswa fèmen bwat dyalòg la oswa operasyon k ap fèt la, epi eseye ankò.",
@@ -341,6 +341,7 @@
     },
     "editor": {
       "title": "toT — Tèks konplè",
+      "bottom_bar_label": "Kontwòl editè a",
       "placeholder": "Ekri oswa kole isit la...",
       "textarea_aria": "Tèks editè a",
       "calc_button": "CALC/SAVE",
@@ -379,6 +380,11 @@
         },
         "replace_timeout": "Ranplasman an pran twòp tan. Eseye ankò.",
         "status_no_matches": "Pa gen korespondans",
+        "status_searching": "Rechèch ap fèt…",
+        "status_unavailable": "Rechèch pa disponib",
+        "status_match_position": "Korespondans {current} sou {total}",
+        "status_match_count_one": "{count} korespondans",
+        "status_match_count": "{count} korespondans",
         "status_empty_query": "Ekri pou chèche"
       },
       "alerts": {
@@ -514,6 +520,7 @@
     },
     "tasks": {
       "title": "toT — Travay",
+      "readings_title": "Lekti yo",
       "name": "Non",
       "name_placeholder": "eg.: Plan lekti",
       "save_button": "Sove",
@@ -649,7 +656,7 @@
         "words": "Antre yon nonb antye ki pa negatif.",
         "time": "Antre tan an nan fòma H+:MM:SS.",
         "wpm": "Antre yon nonb antye pozitif.",
-        "formula": "WPM pa ka kalkile apati 00:00:00."
+        "formula": "Li pa posib pou kalkile yon rezilta valid apati valè ki antre yo."
       }
     },
     "reading_test": {
@@ -694,7 +701,6 @@
         "random_value": "Nòt espere si ou reponn o aza: {percentage}",
         "feedback_title": "Feedback",
         "feedback_prefix": "Pou plent:",
-        "summary_aria": "Rezime tès la",
         "question_heading": "{number}. {prompt}",
         "incomplete_warning": "Ou dwe reponn tout kesyon yo anvan evalyasyon.",
         "result_summary": "{correct} sou {total} kòrèk ({percentage})",
@@ -778,6 +784,7 @@
       "missing_content": "Pa gen kontni disponib pou '{name}'.",
       "close_aria": "Fèmen enfòmasyon",
       "media_lightbox": {
+        "open_aria": "Elaji imaj la:",
         "title": "Aperçu elaji pou kaptire ekran",
         "close_aria": "Fèmen aperçu"
       },

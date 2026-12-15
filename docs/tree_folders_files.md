@@ -124,6 +124,7 @@ tot/
 │ ├── link_openers.js
 │ ├── log.js
 │ ├── main_entry.js
+│ ├── navigation_protection.js
 │ ├── main.js
 │ ├── menu_builder.js
 │ ├── native_failure_disclosure.js
@@ -209,6 +210,7 @@ tot/
 │ │ ├── presets.js
 │ │ ├── reading_speed_test.js
 │ │ ├── renderer_icons.js
+│ │ ├── resource_openers.js
 │ │ ├── results_time_multiplier.js
 │ │ ├── snapshot_save_tags_modal.js
 │ │ ├── task_editor_column_layout.js
@@ -385,6 +387,7 @@ tot/
 - `electron/native_failure_disclosure.js` — Presentador síncrono de avisos nativos de fallo: resuelve copy mediante el owner i18n de Main y conserva la elección de parent y el contexto diagnóstico de cada caller; no decide el lifecycle ni las confirmaciones de cada feature.
 - `electron/updater.js` — Lógica de actualización (comparación de versión, diálogos y apertura de URL de descarga).
 - `electron/link_openers.js` — Registro de IPC para abrir enlaces externos y documentos de la app: `open-external-url` (solo `https` + whitelist de hosts, incluyendo `totapp.org` y `ko-fi.com` para superficies fijas de la app) y `open-app-doc` (mapea docKey→archivo; gating en dev; verifica existencia; en algunos casos copia a temp y abre vía `shell.openExternal/openPath`).
+- `electron/navigation_protection.js` — Instala restricciones de navegación y nuevas ventanas en cada `BrowserWindow` y verifica su establecimiento antes de entregar la ventana a su owner.
 - `electron/constants_main.js` — Constantes del proceso principal (IDs, rutas/keys comunes, flags, etc. según aplique), incluyendo límites/default/step del tamaño de fuente y del ancho de texto maximizado del Editor de Texto.
 - `electron/log.js` — Logger del proceso principal (política de logs/fallbacks).
 - `electron/main.js` — Además del arranque normal, contiene un hook de smoke test local controlado por env vars (`TOT_SMOKE_TEST`, `TOT_SMOKE_USER_DATA_DIR`) para validar el startup mínimo con perfil aislado; conecta los atajos de tamaño de texto del Editor de Texto con su owner `editor_state`.
@@ -423,6 +426,7 @@ Estos módulos encapsulan lógica compartida del lado UI; `public/renderer.js` s
 - `public/js/snapshot_save_tags_modal.js` — Modal renderer previo al save nativo de snapshots: usa tres comboboxes editables para `language` / `type` / `difficulty`, conserva el filtrado, clear e inline-create del catálogo, admite copy overrides compartidos con batch planning, aplica i18n y devuelve tags normalizados o cancelación.
 - `public/js/task_editor_column_layout.js` — Owner renderer del layout exacto de columnas del Editor de Tareas: calcula `texto` desde el ancho útil del wrapper, aplica el ancho explícito de tabla/`colgroup`, coordina los seis dividers accesibles y persiste de forma serializada solo los anchos de utilidad.
 - `public/js/reading_speed_test.js` — Módulo renderer del reading speed test: gestiona el modal de entrada/configuración, refleja combinaciones reales del pool, ejecuta reset/start IPC, muestra warnings inline y sincroniza el lock state.
+- `public/js/resource_openers.js` — Operaciones compartidas y sin estado para solicitar aperturas externas y de documentos de aplicación mediante el preload proporcionado; valida resultados, registra fallos y devuelve la clave de notificación al owner.
 - `public/js/info_modal_links.js` — Binding de enlaces en info modals: evita doble-bind (`dataset.externalLinksBound`); rutea `#` (scroll interno), `appdoc:` (api.openAppDoc) y externos (api.openExternalUrl); usa `CSS.escape` con fallback; logger `window.getLogger('info-modal-links')`.
 - `public/js/main_logo_links.js` — Binding de enlaces fijos del header principal: conecta los logos clickeables de Cibersino y Ko-fi a `electronAPI.openExternalUrl(...)`, aplica tooltips/labels i18n y mantiene este wiring fuera de `public/renderer.js`.
 - `public/js/browser_extension_modal.js` — Owner renderer del acceso a la extensión del navegador desde la ventana principal: gestiona el modal informativo, el foco/restauración, el lock state y el puente seguro hacia Chrome Web Store.

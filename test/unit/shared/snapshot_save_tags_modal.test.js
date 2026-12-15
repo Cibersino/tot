@@ -490,6 +490,10 @@ function createHarness({
       });
       Object.defineProperty(elements, `snapshotSaveTags${name}Listbox`, {
         configurable: true,
+        get: () => control._children[1]._children[0],
+      });
+      Object.defineProperty(elements, `snapshotSaveTags${name}Popup`, {
+        configurable: true,
         get: () => control._children[1],
       });
     });
@@ -824,7 +828,7 @@ test('snapshot save tags modal creates and selects a custom tag from the inline 
   const panel = harness.elements.snapshotSaveTagsModalPanel;
   panel.scrollTop = 0;
   panel.getBoundingClientRect = () => ({ bottom: 100 });
-  harness.elements.snapshotSaveTagsTypeListbox.getBoundingClientRect = () => ({ bottom: 140 });
+  harness.elements.snapshotSaveTagsTypePopup.getBoundingClientRect = () => ({ bottom: 140 });
 
   harness.elements.snapshotSaveTagsTypeListbox._children[0].dispatch('click');
   await flushMicrotasks();
@@ -870,7 +874,7 @@ test('snapshot save tags modal keeps each selector open for consecutive selectio
   const panel = harness.elements.snapshotSaveTagsModalPanel;
   panel.scrollTop = 0;
   panel.getBoundingClientRect = () => ({ bottom: 100 });
-  harness.elements.snapshotSaveTagsLanguageListbox.getBoundingClientRect = () => ({ bottom: 140 });
+  harness.elements.snapshotSaveTagsLanguagePopup.getBoundingClientRect = () => ({ bottom: 140 });
   englishOption.dispatch('click');
 
   assert.equal(input.value, '');
@@ -1460,6 +1464,8 @@ test('snapshot tag manager moves focus into the modal on open', async () => {
   await flushMicrotasks();
 
   assert.equal(harness.getActiveElement(), harness.elements.snapshotTagManagerModalClose);
+  const categoryHeader = harness.findInManagerByClassName('snapshot-tag-manager-category-header');
+  assert.equal(categoryHeader.children[0].tagName, 'h2');
 
   harness.elements.snapshotTagManagerModalDone.dispatch('click');
   await managerPromise;

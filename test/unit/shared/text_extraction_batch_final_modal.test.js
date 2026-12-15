@@ -426,6 +426,10 @@ test('batch final translation refresh updates copied report text, retains scroll
     'data-action',
     'reveal-generated-pdf'
   );
+  const unit = harness.elements.textExtractionBatchFinalModalBody._children
+    .find((element) => element.className === 'text-extraction-batch-final-unit');
+  assert.equal(unit._children[0].tagName, 'h2');
+  assert.equal(unit._children[0].textContent, 'unit_1');
   assert.ok(reportRow);
   reportRow.focus();
   harness.elements.textExtractionBatchFinalModalPanel.scrollTop = 146;

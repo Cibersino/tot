@@ -11,12 +11,15 @@ function tick() {
 }
 
 function createElement(id) {
+  let text = '';
   return {
     id,
     value: '',
     disabled: false,
     hidden: false,
-    textContent: '',
+    textWrites: 0,
+    get textContent() { return text; },
+    set textContent(value) { text = value; this.textWrites += 1; },
     placeholder: '',
     maxLength: 0,
     attributes: {},
@@ -70,6 +73,12 @@ function createHarness({
   const subscriptions = {};
   const windowListeners = {};
   const transitionLanguages = [];
+  let activeLanguage = 'en';
+  function translate(key) {
+    if (!key.startsWith('renderer.editor.editor_find.status_')) return key;
+    const bundle = JSON.parse(fs.readFileSync(path.resolve(__dirname, `../../../i18n/${activeLanguage === 'es' ? 'es' : 'en'}/renderer.json`), 'utf8'));
+    return key.split('.').reduce((value, part) => value[part], bundle);
+  }
   let reporterCalls = 0;
   let releaseHeldTransition = null;
   let resolveHeldTransitionReached = null;
@@ -96,6 +105,8 @@ function createHarness({
     findNext: createElement('findNext'),
     findClose: createElement('findClose'),
     findStatus: createElement('findStatus'),
+    findStatusVisible: createElement('findStatusVisible'),
+    findStatusAccessible: createElement('findStatusAccessible'),
     replaceRow: createElement('replaceRow'),
     findReplace: createElement('findReplace'),
     findReplaceOne: createElement('findReplaceOne'),
@@ -146,10 +157,18 @@ function createHarness({
             resolveHeldTransitionReached();
             await heldTransition;
           }
+          activeLanguage = language;
           if (typeof applyTranslations === 'function') await applyTranslations({ language, restoring: false });
         },
         tRenderer(key) {
-          return key;
+          return translate(key);
+        },
+        msgRenderer(key, params) {
+          return Object.entries(params).reduce((text, [name, value]) => text.replaceAll(`{${name}}`, value), translate(key));
+        },
+        resolveUserTextDirection(value) {
+          if (!value) return activeLanguage === 'ar' ? 'rtl' : 'ltr';
+          return /^[\u0590-\u08ff]/u.test(value) ? 'rtl' : 'ltr';
         },
       } : undefined,
       RendererIcons: {
@@ -378,6 +397,7 @@ test('find controls apply explicit names and replace descriptions without visual
   const harness = createHarness();
 
   await bootstrapReady();
+  assert.equal(harness.elements.findToggle.getAttribute('aria-expanded'), 'false');
 
   [
     ['findToggle', 'renderer.editor.editor_find.names.show_replace'],
@@ -412,6 +432,7 @@ test('find controls apply explicit names and replace descriptions without visual
     matches: 1,
     activeMatchOrdinal: 1,
     finalUpdate: true,
+    resultAvailability: 'available',
     expanded: true,
     busy: false,
   });
@@ -420,6 +441,17 @@ test('find controls apply explicit names and replace descriptions without visual
     'renderer.editor.editor_find.names.hide_replace'
   );
   assert.equal(harness.elements.findToggle.getAttribute('data-tot-tooltip'), null);
+  assert.equal(harness.elements.findToggle.getAttribute('aria-expanded'), 'true');
+  harness.subscriptions.state({
+    query: 'demo',
+    matches: 1,
+    activeMatchOrdinal: 1,
+    finalUpdate: true,
+    resultAvailability: 'available',
+    expanded: false,
+    busy: false,
+  });
+  assert.equal(harness.elements.findToggle.getAttribute('aria-expanded'), 'false');
 });
 
 test('find window serializes overlapping language settings updates', async () => {
@@ -455,10 +487,11 @@ test('initial Main state is projected before a bootstrap-pending focus intent is
   await harness.waitForInitialSettingsRequest();
 
   harness.subscriptions.init({
-    query: 'needle',
+    query: 'שלום',
     matches: 1,
     activeMatchOrdinal: 1,
     finalUpdate: true,
+    resultAvailability: 'available',
     expanded: false,
     busy: false,
   });
@@ -469,7 +502,8 @@ test('initial Main state is projected before a bootstrap-pending focus intent is
   harness.releaseInitialSettings();
   await bootstrapReady();
 
-  assert.equal(harness.elements.findQuery.value, 'needle');
+  assert.equal(harness.elements.findQuery.value, 'שלום');
+  assert.equal(harness.elements.findQuery.getAttribute('dir'), 'rtl');
   assert.equal(harness.elements.findQuery.focusCount, 1);
   assert.equal(harness.elements.findQuery.selectCount, 1);
 });
@@ -494,6 +528,7 @@ test('busy focus requests are latest-wins until the requested input is enabled',
     matches: 1,
     activeMatchOrdinal: 1,
     finalUpdate: true,
+    resultAvailability: 'available',
     expanded: true,
     busy: true,
   });
@@ -509,6 +544,7 @@ test('busy focus requests are latest-wins until the requested input is enabled',
     matches: 1,
     activeMatchOrdinal: 1,
     finalUpdate: true,
+    resultAvailability: 'available',
     expanded: true,
     busy: false,
   });
@@ -528,6 +564,7 @@ test('a hidden Replace target waits for Main expanded state before it is focused
     matches: 1,
     activeMatchOrdinal: 1,
     finalUpdate: true,
+    resultAvailability: 'available',
     expanded: false,
     busy: false,
   });
@@ -541,6 +578,7 @@ test('a hidden Replace target waits for Main expanded state before it is focused
     matches: 1,
     activeMatchOrdinal: 1,
     finalUpdate: true,
+    resultAvailability: 'available',
     expanded: true,
     busy: false,
   });
@@ -554,26 +592,87 @@ test('later translation presentation preserves an in-progress query until Main p
   const harness = createHarness({ holdTransitionLanguage: 'es' });
   await bootstrapReady();
 
-  harness.elements.findQuery.value = 'needle';
+  harness.elements.findQuery.value = 'שלום';
   harness.elements.findQuery.listeners.input();
   const transition = harness.subscriptions.settingsChanged({ language: 'es' });
   await harness.waitForHeldTransition();
   harness.releaseHeldTransition();
   await transition;
 
-  assert.deepEqual(harness.queryCalls, ['needle']);
-  assert.equal(harness.elements.findQuery.value, 'needle');
+  assert.deepEqual(harness.queryCalls, ['שלום']);
+  assert.equal(harness.elements.findQuery.value, 'שלום');
+  assert.equal(harness.elements.findQuery.getAttribute('dir'), 'rtl');
 
   harness.subscriptions.state({
     query: 'authoritative query',
     matches: 1,
     activeMatchOrdinal: 1,
     finalUpdate: true,
+    resultAvailability: 'available',
     expanded: false,
     busy: false,
   });
 
   assert.equal(harness.elements.findQuery.value, 'authoritative query');
+  assert.equal(harness.elements.findQuery.getAttribute('dir'), 'ltr');
+});
+
+test('find inputs resolve direction independently for editing and language changes', async () => {
+  const harness = createHarness();
+  await bootstrapReady();
+
+  assert.equal(harness.elements.findQuery.getAttribute('dir'), 'ltr');
+  assert.equal(harness.elements.findReplace.getAttribute('dir'), 'ltr');
+  harness.elements.findQuery.value = 'שלום';
+  harness.elements.findQuery.listeners.input();
+  harness.elements.findReplace.value = 'replacement';
+  harness.elements.findReplace.listeners.input();
+  assert.equal(harness.elements.findQuery.getAttribute('dir'), 'rtl');
+  assert.equal(harness.elements.findReplace.getAttribute('dir'), 'ltr');
+
+  harness.elements.findReplace.value = '';
+  harness.elements.findReplace.listeners.input();
+  await harness.subscriptions.settingsChanged({ language: 'ar' });
+  assert.equal(harness.elements.findQuery.value, 'שלום');
+  assert.equal(harness.elements.findQuery.getAttribute('dir'), 'rtl');
+  assert.equal(harness.elements.findReplace.getAttribute('dir'), 'rtl');
+});
+
+test('find status distinguishes result availability and announces an honest match position', async () => {
+  const harness = createHarness();
+  await bootstrapReady();
+  const visible = harness.elements.findStatusVisible;
+  const accessible = harness.elements.findStatusAccessible;
+  const state = { query: 'word', matches: 0, activeMatchOrdinal: 0, finalUpdate: false, resultAvailability: 'pending', expanded: false, busy: false };
+  assert.equal(visible.textContent, 'Type to search');
+  assert.equal(accessible.textContent, 'Type to search');
+
+  harness.subscriptions.state(state);
+  assert.equal(visible.textContent, 'Searching…');
+  assert.equal(accessible.textContent, 'Searching…');
+  harness.subscriptions.state({ ...state, resultAvailability: 'available', finalUpdate: true });
+  assert.equal(visible.textContent, 'No matches');
+  harness.subscriptions.state({ ...state, resultAvailability: 'available', matches: 7, activeMatchOrdinal: 2, finalUpdate: true });
+  assert.equal(visible.textContent, '2/7');
+  assert.equal(accessible.textContent, 'Match \u20682\u2069 of \u20687\u2069');
+  const visibleWrites = visible.textWrites;
+  const accessibleWrites = accessible.textWrites;
+  harness.subscriptions.state({ ...state, resultAvailability: 'available', matches: 7, activeMatchOrdinal: 2, finalUpdate: false });
+  assert.equal(visible.textWrites, visibleWrites);
+  assert.equal(accessible.textWrites, accessibleWrites);
+  harness.subscriptions.state({ ...state, resultAvailability: 'available', matches: 7, activeMatchOrdinal: 0, finalUpdate: true });
+  assert.equal(visible.textContent, '\u20687\u2069 matches');
+  assert.equal(accessible.textContent, visible.textContent);
+  harness.subscriptions.state({ ...state, resultAvailability: 'available', matches: 1, activeMatchOrdinal: 0, finalUpdate: true });
+  assert.equal(visible.textContent, '\u20681\u2069 match');
+  harness.subscriptions.state({ ...state, resultAvailability: 'unavailable' });
+  assert.equal(visible.textContent, 'Search unavailable');
+  assert.equal(accessible.textContent, 'Search unavailable');
+  await harness.subscriptions.settingsChanged({ language: 'es' });
+  assert.equal(visible.textContent, 'Búsqueda no disponible');
+  assert.equal(accessible.textContent, 'Búsqueda no disponible');
+  harness.subscriptions.state({ ...state, query: '', resultAvailability: 'pending' });
+  assert.equal(visible.textContent, 'Escribe para buscar');
 });
 
 test('find window does not apply init or state after terminal i18n failure', async () => {
@@ -594,6 +693,7 @@ test('find window does not apply init or state after terminal i18n failure', asy
     matches: 1,
     activeMatchOrdinal: 1,
     finalUpdate: true,
+    resultAvailability: 'available',
     expanded: true,
     busy: false,
   });
@@ -602,13 +702,14 @@ test('find window does not apply init or state after terminal i18n failure', asy
     matches: 2,
     activeMatchOrdinal: 2,
     finalUpdate: true,
+    resultAvailability: 'available',
     expanded: true,
     busy: false,
   });
   harness.subscriptions.focusTarget({ target: 'replace', selectAll: true });
 
   assert.equal(harness.elements.findQuery.value, '');
-  assert.equal(harness.elements.findWrap.getAttribute('data-expanded'), null);
+  assert.equal(harness.elements.findToggle.getAttribute('aria-expanded'), 'false');
   assert.equal(harness.elements.findReplace.focusCount, 0);
 });
 
@@ -657,6 +758,7 @@ test('replace-current timeout shows an alert in the find window', async () => {
     matches: 1,
     activeMatchOrdinal: 1,
     finalUpdate: true,
+    resultAvailability: 'available',
     expanded: true,
     busy: false,
   });
@@ -681,6 +783,7 @@ test('replace-all timeout shows an alert in the find window', async () => {
     matches: 3,
     activeMatchOrdinal: 1,
     finalUpdate: true,
+    resultAvailability: 'available',
     expanded: true,
     busy: false,
   });
@@ -717,6 +820,7 @@ test('an admitted replace timeout does not publish after terminal Find failure',
     matches: 1,
     activeMatchOrdinal: 1,
     finalUpdate: true,
+    resultAvailability: 'available',
     expanded: true,
     busy: false,
   });
@@ -742,6 +846,7 @@ test('successful replace does not show a timeout alert', async () => {
     matches: 1,
     activeMatchOrdinal: 1,
     finalUpdate: true,
+    resultAvailability: 'available',
     expanded: true,
     busy: false,
   });

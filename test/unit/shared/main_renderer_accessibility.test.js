@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { DOMParser } = require('@xmldom/xmldom');
 
 function flushAsyncWork() {
   return new Promise((resolve) => setImmediate(resolve));
@@ -21,6 +22,7 @@ function createDeferred() {
 }
 
 function readRendererValue(language, key) {
+  if (language === 'app-french-canada') language = 'en';
   const bundle = JSON.parse(fs.readFileSync(
     path.resolve(__dirname, `../../../i18n/${language}/renderer.json`),
     'utf8'
@@ -66,7 +68,7 @@ function createMockElement(id = '', onFocus = null) {
       listeners.get(type).push(listener);
     },
     dispatch(type, event = {}) {
-      const safeEvent = { target: this, ...event };
+      const safeEvent = { target: this, type, preventDefault() {}, ...event };
       (listeners.get(type) || []).forEach((listener) => listener(safeEvent));
     },
     appendChild(child) {
@@ -104,17 +106,20 @@ function createNoopSurface(overrides = {}) {
 async function createRendererHarness({
   absentElectronMethods = [],
   currentTextRuntimeOverrides = {},
+  currentTextSelectorOverrides = {},
   textExtractionEntryOverrides = {},
   useRealTextExtractionEntry = false,
   deferStartupReady = false,
   electronMethodOverrides = {},
   expectStartupError = false,
   expectEarlyStartupFailure = false,
+  missingResourceOpeners = false,
   focusCalls = null,
   getHelpTips = null,
   loadLocalizedDocument = null,
   browserExtensionModalOverrides = {},
   notifyOverrides = {},
+  requestAnimationFrameOverride = null,
   presetValue = '',
   mainLogoLinksAvailable = true,
   mainLogoLinksOverride = null,
@@ -263,6 +268,7 @@ async function createRendererHarness({
   const currentTextSelectorSection = createNoopSurface({
     bindActions(actions) { selectorActions = actions; },
     setEditorLaunchPending(value) { pendingStates.push(value); },
+    ...currentTextSelectorOverrides,
   });
   const readingSpeedTestUi = createNoopSurface({
     hasBlockingModalOpen() { return false; },
@@ -366,6 +372,7 @@ async function createRendererHarness({
       subscriptions.textExtractionProcessingModeChanged = callback;
     },
     onCurrentTextUpdated(callback) { subscriptions.currentTextUpdated = callback; },
+    onCronoState(callback) { subscriptions.cronoState = callback; },
     onPresetCreated(callback) { subscriptions.presetCreated = callback; },
     onSettingsChanged(callback) { subscriptions.settingsChanged = callback; },
     onPreciseCountingFallback(callback) { subscriptions.preciseCountingFallback = callback; },
@@ -468,7 +475,9 @@ async function createRendererHarness({
     }),
     ReadingSpeedTestUi: readingSpeedTestUi,
     RendererCombobox: { create() { return presetsCombobox; } },
-    RendererCrono: { createController() { return null; } },
+    RendererIcons: {
+      applyIconToElement(element, iconName) { element.setAttribute('data-tot-icon', iconName); },
+    },
     RendererI18n: rendererI18n,
     ResultsTimeMultiplier: createNoopSurface(),
     SnapshotSaveTagsModal: {
@@ -514,6 +523,7 @@ async function createRendererHarness({
     },
     TextExtractionStatusUi: statusUi,
     TextTimeCalculatorLauncher: createNoopSurface(),
+    StopwatchTimeCore: require('../../../public/js/lib/stopwatch_time_core'),
     WpmControls: { createController() { return wpmControls; } },
     addEventListener() {},
     dispatchEvent() {},
@@ -525,7 +535,7 @@ async function createRendererHarness({
         menuActionHandlers.set(actionId, handler);
       },
     },
-    requestAnimationFrame(callback) { callback(); },
+    requestAnimationFrame: requestAnimationFrameOverride || ((callback) => callback()),
   };
 
   const sandbox = {
@@ -547,7 +557,23 @@ async function createRendererHarness({
     window,
   };
   vm.createContext(sandbox);
+  vm.runInContext(
+    fs.readFileSync(path.resolve(__dirname, '../../../public/js/crono.js'), 'utf8'),
+    sandbox,
+    { filename: 'public/js/crono.js' }
+  );
+  vm.runInContext(fs.readFileSync(path.resolve(__dirname, '../../../public/js/resource_openers.js'), 'utf8'), sandbox);
+  if (missingResourceOpeners) delete window.ResourceOpeners;
   if (useRealMainLogoLinks) {
+    for (const [id, href] of [
+      ['devLogoLink', 'https://totapp.org/'],
+      ['kofiLogoLink', 'https://ko-fi.com/cibersino/'],
+    ]) {
+      const element = getElement(id);
+      element.tagName = 'A';
+      element.href = href;
+      element.setAttribute('href', href);
+    }
     const logoLinksSource = fs.readFileSync(
       path.resolve(__dirname, '../../../public/js/main_logo_links.js'), 'utf8'
     );
@@ -684,9 +710,9 @@ test('Info menu respects an extension modal and preserves Info navigation', asyn
   extensionOpen = false;
   harness.invokeMenuAction('guia_basica');
   assert.equal(harness.getElement('infoModal').getAttribute('aria-hidden'), 'false');
-  const oldTitle = harness.getElement('infoModalTitle').textContent;
+  const oldTitle = harness.getElement('infoModal').getAttribute('aria-label');
   harness.invokeMenuAction('acerca_de');
-  assert.notEqual(harness.getElement('infoModalTitle').textContent, oldTitle);
+  assert.notEqual(harness.getElement('infoModal').getAttribute('aria-label'), oldTitle);
 });
 
 test('an admitted extraction prevents Info and OCR modal entry', async () => {
@@ -1144,17 +1170,24 @@ test('main renderer keeps stopwatch controls named without visual tooltips acros
   const toggle = harness.getElement('cronoToggle');
   const reset = harness.getElement('cronoReset');
 
-  assert.equal(toggle.getAttribute('aria-label'), 'Start or pause stopwatch');
+  assert.equal(toggle.getAttribute('aria-label'), 'Start stopwatch');
   assert.equal(toggle.getAttribute('data-tot-tooltip'), null);
   assert.equal(reset.getAttribute('aria-label'), 'Stop and reset stopwatch');
   assert.equal(reset.getAttribute('data-tot-tooltip'), null);
 
+  harness.subscriptions.cronoState({ elapsed: 1000, running: true });
+  assert.equal(toggle.getAttribute('aria-label'), 'Pause stopwatch');
+  assert.equal(toggle.getAttribute('data-tot-icon'), 'pause');
   await harness.subscriptions.settingsChanged({ language: 'es', modeConteo: 'preciso' });
 
-  assert.equal(toggle.getAttribute('aria-label'), 'Iniciar o pausar cronómetro');
+  assert.equal(toggle.getAttribute('aria-label'), 'Pausar cronómetro');
+  assert.equal(toggle.getAttribute('data-tot-icon'), 'pause');
   assert.equal(toggle.getAttribute('data-tot-tooltip'), null);
   assert.equal(reset.getAttribute('aria-label'), 'Detener y restablecer cronómetro');
   assert.equal(reset.getAttribute('data-tot-tooltip'), null);
+  harness.subscriptions.cronoState({ elapsed: 1000, running: false });
+  assert.equal(toggle.getAttribute('aria-label'), 'Iniciar cronómetro');
+  assert.equal(toggle.getAttribute('data-tot-icon'), 'play');
   assert.deepEqual(harness.errors, []);
 });
 
@@ -1329,25 +1362,20 @@ test('main renderer keeps the Precise toggle disabled while persistence is pendi
   await flushAsyncWork();
 
   assert.equal(toggle.checked, true);
-  assert.equal(toggle.getAttribute('aria-checked'), 'true');
   assert.equal(toggle.disabled, true);
-  assert.equal(toggle.getAttribute('aria-disabled'), 'true');
 
   processingActive = true;
   harness.subscriptions.textExtractionProcessingModeChanged({ active: true });
   assert.equal(toggle.disabled, true);
-  assert.equal(toggle.getAttribute('aria-disabled'), 'true');
 
   resolveModePersistence({ ok: true, mode: 'simple' });
   await flushAsyncWork();
 
   assert.equal(toggle.disabled, true);
-  assert.equal(toggle.getAttribute('aria-disabled'), 'true');
 
   processingActive = false;
   harness.subscriptions.textExtractionProcessingModeChanged({ active: false });
   assert.equal(toggle.disabled, false);
-  assert.equal(toggle.getAttribute('aria-disabled'), 'false');
 });
 
 test('main renderer unlocks the Precise toggle after each settled standalone recount without a text update', async () => {
@@ -1469,7 +1497,6 @@ test('main renderer projects standalone recount failure release to main controls
     reason: 'mode toggle',
   }, { source: 'standalone_full_refresh_begin' });
   assert.equal(controls.every((control) => control.disabled), true);
-  assert.equal(controls.every((control) => control.getAttribute('aria-disabled') === 'true'), true);
 
   applyStandalonePendingState({
     active: false,
@@ -1478,7 +1505,6 @@ test('main renderer projects standalone recount failure release to main controls
     reason: '',
   }, { source: 'standalone_full_refresh_failed' });
   assert.equal(controls.every((control) => control.disabled), false);
-  assert.equal(controls.every((control) => control.getAttribute('aria-disabled') === 'false'), true);
 });
 
 test('main renderer keeps controls locked through standalone recount takeover until current-text processing resolves', async () => {
@@ -1519,10 +1545,6 @@ test('main renderer keeps controls locked through standalone recount takeover un
   ];
   const assertControlLock = (locked) => {
     assert.equal(controls.every((control) => control.disabled === locked), true);
-    assert.equal(
-      controls.every((control) => control.getAttribute('aria-disabled') === (locked ? 'true' : 'false')),
-      true
-    );
   };
 
   applyStandalonePendingState({
@@ -1573,7 +1595,6 @@ test('main renderer disables Precise persistence when its bridge capability is a
 
     assert.equal(toggle.checked, true, `${name} capability should preserve the established mode`);
     assert.equal(toggle.disabled, true, `${name} capability should disable persistence`);
-    assert.equal(toggle.getAttribute('aria-disabled'), 'true');
 
     toggle.checked = false;
     toggle.dispatch('change');
@@ -1608,9 +1629,7 @@ test('main renderer keeps Precise persistence retryable after a present bridge i
 
   assert.equal(persistCalls, 1);
   assert.equal(toggle.checked, true);
-  assert.equal(toggle.getAttribute('aria-checked'), 'true');
   assert.equal(toggle.disabled, false);
-  assert.equal(toggle.getAttribute('aria-disabled'), 'false');
   assert.deepEqual(harness.notifications, ['renderer.main.alerts.counting_mode_persistence_failed']);
 
   toggle.checked = false;
@@ -1619,9 +1638,7 @@ test('main renderer keeps Precise persistence retryable after a present bridge i
 
   assert.equal(persistCalls, 2);
   assert.equal(toggle.checked, true);
-  assert.equal(toggle.getAttribute('aria-checked'), 'true');
   assert.equal(toggle.disabled, false);
-  assert.equal(toggle.getAttribute('aria-disabled'), 'false');
   assert.deepEqual(harness.notifications, [
     'renderer.main.alerts.counting_mode_persistence_failed',
     'renderer.main.alerts.counting_mode_persistence_failed',
@@ -1928,6 +1945,54 @@ for (const scenario of [
   });
 }
 
+test('settings language change dispatches its refresh before reporting catalog degradation', async () => {
+  const events = [];
+  let loads = 0;
+  const harness = await createRendererHarness({
+    wpmControlsOverrides: { async loadPresets() {
+      loads += 1;
+      return { catalogFailure: loads === 1 ? 'none' : 'partial', selectionOutcome: { wpmChanged: true } };
+    } },
+    currentTextRuntimeOverrides: { requestDerivedRefresh() { events.push('refresh'); } },
+    notifyOverrides: { alert() { events.push('notice'); throw new Error('notice failed'); } },
+  });
+  events.length = 0;
+  await harness.subscriptions.settingsChanged({ language: 'es', modeConteo: 'preciso' });
+  assert.deepEqual(events, ['refresh', 'notice']);
+  assert.deepEqual(harness.errors.map(([message]) => message), ['Default preset catalog failure notice failed:']);
+});
+
+for (const operation of ['created', 'delete', 'restore']) {
+  test(`preset ${operation} dispatches the selection outcome before the catalog notice`, async () => {
+    const events = [];
+    const settingsSnapshot = { language: 'en' };
+    let startup = true;
+    const result = () => ({ catalogFailure: 'complete', selectionOutcome: { wpmChanged: true } });
+    const harness = await createRendererHarness({
+      presetValue: 'Selected',
+      wpmControlsOverrides: {
+        async loadPresets() { if (startup) { startup = false; return { selectionOutcome: null }; } return result(); },
+        async handlePresetCreated() { return result(); },
+      },
+      currentTextRuntimeOverrides: { requestTimeOnlyRefresh() { events.push('refresh'); } },
+      notifyOverrides: { alert() { events.push('notice'); throw new Error('notice failed'); } },
+      electronMethodOverrides: {
+        async requestDeletePreset() { return { ok: true, preferenceScopeId: 'en', settingsSnapshot }; },
+        async requestRestoreDefaults() { return { ok: true, preferenceScopeId: 'en', settingsSnapshot }; },
+      },
+    });
+    events.length = 0;
+    if (operation === 'created') {
+      await harness.subscriptions.presetCreated({ preset: { name: 'New' }, preferenceScopeId: 'en', settingsSnapshot });
+    } else {
+      harness.getElement(operation === 'delete' ? 'btnDeletePreset' : 'btnResetDefaultPresets').dispatch('click');
+      await flushAsyncWork();
+    }
+    assert.deepEqual(events, ['refresh', 'notice']);
+    assert.deepEqual(harness.errors.map(([message]) => message), ['Default preset catalog failure notice failed:']);
+  });
+}
+
 test('main renderer applies independent settings after a recoverable language transition failure', async () => {
   const transitionFailure = new Error('Cannot prepare Spanish translations');
   transitionFailure.rendererI18nTransition = {
@@ -2002,14 +2067,125 @@ test('main renderer retains brand-logo action admission after terminal i18n fail
   assert.equal(canAcceptBrandLinkAction(), true);
 });
 
-test('main renderer locks brand-logo controls when their optional owner is unavailable', async () => {
-  const harness = await createRendererHarness({ mainLogoLinksAvailable: false });
+for (const pending of [false, true]) {
+  test(`READY synchronizes and schedules settlement before notices with initial processing ${pending ? 'active' : 'inactive'}`, async () => {
+    const events = [];
+    const harness = await createRendererHarness({
+      deferStartupReady: true,
+      statusUiOverrides: { isCurrentTextAreaPendingActive: () => pending },
+      browserExtensionModalOverrides: { setInteractionLocked(locked) { events.push(['sync', locked]); } },
+      startupSplashOverrides: { remove() { events.push(['splash']); } },
+      requestAnimationFrameOverride() { events.push(['schedule']); },
+      electronMethodOverrides: {
+        async getCurrentTextProcessingState() {
+          return { ok: true, state: { active: pending, requestId: pending ? 1 : 0, sinceEpochMs: null, source: 'main', action: 'initial_load' } };
+        },
+        sendStartupSplashRemoved() { events.push(['ack']); },
+      },
+      wpmControlsOverrides: { async loadPresets() { return { catalogFailure: 'partial', selectionOutcome: null }; } },
+      notifyOverrides: {
+        toast() { events.push(['spellcheck']); throw new Error('toast failure'); },
+        alert() { events.push(['catalog']); throw new Error('alert failure'); },
+      },
+    });
+    await flushAsyncWork();
+    assert.deepEqual(harness.errors, []);
+    harness.subscriptions.spellcheckAvailabilityFailed();
+    events.length = 0;
+    await harness.completeStartupReady();
+    assert.deepEqual(events, [['sync', pending], ['splash'], ['ack'], ['schedule'], ['spellcheck'], ['catalog']]);
+    assert.deepEqual(harness.errors.map(([message]) => message), [
+      'Spellcheck availability notice failed:',
+      'Default preset catalog failure notice failed:',
+    ]);
+  });
+}
 
-  assert.equal(harness.getElement('devLogoLink').disabled, true);
-  assert.equal(harness.getElement('devLogoLink').getAttribute('aria-disabled'), 'true');
-  assert.equal(harness.getElement('kofiLogoLink').disabled, true);
-  assert.equal(harness.getElement('kofiLogoLink').getAttribute('aria-disabled'), 'true');
-  assert.equal(harness.errors.length, 0);
+test('READY synchronization failure reports before splash removal and acknowledgment', async () => {
+  const events = [];
+  let failSync = false;
+  const harness = await createRendererHarness({
+    deferStartupReady: true,
+    browserExtensionModalOverrides: { setInteractionLocked() { if (failSync) throw new Error('sync failed'); } },
+    startupSplashOverrides: { remove() { events.push('splash'); } },
+    electronMethodOverrides: {
+      sendStartupSplashRemoved() { events.push('ack'); },
+      reportRendererStartupFailure(payload) { events.push(payload.kind); },
+    },
+  });
+  await flushAsyncWork();
+  assert.deepEqual(harness.errors, []);
+  failSync = true;
+  await harness.completeStartupReady();
+  assert.deepEqual(events, ['renderer-core-ready']);
+  assert.deepEqual(harness.errors.map(([message]) => message), [
+    'Error synchronizing interaction state during renderer READY:',
+  ]);
+});
+
+test('required asynchronous preview initialization failure is reported', async () => {
+  const reports = [];
+  const previewError = new Error('preview failed');
+  const harness = await createRendererHarness({
+    deferStartupReady: true,
+    expectStartupError: true,
+    currentTextSelectorOverrides: { setPreviewSpoilerEnabled() { throw previewError; } },
+    electronMethodOverrides: { reportRendererStartupFailure(payload) { reports.push(payload.kind); } },
+  });
+  await flushAsyncWork();
+  assert.deepEqual(reports, ['required-initialization']);
+  assert.deepEqual(harness.errors, [['Error initializing renderer:', previewError]]);
+});
+
+test('optional app configuration failure retains default startup behavior', async () => {
+  const reports = [];
+  const harness = await createRendererHarness({
+    electronMethodOverrides: {
+      async getAppConfig() { throw new Error('optional config unavailable'); },
+      reportRendererStartupFailure(payload) { reports.push(payload.kind); },
+    },
+  });
+  assert.deepEqual(reports, []);
+  assert.equal(harness.getElement('startupSplash').removed, true);
+  assert.ok(harness.warnings.some(([message]) => /getAppConfig failed/.test(message)));
+});
+
+test('unmarked startup language exception uses the required startup owner', async () => {
+  const reports = [];
+  const transitionError = new Error('unexpected transition failure');
+  const harness = await createRendererHarness({
+    deferStartupReady: true,
+    expectStartupError: true,
+    transitionFailureLanguage: 'en',
+    transitionFailure: transitionError,
+    electronMethodOverrides: { reportRendererStartupFailure(payload) { reports.push(payload.kind); } },
+  });
+  await flushAsyncWork();
+  assert.deepEqual(reports, ['required-initialization']);
+  assert.deepEqual(harness.errors, [['Error initializing renderer:', transitionError]]);
+});
+
+test('main renderer reports missing resource opener integration before READY', async () => {
+  const reports = [];
+  await createRendererHarness({
+    missingResourceOpeners: true,
+    expectEarlyStartupFailure: true,
+    expectStartupError: true,
+    electronMethodOverrides: { reportRendererStartupFailure(payload) { reports.push(payload.kind); } },
+  });
+  assert.deepEqual(reports, ['required-initialization']);
+});
+
+test('main renderer reports required logo integration failure before READY', async () => {
+  const reports = [];
+  const harness = await createRendererHarness({
+    mainLogoLinksAvailable: false,
+    expectEarlyStartupFailure: true,
+    expectStartupError: true,
+    electronMethodOverrides: { reportRendererStartupFailure(payload) { reports.push(payload.kind); } },
+  });
+  assert.deepEqual(reports, ['required-initialization']);
+  assert.equal(harness.getElement('startupSplash').removed, false);
 });
 
 test('main renderer retains normal Runtime presentation and text ingestion after terminal i18n failure', async () => {
@@ -2113,6 +2289,9 @@ test('speed presets become visible with their localized accessible name after st
     ariaUpdate && ariaUpdate.options.ariaLabel,
     readRendererValue('en', 'renderer.main.aria.speed_presets')
   );
+  assert.equal(ariaUpdate.options.noResultsLabel, readRendererValue('en', 'renderer.main.speed.no_presets'));
+  await harness.subscriptions.settingsChanged({ language: 'es', modeConteo: 'preciso' });
+  assert.equal(harness.presetComboboxUpdates.at(-1).options.noResultsLabel, readRendererValue('es', 'renderer.main.speed.no_presets'));
 });
 
 test('main renderer delegates language refresh to each feature-owned active custom prompt', async () => {
@@ -2179,36 +2358,6 @@ test('Main temporary locks retain the open Browser Extension modal', async () =>
   assert.ok(harness.notifications.includes('renderer.main.alerts.modal_action_blocked'));
 });
 
-test('a Browser Extension translation failure closes an open modal and remains disabled', async () => {
-  let processing = false;
-  const harness = await createRendererHarness({
-    useRealBrowserExtensionModal: true,
-    statusUiOverrides: {
-      isProcessingModeActive: () => processing,
-      applyProcessingModeState(state) { processing = state.active; },
-    },
-  });
-  const trigger = harness.getElement('browserExtensionLogoLink');
-  const modal = harness.getElement('browserExtensionModal');
-  trigger.dispatch('click');
-  assert.equal(modal.getAttribute('aria-hidden'), 'false');
-  const title = harness.getElement('browserExtensionModalTitle');
-  Object.defineProperty(title, 'textContent', {
-    configurable: true,
-    get() { return ''; },
-    set() { throw new Error('extension translation failure'); },
-  });
-
-  await harness.subscriptions.settingsChanged({ language: 'es', modeConteo: 'preciso' });
-  assert.equal(modal.getAttribute('aria-hidden'), 'true');
-  assert.equal(trigger.disabled, true);
-  harness.subscriptions.textExtractionProcessingModeChanged({ active: true });
-  harness.subscriptions.textExtractionProcessingModeChanged({ active: false });
-  assert.equal(trigger.disabled, true);
-  trigger.dispatch('click');
-  assert.equal(modal.getAttribute('aria-hidden'), 'true');
-});
-
 test('terminal Main translation failure leaves an open Browser Extension modal available', async () => {
   const transitionFailure = new Error('Cannot restore renderer translations');
   transitionFailure.rendererI18nTransition = { hadEstablishedState: true, restorationFailed: true };
@@ -2227,71 +2376,16 @@ test('terminal Main translation failure leaves an open Browser Extension modal a
   assert.equal(trigger.disabled, false);
 });
 
-test('main renderer keeps the optional Browser Extension capability unavailable after translation failure', async () => {
-  const interactionLocks = [];
+test('main renderer reports required Browser Extension configuration failure before READY', async () => {
+  const reports = [];
   const harness = await createRendererHarness({
-    browserExtensionModalOverrides: {
-      applyTranslations() {
-        throw new Error('extension translation failure');
-      },
-      setInteractionLocked(value) {
-        interactionLocks.push(value);
-      },
-    },
+    browserExtensionModalOverrides: { configure() { throw new Error('configuration failed'); } },
+    expectEarlyStartupFailure: true,
+    expectStartupError: true,
+    electronMethodOverrides: { reportRendererStartupFailure(payload) { reports.push(payload.kind); } },
   });
-
-  assert.equal(interactionLocks.at(-1), true);
-  assert.equal(harness.getElement('browserExtensionLogoLink').disabled, false);
-  assert.equal(harness.errors.length, 0);
-});
-
-for (const failure of ['throws', 'missing']) {
-  test(`Browser Extension ${failure} configuration stays disabled across Main interaction-lock changes`, async () => {
-    const interactionLocks = [];
-    let processing = false;
-    const configure = failure === 'throws' ? () => { throw new Error('configuration failed'); } : undefined;
-    const harness = await createRendererHarness({
-      browserExtensionModalOverrides: {
-        configure,
-        setInteractionLocked(value) { interactionLocks.push(value); },
-      },
-      statusUiOverrides: {
-        isProcessingModeActive: () => processing,
-        applyProcessingModeState(state) { processing = state.active; },
-      },
-    });
-    assert.equal(interactionLocks.at(-1), true);
-    assert.ok(harness.warnings.some((args) => String(args[0]).includes(
-      failure === 'throws' ? 'BrowserExtensionModal.configure failed' : 'BrowserExtensionModal.configure unavailable'
-    )));
-
-    harness.subscriptions.textExtractionProcessingModeChanged({ active: true });
-    assert.equal(interactionLocks.at(-1), true);
-    harness.subscriptions.textExtractionProcessingModeChanged({ active: false });
-    assert.equal(interactionLocks.at(-1), true);
-    assert.ok(interactionLocks.every(Boolean));
-    assert.equal(harness.errors.length, 0);
-  });
-}
-
-test('configuration failure keeps the extension trigger disabled when its lock method is unavailable', async () => {
-  let processing = false;
-  const harness = await createRendererHarness({
-    browserExtensionModalOverrides: {
-      configure() { throw new Error('configuration failed'); },
-      setInteractionLocked: undefined,
-    },
-    statusUiOverrides: {
-      isProcessingModeActive: () => processing,
-      applyProcessingModeState(state) { processing = state.active; },
-    },
-  });
-  const trigger = harness.getElement('browserExtensionLogoLink');
-  assert.equal(trigger.disabled, true);
-  harness.subscriptions.textExtractionProcessingModeChanged({ active: true });
-  harness.subscriptions.textExtractionProcessingModeChanged({ active: false });
-  assert.equal(trigger.disabled, true);
-  assert.equal(harness.errors.length, 0);
+  assert.deepEqual(reports, ['required-initialization']);
+  assert.equal(harness.getElement('startupSplash').removed, false);
 });
 
 test('open Info Modal refresh uses the effective document language and preserves modal state safely', async () => {
@@ -2337,7 +2431,7 @@ test('open Info Modal refresh uses the effective document language and preserves
   assert.equal(harness.errors.length, 0);
 });
 
-test('main renderer enhances and binds Info Modal content after each completed render', async () => {
+test('main renderer binds Info Modal once and enhances each completed render', async () => {
   const harness = await createRendererHarness({
     async loadLocalizedDocument(_documentId, language) {
       return {
@@ -2364,7 +2458,7 @@ test('main renderer enhances and binds Info Modal content after each completed r
   ];
   const infoModalLinkCalls = harness.getInfoModalLinkCalls();
   assert.deepEqual(infoModalLinkCalls.enhancedContents, renderedContents);
-  assert.deepEqual(infoModalLinkCalls.boundContents, renderedContents);
+  assert.deepEqual(infoModalLinkCalls.boundContents, ['']);
   assert.equal(harness.errors.length, 0);
 });
 
@@ -2459,6 +2553,58 @@ test('main markup reaches primary controls before the fixed brand-link actions',
     /<(?:a|button|input|select|textarea)\b/i
   );
   assert.doesNotMatch(markup.slice(bodyEnd, textExtractionButtonStart), /\btabindex\s*=/i);
+});
+
+test('main landmark contains primary controls while dialogs and branding remain outside', () => {
+  const markup = fs.readFileSync(path.resolve(__dirname, '../../../public/index.html'), 'utf8');
+  const doc = new DOMParser({ errorHandler: { warning: () => {} } }).parseFromString(markup, 'text/html');
+  const main = Array.from(doc.getElementsByTagName('main'))
+    .find((element) => element.getAttribute('class') === 'app-container');
+  const dialogs = Array.from(doc.getElementsByTagName('div'))
+    .filter((element) => element.getAttribute('role') === 'dialog');
+  const branding = Array.from(doc.getElementsByTagName('div'))
+    .find((element) => element.getAttribute('class') === 'logo-container');
+  assert.ok(main);
+  assert.equal(main.parentNode.tagName, 'body');
+  assert.equal(main.getElementsByTagName('h1')[0].textContent, 'toT');
+  assert.ok(main.getElementsByTagName('section').length > 0);
+  assert.equal(doc.getElementById('resTime').tagName, 'output');
+  assert.equal(doc.getElementById('realWpmDisplay').parentNode.tagName, 'output');
+  for (const id of ['resWords', 'resChars', 'resCharsNoSpace']) {
+    const value = doc.getElementById(id);
+    assert.equal(value.tagName, 'dd');
+    assert.equal(doc.getElementById(`${id}Label`).tagName, 'dt');
+    assert.equal(value.parentNode.parentNode.tagName, 'dl');
+  }
+  assert.ok(dialogs.length > 0);
+  dialogs.forEach((dialog) => assert.equal(dialog.parentNode, main.parentNode));
+  assert.equal(branding.parentNode, main.parentNode);
+  dialogs.filter((dialog) => dialog.getAttribute('id') !== 'infoModal').forEach((dialog) => {
+    const title = doc.getElementById(dialog.getAttribute('aria-labelledby'));
+    assert.ok(title);
+    assert.equal(title.tagName, 'h1');
+    const panels = Array.from(dialog.getElementsByTagName('div'))
+      .filter((element) => element.getAttribute('role') === 'document');
+    assert.equal(panels.length, 0);
+  });
+  for (const [dialogId, descriptionId] of [
+    ['textExtractionRouteModal', 'textExtractionRouteModalMessage'],
+    ['textExtractionApplyModal', 'textExtractionApplyModalMessage'],
+    ['snapshotSaveTagsModal', 'snapshotSaveTagsModalMessage'],
+    ['snapshotTagManagerModal', 'snapshotTagManagerModalMessage'],
+  ]) {
+    const dialog = doc.getElementById(dialogId);
+    assert.equal(dialog.getAttribute('aria-describedby'), descriptionId);
+    assert.ok(Array.from(dialog.getElementsByTagName('p')).includes(doc.getElementById(descriptionId)));
+  }
+  const infoContent = doc.getElementById('infoModalContent');
+  assert.equal(infoContent.getAttribute('role'), 'document');
+  assert.notEqual(doc.getElementById('infoModalClose').parentNode, infoContent);
+  assert.equal(infoContent.parentNode.hasAttribute('role'), false);
+  assert.equal(doc.getElementById('textExtractionOcrActivationDisclosureModal')
+    .getAttribute('aria-describedby'), 'textExtractionOcrActivationDisclosureIntro');
+  ['readingTestEntryLanguageHeading', 'readingTestEntryTypeHeading', 'readingTestEntryDifficultyHeading']
+    .forEach((id) => assert.equal(doc.getElementById(id).tagName, 'h2'));
 });
 
 test('Editor launch lifecycle exposes, retranslates, and clears real live-region status text', async () => {

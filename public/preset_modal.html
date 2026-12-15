@@ -15,52 +15,66 @@
 </head>
 
 <body tabindex="-1">
-  <h1 id="presetHeading">Crear nuevo preset</h1>
+  <main>
+    <h1 id="presetHeading">Crear nuevo preset</h1>
 
-  <label id="presetNameLabel">
-    Nombre:
-    <input
-      id="presetName"
-      type="text"
-      placeholder="ej. 250wpm"
-      maxlength="20"
-    />
-  </label>
+    <form
+      id="presetForm"
+      novalidate
+    >
+      <label id="presetNameLabel">
+        Nombre:
+        <input
+          id="presetName"
+          type="text"
+          placeholder="ej. 250wpm"
+          maxlength="20"
+        />
+      </label>
 
-  <label id="presetWpmLabel">
-    WPM:
-    <input
-      id="presetWpm"
-      type="number"
-      min="10"
-      max="700"
-      value="200"
-    />
-  </label>
+      <label id="presetWpmLabel">
+        WPM:
+        <input
+          id="presetWpm"
+          type="number"
+          min="10"
+          max="700"
+          value="200"
+        />
+      </label>
 
-  <label id="presetDescriptionLabel">
-    Descripción:
-    <textarea
-      id="presetDesc"
-      maxlength="120"
-      placeholder="Descripción breve..."
-    ></textarea>
-  </label>
+      <label id="presetDescriptionLabel">
+        Descripción:
+        <textarea
+          id="presetDesc"
+          maxlength="120"
+          placeholder="Descripción breve..."
+          aria-describedby="charCount"
+        ></textarea>
+      </label>
 
-  <div id="charCount">120 caracteres restantes</div>
+      <output
+        id="charCount"
+        for="presetDesc"
+        aria-live="off"
+      >120 caracteres restantes</output>
 
-  <div class="hint">Los presets personalizados se guardan en la configuración del usuario.</div>
+      <p class="hint">Los presets personalizados se guardan en la configuración del usuario.</p>
 
-  <div class="buttons">
-    <button
-      id="btnCancel"
-      class="btn-standard"
-    >Cancelar</button>
-    <button
-      id="btnSave"
-      class="btn-standard"
-    >Guardar</button>
-  </div>
+      <div class="buttons">
+        <button
+          id="btnCancel"
+          class="btn-standard"
+          type="button"
+        >Cancelar</button>
+        <button
+          id="btnSave"
+          class="btn-standard"
+          type="submit"
+        >Guardar</button>
+      </div>
+    </form>
+  </main>
 
   <script src="js/log.js"></script>
   <script src="js/notify.js"></script>

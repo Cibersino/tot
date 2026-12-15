@@ -640,7 +640,7 @@ Estados de revisión recomendados:
       "interface_problem_title": {
         "es": "Problema con la interfaz",
         "en": "Interface problem"
-        // [PROPÓSITO] Título contextual compartido por los diálogos nativos de fallo de recursos requeridos o sincronización de la interfaz.
+        // [PROPÓSITO] Título contextual compartido por los diálogos nativos de fallo de recursos requeridos, sincronización o inicialización de la interfaz.
       },
       "renderer_i18n_failure_message": {
         "es": "La interfaz no pudo cargar sus recursos de idioma necesarios. La ventana se cerrará.",
@@ -650,6 +650,11 @@ Estados de revisión recomendados:
       "renderer_settings_listener_failure_message": {
         "es": "La interfaz no pudo establecer la sincronización necesaria con la configuración. La ventana se cerrará.",
         "en": "The interface could not establish the required settings synchronization. The window will close."
+      },
+      "reading_test_init_listener_failure_message": {
+        "es": "La ventana de la prueba de lectura no pudo recibir los datos necesarios para este paso. La ventana se cerrará.",
+        "en": "The reading test window could not receive the data needed for this step. The window will close."
+        // [PROPÓSITO] Diálogo nativo cuando la ventana de resultados o preguntas de la prueba de lectura no puede establecer la recepción de sus datos iniciales; se intenta cerrar esa ventana. No afirma que se hayan perdido la medición o respuestas ya admitidas.
       },
       "window_problem_title": {
         "es": "Problema con la ventana",
@@ -819,7 +824,12 @@ Estados de revisión recomendados:
 {
   "renderer": {
     "main": {
-      "selector_title": {
+      "selector_section_title": {
+        "es": "Texto y herramientas de lectura",
+        "en": "Text and reading tools"
+        // [PROPÓSITO] Encabezado accesible, oculto visualmente, de la sección de texto actual y herramientas de lectura.
+      },
+      "text_preview_title": {
         "es": "Primera y última parte del texto actual:",
         "en": "First and last part of the current text:"
         // [PROPÓSITO] Encabezado de la vista previa compacta del texto actual; muestra inicio y final, no el texto completo.
@@ -856,6 +866,11 @@ Estados de revisión recomendados:
           "en": "words per minute (WPM)"
           // [CONCEPTO_APP] velocidad de lectura; palabras por minuto (WPM)
           // [PROTEGIDO] `WPM`
+        },
+        "no_presets": {
+          "es": "No hay presets de velocidad disponibles",
+          "en": "No speed presets available"
+          // [PROPÓSITO] Estado del selector de velocidad cuando no contiene presets; no indica la causa.
         }
       },
       "results": {
@@ -872,20 +887,20 @@ Estados de revisión recomendados:
           // [PROTEGIDO] `⏱`
         },
         "words": {
-          "es": "Palabras: {n}",
-          "en": "Words: {n}"
+          "es": "Palabras: ",
+          "en": "Words: "
           // [PROPÓSITO] Label de cantidad de palabras del texto actual
           // [CONCEPTO_APP] texto actual
         },
         "chars_no_space": {
-          "es": "Caracteres (sin espacios): {n}",
-          "en": "Characters (no spaces): {n}"
+          "es": "Caracteres (sin espacios): ",
+          "en": "Characters (no spaces): "
           // [PROPÓSITO] Label de cantidad de caracteres sin espacio del texto actual
           // [CONCEPTO_APP] texto actual
         },
         "chars": {
-          "es": "Caracteres: {n}",
-          "en": "Characters: {n}"
+          "es": "Caracteres: ",
+          "en": "Characters: "
           // [PROPÓSITO] Label de cantidad de caracteres del texto actual
           // [CONCEPTO_APP] texto actual
         },
@@ -917,11 +932,6 @@ Estados de revisión recomendados:
           "es": "Velocidad:",
           "en": "Speed:"
           // [CONCEPTO_APP] Cronómetro; velocidad de lectura
-        },
-        "controls_label": {
-          "es": "Controles del cronómetro",
-          "en": "Stopwatch controls"
-          // [CONCEPTO_APP] Cronómetro
         }
       },
       "processing": {
@@ -1134,10 +1144,16 @@ Estados de revisión recomendados:
           "en": "Show a useful tip"
           // [PROPÓSITO] Muestra un toast en el idioma por defecto de la app: consejos, información, citas relacionadas con la app, datos curiosos relacionados.
         },
-        "crono_toggle": {
-          "es": "Iniciar o pausar cronómetro",
-          "en": "Start or pause stopwatch"
-          // [PROPÓSITO] Nombre accesible del control iconográfico.
+        "crono_start": {
+          "es": "Iniciar cronómetro",
+          "en": "Start stopwatch"
+          // [PROPÓSITO] Nombre accesible del control para iniciar o reanudar el cronómetro, en Main y Cronómetro Flotante.
+          // [CONCEPTO_APP] Cronómetro
+        },
+        "crono_pause": {
+          "es": "Pausar cronómetro",
+          "en": "Pause stopwatch"
+          // [PROPÓSITO] Nombre accesible del control para pausar el cronómetro, en Main y Cronómetro Flotante.
           // [CONCEPTO_APP] Cronómetro
         },
         "crono_reset": {
@@ -1196,21 +1212,11 @@ Estados de revisión recomendados:
           // [PROPÓSITO] Etiqueta accesible del selector de presets de WPM/velocidad de lectura.
           // [CONCEPTO_APP] preset de velocidad de lectura
         },
-        "crono_controls": {
-          "es": "Controles del cronómetro",
-          "en": "Stopwatch controls"
-          // [CONCEPTO_APP] Cronómetro
-        },
         "crono_display": {
           "es": "Indicador del cronómetro",
           "en": "Stopwatch display"
-          // [PROPÓSITO] Visualización del cronómetro.
+          // [PROPÓSITO] Nombre accesible compartido por el campo editable del cronómetro en Main y el indicador con rol timer del Cronómetro Flotante.
           // [CONCEPTO_APP] Cronómetro
-        },
-        "floating_window_group": {
-          "es": "Controles del Cronómetro Flotante",
-          "en": "Floating Stopwatch controls"
-          // [CONCEPTO_APP] Cronómetro Flotante
         }
       },
       "alerts": {
@@ -2493,6 +2499,7 @@ Estados de revisión recomendados:
       "title": {
         "es": "toT — Editor de Texto",
         "en": "toT — Text Editor"
+        // [PROPÓSITO] Nombre compartido del documento y del encabezado principal accesible del Editor de Texto.
         // [CONCEPTO_APP] Editor de Texto
         // [PROTEGIDO] `toT`
       },
@@ -2548,6 +2555,13 @@ Estados de revisión recomendados:
       "text_size_label": {
         "es": "Tamaño",
         "en": "Size"
+        // [PROPÓSITO] Etiqueta visible y fuente del nombre accesible del grupo de tamaño y de su valor.
+      },
+      "bottom_bar_label": {
+        "es": "Controles del editor",
+        "en": "Editor controls"
+        // [PROPÓSITO] Nombre accesible de la región de controles inferior del Editor de Texto.
+        // [CONCEPTO_APP] Editor de Texto
       },
       "decrease_text_size": {
         "es": "Reducir tamaño del texto",
@@ -2656,6 +2670,32 @@ Estados de revisión recomendados:
         "status_no_matches": {
           "es": "Sin coincidencias",
           "en": "No matches"
+        },
+        "status_searching": {
+          "es": "Buscando…",
+          "en": "Searching…"
+          // [PROPÓSITO] Estado de búsqueda todavía no completada en la barra Buscar del Editor de Texto.
+        },
+        "status_unavailable": {
+          "es": "Búsqueda no disponible",
+          "en": "Search unavailable"
+          // [PROPÓSITO] La búsqueda no pudo establecer un resultado disponible.
+        },
+        "status_match_position": {
+          "es": "Coincidencia {current} de {total}",
+          "en": "Match {current} of {total}"
+          // [PROPÓSITO] Texto accesible para el contador visual compacto de coincidencias.
+          // [VARIABLES] {current}: posición activa; {total}: número total de coincidencias.
+        },
+        "status_match_count_one": {
+          "es": "{count} coincidencia",
+          "en": "{count} match"
+          // [VARIABLES] {count}: número de coincidencias cuando no se conoce la posición activa.
+        },
+        "status_match_count": {
+          "es": "{count} coincidencias",
+          "en": "{count} matches"
+          // [VARIABLES] {count}: número de coincidencias cuando no se conoce la posición activa.
         },
         "status_empty_query": {
           "es": "Escribe para buscar",
@@ -3174,8 +3214,14 @@ Estados de revisión recomendados:
       "title": {
         "es": "toT — Editor de Tareas",
         "en": "toT — Task Editor"
+        // [PROPÓSITO] Título de la ventana y encabezado accesible de su contenido principal.
         // [CONCEPTO_APP] tarea
         // [PROTEGIDO] `toT`
+      },
+      "readings_title": {
+        "es": "Lecturas",
+        "en": "Readings"
+        // [PROPÓSITO] Encabezado accesible de la sección y nombre de la tabla de lecturas de la tarea.
       },
       "name": {
         "es": "Nombre",
@@ -3777,8 +3823,8 @@ Estados de revisión recomendados:
           "en": "Enter a positive whole number."
         },
         "formula": {
-          "es": "No se puede calcular el WPM con 00:00:00.",
-          "en": "WPM cannot be calculated from 00:00:00."
+          "es": "No se puede obtener un resultado válido con los valores ingresados.",
+          "en": "A valid result cannot be calculated from the entered values."
         }
       }
     },
@@ -3964,11 +4010,6 @@ Estados de revisión recomendados:
         "feedback_prefix": {
           "es": "Para reclamos:",
           "en": "For complaints:"
-        },
-        "summary_aria": {
-          "es": "Resumen del test",
-          "en": "Test summary"
-          // [PROPÓSITO] Nombre accesible (categoría `name`) de la región de resumen de preguntas (`.reading-test-questions__meta`); no hay un encabezado visible equivalente que pueda nombrarla.
         },
         "question_heading": {
           "es": "{number}. {prompt}",
@@ -4318,6 +4359,11 @@ Estados de revisión recomendados:
         // [PROPÓSITO] Nombre accesible del botón iconográfico que cierra el modal de información; no lleva tooltip visual redundante.
       },
       "media_lightbox": {
+        "open_aria": {
+          "es": "Ampliar imagen:",
+          "en": "Enlarge image:"
+          // [PROPÓSITO] Acción del botón que amplía una imagen del manual; se combina con el texto alternativo de la imagen para identificar el destino.
+        },
         "title": {
           "es": "Vista previa ampliada de captura de pantalla",
           "en": "Expanded screenshot preview"

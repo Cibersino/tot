@@ -1,7 +1,8 @@
 {
   "renderer": {
     "main": {
-      "selector_title": "已分析文字的開頭與結尾部分：",
+      "selector_section_title": "文字與閱讀工具",
+      "text_preview_title": "已分析文字的開頭與結尾部分：",
       "selector_empty": "（空）",
       "reading_tools": {
         "reading_speed_test": "閱讀速度測試",
@@ -9,22 +10,22 @@
       },
       "speed": {
         "title": "閱讀速度",
-        "wpm_label": "每分鐘詞數（WPM）"
+        "wpm_label": "每分鐘詞數（WPM）",
+        "no_presets": "沒有可用的閱讀速度預設值"
       },
       "results": {
         "title": "計數結果",
         "time_label": "⏱ 預估閱讀時間：",
-        "words": "詞數：{n}",
-        "chars_no_space": "字元數（不含空格）：{n}",
-        "chars": "字元數：{n}",
+        "words": "詞數：",
+        "chars_no_space": "字元數（不含空格）：",
+        "chars": "字元數：",
         "value_pending": "待處理...",
         "value_unavailable": "無法使用",
         "precise_mode": "精確模式"
       },
       "crono": {
         "title": "碼錶",
-        "speed": "速度：",
-        "controls_label": "碼錶控制項"
+        "speed": "速度："
       },
       "processing": {
         "current_text_waiting": "正在更新目前文字...",
@@ -67,7 +68,8 @@
         "reset_presets": "還原預設值",
         "text_time_calculator": "開啟快速計算器",
         "help_button": "顯示實用提示",
-        "crono_toggle": "啟動或暫停碼錶",
+        "crono_start": "啟動碼錶",
+        "crono_pause": "暫停碼錶",
         "crono_reset": "重設碼錶",
         "floating_window": "浮動視窗"
       },
@@ -81,9 +83,7 @@
         "wpm_input": "每分鐘詞數",
         "wpm_slider": "每分鐘詞數滑桿",
         "speed_presets": "速度預設值",
-        "crono_controls": "碼錶控制項",
-        "crono_display": "碼錶顯示",
-        "floating_window_group": "浮動視窗控制項"
+        "crono_display": "碼錶顯示"
       },
       "alerts": {
         "modal_action_blocked": "請完成或關閉目前的對話框或作業後再試一次。",
@@ -341,6 +341,7 @@
     },
     "editor": {
       "title": "toT — 完整文字",
+      "bottom_bar_label": "編輯器控制項",
       "placeholder": "在此輸入或貼上...",
       "textarea_aria": "編輯器文字",
       "calc_button": "計算/儲存",
@@ -379,6 +380,11 @@
         },
         "replace_timeout": "取代超時。請重試。",
         "status_no_matches": "沒有相符項",
+        "status_searching": "正在尋找…",
+        "status_unavailable": "無法尋找",
+        "status_match_position": "第 {current} 個相符項，共 {total} 個",
+        "status_match_count_one": "{count} 個相符項",
+        "status_match_count": "{count} 個相符項",
         "status_empty_query": "輸入內容以搜尋"
       },
       "alerts": {
@@ -514,6 +520,7 @@
     },
     "tasks": {
       "title": "toT — 任務",
+      "readings_title": "閱讀項目",
       "name": "名稱",
       "name_placeholder": "例如：閱讀計畫",
       "save_button": "儲存",
@@ -649,7 +656,7 @@
         "words": "輸入非負整數。",
         "time": "以 H+:MM:SS 格式輸入時間。",
         "wpm": "輸入正整數。",
-        "formula": "無法從 00:00:00 計算 WPM。"
+        "formula": "無法根據輸入的數值計算出有效結果。"
       }
     },
     "reading_test": {
@@ -694,7 +701,6 @@
         "random_value": "隨機作答的期望分數：{percentage}",
         "feedback_title": "回饋",
         "feedback_prefix": "申訴：",
-        "summary_aria": "測試摘要",
         "question_heading": "{number}. {prompt}",
         "incomplete_warning": "評估前必須回答所有問題。",
         "result_summary": "{total} 題中答對 {correct} 題（{percentage}）",
@@ -778,6 +784,7 @@
       "missing_content": "沒有可用於“{name}”的內容。",
       "close_aria": "關閉資訊",
       "media_lightbox": {
+        "open_aria": "放大圖片：",
         "title": "放大的螢幕截圖預覽",
         "close_aria": "關閉預覽"
       },

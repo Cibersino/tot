@@ -1,7 +1,8 @@
 {
   "renderer": {
     "main": {
-      "selector_title": "Första och sista delen av den analyserade texten:",
+      "selector_section_title": "Text och läsverktyg",
+      "text_preview_title": "Första och sista delen av den analyserade texten:",
       "selector_empty": "(tom)",
       "reading_tools": {
         "reading_speed_test": "Test av läshastighet",
@@ -9,29 +10,29 @@
       },
       "speed": {
         "title": "LÄSHASTIGHET",
-        "wpm_label": "ord per minut (WPM)"
+        "wpm_label": "ord per minut (WPM)",
+        "no_presets": "Inga förinställningar för läshastighet tillgängliga"
       },
       "results": {
         "title": "RÄKNERESULTAT",
         "time_label": "⏱ Uppskattad lästid: ",
-        "words": "Ord: {n}",
-        "chars_no_space": "Tecken (utan blanksteg): {n}",
-        "chars": "Tecken: {n}",
+        "words": "Ord: ",
+        "chars_no_space": "Tecken (utan blanksteg): ",
+        "chars": "Tecken: ",
         "value_pending": "väntar...",
         "value_unavailable": "inte tillgängligt",
         "precise_mode": "Precist läge"
       },
       "crono": {
         "title": "STOPPUR",
-        "speed": "Hastighet:",
-        "controls_label": "Stoppurskontroller"
+        "speed": "Hastighet:"
       },
       "processing": {
         "current_text_waiting": "Uppdaterar aktuell text...",
         "current_text_recount_waiting": "Beräknar om resultaten för aktuell text...",
         "current_text_waiting_startup": "Stabiliserar aktuell text...",
-        "current_text_waiting_editor": "Synkroniserar ändringar från Text Editor...",
-        "editor_loading": "Laddar Text Editor...",
+        "current_text_waiting_editor": "Synkroniserar ändringar från textredigeraren...",
+        "editor_loading": "Laddar textredigeraren...",
         "text_extraction_placeholder": "Extraherar text...",
         "text_extraction_preparing": "Förbereder extraheringsväg...",
         "text_extraction_cancellation_pending": "Avbrytning begärd. Vänta...",
@@ -53,7 +54,7 @@
         "overwrite_clipboard": "Ersätt aktuell text med urklippet",
         "append_clipboard": "Lägg till urklippet i slutet av aktuell text (ny rad)",
         "clipboard_repeat_count": "Antal inklistringar",
-        "edit": "Öppna fönstret med hela aktuella texten",
+        "edit": "Öppna textredigeraren",
         "clear": "Rensa aktuell text",
         "snapshot_load": "Läs in textsnapshot",
         "snapshot_save": "Spara aktuell text som snapshot",
@@ -67,7 +68,8 @@
         "reset_presets": "Återställ standardförinställningar",
         "text_time_calculator": "Öppna snabbkalkylator",
         "help_button": "Visa ett användbart tips",
-        "crono_toggle": "Starta eller pausa stoppuret",
+        "crono_start": "Starta stoppuret",
+        "crono_pause": "Pausa stoppuret",
         "crono_reset": "Nollställ stoppuret",
         "floating_window": "Flytande fönster"
       },
@@ -81,9 +83,7 @@
         "wpm_input": "Ord per minut",
         "wpm_slider": "Reglage för ord per minut",
         "speed_presets": "Hastighetsförinställningar",
-        "crono_controls": "Stoppurskontroller",
-        "crono_display": "Stoppursvisning",
-        "floating_window_group": "Kontroller för flytande fönster"
+        "crono_display": "Stoppursvisning"
       },
       "alerts": {
         "modal_action_blocked": "Slutför eller stäng den aktuella dialogrutan eller åtgärden och försök sedan igen.",
@@ -340,7 +340,8 @@
       }
     },
     "editor": {
-      "title": "toT — Fullständig text",
+      "title": "toT — Textredigeraren",
+      "bottom_bar_label": "Editorns kontroller",
       "placeholder": "Skriv eller klistra in här...",
       "textarea_aria": "Editorns text",
       "calc_button": "BERÄKNA/SPARA",
@@ -379,6 +380,11 @@
         },
         "replace_timeout": "Ersättningen tog för lång tid. Försök igen.",
         "status_no_matches": "Inga träffar",
+        "status_searching": "Söker…",
+        "status_unavailable": "Sökning inte tillgänglig",
+        "status_match_position": "Träff {current} av {total}",
+        "status_match_count_one": "{count} träff",
+        "status_match_count": "{count} träffar",
         "status_empty_query": "Skriv för att söka"
       },
       "alerts": {
@@ -514,6 +520,7 @@
     },
     "tasks": {
       "title": "toT — Uppgifter",
+      "readings_title": "Läsningar",
       "name": "Namn",
       "name_placeholder": "t.ex. Läsplan",
       "save_button": "Spara",
@@ -649,7 +656,7 @@
         "words": "Ange ett icke-negativt heltal.",
         "time": "Ange tiden i formatet H+:MM:SS.",
         "wpm": "Ange ett positivt heltal.",
-        "formula": "WPM kan inte beräknas från 00:00:00."
+        "formula": "Det går inte att beräkna ett giltigt resultat utifrån de angivna värdena."
       }
     },
     "reading_test": {
@@ -694,7 +701,6 @@
         "random_value": "Förväntat resultat vid slumpgissning: {percentage}",
         "feedback_title": "Feedback",
         "feedback_prefix": "För klagomål:",
-        "summary_aria": "Testsammanfattning",
         "question_heading": "{number}. {prompt}",
         "incomplete_warning": "Alla frågor måste besvaras innan utvärdering.",
         "result_summary": "{correct} av {total} rätt ({percentage})",
@@ -778,6 +784,7 @@
       "missing_content": "Inget innehåll finns tillgängligt för '{name}'.",
       "close_aria": "Stäng information",
       "media_lightbox": {
+        "open_aria": "Förstora bilden:",
         "title": "Förstorad förhandsvisning av skärmbild",
         "close_aria": "Stäng förhandsvisning"
       },

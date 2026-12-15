@@ -37,7 +37,7 @@ function createElement(id = '') {
   };
 }
 
-function loadInfoModalHarness({ loadLocalizedDocument, fetchText, electronAPI = {} } = {}) {
+function loadInfoModalHarness({ loadLocalizedDocument, fetchText, electronAPI = {}, linksOverride } = {}) {
   let language = 'en';
   let topModal = null;
   const errors = [];
@@ -109,11 +109,11 @@ function loadInfoModalHarness({ loadLocalizedDocument, fetchText, electronAPI = 
   };
   const window = {
     AppConstants: { DEFAULT_LANG: 'en' },
-    InfoModalLinks: {
+    InfoModalLinks: linksOverride === undefined ? {
       applyTranslations() { linkCalls.translations += 1; },
       bindInfoModalLinks() { linkCalls.bind += 1; },
       enhanceInfoModalScreenshots() { linkCalls.enhance += 1; },
-    },
+    } : linksOverride,
     Notify: {
       activateModalFocus(_modal, { initialFocus }) {
         focusCalls.activate += 1;
@@ -180,8 +180,53 @@ function loadInfoModalHarness({ loadLocalizedDocument, fetchText, electronAPI = 
     setLanguage(value) { language = value; },
     setContentFocus() { document.activeElement = contentFocus; },
     warnings,
+    window,
   };
 }
+
+test('InfoModal keeps documents unavailable after integration failure', async () => {
+  for (const linksOverride of [
+    null,
+    { bindInfoModalLinks() {}, enhanceInfoModalScreenshots() {} },
+    {
+      bindInfoModalLinks() { throw new Error('observer setup failed'); },
+      enhanceInfoModalScreenshots() {},
+      applyTranslations() {},
+    },
+  ]) {
+    const harness = loadInfoModalHarness({ linksOverride });
+    await harness.api.open('instrucciones');
+    assert.equal(harness.getElement('infoModal').getAttribute('aria-label'), 'Instructions');
+    assert.equal(harness.getElement('infoModalContent').innerHTML,
+      '<p class="info-modal-message">renderer.info.missing_content:Instructions</p>');
+    harness.window.InfoModalLinks = {
+      bindInfoModalLinks() { throw new Error('unexpected retry'); },
+      enhanceInfoModalScreenshots() {},
+      applyTranslations() { throw new Error('unestablished translation owner'); },
+    };
+    harness.setLanguage('es');
+    harness.api.applyTranslations();
+    assert.equal(harness.getElement('infoModal').getAttribute('aria-label'), 'Instrucciones');
+    await flushAsyncWork();
+    assert.equal(harness.getElement('infoModalContent').innerHTML,
+      '<p class="info-modal-message">renderer.info.missing_content:Instrucciones</p>');
+    harness.getElement('infoModalClose').dispatch('click');
+    await harness.api.open('instrucciones');
+    assert.equal(harness.documentRequests.length, 0);
+    assert.equal(harness.warnings.filter((args) => String(args[0]).includes('integration failed')).length, 1);
+  }
+});
+
+test('InfoModal propagates translation failures from the established integration', () => {
+  const harness = loadInfoModalHarness({
+    linksOverride: {
+      bindInfoModalLinks() {},
+      enhanceInfoModalScreenshots() {},
+      applyTranslations() { throw new Error('translation application failed'); },
+    },
+  });
+  assert.throws(() => harness.api.applyTranslations(), /translation application failed/);
+});
 
 test('InfoModal does not focus its controls while a nested modal is active', async () => {
   const harness = loadInfoModalHarness({
@@ -223,6 +268,7 @@ test('InfoModal owns localized manual rendering, focus lifecycle, and language r
   const content = harness.getElement('infoModalContent');
   const close = harness.getElement('infoModalClose');
   assert.equal(modal.getAttribute('aria-hidden'), 'false');
+  assert.equal(modal.getAttribute('aria-label'), 'Instructions');
   assert.equal(content.innerHTML, '<article>en manual</article>');
   assert.equal(content.getAttribute('lang'), 'en');
   assert.equal(content.getAttribute('dir'), 'ltr');
@@ -236,6 +282,7 @@ test('InfoModal owns localized manual rendering, focus lifecycle, and language r
   const closeFocusBeforeRefresh = close.focusCount;
   harness.setLanguage('es');
   harness.api.applyTranslations();
+  assert.equal(modal.getAttribute('aria-label'), 'Instrucciones');
   await flushAsyncWork();
   await flushAsyncWork();
 
@@ -285,6 +332,7 @@ test('InfoModal ignores unsupported keys and invalidates a stale document render
   assert.equal(harness.getElement('infoModal').getAttribute('aria-hidden'), null);
 
   const pendingOpen = harness.api.open('instrucciones');
+  assert.equal(harness.getElement('infoModal').getAttribute('aria-label'), 'Instructions');
   await flushAsyncWork();
   harness.getElement('infoModalClose').dispatch('click');
   resolveDocument({ html: '<article>stale content</article>', language: 'en' });
@@ -307,6 +355,7 @@ test('InfoModal displays the localized missing-content state when RendererI18n c
 
   await harness.api.open('instrucciones');
 
+  assert.equal(harness.getElement('infoModal').getAttribute('aria-label'), 'Instructions');
   assert.equal(
     harness.getElement('infoModalContent').innerHTML,
     '<p class="info-modal-message">renderer.info.missing_content:Instructions</p>'

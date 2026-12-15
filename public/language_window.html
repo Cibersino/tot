@@ -14,26 +14,20 @@
 </head>
 
 <body tabindex="-1">
-  <div
-    class="center"
-    role="dialog"
-    aria-labelledby="lang-title"
-  >
+  <main class="center">
     <h1 id="lang-title"><span lang="es">Seleccione idioma</span> / <span lang="en">Select language</span></h1>
 
     <div class="langs">
-      <div
-        id="lang-filter-label"
+      <label
         class="language-visually-hidden"
+        for="langFilter"
       >
         <span lang="es">Buscar idioma</span> / <span lang="en">Search language</span>
-      </div>
+      </label>
       <input
         id="langFilter"
         type="text"
         placeholder="Buscar / Search"
-        aria-labelledby="lang-filter-label"
-        aria-controls="langList"
         autocomplete="off"
       />
       <div
@@ -45,16 +39,14 @@
       <div
         id="langList"
         class="lang-list"
-        role="listbox"
-        aria-labelledby="lang-list-label"
       ></div>
     </div>
 
     <div class="note">
-      <div>
+      <p class="note-message">
         <span lang="es">¿Viste un error? ¡Únete para corregir o sumar más idiomas!</span><br />
         <span lang="en">Found an error? Join us to fix or add more languages!</span>
-      </div>
+      </p>
       <div
         id="statusLine"
         class="status"
@@ -82,7 +74,7 @@
         </span>
       </div>
     </div>
-  </div>
+  </main>
 
   <script src="js/log.js"></script>
   <script src="language_window.js"></script>

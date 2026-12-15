@@ -9,6 +9,13 @@ const {
 
 function loadFreshReadingTestSessionWindows(t, electronOverrides = null) {
   const modulePath = path.resolve(__dirname, '../../../electron/reading_test_session_windows.js');
+  const protectionPath = require.resolve('../../../electron/navigation_protection');
+  const originalProtection = require.cache[protectionPath];
+  require.cache[protectionPath] = { id: protectionPath, filename: protectionPath, loaded: true, exports: { createWindow: (Window, options) => new Window(options) } };
+  t.after(() => {
+    if (originalProtection) require.cache[protectionPath] = originalProtection;
+    else delete require.cache[protectionPath];
+  });
   t.after(installElectronModuleMock(electronOverrides));
   delete require.cache[require.resolve(modulePath)];
   return require(modulePath);
@@ -270,6 +277,21 @@ test('openReadingSessionWindows retains a lifecycle failure when its disposal re
   });
 });
 
+test('question and result window construction failures settle without registering a window', async (t) => {
+  const windows = loadFreshReadingTestSessionWindows(t, {
+    BrowserWindow: function BrowserWindowDouble() { throw new Error('construction failed'); },
+  });
+  let registrations = 0;
+  const options = {
+    resolveMainWindow: () => createWindowDouble(),
+    log: { warn() {} },
+    onWindowCreated() { registrations += 1; },
+  };
+  assert.deepEqual(await windows.openQuestionsWindow([], options), { ok: false, code: 'QUESTIONS_WINDOW_CREATE_FAILED' });
+  assert.deepEqual(await windows.openResultWindow({}, options), { ok: false, code: 'RESULT_WINDOW_CREATE_FAILED' });
+  assert.equal(registrations, 0);
+});
+
 test('question and result modal windows register while live and deregister on close', async (t) => {
   const questionsWin = createModalWindowDouble();
   const resultWin = createModalWindowDouble();
@@ -296,7 +318,6 @@ test('question and result modal windows register while live and deregister on cl
     ...commonOptions,
     questionsWindowPreload: 'questions-preload.js',
     questionsWindowHtml: 'questions.html',
-    developerEmail: 'support@example.test',
   });
   assert.deepEqual(lifecycle, [['created', questionsWin]]);
   questionsWin.emit('ready-to-show');
@@ -356,7 +377,6 @@ test('question and result modal windows ignore and diagnose throwing optional li
     ...commonOptions,
     questionsWindowPreload: 'questions-preload.js',
     questionsWindowHtml: 'questions.html',
-    developerEmail: 'support@example.test',
   });
   questionsWin.emit('ready-to-show');
   await new Promise((resolve) => setImmediate(resolve));
@@ -395,7 +415,7 @@ test('questions window shows at ready-to-show and sends after document load in e
     const windows = loadFreshReadingTestSessionWindows(t, { BrowserWindow: function BrowserWindowDouble() { return win; } });
     const questions = [{ id: 'q1' }];
     const result = windows.openQuestionsWindow(questions, {
-      resolveMainWindow: () => createWindowDouble(), log: { warn() {} }, developerEmail: 'support@example.test',
+      resolveMainWindow: () => createWindowDouble(), log: { warn() {} },
     });
     if (loadFirst) {
       resolveLoad();
@@ -409,7 +429,7 @@ test('questions window shows at ready-to-show and sends after document load in e
       resolveLoad();
     }
     await new Promise((resolve) => setImmediate(resolve));
-    assert.deepEqual(win.getSent(), [{ channel: 'reading-test-questions-init', payload: { developerEmail: 'support@example.test', questions } }]);
+    assert.deepEqual(win.getSent(), [{ channel: 'reading-test-questions-init', payload: { questions } }]);
     win.emit('closed');
     assert.deepEqual(await result, { ok: true });
   }

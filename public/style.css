@@ -187,7 +187,8 @@ body {
 }
 
 /* Shared primitives */
-.section-title {
+.section-title,
+.text-preview-title {
   margin: 0 0 4px;
   padding: 0;
   font-weight: 600;
@@ -214,8 +215,7 @@ body {
 }
 
 /* Shared section surfaces */
-.app-container>section,
-.app-container>aside {
+.app-container>section {
   flex: 0 0 auto;
   padding: 4px;
   border: 1px solid var(--section-border);
@@ -331,9 +331,14 @@ body {
   transition: opacity 120ms ease, filter 120ms ease, transform 120ms ease;
 }
 
-.logo-link:hover {
+.logo-link:hover:where(:not(:disabled)) {
   opacity: 0.8;
   filter: saturate(1.12) brightness(0.92);
+}
+
+.logo-link:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .logo-link--dev,
@@ -366,7 +371,10 @@ body {
 .text-extraction-pdf-options-modal-selected-count[hidden],
 .text-extraction-pdf-options-modal-keep-option[hidden],
 .text-extraction-pdf-options-modal-validation[hidden],
-.text-extraction-apply-modal-saved-pdf[hidden] {
+.text-extraction-apply-modal-saved-pdf[hidden],
+.text-extraction-batch-plan-page-scope-range-grid[hidden],
+.text-extraction-single-file-heavy-modal-details-actions[hidden],
+.reading-test-entry-modal-group[hidden] {
   display: none;
 }
 
@@ -416,7 +424,7 @@ body {
 
 /* Combobox presentation is shared; feature popup heights and states remain local. */
 /* Preset popup height is independently sized for preset-option browsing. */
-.presets-combobox .renderer-combobox__listbox {
+.presets-combobox .renderer-combobox__popup {
   max-height: 160px;
 }
 
@@ -541,7 +549,7 @@ body {
   gap: 12px;
 }
 
-.framed-dialog__header h2 {
+.framed-dialog__header h1 {
   margin: 0;
   font-size: var(--font-size-9);
   font-weight: 600;
@@ -885,6 +893,7 @@ pre#textPreview .preview-fragment--empty {
 }
 
 .big-time {
+  display: block;
   font-weight: 700;
   font-size: var(--font-size-10);
   font-variant-numeric: tabular-nums;
@@ -935,6 +944,7 @@ pre#textPreview .preview-fragment--empty {
 
 /* Results list */
 .result-list {
+  margin: 0;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -942,6 +952,14 @@ pre#textPreview .preview-fragment--empty {
   min-width: 0;
   font-size: var(--font-size-5);
   font-variant-numeric: tabular-nums;
+}
+
+.result-list dt,
+.result-list dd {
+  display: inline;
+  margin: 0;
+  /* Keep labels and values in the same bidi context as the original metric text. */
+  unicode-bidi: normal;
 }
 
 /* Toggle wrapper */
@@ -1079,7 +1097,6 @@ pre#textPreview .preview-fragment--empty {
   font-family: var(--font-reading);
 }
 
-.info-modal-accessible-title,
 .main-accessible-title,
 .main-accessible-description {
   position: absolute;
@@ -1280,9 +1297,23 @@ pre#textPreview .preview-fragment--empty {
   margin: 0 auto;
 }
 
+.info-media-open {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  cursor: zoom-in;
+}
+
 .info-modal-content .instrucciones-media img {
   max-height: 280px;
-  cursor: zoom-in;
 }
 
 /* The media lightbox stacks above the info modal that launches it. */
@@ -1593,12 +1624,12 @@ body.text-extraction-drop-active .app-container {
 }
 
 /* Route popup height is independently sized for route choices. */
-.text-extraction-batch-plan-route-combobox .renderer-combobox__listbox {
+.text-extraction-batch-plan-route-combobox .renderer-combobox__popup {
   max-height: 160px;
 }
 
 /* Unit popup height is independently sized for unit choices. */
-.text-extraction-batch-plan-unit-combobox .renderer-combobox__listbox {
+.text-extraction-batch-plan-unit-combobox .renderer-combobox__popup {
   max-height: 160px;
 }
 
@@ -1821,7 +1852,7 @@ body.text-extraction-drop-active .app-container {
   color: var(--warning-text);
 }
 
-.text-extraction-batch-final-unit h3 {
+.text-extraction-batch-final-unit h2 {
   margin: 0;
   font-size: var(--font-size-9);
 }
@@ -2058,7 +2089,7 @@ body.text-extraction-drop-active .app-container {
 }
 
 /* Snapshot tag popup height is independently sized for editable tag results. */
-.snapshot-save-tags-combobox .renderer-combobox__listbox {
+.snapshot-save-tags-combobox .renderer-combobox__popup {
   max-height: var(--snapshot-save-tags-popup-max-height);
 }
 
@@ -2125,7 +2156,7 @@ body.text-extraction-drop-active .app-container {
   flex-wrap: wrap;
 }
 
-.snapshot-tag-manager-category-header h3 {
+.snapshot-tag-manager-category-header h2 {
   margin: 0;
   font-size: var(--font-size-8);
   font-weight: 600;
@@ -2306,12 +2337,6 @@ body.text-extraction-drop-active .app-container {
   color: var(--link-resource-hover);
 }
 
-.reading-test-entry-modal-link[aria-disabled="true"] {
-  pointer-events: none;
-  opacity: 0.6;
-  cursor: default;
-}
-
 .reading-test-entry-modal-groups {
   display: grid;
   gap: 12px;
@@ -2332,7 +2357,7 @@ body.text-extraction-drop-active .app-container {
   gap: 12px;
 }
 
-.reading-test-entry-modal-group h3 {
+.reading-test-entry-modal-group h2 {
   margin: 0;
   font-size: var(--font-size-9);
   font-weight: 600;

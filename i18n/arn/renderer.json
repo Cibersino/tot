@@ -1,7 +1,8 @@
 {
   "renderer": {
     "main": {
-      "selector_title": "Wünne ka afkechi trokiñ wirin:",
+      "selector_section_title": "Wirin ka chillkatun küdawkawe",
+      "text_preview_title": "Wünne ka afkechi trokiñ wirin:",
       "selector_empty": "(welli)",
       "reading_tools": {
         "reading_speed_test": "Chillkatun ñi matun pepilun",
@@ -9,22 +10,22 @@
       },
       "speed": {
         "title": "LEF CHILLKATUN",
-        "wpm_label": "dungu kiñe minuto mu (WPM)"
+        "wpm_label": "dungu kiñe minuto mu (WPM)",
+        "no_presets": "Ngelay lef chillkatun preset"
       },
       "results": {
         "title": "CHUMTEN MÜLEY",
         "time_label": "⏱ Chillkatun antü: ",
-        "words": "Dungu: {n}",
-        "chars_no_space": "Wirintun welli ngelulu: {n}",
-        "chars": "Wirin: {n}",
+        "words": "Dungu: ",
+        "chars_no_space": "Wirintun welli ngelulu: ",
+        "chars": "Wirin: ",
         "value_pending": "ngüman...",
         "value_unavailable": "no nielay",
         "precise_mode": "Rüf rakiduam"
       },
       "crono": {
         "title": "ÜNGÜMWE",
-        "speed": "Lef:",
-        "controls_label": "Üngümwe küzawtuwe"
+        "speed": "Lef:"
       },
       "processing": {
         "current_text_waiting": "Current text updatekünuwküley...",
@@ -67,7 +68,8 @@
         "reset_presets": "Wiño elual preset müyey",
         "text_time_calculator": "Nülan pürüm rakin",
         "help_button": "Pengelün kellu dungu",
-        "crono_toggle": "Amulal kam mütüntual üngümwe",
+        "crono_start": "Llitun üngümwe",
+        "crono_pause": "Katrün üngümwe pichi antü",
         "crono_reset": "Wiño püneal üngümwe",
         "floating_window": "Üngümwe weñyefe"
       },
@@ -81,9 +83,7 @@
         "wpm_input": "Dungu kiñe minuto mu",
         "wpm_slider": "WPM slider",
         "speed_presets": "Lef preset",
-        "crono_controls": "Üngümwe küzawtuwe",
-        "crono_display": "Üngümwe pengelün",
-        "floating_window_group": "Ventana weñyefe küzawtuwe"
+        "crono_display": "Üngümwe pengelün"
       },
       "alerts": {
         "modal_action_blocked": "Afelnge kam nürüfünge tüfachi diálogo kam küdaw, feymew wiño fementunge.",
@@ -341,6 +341,7 @@
     },
     "editor": {
       "title": "toT — Kom wirin",
+      "bottom_bar_label": "Wirin azümwe küzawtuwe",
       "placeholder": "Wiringe faw...",
       "textarea_aria": "Wirin azümwe ñi wirin",
       "calc_button": "CALC/SAVE",
@@ -379,6 +380,11 @@
         },
         "replace_timeout": "Alüñmay ti llowtugen. Wiño pepi deumange.",
         "status_no_matches": "Chem no rume kintulay",
+        "status_searching": "Kintuley…",
+        "status_unavailable": "Pepi kintulay",
+        "status_match_position": "Wirin pengelu {current}, kom {total}",
+        "status_match_count_one": "Wirin pengelu: {count}",
+        "status_match_count": "Wirin pengelu: {count}",
         "status_empty_query": "Wiringe kintuael"
       },
       "alerts": {
@@ -514,6 +520,7 @@
     },
     "tasks": {
       "title": "toT — Tareas",
+      "readings_title": "Chillkatun",
       "name": "Üi",
       "name_placeholder": "Eymi: Chillkatun plan",
       "save_button": "Elkünun",
@@ -649,7 +656,7 @@
         "words": "0 kam doy fütra rakin koneltu.",
         "time": "Antü H+:MM:SS az mew koneltu.",
         "wpm": "0 mew doy fütra rakin koneltu.",
-        "formula": "WPM no pepi rakiñmawün 00:00:00 mew."
+        "formula": "Tüfachi koneltuchi rakin mew küme resultado pepi rakinglelay."
       }
     },
     "reading_test": {
@@ -694,7 +701,6 @@
         "random_value": "{percentage} küme llowün tripayafuy kisu",
         "feedback_title": "Feedback",
         "feedback_prefix": "Düngual:",
-        "summary_aria": "Chillkatun test ñi resumen",
         "question_heading": "{number}. {prompt}",
         "incomplete_warning": "Llowkeaymi kom ramtun petu kintual chumngechi tripay.",
         "result_summary": "{correct} ñi {total} küme tripachi ({percentage})",
@@ -778,6 +784,7 @@
       "missing_content": "Ngelay chi dungu '{name}'.",
       "close_aria": "Kimün nürüf",
       "media_lightbox": {
+        "open_aria": "Füchakünun adentun:",
         "title": "Fütra wünen pen",
         "close_aria": "Wünen pen nürüf"
       },

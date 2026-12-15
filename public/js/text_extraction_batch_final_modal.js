@@ -105,7 +105,6 @@
 
   function setElementVisibility(element, isVisible) {
     element.hidden = isVisible !== true;
-    element.setAttribute('aria-hidden', isVisible === true ? 'false' : 'true');
   }
 
   function hasSavedSnapshots(report) {
@@ -338,7 +337,7 @@
     const section = createDomElement('section', {
       className: 'text-extraction-batch-final-unit',
     });
-    section.appendChild(createDomElement('h3', {
+    section.appendChild(createDomElement('h2', {
       textContent: unit.unitTitle,
     }));
     (Array.isArray(unit.inputs) ? unit.inputs : []).forEach((input, inputIndex) => {

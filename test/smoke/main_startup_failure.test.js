@@ -315,8 +315,8 @@ for (const {
     : successfulStartup
     ? 'continues after a non-terminal startup report is ignored'
     : dialogFails
-    ? 'continues after native-dialog failure, settles initial processing, persists, and quits'
-    : 'discloses, settles initial processing, persists, and quits';
+    ? 'continues after native-dialog failure, persists, and quits'
+    : 'discloses, persists, and quits';
   test(`main startup ${scenario} failure ${expectedLifecycle}`, async (t) => {
     const userDataDir = createTestTempDir(`main-startup-${scenario}`);
     t.after(() => fs.rmSync(userDataDir, { recursive: true, force: true }));
@@ -451,7 +451,7 @@ for (const {
       assert.ok(result.stdout.indexOf(`TOT_MAIN_STARTUP_FAILURE_QUIT:${scenario}`)
         < result.stdout.indexOf('TOT_MAIN_STARTUP_FAILURE_PROCESSING_RESOLVE:{"requestId":2'));
     } else if (!closedBeforeLoadFailure && !earlyStartupFailure && !settingsStartupFailure && !snapshotTagStartupFailure && !registrationStartupFailure && !normalStartup && !successfulStartup) {
-      assert.match(result.stdout, /TOT_MAIN_STARTUP_FAILURE_PROCESSING_RESOLVE:\{"requestId":1,"ok":false\}/);
+      assert.doesNotMatch(result.stdout, /TOT_MAIN_STARTUP_FAILURE_PROCESSING_RESOLVE:\{"requestId":1,"ok":false\}/);
     }
     if (earlyStartupFailure || settingsStartupFailure || snapshotTagStartupFailure || registrationStartupFailure) {
       assert.doesNotMatch(result.stdout, /TOT_MAIN_STARTUP_FAILURE_PROCESSING_RESOLVE:/);

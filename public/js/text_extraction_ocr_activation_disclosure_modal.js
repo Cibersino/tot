@@ -12,13 +12,9 @@
 
 (() => {
   // =============================================================================
-  // Imports / logger
+  // Renderer dependencies
   // =============================================================================
 
-  if (typeof window.getLogger !== 'function') {
-    throw new Error('[text-extraction-ocr-activation-disclosure-modal] window.getLogger unavailable; cannot continue');
-  }
-  const log = window.getLogger('text-extraction-ocr-activation-disclosure-modal');
   if (!window.RendererI18n || typeof window.RendererI18n.tRenderer !== 'function') {
     throw new Error('[text-extraction-ocr-activation-disclosure-modal] RendererI18n.tRenderer unavailable; cannot continue');
   }
@@ -76,26 +72,6 @@
     panel.dir = direction;
   }
 
-  async function openPrivacyPolicy() {
-    const api = window.electronAPI;
-    if (!api || typeof api.openAppDoc !== 'function') {
-      log.warn('openAppDoc unavailable; OCR activation disclosure privacy link cannot open.');
-      return false;
-    }
-
-    try {
-      const result = await api.openAppDoc('privacy-policy');
-      if (!result || result.ok !== true) {
-        log.warn('openAppDoc("privacy-policy") failed (ignored):', result);
-        return false;
-      }
-      return true;
-    } catch (error) {
-      log.warn('openAppDoc("privacy-policy") request failed (ignored):', error);
-      return false;
-    }
-  }
-
   function applyModalCopy() {
     title.textContent = tRenderer('renderer.text_extraction.ocr_activation_disclosure.title');
     intro.textContent = tRenderer('renderer.text_extraction.ocr_activation_disclosure.intro');
@@ -138,6 +114,7 @@
         btnClose.removeEventListener('click', onCancel);
         backdrop.removeEventListener('click', onCancel);
         privacyLink.removeEventListener('click', onPrivacyClick);
+        privacyLink.removeEventListener('auxclick', onPrivacyAuxClick);
         window.removeEventListener('keydown', onWindowKeyDown);
         window.removeEventListener('text-extraction-termination-attempt', onCancel);
         modal.setAttribute('aria-hidden', 'true');
@@ -153,10 +130,11 @@
 
       const onProceed = () => finish(true);
       const onCancel = () => finish(false);
+      const onPrivacyAuxClick = (ev) => { if (ev.button === 1) ev.preventDefault(); };
       const onPrivacyClick = async (ev) => {
         ev.preventDefault();
-        const opened = await openPrivacyPolicy();
-        if (!opened && !settled) {
+        const result = await window.ResourceOpeners.openAppDoc(window.electronAPI, privacyLink.getAttribute('href').slice('appdoc:'.length));
+        if (!result.ok && !settled) {
           window.Notify.alert('renderer.info.appdoc.error');
         }
       };
@@ -170,6 +148,7 @@
       btnCancel.addEventListener('click', onCancel);
       btnClose.addEventListener('click', onCancel);
       backdrop.addEventListener('click', onCancel);
+      privacyLink.addEventListener('auxclick', onPrivacyAuxClick);
       privacyLink.addEventListener('click', onPrivacyClick);
       window.addEventListener('keydown', onWindowKeyDown);
       window.addEventListener('text-extraction-termination-attempt', onCancel);

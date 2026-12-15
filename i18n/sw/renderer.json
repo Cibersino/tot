@@ -1,7 +1,8 @@
 {
   "renderer": {
     "main": {
-      "selector_title": "Sehemu ya kwanza na ya mwisho ya maandishi ya sasa:",
+      "selector_section_title": "Maandishi na zana za kusoma",
+      "text_preview_title": "Sehemu ya kwanza na ya mwisho ya maandishi ya sasa:",
       "selector_empty": "(tupu)",
       "reading_tools": {
         "reading_speed_test": "Jaribio la kasi ya kusoma",
@@ -9,22 +10,22 @@
       },
       "speed": {
         "title": "KASI YA KUSOMA",
-        "wpm_label": "maneno kwa dakika (WPM)"
+        "wpm_label": "maneno kwa dakika (WPM)",
+        "no_presets": "Hakuna preseti za kasi ya kusoma"
       },
       "results": {
         "title": "MATOKEO YA HESABU",
         "time_label": "⏱ Muda wa kusoma: ",
-        "words": "Maneno: {n}",
-        "chars_no_space": "Vibambo (bila nafasi): {n}",
-        "chars": "Vibambo: {n}",
+        "words": "Maneno: ",
+        "chars_no_space": "Vibambo (bila nafasi): ",
+        "chars": "Vibambo: ",
         "value_pending": "inasubiri...",
         "value_unavailable": "haipatikani",
         "precise_mode": "Hali ya usahihi"
       },
       "crono": {
         "title": "KIPIMA MUDA",
-        "speed": "Kasi:",
-        "controls_label": "Vidhibiti vya kipima muda"
+        "speed": "Kasi:"
       },
       "processing": {
         "current_text_waiting": "Inasasisha maandishi ya sasa...",
@@ -67,7 +68,8 @@
         "reset_presets": "Rejesha preseti chaguo-msingi",
         "text_time_calculator": "Fungua kikokotoo cha haraka",
         "help_button": "Onyesha kidokezo muhimu",
-        "crono_toggle": "Anzisha au simamisha kwa muda kipima muda",
+        "crono_start": "Anzisha kipima muda",
+        "crono_pause": "Sitisha kipima muda kwa muda",
         "crono_reset": "Simamisha na weka upya kipima muda",
         "floating_window": "Kipima Muda Kinachoelea"
       },
@@ -81,9 +83,7 @@
         "wpm_input": "Maneno kwa dakika",
         "wpm_slider": "Kitelezi cha maneno kwa dakika",
         "speed_presets": "Preseti za kasi",
-        "crono_controls": "Vidhibiti vya kipima muda",
-        "crono_display": "Onyesho la kipima muda",
-        "floating_window_group": "Vidhibiti vya Kipima Muda Kinachoelea"
+        "crono_display": "Onyesho la kipima muda"
       },
       "alerts": {
         "modal_action_blocked": "Kamilisha au funga kisanduku cha mazungumzo au operesheni ya sasa, kisha ujaribu tena.",
@@ -341,6 +341,7 @@
     },
     "editor": {
       "title": "toT — Kihariri cha Maandishi",
+      "bottom_bar_label": "Vidhibiti vya kihariri",
       "placeholder": "Andika au bandika hapa...",
       "textarea_aria": "Maandishi ya kihariri",
       "calc_button": "Tumia",
@@ -379,6 +380,11 @@
         },
         "replace_timeout": "Muda wa kubadilisha umeisha. Jaribu tena.",
         "status_no_matches": "Hakuna ulinganifu",
+        "status_searching": "Inatafuta…",
+        "status_unavailable": "Utafutaji haupatikani",
+        "status_match_position": "Ulinganifu wa {current} kati ya {total}",
+        "status_match_count_one": "Idadi ya ulinganifu: {count}",
+        "status_match_count": "Idadi ya ulinganifu: {count}",
         "status_empty_query": "Andika ili kutafuta"
       },
       "alerts": {
@@ -514,6 +520,7 @@
     },
     "tasks": {
       "title": "toT — Kihariri cha Majukumu",
+      "readings_title": "Masomo",
       "name": "Jina",
       "name_placeholder": "mf., Mpango wa kusoma",
       "save_button": "Hifadhi",
@@ -649,7 +656,7 @@
         "words": "Weka namba kamili isiyo hasi.",
         "time": "Weka muda katika umbizo H+:MM:SS.",
         "wpm": "Weka namba kamili chanya.",
-        "formula": "WPM haiwezi kukokotolewa kutoka 00:00:00."
+        "formula": "Haiwezekani kukokotoa matokeo halali kwa kutumia thamani zilizowekwa."
       }
     },
     "reading_test": {
@@ -694,7 +701,6 @@
         "random_value": "Alama inayotarajiwa kwa kubahatisha bila mpangilio: {percentage}",
         "feedback_title": "Maoni",
         "feedback_prefix": "Kwa malalamiko:",
-        "summary_aria": "Muhtasari wa jaribio",
         "question_heading": "{number}. {prompt}",
         "incomplete_warning": "Maswali yote lazima yajibiwe kabla ya kutathmini.",
         "result_summary": "{correct} kati ya {total} sahihi ({percentage})",
@@ -778,6 +784,7 @@
       "missing_content": "Hakuna maudhui yanayopatikana kwa \"{name}\".",
       "close_aria": "Funga taarifa",
       "media_lightbox": {
+        "open_aria": "Panua picha:",
         "title": "Onyesho lililopanuliwa la picha ya skrini",
         "close_aria": "Funga onyesho la awali"
       },

@@ -40,6 +40,7 @@ class MockWebContents extends EventEmitter {
     this.sentMessages = [];
     this.findCalls = [];
     this.stopFindCalls = [];
+    this.searchOperations = [];
   }
 
   isLoadingMainFrame() {
@@ -58,11 +59,13 @@ class MockWebContents extends EventEmitter {
     const requestId = this._nextFindRequestId;
     this._nextFindRequestId += 1;
     this.findCalls.push({ text, options, requestId });
+    this.searchOperations.push('find');
     return requestId;
   }
 
   stopFindInPage(action) {
     this.stopFindCalls.push(action);
+    this.searchOperations.push(`stop:${action}`);
   }
 
   focus() {}
@@ -175,12 +178,17 @@ function loadEditorFindMainWithMocks(options = {}) {
     },
   });
 
+  const protectionPath = require.resolve('../../../electron/navigation_protection');
+  const originalProtection = require.cache[protectionPath];
+  require.cache[protectionPath] = { id: protectionPath, filename: protectionPath, loaded: true, exports: { createWindow: (Window, options) => new Window(options) } };
   const modulePath = require.resolve('../../../electron/editor_find_main');
   delete require.cache[modulePath];
   const editorFindMain = require(modulePath);
 
   function restore() {
     delete require.cache[modulePath];
+    if (originalProtection) require.cache[protectionPath] = originalProtection;
+    else delete require.cache[protectionPath];
     restoreElectronModule();
   }
 
@@ -222,6 +230,100 @@ async function setupFindHarness() {
     restore,
   };
 }
+
+test('find publishes result availability across search, navigation, refresh and start failure', async () => {
+  const h = await setupFindHarness();
+  try {
+    const state = () => getLastMessage(h.findWin.webContents.sentMessages, 'editor-find-state').payload;
+    await h.ipcMain.invoke('editor-find-set-query', h.findEvent, 'alpha');
+    const first = h.editorWin.webContents.findCalls.at(-1).requestId;
+    assert.equal(state().resultAvailability, 'pending');
+    h.editorWin.webContents.emit('found-in-page', {}, { requestId: first, matches: 2, activeMatchOrdinal: 0, finalUpdate: false });
+    assert.equal(state().resultAvailability, 'pending');
+    h.editorWin.webContents.emit('found-in-page', {}, { requestId: first, matches: 2, activeMatchOrdinal: 1, finalUpdate: true });
+    assert.equal(state().resultAvailability, 'available');
+    assert.equal(state().matches, 2);
+
+    await h.ipcMain.invoke('editor-find-next', h.findEvent);
+    const next = h.editorWin.webContents.findCalls.at(-1).requestId;
+    assert.equal(state().resultAvailability, 'available');
+    h.editorWin.webContents.emit('found-in-page', {}, { requestId: next, matches: 0, activeMatchOrdinal: 0, finalUpdate: false });
+    assert.equal(state().matches, 2);
+    h.editorWin.webContents.emit('found-in-page', {}, { requestId: next, matches: 2, activeMatchOrdinal: 2, finalUpdate: true });
+    assert.equal(state().activeMatchOrdinal, 2);
+
+    h.findWin.emit('focus');
+    await tick();
+    const refresh = h.editorWin.webContents.findCalls.at(-1).requestId;
+    assert.equal(state().resultAvailability, 'pending');
+    h.editorWin.webContents.emit('found-in-page', {}, { requestId: refresh, matches: 0, activeMatchOrdinal: 0, finalUpdate: true });
+    await tick();
+    assert.equal(state().resultAvailability, 'available');
+    assert.equal(state().matches, 0);
+
+    const findInPage = h.editorWin.webContents.findInPage;
+    h.editorWin.webContents.findInPage = () => { throw new Error('search failed'); };
+    const failure = await h.ipcMain.invoke('editor-find-set-query', h.findEvent, 'beta');
+    assert.equal(failure.ok, false);
+    assert.equal(state().resultAvailability, 'unavailable');
+    h.editorWin.webContents.emit('found-in-page', {}, { requestId: refresh, matches: 2, activeMatchOrdinal: 1, finalUpdate: true });
+    assert.equal(state().resultAvailability, 'unavailable');
+    const replacement = await h.ipcMain.invoke('editor-find-replace-all', h.findEvent, 'x');
+    assert.equal(replacement.status, 'resync-start-failed');
+    assert.equal(state().resultAvailability, 'unavailable');
+    assert.equal(state().finalUpdate, true);
+
+    h.editorWin.webContents.findInPage = findInPage;
+    await h.ipcMain.invoke('editor-find-next', h.findEvent);
+    const recovered = h.editorWin.webContents.findCalls.at(-1).requestId;
+    assert.equal(state().resultAvailability, 'pending');
+    h.editorWin.webContents.emit('found-in-page', {}, { requestId: recovered, matches: 1, activeMatchOrdinal: 1, finalUpdate: true });
+    assert.equal(state().resultAvailability, 'available');
+  } finally {
+    h.restore();
+  }
+});
+
+test('find publishes unavailable when a replacement search completion times out', async (t) => {
+  const h = await setupFindHarness();
+  try {
+    await h.ipcMain.invoke('editor-find-set-query', h.findEvent, 'alpha');
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const replacement = h.ipcMain.invoke('editor-find-replace-all', h.findEvent, 'x');
+    const state = () => getLastMessage(h.findWin.webContents.sentMessages, 'editor-find-state').payload;
+    assert.equal(state().resultAvailability, 'pending');
+    t.mock.timers.tick(4000);
+    const result = await replacement;
+    assert.equal(result.status, 'timeout');
+    assert.equal(state().resultAvailability, 'unavailable');
+    assert.equal(state().busy, false);
+  } finally {
+    h.restore();
+  }
+});
+
+test('failed native search stop makes resynchronization unavailable without starting another search', async () => {
+  const h = await setupFindHarness();
+  try {
+    await h.ipcMain.invoke('editor-find-set-query', h.findEvent, 'alpha');
+    const requestId = h.editorWin.webContents.findCalls.at(-1).requestId;
+    h.editorWin.webContents.emit('found-in-page', {}, { requestId, matches: 2, activeMatchOrdinal: 1, finalUpdate: true });
+    h.editorWin.webContents.stopFindInPage = () => { throw new Error('native stop failed'); };
+
+    const result = await h.ipcMain.invoke('editor-find-replace-current', h.findEvent, 'beta');
+    const state = () => getLastMessage(h.findWin.webContents.sentMessages, 'editor-find-state').payload;
+    assert.equal(result.status, 'resync-start-failed');
+    assert.equal(state().resultAvailability, 'unavailable');
+    assert.equal(state().busy, false);
+    assert.equal(h.editorWin.webContents.findCalls.length, 1);
+    assert.equal(getLastMessage(h.editorWin.webContents.sentMessages, 'editor-replace-request'), null);
+
+    h.editorWin.webContents.emit('found-in-page', {}, { requestId, matches: 2, activeMatchOrdinal: 1, finalUpdate: true });
+    assert.equal(state().resultAvailability, 'unavailable');
+  } finally {
+    h.restore();
+  }
+});
 
 test('prestart blocks Editor shortcuts until arming ends', async () => {
   const { editorFindMain, restore } = loadEditorFindMainWithMocks();
@@ -428,6 +530,7 @@ test('find window focus reruns the current query on current editor text', async 
     await tick();
 
     const resyncCall = editorWin.webContents.findCalls.at(-1);
+    assert.deepEqual(editorWin.webContents.searchOperations, ['find', 'stop:clearSelection', 'find']);
     assert.notEqual(resyncCall.requestId, initialRequestId);
     assert.equal(resyncCall.text, 'prueba');
     assert.deepEqual(resyncCall.options, {
@@ -484,7 +587,7 @@ test('replace-current waits for matching search completion and authorized matchi
     );
     assert.ok(replaceRequestMessage, 'expected editor replace request to be sent');
     assert.equal(replaceRequestMessage.payload.activeMatchOrdinal, 1);
-    assert.deepEqual(editorWin.webContents.stopFindCalls, []);
+    assert.deepEqual(editorWin.webContents.stopFindCalls, ['clearSelection']);
 
     ipcMain.emitChannel('editor-replace-response', { sender: {} }, {
       requestId: replaceRequestMessage.payload.requestId,
@@ -523,6 +626,9 @@ test('replace-current waits for matching search completion and authorized matchi
 
     const refreshRequestId = editorWin.webContents.findCalls.at(-1).requestId;
     assert.notEqual(refreshRequestId, resyncRequestId);
+    assert.deepEqual(editorWin.webContents.searchOperations, [
+      'find', 'stop:clearSelection', 'find', 'stop:clearSelection', 'find',
+    ]);
 
     editorWin.webContents.emit('found-in-page', {}, {
       requestId: refreshRequestId,
@@ -662,7 +768,7 @@ test('replace-all waits for matching search completion and authorized matching r
     });
     await tick();
 
-    assert.deepEqual(editorWin.webContents.stopFindCalls, []);
+    assert.deepEqual(editorWin.webContents.stopFindCalls, ['clearSelection']);
 
     const replaceRequestMessage = getLastMessage(
       editorWin.webContents.sentMessages,
@@ -682,6 +788,7 @@ test('replace-all waits for matching search completion and authorized matching r
 
     const refreshRequestId = editorWin.webContents.findCalls.at(-1).requestId;
     assert.notEqual(refreshRequestId, resyncRequestId);
+    assert.deepEqual(editorWin.webContents.stopFindCalls, ['clearSelection', 'clearSelection']);
 
     editorWin.webContents.emit('found-in-page', {}, {
       requestId: refreshRequestId,

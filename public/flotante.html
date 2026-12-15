@@ -14,29 +14,31 @@
 </head>
 
 <body tabindex="-1">
-  <div
+  <main
     id="flotante-root"
     class="flotante-root"
   >
     <div
       id="crono"
       class="crono"
+      role="timer"
     >00:00:00</div>
     <div class="controls">
       <button
         id="toggle"
         class="btn-standard btn-standard--big"
-        aria-label="Iniciar o pausar cronómetro"
+        type="button"
         data-tot-icon="play"
       ></button>
       <button
         id="reset"
         class="btn-standard btn-standard--big"
+        type="button"
         aria-label="Detener y restablecer cronómetro"
         data-tot-icon="stop"
       ></button>
     </div>
-  </div>
+  </main>
 
   <script src="js/log.js"></script>
   <script src="js/generated_icons.js"></script>

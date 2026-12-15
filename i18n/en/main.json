@@ -83,6 +83,7 @@
       "interface_problem_title": "Interface problem",
       "renderer_i18n_failure_message": "The interface could not load its required language resources. The window will close.",
       "renderer_settings_listener_failure_message": "The interface could not establish the required settings synchronization. The window will close.",
+      "reading_test_init_listener_failure_message": "The reading test window could not receive the data needed for this step. The window will close.",
       "window_problem_title": "Window problem",
       "text_time_calculator_initial_document_failure_message": "The quick calculator could not load and will close.",
       "preset_modal_initial_document_failure_message": "The preset window could not load and will close.",

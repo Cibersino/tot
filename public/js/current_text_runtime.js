@@ -45,16 +45,18 @@
 
   const {
     tRenderer,
-    msgRenderer,
     renderLocalizedLabelWithInvariantValue,
   } = window.RendererI18n || {};
-  if (!tRenderer || !msgRenderer || !renderLocalizedLabelWithInvariantValue) {
+  if (!tRenderer || !renderLocalizedLabelWithInvariantValue) {
     throw new Error('[current-text-runtime] RendererI18n unavailable; cannot continue');
   }
 
   const resChars = document.getElementById('resChars');
   const resCharsNoSpace = document.getElementById('resCharsNoSpace');
   const resWords = document.getElementById('resWords');
+  const resCharsLabel = document.getElementById('resCharsLabel');
+  const resCharsNoSpaceLabel = document.getElementById('resCharsNoSpaceLabel');
+  const resWordsLabel = document.getElementById('resWordsLabel');
   const resTime = document.getElementById('resTime');
   const selectorSection = document.querySelector('.selector-text');
   const resultsSection = document.querySelector('.results');
@@ -403,15 +405,7 @@
     const valueText = tRenderer(valueKey);
     renderPreview();
     resultsTimeMultiplier.clearBaseReadingDuration();
-    if (resWords) {
-      resWords.textContent = msgRenderer('renderer.main.results.words', { n: valueText });
-    }
-    if (resChars) {
-      resChars.textContent = msgRenderer('renderer.main.results.chars', { n: valueText });
-    }
-    if (resCharsNoSpace) {
-      resCharsNoSpace.textContent = msgRenderer('renderer.main.results.chars_no_space', { n: valueText });
-    }
+    renderCountMetrics({ wordsText: valueText, charsText: valueText, charsNoSpaceText: valueText });
     renderTimeValue(valueText);
     syncStatusClasses();
   }
@@ -492,6 +486,15 @@
     };
   }
 
+  function renderCountMetrics({ wordsText, charsText, charsNoSpaceText }) {
+    if (resWordsLabel) resWordsLabel.textContent = tRenderer('renderer.main.results.words');
+    if (resCharsLabel) resCharsLabel.textContent = tRenderer('renderer.main.results.chars');
+    if (resCharsNoSpaceLabel) resCharsNoSpaceLabel.textContent = tRenderer('renderer.main.results.chars_no_space');
+    if (resWords) resWords.textContent = wordsText;
+    if (resChars) resChars.textContent = charsText;
+    if (resCharsNoSpace) resCharsNoSpace.textContent = charsNoSpaceText;
+  }
+
   function applyDisplayDerivedState(derivedState, {
     previewMode = 'always',
     persistStats = false,
@@ -506,18 +509,7 @@
     if (previewMode === 'always' || (previewMode === 'empty-only' && currentText.length === 0)) {
       renderPreview();
     }
-    if (resChars) {
-      resChars.textContent = msgRenderer('renderer.main.results.chars', { n: derived.charsText });
-    }
-    if (resCharsNoSpace) {
-      resCharsNoSpace.textContent = msgRenderer(
-        'renderer.main.results.chars_no_space',
-        { n: derived.charsNoSpaceText }
-      );
-    }
-    if (resWords) {
-      resWords.textContent = msgRenderer('renderer.main.results.words', { n: derived.wordsText });
-    }
+    renderCountMetrics(derived);
     renderTimeValue(derived.timeText);
     resultsTimeMultiplier.setBaseReadingDuration(derived.readingDuration);
     syncStatusClasses();

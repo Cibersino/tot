@@ -83,6 +83,7 @@
       "interface_problem_title": "介面問題",
       "renderer_i18n_failure_message": "介面無法載入所需的語言資源。視窗即將關閉。",
       "renderer_settings_listener_failure_message": "介面無法建立所需的設定同步。視窗即將關閉。",
+      "reading_test_init_listener_failure_message": "閱讀測試視窗無法接收此步驟所需的資料。視窗即將關閉。",
       "window_problem_title": "視窗問題",
       "text_time_calculator_initial_document_failure_message": "快速計算器無法載入，即將關閉。",
       "preset_modal_initial_document_failure_message": "預設值對話框無法載入，即將關閉。",

@@ -1,7 +1,8 @@
 {
   "renderer": {
     "main": {
-      "selector_title": "Prima e ultima parte del testo analizzato:",
+      "selector_section_title": "Testo e strumenti di lettura",
+      "text_preview_title": "Prima e ultima parte del testo analizzato:",
       "selector_empty": "(vuoto)",
       "reading_tools": {
         "reading_speed_test": "Test di velocità di lettura",
@@ -9,22 +10,22 @@
       },
       "speed": {
         "title": "VELOCITÀ DI LETTURA",
-        "wpm_label": "parole al minuto (WPM)"
+        "wpm_label": "parole al minuto (WPM)",
+        "no_presets": "Nessun preset di velocità di lettura disponibile"
       },
       "results": {
         "title": "RISULTATI DELLA CONTATORE",
         "time_label": "⏱ Tempo stimato di lettura: ",
-        "words": "Parole: {n}",
-        "chars_no_space": "Caratteri (senza spazi): {n}",
-        "chars": "Caratteri: {n}",
+        "words": "Parole: ",
+        "chars_no_space": "Caratteri (senza spazi): ",
+        "chars": "Caratteri: ",
         "value_pending": "in sospeso...",
         "value_unavailable": "non disponibile",
         "precise_mode": "Modalità precisa"
       },
       "crono": {
         "title": "CRONOMETRO",
-        "speed": "Velocità:",
-        "controls_label": "Controlli del cronometro"
+        "speed": "Velocità:"
       },
       "processing": {
         "current_text_waiting": "Aggiornamento del testo corrente...",
@@ -67,7 +68,8 @@
         "reset_presets": "Ripristina i preset predefiniti",
         "text_time_calculator": "Apri calcolatrice rapida",
         "help_button": "Aiuto",
-        "crono_toggle": "Avvia o metti in pausa il cronometro",
+        "crono_start": "Avvia il cronometro",
+        "crono_pause": "Metti in pausa il cronometro",
         "crono_reset": "Reimposta cronometro",
         "floating_window": "Finestra fluttuante"
       },
@@ -81,9 +83,7 @@
         "wpm_input": "Parole al minuto",
         "wpm_slider": "Cursore parole al minuto",
         "speed_presets": "Preset di velocità",
-        "crono_controls": "Controlli del cronometro",
-        "crono_display": "Display del cronometro",
-        "floating_window_group": "Controlli della finestra fluttuante"
+        "crono_display": "Display del cronometro"
       },
       "alerts": {
         "modal_action_blocked": "Completa o chiudi la finestra di dialogo o l’operazione in corso, poi riprova.",
@@ -341,6 +341,7 @@
     },
     "editor": {
       "title": "toT — Testo completo",
+      "bottom_bar_label": "Controlli dell’editor",
       "placeholder": "Incolla o digita qui il tuo testo...",
       "textarea_aria": "Testo dell’editor",
       "calc_button": "CALC/SAVE",
@@ -379,6 +380,11 @@
         },
         "replace_timeout": "La sostituzione ha richiesto troppo tempo. Riprova.",
         "status_no_matches": "Nessuna corrispondenza",
+        "status_searching": "Ricerca in corso…",
+        "status_unavailable": "Ricerca non disponibile",
+        "status_match_position": "Corrispondenza {current} di {total}",
+        "status_match_count_one": "{count} corrispondenza",
+        "status_match_count": "{count} corrispondenze",
         "status_empty_query": "Digita per cercare"
       },
       "alerts": {
@@ -514,6 +520,7 @@
     },
     "tasks": {
       "title": "toT — Attività",
+      "readings_title": "Letture",
       "name": "Nome",
       "name_placeholder": "es.: Piano di lettura",
       "save_button": "Salva",
@@ -649,7 +656,7 @@
         "words": "Inserisci un numero intero non negativo.",
         "time": "Inserisci il tempo nel formato H+:MM:SS.",
         "wpm": "Inserisci un numero intero positivo.",
-        "formula": "Il WPM non può essere calcolato da 00:00:00."
+        "formula": "Non è possibile calcolare un risultato valido con i valori inseriti."
       }
     },
     "reading_test": {
@@ -694,7 +701,6 @@
         "random_value": "Punteggio atteso rispondendo a caso: {percentage}",
         "feedback_title": "Feedback",
         "feedback_prefix": "Per reclami:",
-        "summary_aria": "Riepilogo del test",
         "question_heading": "{number}. {prompt}",
         "incomplete_warning": "Devi rispondere a tutte le domande prima di valutare.",
         "result_summary": "{correct} su {total} corrette ({percentage})",
@@ -778,6 +784,7 @@
       "missing_content": "Nessun contenuto disponibile per '{name}'.",
       "close_aria": "Chiudi informazioni",
       "media_lightbox": {
+        "open_aria": "Ingrandisci immagine:",
         "title": "Anteprima ingrandita dello screenshot",
         "close_aria": "Chiudi anteprima"
       },

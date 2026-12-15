@@ -1,7 +1,8 @@
 {
   "renderer": {
     "main": {
-      "selector_title": "विश्लेषित पाठ का पहला और अंतिम भाग:",
+      "selector_section_title": "पाठ और पठन उपकरण",
+      "text_preview_title": "विश्लेषित पाठ का पहला और अंतिम भाग:",
       "selector_empty": "(खाली)",
       "reading_tools": {
         "reading_speed_test": "पठन गति परीक्षण",
@@ -9,22 +10,22 @@
       },
       "speed": {
         "title": "पठन गति",
-        "wpm_label": "प्रति मिनट शब्द (WPM)"
+        "wpm_label": "प्रति मिनट शब्द (WPM)",
+        "no_presets": "पठन गति का कोई प्रीसेट उपलब्ध नहीं है"
       },
       "results": {
         "title": "गणना परिणाम",
         "time_label": "⏱ अनुमानित पठन समय: ",
-        "words": "शब्द: {n}",
-        "chars_no_space": "अक्षर (बिना स्पेस): {n}",
-        "chars": "अक्षर: {n}",
+        "words": "शब्द: ",
+        "chars_no_space": "अक्षर (बिना स्पेस): ",
+        "chars": "अक्षर: ",
         "value_pending": "लंबित...",
         "value_unavailable": "उपलब्ध नहीं",
         "precise_mode": "सटीक मोड"
       },
       "crono": {
         "title": "स्टॉपवॉच",
-        "speed": "गति:",
-        "controls_label": "स्टॉपवॉच नियंत्रण"
+        "speed": "गति:"
       },
       "processing": {
         "current_text_waiting": "वर्तमान पाठ अपडेट किया जा रहा है...",
@@ -67,7 +68,8 @@
         "reset_presets": "डिफ़ॉल्ट प्रीसेट पुनर्स्थापित करें",
         "text_time_calculator": "त्वरित कैलकुलेटर खोलें",
         "help_button": "उपयोगी सुझाव दिखाएँ",
-        "crono_toggle": "स्टॉपवॉच शुरू या रोकें",
+        "crono_start": "स्टॉपवॉच शुरू करें",
+        "crono_pause": "स्टॉपवॉच को विराम दें",
         "crono_reset": "स्टॉपवॉच रीसेट करें",
         "floating_window": "फ़्लोटिंग विंडो"
       },
@@ -81,9 +83,7 @@
         "wpm_input": "प्रति मिनट शब्द",
         "wpm_slider": "प्रति मिनट शब्दों का स्लाइडर",
         "speed_presets": "गति प्रीसेट",
-        "crono_controls": "स्टॉपवॉच नियंत्रण",
-        "crono_display": "स्टॉपवॉच डिस्प्ले",
-        "floating_window_group": "फ़्लोटिंग विंडो नियंत्रण"
+        "crono_display": "स्टॉपवॉच डिस्प्ले"
       },
       "alerts": {
         "modal_action_blocked": "वर्तमान डायलॉग या कार्रवाई को पूरा करें या बंद करें, फिर से प्रयास करें।",
@@ -341,6 +341,7 @@
     },
     "editor": {
       "title": "toT — पूरा पाठ",
+      "bottom_bar_label": "एडिटर के नियंत्रण",
       "placeholder": "यहाँ लिखें या चिपकाएँ...",
       "textarea_aria": "एडिटर का टेक्स्ट",
       "calc_button": "गणना/सहेजें",
@@ -379,6 +380,11 @@
         },
         "replace_timeout": "बदलाव में बहुत समय लगा। फिर प्रयास करें।",
         "status_no_matches": "कोई मिलान नहीं",
+        "status_searching": "खोज जारी है…",
+        "status_unavailable": "खोज उपलब्ध नहीं है",
+        "status_match_position": "कुल {total} में से मिलान {current}",
+        "status_match_count_one": "{count} मिलान",
+        "status_match_count": "{count} मिलान",
         "status_empty_query": "खोजने के लिए लिखें"
       },
       "alerts": {
@@ -514,6 +520,7 @@
     },
     "tasks": {
       "title": "toT — कार्य",
+      "readings_title": "पठन प्रविष्टियाँ",
       "name": "नाम",
       "name_placeholder": "उदा.: पठन योजना",
       "save_button": "सहेजें",
@@ -649,7 +656,7 @@
         "words": "एक गैर-ऋणात्मक पूर्ण संख्या दर्ज करें।",
         "time": "समय H+:MM:SS फ़ॉर्मैट में दर्ज करें।",
         "wpm": "एक धनात्मक पूर्ण संख्या दर्ज करें।",
-        "formula": "00:00:00 से WPM की गणना नहीं की जा सकती।"
+        "formula": "दर्ज किए गए मानों से कोई मान्य परिणाम नहीं निकाला जा सकता।"
       }
     },
     "reading_test": {
@@ -694,7 +701,6 @@
         "random_value": "यादृच्छिक उत्तर देने पर अपेक्षित स्कोर: {percentage}",
         "feedback_title": "फ़ीडबैक",
         "feedback_prefix": "शिकायतों के लिए:",
-        "summary_aria": "टेस्ट सारांश",
         "question_heading": "{number}. {prompt}",
         "incomplete_warning": "मूल्यांकन से पहले सभी प्रश्नों का उत्तर देना आवश्यक है।",
         "result_summary": "{total} में से {correct} सही ({percentage})",
@@ -778,6 +784,7 @@
       "missing_content": "'{name}' के लिए कोई सामग्री उपलब्ध नहीं है।",
       "close_aria": "जानकारी बंद करें",
       "media_lightbox": {
+        "open_aria": "छवि बड़ी करें:",
         "title": "स्क्रीनशॉट का विस्तृत पूर्वावलोकन",
         "close_aria": "पूर्वावलोकन बंद करें"
       },

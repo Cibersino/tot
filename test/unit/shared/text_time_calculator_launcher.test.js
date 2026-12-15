@@ -131,14 +131,12 @@ test('text_time_calculator_launcher binds click action once', () => {
   assert.equal(clicks, 1);
 });
 
-test('text_time_calculator_launcher synchronizes disabled and aria-disabled state', () => {
+test('text_time_calculator_launcher synchronizes native disabled state', () => {
   const harness = loadLauncherHarness();
 
   harness.api.setInteractionLocked(true);
   assert.equal(harness.button.disabled, true);
-  assert.equal(harness.button.getAttribute('aria-disabled'), 'true');
 
   harness.api.setInteractionLocked(false);
   assert.equal(harness.button.disabled, false);
-  assert.equal(harness.button.getAttribute('aria-disabled'), 'false');
 });

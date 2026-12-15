@@ -138,7 +138,6 @@
   let introExpanded = false;
   let initialized = false;
   let translationsEstablished = false;
-  const DRIVE_FOLDER_URL = 'https://drive.google.com/drive/folders/1uvNX53NPITaO-jyzqQvr_uZffp28eP4F?usp=sharing';
 
   // =============================================================================
   // Helpers
@@ -291,12 +290,10 @@
 
     if (!optionStates.length) {
       sectionEl.hidden = true;
-      sectionEl.setAttribute('aria-hidden', 'true');
       return;
     }
 
     sectionEl.hidden = false;
-    sectionEl.setAttribute('aria-hidden', 'false');
     optionStates.forEach((optionState) => {
       optionsEl.appendChild(createCheckboxOption(category, optionState));
     });
@@ -375,7 +372,6 @@
 
     const entryActionsDisabled = stabilizing || isSessionActive();
     showBundledCheckbox.disabled = entryActionsDisabled;
-    getMoreFilesLink.setAttribute('aria-disabled', entryActionsDisabled ? 'true' : 'false');
     importButton.disabled = entryActionsDisabled;
     resetButton.disabled = entryActionsDisabled;
     btnStart.disabled = entryActionsDisabled || filterState.eligibleCount < 1;
@@ -659,47 +655,12 @@
     setStabilizing(false);
   }
 
-  function mapExternalFailureReasonToKey(reason) {
-    if (reason === 'blocked') return 'renderer.info.external.blocked';
-    return 'renderer.info.external.error';
-  }
-
-  function handleOpenDriveFolder(event) {
+  async function handleOpenDriveFolder(event) {
     if (event && typeof event.preventDefault === 'function') {
       event.preventDefault();
     }
-    if (stabilizing || isSessionActive()) return;
-
-    const openExternalUrl = readElectronMethod('openExternalUrl');
-    if (!openExternalUrl) {
-      log.warn(
-        'openExternalUrl unavailable; reading-test external link open failed (ignored).'
-      );
-      window.Notify.alert('renderer.info.external.blocked');
-      return;
-    }
-
-    try {
-      Promise.resolve(openExternalUrl(DRIVE_FOLDER_URL))
-        .then((result) => {
-          if (!isPayloadObject(result) || typeof result.ok !== 'boolean') {
-            log.error('Reading-test pool external link result invalid:', result);
-            window.Notify.alert('renderer.info.external.error');
-            return;
-          }
-          if (result.ok !== true) {
-            window.Notify.alert(mapExternalFailureReasonToKey(result.reason));
-            log.warn('Reading-test pool external link blocked or failed:', DRIVE_FOLDER_URL, result);
-          }
-        })
-        .catch((error) => {
-          log.error('Reading-test pool external link request failed:', error);
-          window.Notify.alert('renderer.info.external.error');
-        });
-    } catch (error) {
-      log.error('Reading-test pool external link request failed:', error);
-      window.Notify.alert('renderer.info.external.error');
-    }
+    const result = await window.ResourceOpeners.openExternalUrl(window.electronAPI, getMoreFilesLink.href);
+    if (!result.ok) window.Notify.alert(result.notificationKey);
   }
 
   async function runStartReadingTest(startReadingTest, payload) {
@@ -780,6 +741,7 @@
       introExpanded = !introExpanded;
       renderIntroVisibility();
     });
+    getMoreFilesLink.addEventListener('auxclick', (event) => { if (event.button === 1) event.preventDefault(); });
     getMoreFilesLink.addEventListener('click', handleOpenDriveFolder);
     importButton.addEventListener('click', () => {
       void handleImportFiles();

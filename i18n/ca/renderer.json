@@ -1,7 +1,8 @@
 {
   "renderer": {
     "main": {
-      "selector_title": "Primera i última part del text analitzat:",
+      "selector_section_title": "Text i eines de lectura",
+      "text_preview_title": "Primera i última part del text analitzat:",
       "selector_empty": "(buit)",
       "reading_tools": {
         "reading_speed_test": "Test de velocitat de lectura",
@@ -9,22 +10,22 @@
       },
       "speed": {
         "title": "VELOCITAT DE LECTURA",
-        "wpm_label": "paraules per minut (WPM)"
+        "wpm_label": "paraules per minut (WPM)",
+        "no_presets": "No hi ha presets de velocitat disponibles"
       },
       "results": {
         "title": "RESULTATS DEL RECOMPTE",
         "time_label": "⏱ Temps estimat de lectura: ",
-        "words": "Paraules: {n}",
-        "chars_no_space": "Caràcters (sense espais): {n}",
-        "chars": "Caràcters: {n}",
+        "words": "Paraules: ",
+        "chars_no_space": "Caràcters (sense espais): ",
+        "chars": "Caràcters: ",
         "value_pending": "pendent...",
         "value_unavailable": "no disponible",
         "precise_mode": "Mode precís"
       },
       "crono": {
         "title": "CRONÒMETRE",
-        "speed": "Velocitat:",
-        "controls_label": "Controls del cronòmetre"
+        "speed": "Velocitat:"
       },
       "processing": {
         "current_text_waiting": "S’està actualitzant el text actual...",
@@ -67,7 +68,8 @@
         "reset_presets": "Restaurar els presets per defecte",
         "text_time_calculator": "Obre la calculadora ràpida",
         "help_button": "Mostrar un consell útil",
-        "crono_toggle": "Iniciar o pausar el cronòmetre",
+        "crono_start": "Iniciar el cronòmetre",
+        "crono_pause": "Pausar el cronòmetre",
         "crono_reset": "Reiniciar el cronòmetre",
         "floating_window": "Finestra flotant"
       },
@@ -81,9 +83,7 @@
         "wpm_input": "Paraules per minut",
         "wpm_slider": "Control lliscant de paraules per minut",
         "speed_presets": "Presets de velocitat",
-        "crono_controls": "Controls del cronòmetre",
-        "crono_display": "Pantalla del cronòmetre",
-        "floating_window_group": "Control de finestra flotant"
+        "crono_display": "Pantalla del cronòmetre"
       },
       "alerts": {
         "modal_action_blocked": "Acaba o tanca el diàleg o l’operació actual i torna-ho a provar.",
@@ -341,6 +341,7 @@
     },
     "editor": {
       "title": "toT — Text complet",
+      "bottom_bar_label": "Controls de l’editor",
       "placeholder": "Escriu o enganxa aquí...",
       "textarea_aria": "Text de l’editor",
       "calc_button": "CALC/DESA",
@@ -379,6 +380,11 @@
         },
         "replace_timeout": "La substitució ha trigat massa. Torna-ho a provar.",
         "status_no_matches": "Sense coincidències",
+        "status_searching": "Cercant…",
+        "status_unavailable": "Cerca no disponible",
+        "status_match_position": "Coincidència {current} de {total}",
+        "status_match_count_one": "{count} coincidència",
+        "status_match_count": "{count} coincidències",
         "status_empty_query": "Escriu per cercar"
       },
       "alerts": {
@@ -514,6 +520,7 @@
     },
     "tasks": {
       "title": "toT — Tasques",
+      "readings_title": "Lectures",
       "name": "Nom",
       "name_placeholder": "p. ex.: Pla de lectura",
       "save_button": "Desar",
@@ -649,7 +656,7 @@
         "words": "Introdueix un nombre enter no negatiu.",
         "time": "Introdueix el temps en format H+:MM:SS.",
         "wpm": "Introdueix un nombre enter positiu.",
-        "formula": "No es pot calcular el WPM amb 00:00:00."
+        "formula": "No es pot obtenir un resultat vàlid amb els valors introduïts."
       }
     },
     "reading_test": {
@@ -694,7 +701,6 @@
         "random_value": "Puntuació esperada responent a l’atzar: {percentage}",
         "feedback_title": "Feedback",
         "feedback_prefix": "Per a reclamacions:",
-        "summary_aria": "Resum del test",
         "question_heading": "{number}. {prompt}",
         "incomplete_warning": "Has de respondre totes les preguntes abans d’avaluar.",
         "result_summary": "{correct} de {total} correctes ({percentage})",
@@ -778,6 +784,7 @@
       "missing_content": "No hi ha contingut disponible per a '{name}'.",
       "close_aria": "Tanca la informació",
       "media_lightbox": {
+        "open_aria": "Amplia la imatge:",
         "title": "Vista prèvia ampliada de captura de pantalla",
         "close_aria": "Tanca la vista prèvia"
       },

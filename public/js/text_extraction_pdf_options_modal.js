@@ -100,7 +100,6 @@
     const safeText = typeof text === 'string' ? text.trim() : '';
     const visible = text !== null;
     validation.hidden = !visible;
-    validation.setAttribute('aria-hidden', visible ? 'false' : 'true');
     validation.textContent = safeText;
   }
 
@@ -108,7 +107,6 @@
     const safeText = typeof text === 'string' ? text.trim() : '';
     const visible = text !== null;
     selectedCountSummary.hidden = !visible;
-    selectedCountSummary.setAttribute('aria-hidden', visible ? 'false' : 'true');
     selectedCountSummary.textContent = safeText;
   }
 
@@ -133,9 +131,7 @@
     allPagesRadio.checked = uiState.showRange !== true;
     rangeRadio.checked = uiState.showRange === true;
     rangeFields.hidden = uiState.showRange !== true;
-    rangeFields.setAttribute('aria-hidden', uiState.showRange === true ? 'false' : 'true');
     keepWrap.hidden = uiState.showRange !== true;
-    keepWrap.setAttribute('aria-hidden', uiState.showRange === true ? 'false' : 'true');
     if (!preserveTypedValues && pageSelectionDraft) {
       fromInput.value = String(pageSelectionDraft.fromPage || '1');
       toInput.value = String(pageSelectionDraft.toPage || uiState.totalPages || 1);

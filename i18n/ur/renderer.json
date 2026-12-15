@@ -1,7 +1,8 @@
 {
   "renderer": {
     "main": {
-      "selector_title": "تجزیہ شدہ متن کا پہلا اور آخری حصہ:",
+      "selector_section_title": "متن اور پڑھنے کے اوزار",
+      "text_preview_title": "تجزیہ شدہ متن کا پہلا اور آخری حصہ:",
       "selector_empty": "(خالی)",
       "reading_tools": {
         "reading_speed_test": "پڑھنے کی رفتار کا ٹیسٹ",
@@ -9,22 +10,22 @@
       },
       "speed": {
         "title": "پڑھنے کی رفتار",
-        "wpm_label": "الفاظ فی منٹ (WPM)"
+        "wpm_label": "الفاظ فی منٹ (WPM)",
+        "no_presets": "پڑھنے کی رفتار کا کوئی پری سیٹ دستیاب نہیں"
       },
       "results": {
         "title": "گنتی کے نتائج",
         "time_label": "⏱ اندازاً پڑھنے کا وقت: ",
-        "words": "الفاظ: {n}",
-        "chars_no_space": "حروف (بغیر اسپیس): {n}",
-        "chars": "حروف: {n}",
+        "words": "الفاظ: ",
+        "chars_no_space": "حروف (بغیر اسپیس): ",
+        "chars": "حروف: ",
         "value_pending": "زیر التوا...",
         "value_unavailable": "دستیاب نہیں",
         "precise_mode": "درست موڈ"
       },
       "crono": {
         "title": "اسٹاپ واچ",
-        "speed": "رفتار:",
-        "controls_label": "اسٹاپ واچ کنٹرولز"
+        "speed": "رفتار:"
       },
       "processing": {
         "current_text_waiting": "موجودہ متن اپ ڈیٹ ہو رہا ہے...",
@@ -67,7 +68,8 @@
         "reset_presets": "ڈیفالٹ پری سیٹس بحال کریں",
         "text_time_calculator": "فوری کیلکولیٹر کھولیں",
         "help_button": "ایک مفید ٹپ دکھائیں",
-        "crono_toggle": "اسٹاپ واچ شروع کریں یا روکیں",
+        "crono_start": "اسٹاپ واچ شروع کریں",
+        "crono_pause": "اسٹاپ واچ عارضی طور پر روکیں",
         "crono_reset": "اسٹاپ واچ ری سیٹ کریں",
         "floating_window": "تیرتی ہوئی ونڈو"
       },
@@ -81,9 +83,7 @@
         "wpm_input": "الفاظ فی منٹ",
         "wpm_slider": "الفاظ فی منٹ کا سلائیڈر",
         "speed_presets": "رفتار کے پری سیٹس",
-        "crono_controls": "اسٹاپ واچ کنٹرولز",
-        "crono_display": "اسٹاپ واچ ڈسپلے",
-        "floating_window_group": "تیرتی ہوئی ونڈو کے کنٹرولز"
+        "crono_display": "اسٹاپ واچ ڈسپلے"
       },
       "alerts": {
         "modal_action_blocked": "موجودہ ڈائیلاگ یا عمل کو مکمل کریں یا بند کریں، پھر دوبارہ کوشش کریں۔",
@@ -341,6 +341,7 @@
     },
     "editor": {
       "title": "toT — مکمل متن",
+      "bottom_bar_label": "ایڈیٹر کے کنٹرولز",
       "placeholder": "یہاں لکھیں یا پیسٹ کریں...",
       "textarea_aria": "ایڈیٹر کا متن",
       "calc_button": "حساب/محفوظ",
@@ -379,6 +380,11 @@
         },
         "replace_timeout": "تبدیلی کا وقت ختم ہو گیا۔ دوبارہ کوشش کریں۔",
         "status_no_matches": "کوئی مماثلت نہیں",
+        "status_searching": "تلاش جاری ہے…",
+        "status_unavailable": "تلاش دستیاب نہیں",
+        "status_match_position": "مماثل نتیجہ {current}، کل {total}",
+        "status_match_count_one": "{count} مماثل نتیجہ",
+        "status_match_count": "{count} مماثل نتائج",
         "status_empty_query": "تلاش کے لیے لکھیں"
       },
       "alerts": {
@@ -514,6 +520,7 @@
     },
     "tasks": {
       "title": "toT — ٹاسکس",
+      "readings_title": "مطالعے",
       "name": "نام",
       "name_placeholder": "مثلاً: مطالعہ کا منصوبہ",
       "save_button": "محفوظ کریں",
@@ -649,7 +656,7 @@
         "words": "ایک غیر منفی صحیح عدد درج کریں۔",
         "time": "وقت H+:MM:SS فارمیٹ میں درج کریں۔",
         "wpm": "ایک مثبت صحیح عدد درج کریں۔",
-        "formula": "00:00:00 سے WPM کا حساب نہیں کیا جا سکتا۔"
+        "formula": "درج کردہ قدروں سے کوئی درست نتیجہ نہیں نکالا جا سکتا۔"
       }
     },
     "reading_test": {
@@ -694,7 +701,6 @@
         "random_value": "بے ترتیب اندازے کے تحت متوقع اسکور: {percentage}",
         "feedback_title": "فیڈ بیک",
         "feedback_prefix": "شکایات کے لیے:",
-        "summary_aria": "ٹیسٹ کا خلاصہ",
         "question_heading": "{number}. {prompt}",
         "incomplete_warning": "جانچ سے پہلے تمام سوالات کے جواب دینا ضروری ہے۔",
         "result_summary": "{total} میں سے {correct} درست ({percentage})",
@@ -778,6 +784,7 @@
       "missing_content": "'{name}' کے لیے کوئی مواد دستیاب نہیں۔",
       "close_aria": "معلومات بند کریں",
       "media_lightbox": {
+        "open_aria": "تصویر بڑی کریں:",
         "title": "اسکرین شاٹ کا بڑا پیش منظر",
         "close_aria": "پیش منظر بند کریں"
       },

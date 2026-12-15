@@ -1,7 +1,8 @@
 {
   "renderer": {
     "main": {
-      "selector_title": "Erster und letzter Teil des analysierten Textes:",
+      "selector_section_title": "Text und Lesewerkzeuge",
+      "text_preview_title": "Erster und letzter Teil des analysierten Textes:",
       "selector_empty": "(leer)",
       "reading_tools": {
         "reading_speed_test": "Lesegeschwindigkeitstest",
@@ -9,22 +10,22 @@
       },
       "speed": {
         "title": "LESEGESCHWINDIGKEIT",
-        "wpm_label": "Wörter pro Minute (WPM)"
+        "wpm_label": "Wörter pro Minute (WPM)",
+        "no_presets": "Keine Lesegeschwindigkeits-Presets verfügbar"
       },
       "results": {
         "title": "ERGEBNISSE ZÄHLEN",
         "time_label": "⏱ Geschätzte Lesezeit: ",
-        "words": "Wörter: {n}",
-        "chars_no_space": "Zeichen (ohne Leerzeichen): {n}",
-        "chars": "Zeichen: {n}",
+        "words": "Wörter: ",
+        "chars_no_space": "Zeichen (ohne Leerzeichen): ",
+        "chars": "Zeichen: ",
         "value_pending": "ausstehend...",
         "value_unavailable": "nicht verfügbar",
         "precise_mode": "Präziser Modus"
       },
       "crono": {
         "title": "STOPPUHR",
-        "speed": "Geschwindigkeit:",
-        "controls_label": "Stoppuhr-Steuerung"
+        "speed": "Geschwindigkeit:"
       },
       "processing": {
         "current_text_waiting": "Aktueller Text wird aktualisiert...",
@@ -67,7 +68,8 @@
         "reset_presets": "Standard-Presets wiederherstellen",
         "text_time_calculator": "Schnellrechner öffnen",
         "help_button": "Zeigen Sie einen nützlichen Tipp an",
-        "crono_toggle": "Stoppuhr starten oder pausieren",
+        "crono_start": "Stoppuhr starten",
+        "crono_pause": "Stoppuhr pausieren",
         "crono_reset": "Stoppuhr zurücksetzen",
         "floating_window": "Schwebendes Fenster"
       },
@@ -81,9 +83,7 @@
         "wpm_input": "Wörter pro Minute",
         "wpm_slider": "Regler für Wörter pro Minute",
         "speed_presets": "Geschwindigkeits-Presets",
-        "crono_controls": "Stoppuhr-Steuerelemente",
-        "crono_display": "Stoppuhr-Anzeige",
-        "floating_window_group": "Steuerelemente für schwebendes Fenster"
+        "crono_display": "Stoppuhr-Anzeige"
       },
       "alerts": {
         "modal_action_blocked": "Beenden oder schließen Sie den aktuellen Dialog bzw. Vorgang und versuchen Sie es erneut.",
@@ -341,6 +341,7 @@
     },
     "editor": {
       "title": "toT — Vollständiger Text",
+      "bottom_bar_label": "Bedienelemente des Editors",
       "placeholder": "Hier eingeben oder einfügen...",
       "textarea_aria": "Editor-Text",
       "calc_button": "CALC/SAVE",
@@ -379,6 +380,11 @@
         },
         "replace_timeout": "Ersetzen hat zu lange gedauert. Bitte erneut versuchen.",
         "status_no_matches": "Keine Treffer",
+        "status_searching": "Suche läuft…",
+        "status_unavailable": "Suche nicht verfügbar",
+        "status_match_position": "Treffer {current} von {total}",
+        "status_match_count_one": "{count} Treffer",
+        "status_match_count": "{count} Treffer",
         "status_empty_query": "Zum Suchen tippen"
       },
       "alerts": {
@@ -514,6 +520,7 @@
     },
     "tasks": {
       "title": "toT — Aufgaben",
+      "readings_title": "Leseeinträge",
       "name": "Name",
       "name_placeholder": "z. B. Leseplan",
       "save_button": "Speichern",
@@ -649,7 +656,7 @@
         "words": "Gib eine nicht negative ganze Zahl ein.",
         "time": "Gib die Zeit im Format H+:MM:SS ein.",
         "wpm": "Gib eine positive ganze Zahl ein.",
-        "formula": "WPM kann nicht aus 00:00:00 berechnet werden."
+        "formula": "Aus den eingegebenen Werten lässt sich kein gültiges Ergebnis berechnen."
       }
     },
     "reading_test": {
@@ -694,7 +701,6 @@
         "random_value": "Erwartete Punktzahl bei zufälligem Raten: {percentage}",
         "feedback_title": "Feedback",
         "feedback_prefix": "Für Beschwerden:",
-        "summary_aria": "Testzusammenfassung",
         "question_heading": "{number}. {prompt}",
         "incomplete_warning": "Sie müssen alle Fragen beantworten, bevor Sie auswerten.",
         "result_summary": "{correct} von {total} richtig ({percentage})",
@@ -778,6 +784,7 @@
       "missing_content": "Kein Inhalt verfügbar für '{name}'.",
       "close_aria": "Informationen schließen",
       "media_lightbox": {
+        "open_aria": "Bild vergrößern:",
         "title": "Vergrößerte Screenshot-Vorschau",
         "close_aria": "Vorschau schließen"
       },

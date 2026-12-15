@@ -42,20 +42,20 @@
   if (!questionsApi) {
     failClosedQuestionsBootstrap(new Error('[reading-test-questions] readingTestQuestionsAPI unavailable; cannot continue'));
   }
-  if (typeof questionsApi.onInitData !== 'function') {
-    failClosedQuestionsBootstrap(new Error(
-      '[reading-test-questions] readingTestQuestionsAPI.onInitData unavailable or non-callable; cannot continue'
-    ));
-  }
-  let questionsI18nTerminal = false;
-  let questionsBootstrapTerminal = false;
+  let questionsTerminal = false;
   let setQuestionsTerminalUnavailable = () => {};
+  if (typeof questionsApi.onInitData !== 'function') {
+    const error = new Error('[reading-test-questions] readingTestQuestionsAPI.onInitData unavailable or non-callable; cannot continue');
+    log.error('Reading-test questions bootstrap failed:', error);
+    reportTerminalQuestionsFailure('init-listener');
+    throw error;
+  }
   const i18nApi = window.RendererI18n || null;
   if (!i18nApi
     || typeof i18nApi.transitionRendererTranslations !== 'function'
     || typeof i18nApi.tRenderer !== 'function'
     || typeof i18nApi.msgRenderer !== 'function') {
-    reportTerminalQuestionsI18nFailure('startup-api');
+    reportTerminalQuestionsFailure('startup-api');
     throw new Error('[reading-test-questions] RendererI18n unavailable; cannot continue');
   }
   const { transitionRendererTranslations, tRenderer, msgRenderer } = i18nApi;
@@ -88,7 +88,7 @@
       'Reading-test questions bootstrap failed: readingTestQuestionsAPI.onSettingsChanged unavailable; required settings synchronization cannot be established.',
       error
     );
-    reportTerminalQuestionsI18nFailure('settings-listener');
+    reportTerminalQuestionsFailure('settings-listener');
     throw error;
   }
 
@@ -97,9 +97,9 @@
   // =============================================================================
   document.addEventListener('DOMContentLoaded', initReadingTestQuestionsWindow);
 
-  function reportTerminalQuestionsI18nFailure(kind) {
-    if (questionsI18nTerminal) return;
-    questionsI18nTerminal = true;
+  function reportTerminalQuestionsFailure(kind) {
+    if (questionsTerminal) return;
+    questionsTerminal = true;
     setQuestionsTerminalUnavailable();
     if (typeof questionsApi.reportRendererI18nFailure !== 'function') {
       log.warn('readingTestQuestionsAPI.reportRendererI18nFailure unavailable (ignored); closing failed renderer locally.');
@@ -124,7 +124,6 @@
       feedbackTitle: document.getElementById('readingTestQuestionsFeedbackTitle'),
       feedbackPrefix: document.getElementById('readingTestQuestionsFeedbackPrefix'),
       feedbackLink: document.getElementById('readingTestQuestionsFeedbackLink'),
-      summaryRegion: document.querySelector('.reading-test-questions__meta'),
       incompleteMessage: document.getElementById('readingTestQuestionsIncomplete'),
       resultMessage: document.getElementById('readingTestQuestionsResult'),
       chanceMessage: document.getElementById('readingTestQuestionsChance'),
@@ -145,7 +144,7 @@
   }
 
   function initReadingTestQuestionsWindow() {
-    if (questionsI18nTerminal || questionsBootstrapTerminal) return;
+    if (questionsTerminal) return;
 
     const elements = getRequiredElements();
     if (!elements) return;
@@ -158,7 +157,6 @@
       feedbackTitle,
       feedbackPrefix,
       feedbackLink,
-      summaryRegion,
       incompleteMessage,
       resultMessage,
       chanceMessage,
@@ -173,14 +171,12 @@
     // Constants / shared state
     // =============================================================================
     const defaultLanguage = appConstants.DEFAULT_LANG.trim();
-    const defaultDeveloperEmail = 'cibersino@gmail.com';
     const invalidPayloadKey = 'renderer.reading_test.questions.fatal_invalid';
 
     const state = {
       currentLanguage: defaultLanguage,
       translationsLoadedFor: '',
       settingsCache: {},
-      developerEmail: defaultDeveloperEmail,
       questions: [],
       answersByQuestionId: {},
       lastScore: null,
@@ -325,7 +321,7 @@
     }
 
     function canUseQuestionControls() {
-      return !questionsI18nTerminal
+      return !questionsTerminal
         && !!state.translationsLoadedFor
         && state.initialValidPayloadRendered
         && !state.fatalKey;
@@ -349,14 +345,8 @@
       randomTitle.textContent = tr('renderer.reading_test.questions.random_title');
       feedbackTitle.textContent = tr('renderer.reading_test.questions.feedback_title');
       feedbackPrefix.textContent = tr('renderer.reading_test.questions.feedback_prefix');
-      summaryRegion.setAttribute('aria-label', tr('renderer.reading_test.questions.summary_aria'));
       btnCheck.textContent = tr('renderer.reading_test.questions.check_button');
       btnContinue.textContent = tr('renderer.reading_test.questions.continue_button');
-    }
-
-    function renderFeedbackLink() {
-      feedbackLink.textContent = state.developerEmail;
-      feedbackLink.href = `mailto:${state.developerEmail}`;
     }
 
     async function renderRandomSummary() {
@@ -451,8 +441,9 @@
       form.innerHTML = '';
 
       state.questions.forEach((question, index) => {
+        const card = document.createElement('div');
+        card.className = 'reading-test-questions__question';
         const fieldset = document.createElement('fieldset');
-        fieldset.className = 'reading-test-questions__question';
 
         const legend = document.createElement('legend');
         const headingText = mr(
@@ -460,13 +451,8 @@
           { number: index + 1, prompt: question.prompt }
         );
         legend.textContent = headingText;
-        legend.className = 'reading-test-questions__legend-sr';
+        legend.className = 'reading-test-questions__question-heading';
         fieldset.appendChild(legend);
-
-        const heading = document.createElement('div');
-        heading.className = 'reading-test-questions__question-heading';
-        heading.textContent = headingText;
-        fieldset.appendChild(heading);
 
         const optionsList = document.createElement('div');
         optionsList.className = 'reading-test-questions__options';
@@ -495,7 +481,8 @@
         });
 
         fieldset.appendChild(optionsList);
-        form.appendChild(fieldset);
+        card.appendChild(fieldset);
+        form.appendChild(card);
       });
     }
 
@@ -524,7 +511,6 @@
 
     async function renderUi() {
       renderStaticText();
-      renderFeedbackLink();
       await renderRandomSummary();
       rebuildQuestionsWithSafeFocus();
       await renderStatusMessages();
@@ -561,14 +547,14 @@
         return;
       }
       log.error('Reading-test questions i18n failure requires window closure:', error);
-      reportTerminalQuestionsI18nFailure(startup ? 'startup' : 'transition-restoration');
+      reportTerminalQuestionsFailure(startup ? 'startup' : 'transition-restoration');
     }
 
     function enqueueUiSync(updateFn) {
       // Funnel bootstrap, init-data, and settings updates through one queue so translation readiness and DOM rendering observe the same ordering.
       const runUpdate = async () => {
         // Main-process closure is asynchronous. Do not admit queued semantic work after this window has entered a terminal state.
-        if (questionsI18nTerminal || questionsBootstrapTerminal) return;
+        if (questionsTerminal) return;
         const transitionRequest = await updateFn();
         if (transitionRequest === false) return;
         await transitionQuestionsTranslations(
@@ -582,10 +568,6 @@
 
     function applyPayloadState(payload) {
       // The shared core owns payload validation and question sanitation; this renderer only stores the accepted structure and local view state.
-      state.developerEmail = (payload && typeof payload.developerEmail === 'string' && payload.developerEmail.trim())
-        ? payload.developerEmail.trim()
-        : state.developerEmail;
-
       const questionsInfo = questionsCore.validateQuestionsPayload({
         questions: Array.isArray(payload && payload.questions) ? payload.questions : [],
       });
@@ -620,12 +602,12 @@
     }
 
     function handleInitData(payload) {
-      if (questionsI18nTerminal || questionsBootstrapTerminal) return;
+      if (questionsTerminal) return;
       let acceptedPayload = false;
       enqueueUiSync(async () => {
         acceptedPayload = applyPayloadState(payload);
       }).then(() => {
-        if (questionsI18nTerminal || questionsBootstrapTerminal) return;
+        if (questionsTerminal) return;
         if (acceptedPayload) {
           state.initialValidPayloadRendered = true;
           renderControls();
@@ -647,7 +629,7 @@
         let nextSettings;
         if (typeof questionsApi.getSettings !== 'function') {
           log.error('BOOTSTRAP: readingTestQuestionsAPI.getSettings unavailable; required settings aggregate cannot be established.');
-          reportTerminalQuestionsI18nFailure('settings-bootstrap');
+          reportTerminalQuestionsFailure('settings-bootstrap');
           return false;
         } else {
           try {
@@ -657,7 +639,7 @@
             }
           } catch (error) {
             log.error('BOOTSTRAP: Reading-test questions required settings aggregate unavailable:', error);
-            reportTerminalQuestionsI18nFailure('settings-bootstrap');
+            reportTerminalQuestionsFailure('settings-bootstrap');
             return false;
           }
         }
@@ -672,7 +654,7 @@
     }
 
     function handleSettingsChanged(settings) {
-      if (questionsI18nTerminal) return;
+      if (questionsTerminal) return;
       enqueueUiSync(async () => {
         const nextSettings = settings || {};
         const nextLanguage = normalizeLanguageId(readSettingsLanguage(nextSettings));
@@ -691,6 +673,22 @@
     // =============================================================================
     // Event wiring / startup
     // =============================================================================
+    const resourceOpeners = window.ResourceOpeners;
+    const feedbackOpener = resourceOpeners && typeof resourceOpeners.openExternalUrl === 'function'
+      ? resourceOpeners : null;
+    if (!feedbackOpener) log.error('Reading-test questions feedback integration unavailable.');
+    feedbackLink.addEventListener('auxclick', (event) => { if (event.button === 1) event.preventDefault(); });
+    feedbackLink.addEventListener('click', async (event) => {
+      event.preventDefault();
+      if (questionsTerminal || !state.translationsLoadedFor) return;
+      if (!feedbackOpener) {
+        window.Notify.alert('renderer.info.external.error');
+        return;
+      }
+      const result = await feedbackOpener.openExternalUrl(questionsApi, feedbackLink.href);
+      if (!result.ok && !questionsTerminal) window.Notify.alert(result.notificationKey);
+    });
+
     btnCheck.addEventListener('click', () => {
       if (!canUseQuestionControls()) return;
 
@@ -717,10 +715,8 @@
     try {
       questionsApi.onInitData(handleInitData);
     } catch (error) {
-      questionsBootstrapTerminal = true;
-      setQuestionsTerminalUnavailable();
       log.error('Reading-test questions bootstrap failed while registering readingTestQuestionsAPI.onInitData:', error);
-      if (typeof window.close === 'function') window.close();
+      reportTerminalQuestionsFailure('init-listener');
       return;
     }
 
@@ -728,7 +724,7 @@
       questionsApi.onSettingsChanged(handleSettingsChanged);
     } catch (error) {
       log.error('Reading-test questions bootstrap failed while registering readingTestQuestionsAPI.onSettingsChanged:', error);
-      reportTerminalQuestionsI18nFailure('settings-listener');
+      reportTerminalQuestionsFailure('settings-listener');
       return;
     }
   }

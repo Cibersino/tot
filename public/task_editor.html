@@ -17,37 +17,41 @@
 </head>
 
 <body tabindex="-1">
-  <div
+  <main
     class="task-editor"
     inert
     aria-busy="true"
   >
+    <h1
+      id="taskEditorTitle"
+      class="task-editor-accessible-title"
+    >toT — Editor de Tareas</h1>
     <div class="task-top-row">
-      <section
+      <dl
         class="task-summary"
         aria-live="polite"
       >
         <div class="task-summary__row">
-          <div
+          <dt
             id="taskSummaryTotalLabel"
             class="task-summary__label"
-          >Total</div>
-          <div
+          >Total</dt>
+          <dd
             id="taskSummaryTotalValue"
             class="task-summary__value"
-          >0:00:00</div>
+          >0:00:00</dd>
         </div>
         <div class="task-summary__row">
-          <div
+          <dt
             id="taskSummaryLeftLabel"
             class="task-summary__label"
-          >Falta</div>
-          <div
+          >Falta</dt>
+          <dd
             id="taskSummaryLeftValue"
             class="task-summary__value"
-          >0:00:00</div>
+          >0:00:00</dd>
         </div>
-      </section>
+      </dl>
 
       <header class="task-header">
         <div class="task-name">
@@ -58,40 +62,54 @@
           <input
             id="taskNameInput"
             type="text"
+            maxlength="50"
           />
         </div>
         <div class="task-actions">
           <button
             id="btnTaskSave"
             class="btn-standard"
+            type="button"
           >Guardar</button>
           <button
             id="btnTaskDelete"
             class="btn-standard"
+            type="button"
           >Eliminar</button>
         </div>
       </header>
     </div>
 
-    <section class="task-table-section">
+    <section
+      class="task-table-section"
+      aria-labelledby="taskReadingsTitle"
+    >
+      <h2
+        id="taskReadingsTitle"
+        class="task-editor-accessible-title"
+      >Lecturas</h2>
       <div class="task-toolbar">
         <button
           id="btnTaskAddRow"
           class="btn-standard"
+          type="button"
         >Agregar fila</button>
         <button
           id="btnTaskAddFiles"
           class="btn-standard"
+          type="button"
         >Agregar archivos</button>
         <button
           id="btnTaskLoadLibrary"
           class="btn-standard"
+          type="button"
         >Cargar biblioteca</button>
       </div>
       <div class="task-table-wrap">
         <table
           id="taskTable"
           class="task-table"
+          aria-labelledby="taskReadingsTitle"
         >
           <colgroup id="taskColGroup">
             <col data-col="texto" />
@@ -138,7 +156,7 @@
         </table>
       </div>
     </section>
-  </div>
+  </main>
 
   <!-- Comentario modal -->
   <div
@@ -154,15 +172,16 @@
       id="commentBackdrop"
     ></div>
     <div class="modal-panel">
-      <header class="modal-header">
-        <h2 id="commentTitle">Comentario</h2>
+      <div class="modal-header">
+        <h1 id="commentTitle">Comentario</h1>
         <button
           id="commentClose"
           class="btn-standard btn-standard--square"
+          type="button"
           data-tot-icon="close"
         ></button>
-      </header>
-      <main class="modal-body">
+      </div>
+      <div class="modal-body">
         <div class="comment-snapshot-row">
           <button
             id="commentSnapshotSelect"
@@ -182,18 +201,23 @@
             hidden
           ></span>
         </div>
-        <textarea id="commentInput"></textarea>
-        <footer class="modal-actions">
+        <textarea
+          id="commentInput"
+          maxlength="1200"
+        ></textarea>
+        <div class="modal-actions">
           <button
             id="commentCancel"
             class="btn-standard"
+            type="button"
           >Cancelar</button>
           <button
             id="commentSave"
             class="btn-standard"
+            type="button"
           >Guardar</button>
-        </footer>
-      </main>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -212,15 +236,16 @@
       id="snapshotSourceReminderBackdrop"
     ></div>
     <div class="modal-panel">
-      <header class="modal-header">
-        <h2 id="snapshotSourceReminderTitle">Recordatorio del origen del snapshot</h2>
+      <div class="modal-header">
+        <h1 id="snapshotSourceReminderTitle">Recordatorio del origen del snapshot</h1>
         <button
           id="snapshotSourceReminderClose"
           class="btn-standard btn-standard--square"
+          type="button"
           data-tot-icon="close"
         ></button>
-      </header>
-      <main class="modal-body">
+      </div>
+      <div class="modal-body">
         <p id="snapshotSourceReminderText">Esta fila está asociada a un snapshot de texto. Revisa su comentario de origen antes de seleccionar un archivo local.</p>
         <dl class="snapshot-source-reminder-values">
           <dt id="snapshotSourceReminderCommentLabel">Comentario de origen del snapshot:</dt>
@@ -229,17 +254,19 @@
             dir="auto"
           ></dd>
         </dl>
-        <footer class="modal-actions">
+        <div class="modal-actions">
           <button
             id="snapshotSourceReminderCancel"
             class="btn-standard"
+            type="button"
           >Cancelar</button>
           <button
             id="snapshotSourceReminderSelectFile"
             class="btn-standard"
+            type="button"
           >Seleccionar archivo local</button>
-        </footer>
-      </main>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -258,15 +285,16 @@
       id="snapshotDetailsConfirmBackdrop"
     ></div>
     <div class="modal-panel">
-      <header class="modal-header">
-        <h2 id="snapshotDetailsConfirmTitle">¿Usar la información del snapshot de texto seleccionado?</h2>
+      <div class="modal-header">
+        <h1 id="snapshotDetailsConfirmTitle">¿Usar la información del snapshot de texto seleccionado?</h1>
         <button
           id="snapshotDetailsConfirmClose"
           class="btn-standard btn-standard--square"
+          type="button"
           data-tot-icon="close"
         ></button>
-      </header>
-      <main class="modal-body">
+      </div>
+      <div class="modal-body">
         <p id="snapshotDetailsConfirmText">Revisa los datos disponibles del snapshot de texto seleccionado antes de aplicarlos a esta lectura.</p>
         <fieldset
           id="snapshotDetailsConfirmTextSection"
@@ -327,17 +355,19 @@
             </div>
           </dl>
         </fieldset>
-        <footer class="modal-actions">
+        <div class="modal-actions">
           <button
             id="snapshotDetailsConfirmKeep"
             class="btn-standard"
+            type="button"
           >Conservar valores actuales</button>
           <button
             id="snapshotDetailsConfirmApply"
             class="btn-standard"
+            type="button"
           >Aplicar</button>
-        </footer>
-      </main>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -355,15 +385,16 @@
       id="libraryBackdrop"
     ></div>
     <div class="modal-panel modal-panel--wide">
-      <header class="modal-header">
-        <h2 id="libraryTitle">Biblioteca</h2>
+      <div class="modal-header">
+        <h1 id="libraryTitle">Biblioteca</h1>
         <button
           id="libraryClose"
           class="btn-standard btn-standard--square"
+          type="button"
           data-tot-icon="close"
         ></button>
-      </header>
-      <main class="modal-body">
+      </div>
+      <div class="modal-body">
         <div class="library-search">
           <label
             id="librarySearchLabel"
@@ -383,7 +414,7 @@
           class="library-empty"
           hidden
         >(vacío)</div>
-      </main>
+      </div>
     </div>
   </div>
 
@@ -402,31 +433,35 @@
       id="includeCommentBackdrop"
     ></div>
     <div class="modal-panel">
-      <header class="modal-header">
-        <h2 id="includeCommentTitle">Guardar en biblioteca</h2>
+      <div class="modal-header">
+        <h1 id="includeCommentTitle">Guardar en biblioteca</h1>
         <button
           id="includeCommentClose"
           class="btn-standard btn-standard--square"
+          type="button"
           data-tot-icon="close"
         ></button>
-      </header>
-      <main class="modal-body">
+      </div>
+      <div class="modal-body">
         <p id="includeCommentText">¿Incluir el comentario? Si esta lectura tiene un snapshot de texto seleccionado, su asociación se guardará de todos modos.</p>
-        <footer class="modal-actions">
+        <div class="modal-actions">
           <button
             id="includeCommentYes"
             class="btn-standard"
+            type="button"
           >Sí</button>
           <button
             id="includeCommentNo"
             class="btn-standard"
+            type="button"
           >No</button>
           <button
             id="includeCommentCancel"
             class="btn-standard"
+            type="button"
           >Cancelar</button>
-        </footer>
-      </main>
+        </div>
+      </div>
     </div>
   </div>
 

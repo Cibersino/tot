@@ -132,6 +132,8 @@ const tr = (path) => tRenderer(path);
 // =============================================================================
 // DOM references (task_editor.html ids)
 // =============================================================================
+const taskEditorTitle = document.getElementById('taskEditorTitle');
+const taskReadingsTitle = document.getElementById('taskReadingsTitle');
 const taskNameLabel = document.getElementById('taskNameLabel');
 const taskNameInput = document.getElementById('taskNameInput');
 const btnTaskSave = document.getElementById('btnTaskSave');
@@ -1853,6 +1855,8 @@ async function saveRowToLibrary(includeComment) {
 // =============================================================================
 async function applyTaskEditorTranslations() {
   document.title = tr('renderer.tasks.title');
+  if (taskEditorTitle) taskEditorTitle.textContent = tr('renderer.tasks.title');
+  if (taskReadingsTitle) taskReadingsTitle.textContent = tr('renderer.tasks.readings_title');
   if (taskNameLabel) taskNameLabel.textContent = tr('renderer.tasks.name');
   if (taskNameInput) taskNameInput.setAttribute('placeholder', tr('renderer.tasks.name_placeholder'));
   if (taskSummaryTotalLabel) taskSummaryTotalLabel.textContent = tr('renderer.tasks.summary_total');
