@@ -556,11 +556,7 @@
         }
 
         if (truncated) {
-          try {
-            window.Notify.toast(truncatedAlertKey, { duration: 'short' });
-          } catch (error) {
-            log.error('Text insertion truncation notice failed:', error);
-          }
+          window.Notify.toast(truncatedAlertKey, { duration: 'short' });
         }
 
         ctx.ui.restoreFocusToEditor();

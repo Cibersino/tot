@@ -1106,7 +1106,7 @@ test('a post-ready live mismatch keeps base readiness and directly notifies the 
   assert.equal(harness.getEditorState().debounceTimer, null);
 });
 
-test('a post-ready notification prerequisite failure leaves synchronization isolation active', async () => {
+test('a post-ready alert failure leaves synchronization isolation active', async () => {
   const alertError = new Error('alert failed');
   const harness = await bootstrapEditorScriptHarness({
     externalUpdateResult: {
@@ -1115,15 +1115,15 @@ test('a post-ready notification prerequisite failure leaves synchronization isol
     notifyMainError: alertError,
   });
 
-  await assert.rejects(harness.subscriptions.externalUpdate({
+  await harness.subscriptions.externalUpdate({
     text: 'live mismatch text',
     revision: 2,
     meta: { source: 'main-window', action: 'overwrite' },
-  }), alertError);
+  });
 
   assert.equal(harness.getEditorState().canonicalTextSyncIsolated, true);
   assert.deepEqual(harness.notifyMainCalls, ['renderer.editor.alerts.sync_isolated']);
-  assert.equal(harness.errorLogs.at(-1)[0], 'Text Editor external update callback failed:');
+  assert.equal(harness.errorLogs.at(-1)[0], 'Text Editor synchronization isolation alert failed:');
   assert.equal(harness.errorLogs.at(-1)[1], alertError);
 });
 

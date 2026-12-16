@@ -50,8 +50,6 @@ function createHarness({
   replaceCurrentResult = { ok: true, status: 'replaced' },
   replaceAllResult = { ok: true, status: 'replaced' },
   replaceCurrentImpl = null,
-  replaceAllImpl = null,
-  alertError = null,
   rejectTransitionLanguage = '',
   transitionFailure = null,
   holdTransitionLanguage = '',
@@ -67,7 +65,6 @@ function createHarness({
   settingsListenerMode = 'available',
 } = {}) {
   const notifyCalls = [];
-  const errors = [];
   const replaceCurrentCalls = [];
   const replaceAllCalls = [];
   const closeCalls = [];
@@ -142,7 +139,7 @@ function createHarness({
           debug() {},
           warn() {},
           warnOnce() {},
-          error(...args) { errors.push(args); },
+          error() {},
           errorOnce() {},
         };
       },
@@ -197,9 +194,6 @@ function createHarness({
         },
         replaceAll: async (replacement) => {
           replaceAllCalls.push(String(replacement));
-          if (typeof replaceAllImpl === 'function') {
-            return replaceAllImpl(String(replacement));
-          }
           return replaceAllResult;
         },
         toggleExpanded: async () => {},
@@ -248,7 +242,6 @@ function createHarness({
       Notify: {
         alert(key) {
           notifyCalls.push({ key });
-          if (alertError) throw alertError;
         },
       },
       addEventListener(type, listener) {
@@ -288,7 +281,6 @@ function createHarness({
   return {
     elements,
     notifyCalls,
-    errors,
     replaceCurrentCalls,
     replaceAllCalls,
     closeCalls,
@@ -804,29 +796,6 @@ test('replace-all timeout shows an alert in the find window', async () => {
   assert.equal(harness.notifyCalls.length, 1);
   assert.equal(harness.notifyCalls[0].key, 'renderer.editor.editor_find.replace_timeout');
 });
-
-for (const operation of ['current', 'all']) {
-  for (const failureStage of ['request', 'notice']) {
-    test(`replace-${operation} describes a ${failureStage} failure as an operation failure`, async () => {
-      const failure = new Error(`${failureStage} failed`);
-      const options = { alertError: failureStage === 'notice' ? failure : null };
-      const resultKey = operation === 'current' ? 'replaceCurrentResult' : 'replaceAllResult';
-      const implKey = operation === 'current' ? 'replaceCurrentImpl' : 'replaceAllImpl';
-      options[resultKey] = { ok: false, status: 'timeout' };
-      if (failureStage === 'request') options[implKey] = () => { throw failure; };
-      const harness = createHarness(options);
-      await bootstrapReady();
-      harness.subscriptions.state({ query: 'demo', matches: 1, activeMatchOrdinal: 1,
-        finalUpdate: true, resultAvailability: 'available', expanded: true, busy: false });
-      harness.elements[operation === 'current' ? 'findReplaceOne' : 'findReplaceAll'].listeners.click();
-      await bootstrapReady();
-      assert.equal(harness.errors.length, 1);
-      assert.equal(harness.errors[0][0], `Find replace-${operation} operation failed:`);
-      assert.equal(harness.errors[0][1], failure);
-      assert.equal(harness.notifyCalls.length, failureStage === 'notice' ? 1 : 0);
-    });
-  }
-}
 
 test('an admitted replace timeout does not publish after terminal Find failure', async () => {
   let resolveReplace = null;

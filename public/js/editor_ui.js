@@ -535,25 +535,24 @@
         setLocalEditorMaximizedTextWidthPx(normalizedNextTextWidthPx);
       }
 
-      let result;
       try {
-        result = await editorAPI.setMaximizedTextWidthPx(normalizedNextTextWidthPx);
+        const result = await editorAPI.setMaximizedTextWidthPx(normalizedNextTextWidthPx);
         if (!result || result.ok !== true) {
           throw new Error(result && result.error ? String(result.error) : 'unknown');
         }
+        if (result.persisted === false) {
+          try {
+            window.Notify.toast('renderer.editor.alerts.maximized_text_width_not_persisted');
+          } catch (error) {
+            log.error('Text Editor width persistence notice failed:', error);
+          }
+        }
+        return true;
       } catch (error) {
         log.error('Error updating Text Editor maximized text width setting:', error);
         setLocalEditorMaximizedTextWidthPx(previousTextWidthPx);
         return false;
       }
-      if (result.persisted === false) {
-        try {
-          window.Notify.toast('renderer.editor.alerts.maximized_text_width_not_persisted');
-        } catch (error) {
-          log.error('Text Editor width persistence notice failed:', error);
-        }
-      }
-      return true;
     }
 
     function decreaseEditorFontSize() {

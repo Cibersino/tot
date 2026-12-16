@@ -641,7 +641,11 @@ function maybeUnblockReady() {
   scheduleDeferredBootstrapSettleAfterUnlock();
   if (pendingSpellcheckAvailabilityFailureNotice) {
     pendingSpellcheckAvailabilityFailureNotice = false;
-    window.Notify.toast('renderer.main.alerts.spellcheck_availability_failed', { duration: 'long' });
+    try {
+      window.Notify.toast('renderer.main.alerts.spellcheck_availability_failed', { duration: 'long' });
+    } catch (error) {
+      log.error('Spellcheck availability notice failed:', error);
+    }
   }
   if (pendingStartupDefaultPresetCatalogFailure !== 'none') {
     const catalogFailure = pendingStartupDefaultPresetCatalogFailure;
@@ -1943,11 +1947,7 @@ async function handleClipboardOverwrite() {
     }
     assertCurrentTextSubscription();
     if (applyResult.truncated) {
-      try {
-        window.Notify.alert('renderer.main.alerts.apply_truncated');
-      } catch (error) {
-        log.error('Clipboard overwrite truncation notice failed:', error);
-      }
+      window.Notify.alert('renderer.main.alerts.apply_truncated');
     }
   } catch (error) {
     log.error('clipboard error:', error);
@@ -1982,11 +1982,7 @@ async function handleClipboardAppend() {
     }
     assertCurrentTextSubscription();
     if (applyResult.truncated) {
-      try {
-        window.Notify.alert('renderer.main.alerts.apply_truncated');
-      } catch (error) {
-        log.error('Clipboard append truncation notice failed:', error);
-      }
+      window.Notify.alert('renderer.main.alerts.apply_truncated');
     }
   } catch (error) {
     log.error('An error occurred while pasting the clipboard:', error);
@@ -2186,7 +2182,11 @@ function bindHelpAction() {
 
       const tipKey = helpTipKeys[idx];
 
-      window.Notify.toast(tipKey, { duration: 'long' });
+      try {
+        window.Notify.toast(tipKey, { duration: 'long' });
+      } catch (error) {
+        log.error('Help tip notification failed:', error);
+      }
     });
   }
 }
