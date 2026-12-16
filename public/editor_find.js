@@ -376,7 +376,11 @@ function applyPendingFocusIntent() {
 
 function notifyReplaceTimeout() {
   if (findI18nTerminal) return;
-  window.Notify.alert('renderer.editor.editor_find.replace_timeout');
+  try {
+    window.Notify.alert('renderer.editor.editor_find.replace_timeout');
+  } catch (error) {
+    log.warn('editor-find: replace-timeout alert failed (ignored):', error);
+  }
 }
 
 function handleReplaceResult(result) {
@@ -400,7 +404,7 @@ async function runReplaceCurrent() {
     const result = await findApi.replaceCurrent(replaceInputEl.value || '');
     handleReplaceResult(result);
   } catch (error) {
-    log.error('Find replace-current operation failed:', error);
+    log.error('Error sending replace-current request to main process:', error);
   }
 }
 
@@ -409,7 +413,7 @@ async function runReplaceAll() {
     const result = await findApi.replaceAll(replaceInputEl.value || '');
     handleReplaceResult(result);
   } catch (error) {
-    log.error('Find replace-all operation failed:', error);
+    log.error('Error sending replace-all request to main process:', error);
   }
 }
 

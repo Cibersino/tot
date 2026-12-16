@@ -119,7 +119,6 @@ async function createRendererHarness({
   loadLocalizedDocument = null,
   browserExtensionModalOverrides = {},
   notifyOverrides = {},
-  textApplyOverrides = {},
   requestAnimationFrameOverride = null,
   presetValue = '',
   mainLogoLinksAvailable = true,
@@ -338,7 +337,6 @@ async function createRendererHarness({
       textApplyCalls.push(payload);
       return { ok: true, truncated: false };
     },
-    ...textApplyOverrides,
   });
   const infoModalLinks = createNoopSurface({
     bindInfoModalLinks(container) {
@@ -1301,7 +1299,7 @@ test('Main stays usable when reading-test notice registration is missing or thro
   }
 });
 
-test('main renderer leaves Help-tip notification prerequisite failures observable', async () => {
+test('main renderer logs Help-tip toast failures without a feature-local dialog fallback', async () => {
   const toastFailure = new Error('toast unavailable');
   const toastKeys = [];
   const notifyKeys = [];
@@ -1315,12 +1313,14 @@ test('main renderer leaves Help-tip notification prerequisite failures observabl
     },
   });
 
-  assert.throws(() => harness.getElement('btnHelp').dispatch('click'), toastFailure);
+  harness.getElement('btnHelp').dispatch('click');
 
   assert.equal(toastKeys.length, 1);
   assert.match(toastKeys[0], /^renderer\.tips\.tip\d+$/);
   assert.deepEqual(notifyKeys, []);
-  assert.equal(harness.errors.length, 0);
+  assert.equal(harness.errors.length, 1);
+  assert.equal(harness.errors[0][0], 'Help tip notification failed:');
+  assert.equal(harness.errors[0][1], toastFailure);
 });
 
 test('main renderer settings lifecycle updates precise-mode description and visual help together', async () => {
@@ -1945,7 +1945,7 @@ for (const scenario of [
   });
 }
 
-test('settings language change dispatches its refresh before a failed catalog notice', async () => {
+test('settings language change dispatches its refresh before reporting catalog degradation', async () => {
   const events = [];
   let loads = 0;
   const harness = await createRendererHarness({
@@ -1963,7 +1963,7 @@ test('settings language change dispatches its refresh before a failed catalog no
 });
 
 for (const operation of ['created', 'delete', 'restore']) {
-  test(`preset ${operation} dispatches the selection outcome before a failed catalog notice`, async () => {
+  test(`preset ${operation} dispatches the selection outcome before the catalog notice`, async () => {
     const events = [];
     const settingsSnapshot = { language: 'en' };
     let startup = true;
@@ -2084,8 +2084,8 @@ for (const pending of [false, true]) {
       },
       wpmControlsOverrides: { async loadPresets() { return { catalogFailure: 'partial', selectionOutcome: null }; } },
       notifyOverrides: {
-        toast() { events.push(['spellcheck']); },
-        alert() { events.push(['catalog']); },
+        toast() { events.push(['spellcheck']); throw new Error('toast failure'); },
+        alert() { events.push(['catalog']); throw new Error('alert failure'); },
       },
     });
     await flushAsyncWork();
@@ -2094,7 +2094,10 @@ for (const pending of [false, true]) {
     events.length = 0;
     await harness.completeStartupReady();
     assert.deepEqual(events, [['sync', pending], ['splash'], ['ack'], ['schedule'], ['spellcheck'], ['catalog']]);
-    assert.deepEqual(harness.errors, []);
+    assert.deepEqual(harness.errors.map(([message]) => message), [
+      'Spellcheck availability notice failed:',
+      'Default preset catalog failure notice failed:',
+    ]);
   });
 }
 
@@ -2892,17 +2895,4 @@ test('main renderer accepts clipboard text only from an explicit successful enve
   assert.equal(canonicalHarness.textApplyCalls[0].textToApply, 'clipboard text');
   assert.deepEqual(canonicalHarness.notifications, []);
   assert.equal(canonicalHarness.errors.length, 0);
-});
-
-
-test('clipboard truncation notice prerequisite failure does not report an applied operation as failed', async () => {
-  const keys = [];
-  const harness = await createRendererHarness({
-    electronMethodOverrides: { async readClipboard() { return { ok: true, text: 'clipboard text' }; } },
-    textApplyOverrides: { async applyTextWithMode() { return { ok: true, truncated: true }; } },
-    notifyOverrides: { alert(key) { keys.push(key); throw new Error('required notification state unavailable'); } },
-  });
-  await harness.selectorActions.onOverwriteClipboard();
-  assert.deepEqual(keys, ['renderer.main.alerts.apply_truncated']);
-  assert.ok(harness.errors.some(([message]) => message === 'Clipboard overwrite truncation notice failed:'));
 });

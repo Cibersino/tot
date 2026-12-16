@@ -139,11 +139,7 @@
       }
 
       const saveResult = await window.electronAPI.saveCurrentTextSnapshot(savePayload);
-      try {
-        handleSaveResult(saveResult);
-      } catch (error) {
-        log.error('Snapshot save result notice failed:', error);
-      }
+      handleSaveResult(saveResult);
       return saveResult;
     } catch (error) {
       log.error('snapshot save failed:', error);
@@ -160,11 +156,7 @@
         return { ok: false, code: 'READ_FAILED' };
       }
       const loadResult = await window.electronAPI.loadCurrentTextSnapshot();
-      try {
-        handleLoadResult(loadResult);
-      } catch (error) {
-        log.error('Snapshot load result notice failed:', error);
-      }
+      handleLoadResult(loadResult);
       return loadResult;
     } catch (error) {
       log.error('snapshot load failed:', error);

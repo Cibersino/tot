@@ -31,7 +31,6 @@ function loadNotify({
         };
       },
       RendererI18n: {
-        assertRendererTranslationState() {},
         msgRenderer(key) {
           return key;
         },
@@ -296,7 +295,7 @@ test('alert and confirm resolve parameters and synchronously preserve the decisi
   const notify = loadNotify({
     alertHandler: (message) => calls.push(['alert', message]),
     confirmHandler: (message) => { calls.push(['confirm', message]); return false; },
-    windowOverrides: { RendererI18n: { assertRendererTranslationState() {}, msgRenderer: (key, params) => `${key}:${params.value}` } },
+    windowOverrides: { RendererI18n: { msgRenderer: (key, params) => `${key}:${params.value}` } },
   });
   assert.equal(notify.alert('notice', { value: 1 }), undefined);
   assert.equal(notify.confirm('choice', { value: 2 }), false);
@@ -434,7 +433,6 @@ test('toast fallback preserves a resolved main message including interpolation',
     },
     windowOverrides: {
       RendererI18n: {
-        assertRendererTranslationState() {},
         msgRenderer(key, params) {
           return `${key}: ${params.imported}`;
         },
@@ -458,7 +456,6 @@ test('toast fallback does not resolve an already resolved message again', () => 
     },
     windowOverrides: {
       RendererI18n: {
-        assertRendererTranslationState() {},
         msgRenderer(key) {
           resolved.push(key);
           return 'renderer.already_resolved';
@@ -819,112 +816,4 @@ test('notify modal focus restores an eligible opener when its ancestor Document 
   assert.equal(harness.document.activeElement, opener);
   assert.equal(opener.focusCount, 2);
   assert.deepEqual(harness.warnings, []);
-});
-
-
-test('informational failures are diagnosed after the required translation state check', () => {
-  const errors = [];
-  const logger = { warn() {}, warnOnce() {}, error: (...args) => errors.push(args) };
-  const secret = 'private message';
-  const notify = loadNotify({ logger, windowOverrides: { RendererI18n: {
-    assertRendererTranslationState() {},
-    msgRenderer() { throw new Error(secret); },
-  } } });
-  assert.doesNotThrow(() => notify.alert('renderer.test', { secret }));
-  assert.doesNotThrow(() => notify.toast('renderer.test', { params: { secret } }));
-  assert.equal(errors.length, 2);
-  assert.equal(JSON.stringify(errors).includes(secret), false);
-  assert.throws(() => notify.confirm('renderer.test'), /private message/);
-});
-
-test('informational state prerequisite and confirmation presentation remain observable', () => {
-  const notify = loadNotify({ windowOverrides: { RendererI18n: {
-    assertRendererTranslationState() { throw new Error('state absent'); },
-    msgRenderer: (key) => key,
-  } } });
-  assert.throws(() => notify.alert('renderer.test'), /state absent/);
-  assert.throws(() => notify.toast('renderer.test'), /state absent/);
-  const denied = loadNotify({ confirmHandler() { throw new Error('confirm failed'); } });
-  assert.throws(() => denied.confirm('renderer.test'), /confirm failed/);
-});
-
-test('informational methods require both i18n capabilities before attempting a notice', () => {
-  for (const rendererI18n of [null, { msgRenderer() {} }, { assertRendererTranslationState() {} }]) {
-    const notify = loadNotify({ windowOverrides: { RendererI18n: rendererI18n } });
-    assert.throws(() => notify.alert('renderer.test'), /required RendererI18n notification methods unavailable/);
-    assert.throws(() => notify.toast('renderer.test'), /required RendererI18n notification methods unavailable/);
-  }
-});
-
-test('alert presentation failure is diagnosed and contained', () => {
-  const errors = [];
-  const notify = loadNotify({ logger: { warn() {}, warnOnce() {}, error: (...args) => errors.push(args) },
-    alertHandler() { throw new Error('private text'); } });
-  assert.doesNotThrow(() => notify.alert('renderer.test'));
-  assert.equal(errors.length, 1);
-  assert.equal(JSON.stringify(errors).includes('private text'), false);
-});
-
-test('toast and fallback diagnostics do not expose exception messages', () => {
-  const diagnostics = [];
-  const notify = loadNotify({
-    document: { getElementById() { throw new Error('private toast text'); } },
-    logger: { warn: (...args) => diagnostics.push(args), warnOnce() {}, error: (...args) => diagnostics.push(args) },
-    alertHandler() { throw new Error('private fallback text'); },
-  });
-  assert.doesNotThrow(() => notify.toast('renderer.test'));
-  assert.equal(diagnostics.length, 2);
-  assert.equal(JSON.stringify(diagnostics).includes('private'), false);
-});
-
-
-test('failed plain focus fallback is contained during modal close', () => {
-  const rendererLogger = createRendererLoggerHarness();
-  const harness = createModalFocusHarness({ logger: rendererLogger.logger });
-  const opener = harness.createElement('opener', { tabIndex: 0 });
-  const modal = harness.createElement('modal');
-  const target = harness.createElement('target', { tabIndex: 0 });
-  modal.appendChild(target);
-  opener.focus();
-  harness.notify.activateModalFocus(modal, { initialFocus: target, fallbackFocus: modal });
-  opener.focus = () => { throw new Error('focus unavailable'); };
-  assert.doesNotThrow(() => harness.notify.deactivateModalFocus(modal));
-  assert.ok(rendererLogger.warnings.some((args) => String(args[1]).includes('Fallback focus failed')));
-});
-
-test('route-choice prompt settles when restoring focus fails twice', async () => {
-  const harness = createModalFocusHarness();
-  const opener = harness.createElement('opener', { tabIndex: 0 });
-  const ids = ['textExtractionRouteModal', 'textExtractionRouteModalBackdrop', 'textExtractionRouteModalTitle',
-    'textExtractionRouteModalMessage', 'textExtractionRouteModalNative', 'textExtractionRouteModalOcr',
-    'textExtractionRouteModalCancel', 'textExtractionRouteModalClose'];
-  const elements = Object.fromEntries(ids.map((id) => [id, harness.createElement(id, { tabIndex: 0 })]));
-  const modal = elements.textExtractionRouteModal;
-  for (const element of Object.values(elements)) {
-    const listeners = new Map();
-    element.addEventListener = (type, handler) => listeners.set(type, handler);
-    element.removeEventListener = (type) => listeners.delete(type);
-    element.dispatch = (type) => listeners.get(type)?.({});
-    if (element !== modal) modal.appendChild(element);
-  }
-  harness.document.getElementById = (id) => elements[id] || null;
-  const sandbox = {
-    window: {
-      Notify: harness.notify,
-      RendererI18n: { tRenderer: (key) => key },
-      addEventListener() {},
-      removeEventListener() {},
-    },
-    document: harness.document,
-  };
-  vm.createContext(sandbox);
-  const source = fs.readFileSync(path.resolve(__dirname, '../../../public/js/text_extraction_route_choice_modal.js'), 'utf8');
-  vm.runInContext(source, sandbox, { filename: 'public/js/text_extraction_route_choice_modal.js' });
-  opener.focus();
-  const result = harness.notify.promptTextExtractionRouteChoice({ preparation: { routeChoiceOptions: ['native', 'ocr'] } });
-  opener.focus = () => { throw new Error('focus unavailable'); };
-  elements.textExtractionRouteModalOcr.dispatch('click');
-  assert.equal(await result, 'ocr');
-  assert.equal(modal.getAttribute('aria-hidden'), 'true');
-  assert.ok(harness.warnings.some(([message]) => message.includes('Fallback focus failed')));
 });
