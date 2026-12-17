@@ -513,7 +513,6 @@
         "load_success": "Snapshot loaded.",
         "load_error": "Could not load snapshot.",
         "outside": "Snapshot must dey inside di snapshots folder.",
-        "truncated": "Snapshot pass maximum size and dem truncate am.",
         "unavailable": "Snapshot feature no dey available.",
         "catalog_update_error": "Could not update text snapshot tags."
       }

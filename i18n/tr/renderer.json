@@ -513,7 +513,6 @@
         "load_success": "Snapshot yüklendi.",
         "load_error": "Snapshot yüklenemedi.",
         "outside": "Snapshot, snapshot klasörünün içinde olmalıdır.",
-        "truncated": "Snapshot en büyük boyutu aşıyor ve kesildi.",
         "unavailable": "Snapshot işlevi kullanılamıyor.",
         "catalog_update_error": "Metin snapshot etiketleri güncellenemedi."
       }

@@ -513,7 +513,6 @@
         "load_success": "Snapshot inläst.",
         "load_error": "Kunde inte läsa in snapshoten.",
         "outside": "Snapshoten måste ligga i snapshotmappen.",
-        "truncated": "Snapshoten överskrider maximal storlek och har kortats.",
         "unavailable": "Snapshotfunktionen är inte tillgänglig.",
         "catalog_update_error": "Det gick inte att uppdatera taggar för text-snapshots."
       }

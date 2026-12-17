@@ -513,7 +513,6 @@
         "load_success": "Snapshota kargatuta.",
         "load_error": "Ezin izan da snapshota kargatu.",
         "outside": "Snapshotak snapshots karpetaren barruan egon behar du.",
-        "truncated": "Snapshotak gehieneko tamaina gainditzen du eta moztu egin da.",
         "unavailable": "Snapshoten funtzioa ez dago erabilgarri.",
         "catalog_update_error": "Ezin izan dira testu-snapshoten etiketak eguneratu."
       }

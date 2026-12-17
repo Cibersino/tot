@@ -513,7 +513,6 @@
         "load_success": "Snapshot cargata.",
         "load_error": "Snapshot janiw cargaskiti.",
         "outside": "Snapshot ukax imañ carpeta manqhan utjañapawa.",
-        "truncated": "Snapshot ukax máximo tamaño sipans jilawa ukat khuchhuratawa.",
         "unavailable": "Snapshot lurawix janiw utjkiti.",
         "catalog_update_error": "Qillqata snapshot etiquetas janiw machaqar tukuyañjamäkiti."
       }

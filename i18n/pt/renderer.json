@@ -513,7 +513,6 @@
         "load_success": "Snapshot de texto carregado.",
         "load_error": "Não foi possível carregar o snapshot de texto.",
         "outside": "O snapshot de texto deve estar dentro da pasta de snapshots de texto.",
-        "truncated": "O snapshot de texto excedeu o tamanho máximo e foi truncado.",
         "unavailable": "A funcionalidade de snapshots de texto não está disponível.",
         "catalog_update_error": "Não foi possível atualizar as etiquetas de snapshots de texto."
       }

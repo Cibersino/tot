@@ -513,7 +513,6 @@
         "load_success": "I-snapshot ilayishiwe.",
         "load_error": "Ayikwazanga ukulayisha i-snapshot.",
         "outside": "I-snapshot kufanele ibe ngaphakathi kwefolda yokugcina.",
-        "truncated": "I-snapshot idlula umkhawulo omkhulu futhi inqanyuliwe.",
         "unavailable": "Isici sama-snapshot asitholakali.",
         "catalog_update_error": "Ayikwazanga ukubuyekeza amathegi e-snapshot yombhalo."
       }

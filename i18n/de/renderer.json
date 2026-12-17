@@ -513,7 +513,6 @@
         "load_success": "Snapshot geladen.",
         "load_error": "Snapshot konnte nicht geladen werden.",
         "outside": "Der Snapshot muss sich innerhalb des Snapshot-Ordners befinden.",
-        "truncated": "Der Snapshot überschreitet die maximale Größe und wurde gekürzt.",
         "unavailable": "Snapshot-Funktionalität nicht verfügbar.",
         "catalog_update_error": "Text-Snapshot-Tags konnten nicht aktualisiert werden."
       }

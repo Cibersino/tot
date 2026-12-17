@@ -513,7 +513,6 @@
         "load_success": "Snapshot ya maandishi imepakiwa.",
         "load_error": "Snapshot ya maandishi haikuweza kupakiwa.",
         "outside": "Snapshot ya maandishi lazima iwe ndani ya folda ya snapshot.",
-        "truncated": "Snapshot ya maandishi ilizidi ukubwa wa juu na ikakatwa.",
         "unavailable": "Utendaji wa snapshot za maandishi haupatikani.",
         "catalog_update_error": "Lebo za snapshot za maandishi hazikuweza kusasishwa."
       }

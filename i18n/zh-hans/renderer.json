@@ -513,7 +513,6 @@
         "load_success": "快照已加载。",
         "load_error": "无法加载快照。",
         "outside": "快照必须位于快照文件夹内。",
-        "truncated": "快照超过最大大小，已被截断。",
         "unavailable": "快照功能不可用。",
         "catalog_update_error": "无法更新文本快照标签。"
       }

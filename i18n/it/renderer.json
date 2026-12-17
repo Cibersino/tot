@@ -513,7 +513,6 @@
         "load_success": "Snapshot caricato.",
         "load_error": "Impossibile caricare lo snapshot.",
         "outside": "Lo snapshot deve essere all'interno della cartella degli snapshot.",
-        "truncated": "Lo snapshot supera la dimensione massima ed è stato troncato.",
         "unavailable": "Funzionalità snapshot non disponibile.",
         "catalog_update_error": "Impossibile aggiornare i tag degli snapshot di testo."
       }

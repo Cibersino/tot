@@ -513,7 +513,6 @@
         "load_success": "Coso cargado.",
         "load_error": "No se pudo cargar el coso.",
         "outside": "El coso debe estar aentro de la carpeta de cosos.",
-        "truncated": "El coso se extralimitó y fue mochao.",
         "unavailable": "Funcionalidad del coso no disponible.",
         "catalog_update_error": "No se pudieron actualizar las etiquetas de snapshot de texto."
       }

@@ -513,7 +513,6 @@
         "load_success": "Kua utaina te hopunga.",
         "load_error": "Kāore i taea te uta i te hopunga.",
         "outside": "Me noho te hopunga ki roto i te kōpaki hopunga.",
-        "truncated": "I hipa te hopunga i te rahinga mōrahi, ā, i tapahia.",
         "unavailable": "Kāore te āheinga hopunga e wātea ana.",
         "catalog_update_error": "Kāore i taea te whakahōu i ngā tūtohu snapshot kuputuhi."
       }

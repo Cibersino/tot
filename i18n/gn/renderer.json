@@ -513,7 +513,6 @@
         "load_success": "Snapshot oñemyanyhẽ.",
         "load_error": "Ndaikatúi oñemyanyhẽ snapshot.",
         "outside": "Snapshot oĩva’erã snapshots carpeta ryepýpe.",
-        "truncated": "Snapshot ohasa tuichakue máximo ha oñekytĩ.",
         "unavailable": "Snapshot función ndojepurukuaái.",
         "catalog_update_error": "Ndaikatúi oñembopyahu snapshot de texto etiqueta-kuéra."
       }

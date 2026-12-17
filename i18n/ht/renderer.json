@@ -513,7 +513,6 @@
         "load_success": "Snapshot chaje.",
         "load_error": "Pa t kapab chaje snapshot la.",
         "outside": "Snapshot la dwe anndan katab snapshot yo.",
-        "truncated": "Snapshot la depase gwosè maksimòm lan epi li te tronke.",
         "unavailable": "Fonksyon snapshot la pa disponib.",
         "catalog_update_error": "Pa t kapab mete etikèt snapshot tèks yo ajou."
       }

@@ -513,7 +513,6 @@
         "load_success": "Đã tải bản lưu.",
         "load_error": "Không thể tải bản lưu.",
         "outside": "Bản lưu phải nằm trong thư mục bản lưu.",
-        "truncated": "Bản lưu vượt quá kích thước tối đa và đã bị cắt bớt.",
         "unavailable": "Chức năng bản lưu không khả dụng.",
         "catalog_update_error": "Không thể cập nhật thẻ snapshot văn bản."
       }

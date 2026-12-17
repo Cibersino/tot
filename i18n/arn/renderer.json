@@ -513,7 +513,6 @@
         "load_success": "Snapshot kintunuy.",
         "load_error": "Chem welulkuy kintunun snapshot mu.",
         "outside": "Snapshot müley snapshot carpeta mew ka.",
-        "truncated": "Snapshot afiy ka pichikünutuy.",
         "unavailable": "Snapshot küzawtuwe chem müley.",
         "catalog_update_error": "No pepi actualizar etiquetas snapshot de texto."
       }

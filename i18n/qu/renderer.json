@@ -513,7 +513,6 @@
         "load_success": "Snapshot kargasqa.",
         "load_error": "Snapshot mana kargakunchu.",
         "outside": "Snapshotqa waqaychana carpetapa ukunpi kanan.",
-        "truncated": "Snapshot hatun kayninmanta aswan karqan hinaspa kuchusqa.",
         "unavailable": "Snapshot ruwana mana kanchu.",
         "catalog_update_error": "Mana atikunchu qillqa snapshot etiquetankunata musuqyachiy."
       }

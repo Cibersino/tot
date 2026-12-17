@@ -513,7 +513,6 @@
         "load_success": "Snapshot dimuat.",
         "load_error": "Tidak dapat memuat snapshot.",
         "outside": "Snapshot harus berada di dalam folder snapshots.",
-        "truncated": "Snapshot melebihi ukuran maksimum dan dipotong.",
         "unavailable": "Fungsi snapshot tidak tersedia.",
         "catalog_update_error": "Tidak dapat memperbarui tag snapshot teks."
       }
