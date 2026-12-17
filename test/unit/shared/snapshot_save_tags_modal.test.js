@@ -613,6 +613,42 @@ test('an extraction tag prompt loading at termination stays cancelled after Task
   assert.notEqual(harness.elements.snapshotSaveTagsModal.getAttribute('aria-hidden'), 'false');
 });
 
+test('invalidated tag preference reads never open a child or disclose an obsolete failure', async () => {
+  for (const failure of [false, true]) {
+    let finishRead;
+    const read = new Promise((resolve) => { finishRead = resolve; });
+    let admitted = true;
+    const harness = createHarness({ getSnapshotTagPreferencesImpl: () => read });
+    const prompt = harness.promptTags({ canPresent: () => admitted });
+    admitted = false;
+    finishRead(failure ? { ok: false } : { ok: true, snapshotTags: {} });
+    assert.equal(await prompt, null);
+    assert.notEqual(harness.elements.snapshotSaveTagsModal.getAttribute('aria-hidden'), 'false');
+    assert.deepEqual(harness.notifications, []);
+    if (failure) assert.ok(harness.diagnostics.some((entry) => entry.level === 'error'));
+  }
+});
+
+test('an invalidated tag read does not replace a subsequent prompt or its draft', async () => {
+  const reads = [];
+  const harness = createHarness({ getSnapshotTagPreferencesImpl: () => new Promise((resolve) => reads.push(resolve)) });
+  let admitted = true;
+  const oldPrompt = harness.promptTags({ canPresent: () => admitted, copy: { titleKey: 'old.title' } });
+  admitted = false;
+  const nextPrompt = harness.promptTags({ copy: { titleKey: 'new.title' } });
+  const preferences = { ok: true, snapshotTags: snapshotTagCatalog.createEmptySnapshotTagPreferences() };
+  reads[1](preferences);
+  await flushMicrotasks();
+  await flushMicrotasks();
+  harness.elements.snapshotSaveTagsLanguageInput.value = 'new draft';
+  reads[0](preferences);
+  assert.equal(await oldPrompt, null);
+  assert.equal(harness.elements.snapshotSaveTagsLanguageInput.value, 'new draft');
+  assert.equal(harness.elements.snapshotSaveTagsModal.getAttribute('aria-hidden'), 'false');
+  harness.elements.snapshotSaveTagsModalCancel.dispatch('click');
+  assert.equal(await nextPrompt, null);
+});
+
 test('a late rejected snapshot save leaves the active tags prompt and its draft intact', async () => {
   const pending = [];
   const harness = createHarness({

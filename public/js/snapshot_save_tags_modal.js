@@ -268,6 +268,10 @@
       && window.TextExtractionEntry.isTerminationAttempt();
   }
 
+  function canPresentSnapshot(options) {
+    return typeof options.canPresent !== 'function' || options.canPresent();
+  }
+
   async function loadSnapshotTagPreferences(initialPreferences = null, options = {}) {
     if (snapshotTagCatalog.isPlainObject(initialPreferences)) {
       return snapshotTagCatalog.normalizeSnapshotTagPreferences(initialPreferences);
@@ -277,7 +281,7 @@
       log.warn(
         'Snapshot-tag preference bridge unavailable; snapshot-tag prompt cancelled.'
       );
-      if (!suppressExtractionCommunication(options)) window.Notify.alert(MANAGER_UNAVAILABLE_ALERT_KEY);
+      if (canPresentSnapshot(options) && !suppressExtractionCommunication(options)) window.Notify.alert(MANAGER_UNAVAILABLE_ALERT_KEY);
       return null;
     }
 
@@ -291,7 +295,7 @@
       log.error('Snapshot-tag preferences load failed; snapshot-tag prompt cancelled:', error);
     }
 
-    if (!suppressExtractionCommunication(options)) window.Notify.alert(MANAGER_UNAVAILABLE_ALERT_KEY);
+    if (canPresentSnapshot(options) && !suppressExtractionCommunication(options)) window.Notify.alert(MANAGER_UNAVAILABLE_ALERT_KEY);
     return null;
   }
 
@@ -1220,8 +1224,8 @@
   // Snapshot prompts
   // =============================================================================
   async function promptSnapshot(options = {}, { includeSaveFields } = {}) {
-    if (includeSaveFields && typeof options.canPresent === 'function' && !options.canPresent()) {
-      return { modalAdmissionBlocked: true };
+    if (!canPresentSnapshot(options)) {
+      return includeSaveFields ? { modalAdmissionBlocked: true } : null;
     }
     if (!hasRequiredElements()) {
       throw new Error('Snapshot prompt DOM elements missing.');
@@ -1234,14 +1238,16 @@
     }
     let loadedPreferences;
     try {
-      loadedPreferences = await loadSnapshotTagPreferences(null, options);
+      loadedPreferences = await loadSnapshotTagPreferences(null, includeSaveFields
+        ? { ...options, canPresent: undefined }
+        : options);
     } finally {
       window.removeEventListener('text-extraction-termination-attempt', cancelDuringLoad);
     }
     if (!loadedPreferences) return null;
     if (cancelledDuringLoad || suppressExtractionCommunication(options)) return null;
-    if (includeSaveFields && typeof options.canPresent === 'function' && !options.canPresent()) {
-      return { modalAdmissionBlocked: true };
+    if (!canPresentSnapshot(options)) {
+      return includeSaveFields ? { modalAdmissionBlocked: true } : null;
     }
     currentSnapshotTagPreferences = loadedPreferences;
     ensureFieldEventsBound();

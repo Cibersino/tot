@@ -1582,6 +1582,12 @@ body.text-extraction-drop-active .app-container {
   gap: 12px;
 }
 
+.text-extraction-batch-plan-modal-panel [aria-disabled="true"] .btn-standard {
+  opacity: 0.5;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
 .text-extraction-batch-plan-failure-policy legend {
   font-size: var(--font-size-8);
 }

@@ -230,7 +230,6 @@
     action,
     inputId = '',
     unitKey = '',
-    disabled = false,
     iconName = '',
     className = 'btn-standard',
   }) {
@@ -248,7 +247,6 @@
         type: 'button',
       });
     if (iconName) button.setAttribute('data-tot-tooltip', accessibleLabel);
-    button.disabled = disabled === true;
     button.setAttribute('data-action', action);
     if (inputId) {
       button.setAttribute('data-input-id', inputId);
@@ -580,7 +578,6 @@
         labelKey: 'renderer.text_extraction.batch_plan.move_up',
         action: 'move-input-up',
         inputId: input.inputId,
-        disabled: input.canMoveUp !== true,
         iconName: 'arrow-up-strong',
         className: 'btn-standard btn-standard--square',
       }),
@@ -588,7 +585,6 @@
         labelKey: 'renderer.text_extraction.batch_plan.move_down',
         action: 'move-input-down',
         inputId: input.inputId,
-        disabled: input.canMoveDown !== true,
         iconName: 'arrow-down-strong',
         className: 'btn-standard btn-standard--square',
       }),
@@ -647,7 +643,6 @@
         labelKey: 'renderer.text_extraction.batch_plan.move_up',
         action: 'move-unit-up',
         unitKey: unit.unitKey,
-        disabled: unit.canMoveUp !== true,
         iconName: 'arrow-up-strong',
         className: 'btn-standard btn-standard--square',
       }),
@@ -655,7 +650,6 @@
         labelKey: 'renderer.text_extraction.batch_plan.move_down',
         action: 'move-unit-down',
         unitKey: unit.unitKey,
-        disabled: unit.canMoveDown !== true,
         iconName: 'arrow-down-strong',
         className: 'btn-standard btn-standard--square',
       }),
@@ -767,6 +761,7 @@
       let startValidationInFlight = false;
       let pendingTagEdit = null;
       let terminationRequested = false;
+      let tagEditInvoker = null;
       // Preserve incomplete page-range edits across rerenders until they resolve.
       const pageSelectionDrafts = new Map();
       const pageSelectionRoots = new Map();
@@ -874,10 +869,61 @@
         return null;
       };
 
+      const isCurrent = () => !settled && !terminationRequested;
+      const isBusy = () => pendingTagEdit !== null || startValidationInFlight;
+      const moveFocusBeforeDisabling = (control) => {
+        if (document.activeElement !== control || !window.Notify.isTopModal(modal)) return;
+        if (!window.Notify.focusWithoutScroll(btnCancel) && !window.Notify.focusWithoutScroll(btnClose)) {
+          log.error('Batch planning availability focus recovery failed.');
+        }
+      };
+      const setControlDisabled = (control, disabled) => {
+        if (disabled) moveFocusBeforeDisabling(control);
+        control.disabled = disabled;
+      };
       const syncStartButtonState = () => {
-        btnStart.disabled = startValidationInFlight === true
+        setControlDisabled(btnStart, (!settled && isBusy())
           || currentModel.startDisabled === true
-          || hasInvalidPageSelectionDrafts();
+          || hasInvalidPageSelectionDrafts());
+      };
+      const syncAvailability = () => {
+        const busy = !settled && isBusy();
+        const terminating = !settled && terminationRequested;
+        const units = Array.isArray(currentModel.units) ? currentModel.units : [];
+        const unitsByKey = new Map(units.map((unit) => [unit.unitKey, unit]));
+        const inputsById = new Map(units.flatMap((unit) => (unit.inputs || []).map((input) => [input.inputId, input])));
+
+        [btnPresetAll, btnPresetSeparate, failurePolicyDefault, failurePolicyContinue]
+          .forEach((control) => setControlDisabled(control, busy));
+        for (const combobox of comboboxInstances) {
+          if (busy) moveFocusBeforeDisabling(combobox.input);
+          combobox.update({ disabled: busy });
+        }
+        for (const control of body.querySelectorAll('[data-action]')) {
+          const action = control.getAttribute('data-action');
+          if (!['move-unit-up', 'move-unit-down', 'move-input-up', 'move-input-down',
+            'remove-input', 'edit-tags', 'rename-unit', 'toggle-keep', 'set-page-mode',
+            'set-page-from', 'set-page-to'].includes(action)) continue;
+          const unit = unitsByKey.get(control.getAttribute('data-unit-key'));
+          const input = inputsById.get(control.getAttribute('data-input-id'));
+          let disabled = busy;
+          if (action === 'move-unit-up') disabled ||= !unit || unit.canMoveUp !== true;
+          else if (action === 'move-unit-down') disabled ||= !unit || unit.canMoveDown !== true;
+          else if (action === 'move-input-up') disabled ||= !input || input.canMoveUp !== true;
+          else if (action === 'move-input-down') disabled ||= !input || input.canMoveDown !== true;
+          if (action === 'edit-tags') {
+            const isInvoker = busy && control === tagEditInvoker;
+            if (isInvoker) control.parentNode.setAttribute('aria-disabled', 'true');
+            else control.parentNode.removeAttribute('aria-disabled');
+            disabled = busy && !isInvoker;
+          }
+          setControlDisabled(control, disabled);
+        }
+        for (const control of [btnCancel, btnClose]) {
+          if (terminating) control.parentNode.setAttribute('aria-disabled', 'true');
+          else control.parentNode.removeAttribute('aria-disabled');
+        }
+        syncStartButtonState();
       };
 
       const captureRerenderUiState = () => ({
@@ -900,10 +946,12 @@
       const comboboxContext = {
         instances: comboboxInstances,
         onRouteChange(inputId, route) {
+          if (!isCurrent() || isBusy()) return;
           controller.applyAction({ type: 'set_input_route', inputId, route });
           rerender();
         },
         onUnitChange(inputId, groupKey) {
+          if (!isCurrent() || isBusy()) return;
           controller.applyAction({ type: 'assign_input_group', inputId, groupKey });
           rerender();
         },
@@ -930,7 +978,7 @@
         );
         failurePolicyDefault.checked = currentModel.failurePolicy !== 'omit_failed_and_continue';
         failurePolicyContinue.checked = currentModel.failurePolicy === 'omit_failed_and_continue';
-        syncStartButtonState();
+        syncAvailability();
         setScrollTop(uiState.scrollTop);
         if (focusedNodeWillBeReplaced && window.Notify.isTopModal(modal)) {
           const restored = restoreFocusedElement && restoreFocusFromDescriptor(uiState.focusedElement);
@@ -967,6 +1015,7 @@
       };
 
       const cleanup = () => {
+        syncAvailability();
         activePromptTranslations = null;
         comboboxInstances.splice(0).forEach((combobox) => combobox.destroy());
         if (rootListenerBound) {
@@ -990,14 +1039,17 @@
       };
 
       const onPresetAll = () => {
+        if (!isCurrent() || isBusy()) return;
         controller.applyAction({ type: 'apply_preset_all' });
         rerender();
       };
       const onPresetSeparate = () => {
+        if (!isCurrent() || isBusy()) return;
         controller.applyAction({ type: 'apply_preset_separate' });
         rerender();
       };
       const onFailurePolicyChanged = () => {
+        if (!isCurrent() || isBusy()) return;
         controller.applyAction({
           type: 'set_failure_policy',
           failurePolicy: failurePolicyContinue.checked === true
@@ -1008,6 +1060,7 @@
         syncStartButtonState();
       };
       const onStart = async () => {
+        if (!isCurrent() || isBusy()) return;
         if (hasInvalidPageSelectionDrafts()) {
           syncStartButtonState();
           const invalidTarget = getFirstInvalidPageSelectionTarget();
@@ -1019,13 +1072,13 @@
 
         if (typeof controller.validateStart === 'function') {
           startValidationInFlight = true;
-          syncStartButtonState();
+          syncAvailability();
           let canStart = false;
           try {
-            canStart = await controller.validateStart();
+            canStart = await controller.validateStart(isCurrent);
           } catch (error) {
             log.error('Batch planning start validation failed unexpectedly:', error);
-            if (!terminationRequested || !window.TextExtractionEntry.isTerminationAttempt()) {
+            if (isCurrent() && !window.TextExtractionEntry.isTerminationAttempt()) {
               window.Notify.alert('renderer.text_extraction.alerts.start_error');
             }
             canStart = false;
@@ -1033,20 +1086,23 @@
             startValidationInFlight = false;
             if (!settled) {
               currentModel = controller.getViewModel();
-              syncStartButtonState();
+              syncAvailability();
             }
           }
-          if (canStart !== true) {
+          if (canStart !== true || !isCurrent() || pendingTagEdit) {
             return;
           }
         }
 
         finish({ action: 'start' });
       };
-      const onCancel = () => finish(null);
+      const onCancel = () => {
+        if (!terminationRequested && window.Notify.isTopModal(modal)) finish(null);
+      };
       const onTermination = () => {
         terminationRequested = true;
         if (pendingTagEdit) {
+          syncAvailability();
           void pendingTagEdit.then(() => finish(null), () => finish(null));
         } else {
           finish(null);
@@ -1055,11 +1111,12 @@
       const onWindowKeyDown = (event) => {
         if (modal.getAttribute('aria-hidden') !== 'false') return;
         if (!window.Notify.claimModalEscape(event, modal)) return;
-        finish(null);
+        if (!terminationRequested) finish(null);
       };
 
       // Delegate body events because rerender replaces all unit nodes.
       const onBodyClick = async (event) => {
+        if (!isCurrent() || isBusy()) return;
         const target = event.target && event.target.closest ? event.target.closest('[data-action]') : null;
         if (!target) return;
         const action = target.getAttribute('data-action') || '';
@@ -1095,17 +1152,25 @@
             log.warn('Batch planning edit-tags action ignored: controller.editUnitTags unavailable.');
             return;
           }
-          pendingTagEdit = controller.editUnitTags(unitKey);
+          tagEditInvoker = target;
+          const edit = Promise.resolve().then(() => controller.editUnitTags(
+            unitKey,
+            () => isCurrent() && pendingTagEdit === edit
+          ));
+          pendingTagEdit = edit;
+          syncAvailability();
           try {
-            await pendingTagEdit;
+            await edit;
           } finally {
-            pendingTagEdit = null;
+            if (pendingTagEdit === edit) pendingTagEdit = null;
+            tagEditInvoker = null;
+            if (isCurrent()) rerender();
           }
-          if (!settled && !terminationRequested) rerender();
         }
       };
 
       const onBodyChange = (event) => {
+        if (!isCurrent() || isBusy()) return;
         const target = event.target;
         if (!target || !target.getAttribute) return;
         const action = target.getAttribute('data-action') || '';
@@ -1143,6 +1208,7 @@
       };
 
       const onBodyInput = (event) => {
+        if (!isCurrent() || isBusy()) return;
         const target = event.target;
         if (!target || !target.getAttribute) return;
         const action = target.getAttribute('data-action') || '';

@@ -13,6 +13,8 @@ function createHarness({
   preparationsByPath,
   ocrAvailabilityResult = { ok: true, available: true, state: 'ready', code: '' },
   currentText = '',
+  getCurrentTextImpl = null,
+  confirmImpl = null,
   promptBatchPlanResult = null,
   onPromptBatchPlan = null,
   executionResultsByProcessingInputFileName = {},
@@ -147,7 +149,7 @@ function createHarness({
           notifications.push(key);
         },
         confirm() {
-          return true;
+          return typeof confirmImpl === 'function' ? confirmImpl() : true;
         },
         async promptTextExtractionBatchPlan({ controller }) {
           capturedViewModel = controller.getViewModel();
@@ -318,7 +320,7 @@ function createHarness({
         return async () => processingSessionStateResult;
       }
       if (methodName === 'getCurrentText') {
-        return async () => currentText;
+        return async () => typeof getCurrentTextImpl === 'function' ? getCurrentTextImpl() : currentText;
       }
       if (methodName === 'enterTextExtractionProcessingSession') {
         return async () => {
@@ -1270,6 +1272,97 @@ test('batch start validation skips OCR availability checks when the final planne
   assert.equal(canStart, true);
   assert.equal(harness.getOcrAvailabilityCallCount(), 0);
   assert.deepEqual(harness.notifications, []);
+});
+
+test('cancelled validation diagnoses a late read failure without an obsolete alert or overwrite decision', async () => {
+  for (const fails of [false, true]) {
+    const pending = createDeferred();
+    let current = true;
+    let confirmations = 0;
+    const preparationsByPath = { 'one.pdf': createPreparation({ fileName: 'one.pdf', chosenRoute: 'native' }) };
+    const harness = createHarness({
+      preparationsByPath,
+      getCurrentTextImpl: async () => {
+        await pending.promise;
+        if (fails) throw new Error('read failed');
+        return 'existing text';
+      },
+      confirmImpl: () => { confirmations += 1; return true; },
+    });
+    await harness.batchFlow.startFromSelectedFiles({ filePaths: ['one.pdf'], source: 'test', actionId: 'validation-cancel' });
+    const validation = harness.getCapturedController().validateStart(() => current);
+    current = false;
+    pending.resolve();
+    assert.equal(await validation, false);
+    assert.equal(confirmations, 0);
+    assert.deepEqual(harness.notifications, []);
+    if (fails) assert.ok(harness.getErrorLogs().some((entry) => String(entry[0]).includes('current-text check failed')));
+  }
+});
+
+test('cancelled OCR preflight stops before the current-text check and diagnoses an unavailable result', async () => {
+  for (const available of [true, false]) {
+    const pending = createDeferred();
+    let admitted = true;
+    let currentTextReads = 0;
+    const harness = createHarness({
+      preparationsByPath: { 'scan.pdf': createPreparation({ fileName: 'scan.pdf', chosenRoute: 'ocr' }) },
+      ocrAvailabilityResult: pending.promise,
+      getCurrentTextImpl: () => { currentTextReads += 1; return ''; },
+    });
+    await harness.batchFlow.startFromSelectedFiles({ filePaths: ['scan.pdf'], source: 'test', actionId: 'ocr-cancel' });
+    const validation = harness.getCapturedController().validateStart(() => admitted);
+    admitted = false;
+    pending.resolve({ ok: true, available, code: available ? '' : 'ocr_activation_required' });
+    assert.equal(await validation, false);
+    assert.equal(currentTextReads, 0);
+    assert.deepEqual(harness.notifications, []);
+    if (!available) assert.ok(harness.getWarnLogs().some(([message]) => message.includes('OCR is unavailable')));
+  }
+});
+
+test('tag edit applies only a still-admitted result to the execution state', async () => {
+  const pending = createDeferred();
+  let admitted = true;
+  const preparationsByPath = {
+    'one.pdf': createPreparation({ fileName: 'one.pdf', chosenRoute: 'native' }),
+    'two.pdf': createPreparation({ fileName: 'two.pdf', chosenRoute: 'native' }),
+  };
+  const harness = createHarness({ preparationsByPath, snapshotTagsPromptImpl: () => pending.promise });
+  await harness.batchFlow.startFromSelectedFiles({ filePaths: Object.keys(preparationsByPath), source: 'test', actionId: 'tags-admission' });
+  const controller = harness.getCapturedController();
+  const unitKey = controller.getViewModel().units[0].unitKey;
+  const edit = controller.editUnitTags(unitKey, () => admitted);
+  assert.equal(harness.getSnapshotTagsPromptOptions().canPresent(), true);
+  admitted = false;
+  pending.resolve({ tags: { language: ['en'] } });
+  await edit;
+  assert.deepEqual(JSON.parse(JSON.stringify(controller.getFinalState().unitMetaByKey[unitKey].tags)), {});
+});
+
+test('batch execution snapshots contain confirmed tags and omit cancelled tag edits', async () => {
+  for (const selection of [{ tags: { language: ['en'] } }, null]) {
+    const preparationsByPath = {
+      'one.pdf': createPreparation({ fileName: 'one.pdf', chosenRoute: 'native' }),
+      'two.pdf': createPreparation({ fileName: 'two.pdf', chosenRoute: 'native' }),
+    };
+    const harness = createHarness({
+      preparationsByPath,
+      snapshotTagsPromptResult: selection,
+      promptBatchPlanResult: { action: 'start' },
+      onPromptBatchPlan: async (controller) => {
+        controller.applyAction({ type: 'apply_preset_separate' });
+        await controller.editUnitTags(controller.getViewModel().units[0].unitKey, () => true);
+        assert.equal(await controller.validateStart(() => true), true);
+      },
+      executionResultsByProcessingInputFileName: {
+        'one.pdf': { ok: true, result: { state: 'success', text: 'Extracted text' } },
+        'two.pdf': { ok: true, result: { state: 'success', text: 'More text' } },
+      },
+    });
+    await harness.batchFlow.startFromSelectedFiles({ filePaths: ['one.pdf', 'two.pdf'], source: 'test', actionId: 'tags-execution' });
+    assert.deepEqual(harness.getSavedSnapshotPayloads()[0].tags, selection ? selection.tags : {});
+  }
 });
 
 test('batch start validation blocks OCR routes before execution when Google OCR is unavailable', async () => {

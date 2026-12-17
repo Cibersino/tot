@@ -795,9 +795,9 @@
         syncUnitMetadata(state);
         return deepClone(state);
       },
-      async validateStart() {
+      async validateStart(canContinue = () => true) {
         syncUnitMetadata(state);
-        return validateBatchStart(state);
+        return validateBatchStart(state, canContinue);
       },
       applyAction(action = {}) {
         const type = normalizeNonEmptyString(action.type);
@@ -825,12 +825,13 @@
           setPdfPageSelection(state, action.inputId, action.pdfPageSelection);
         }
       },
-      async editUnitTags(unitKey) {
+      async editUnitTags(unitKey, canContinue = () => true) {
         const currentTags = state.unitMetaByKey[unitKey] ? state.unitMetaByKey[unitKey].tags : {};
         let nextTags = null;
         try {
           nextTags = await window.Notify.promptSnapshotTags({
             cancelOnExtractionTermination: true,
+            canPresent: canContinue,
             initialTags: currentTags,
             copy: {
               titleKey: 'renderer.text_extraction.batch_plan.tags_modal.title',
@@ -842,10 +843,10 @@
           });
         } catch (error) {
           log.error('Batch unit tags dialog failed:', error);
-          if (!isTerminationAttempt()) window.Notify.alert('renderer.text_extraction.alerts.batch_tags_error');
+          if (canContinue() && !isTerminationAttempt()) window.Notify.alert('renderer.text_extraction.alerts.batch_tags_error');
           return;
         }
-        if (!nextTags) return;
+        if (!nextTags || !canContinue()) return;
         setUnitTags(state, unitKey, nextTags.tags);
       },
     };
@@ -937,14 +938,14 @@
     return 'renderer.text_extraction.alerts.ocr.batch_ocr.unavailable';
   }
 
-  async function validateBatchStart(state) {
+  async function validateBatchStart(state, canContinue) {
     const plannedOcrInputs = getPlannedOcrInputs(state);
     if (plannedOcrInputs.length) {
       const checkTextExtractionOcrAvailability = getOptionalElectronMethod('checkTextExtractionOcrAvailability', {
         unavailableMessage: 'checkTextExtractionOcrAvailability unavailable; batch OCR start check cannot continue.',
       });
       if (!checkTextExtractionOcrAvailability) {
-        if (!isTerminationAttempt()) window.Notify.alert('renderer.text_extraction.alerts.start_error');
+        if (canContinue() && !isTerminationAttempt()) window.Notify.alert('renderer.text_extraction.alerts.start_error');
         return false;
       }
 
@@ -953,7 +954,7 @@
         availabilityResult = await checkTextExtractionOcrAvailability();
       } catch (error) {
         log.error('Batch OCR availability check failed unexpectedly:', error);
-        if (!isTerminationAttempt()) window.Notify.alert('renderer.text_extraction.alerts.start_error');
+        if (canContinue() && !isTerminationAttempt()) window.Notify.alert('renderer.text_extraction.alerts.start_error');
         return false;
       }
 
@@ -963,16 +964,17 @@
           code: availabilityResult && availabilityResult.code ? availabilityResult.code : '',
           state: availabilityResult && availabilityResult.state ? availabilityResult.state : '',
         });
-        if (!isTerminationAttempt()) window.Notify.alert(mapBatchOcrBlockedAlertKey(availabilityResult));
+        if (canContinue() && !isTerminationAttempt()) window.Notify.alert(mapBatchOcrBlockedAlertKey(availabilityResult));
         return false;
       }
+      if (!canContinue()) return false;
     }
 
     const getCurrentText = getOptionalElectronMethod('getCurrentText', {
       unavailableMessage: 'getCurrentText unavailable; batch overwrite confirmation check cannot continue.',
     });
     if (!getCurrentText) {
-      if (!isTerminationAttempt()) window.Notify.alert('renderer.text_extraction.alerts.start_error');
+      if (canContinue() && !isTerminationAttempt()) window.Notify.alert('renderer.text_extraction.alerts.start_error');
       return false;
     }
 
@@ -981,11 +983,11 @@
       currentText = String(await getCurrentText() || '');
     } catch (error) {
       log.error('Batch current-text check failed unexpectedly:', error);
-      if (!isTerminationAttempt()) window.Notify.alert('renderer.text_extraction.alerts.start_error');
+      if (canContinue() && !isTerminationAttempt()) window.Notify.alert('renderer.text_extraction.alerts.start_error');
       return false;
     }
 
-    if (isTerminationAttempt()) return false;
+    if (!canContinue() || isTerminationAttempt()) return false;
     if (currentText.trim().length < 1) {
       return true;
     }
