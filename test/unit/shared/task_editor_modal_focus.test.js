@@ -8,6 +8,7 @@ const vm = require('node:vm');
 const { EventEmitter } = require('node:events');
 const { DOMParser } = require('@xmldom/xmldom');
 const taskEditorLifecycle = require('../../../electron/task_editor_window_lifecycle');
+const applicationTermination = require('../../../electron/application_termination');
 const menuBuilder = require('../../../electron/menu_builder');
 const { createStopwatchTimeUtils } = require('../../../public/js/lib/stopwatch_time_core');
 const { createTaskDurationUtils } = require('../../../public/js/lib/task_duration_core');
@@ -47,6 +48,7 @@ function createHarness(options = {}) {
   const terminalReporterThrows = options.terminalReporterThrows === true;
   let activeElement = null;
   let onInit = null;
+  let onRequestClose = null;
   let onSettingsChanged = null;
   let resolveTranslationsLoaded = null;
   const translationsLoaded = new Promise((resolve) => {
@@ -368,7 +370,7 @@ function createHarness(options = {}) {
         entries.slice(index).forEach((entry) => modalOpeners.delete(entry));
         if (opener && opener.isConnected) opener.focus();
       },
-      confirm() { return true; },
+      confirm(key) { return options.onCloseConfirm ? options.onCloseConfirm(key) : true; },
       toast(key) { notifications.push(key); },
     },
     TaskEditorColumnLayout: options.taskEditorColumnLayout === undefined
@@ -379,7 +381,7 @@ function createHarness(options = {}) {
             async initialize() {
               if (bootstrapProbe) bootstrapProbe.columnLayoutInitializeCalls += 1;
             },
-            cancelActiveResize() {},
+            cancelActiveResize() { if (options.onCancelActiveResize) options.onCancelActiveResize(); },
           };
         },
       }
@@ -399,7 +401,7 @@ function createHarness(options = {}) {
       onRequestClose(handler) {
         if (bootstrapProbe) bootstrapProbe.bridgeSubscriptions.push('onRequestClose');
         if (options.failCloseListenerRegistration) throw new Error('close listener registration failed');
-        void handler;
+        onRequestClose = handler;
       },
       onSettingsChanged(handler) {
         if (bootstrapProbe) bootstrapProbe.bridgeSubscriptions.push('onSettingsChanged');
@@ -415,6 +417,7 @@ function createHarness(options = {}) {
       },
       respondToClose(payload) {
         closeResponseCalls.push(payload);
+        if (options.onCloseResponse) options.onCloseResponse(payload);
       },
       async saveTaskList() {
         return {
@@ -514,6 +517,7 @@ function createHarness(options = {}) {
     dirtyStateCalls,
     terminalStateCalls,
     closeResponseCalls,
+    requestClose() { return onRequestClose(); },
     findByIcon,
     findByIconIn,
     findInputByHeaderId,
@@ -773,6 +777,129 @@ test('Task Editor reports a no-draft outcome if later listener registration fail
     kind: 'bootstrap-contract', phase: 'no-draft', initId: null, dirty: null,
   }]);
   assert.deepEqual(harness.dirtyStateCalls, []);
+});
+
+for (const failurePoint of ['clean resize', 'dirty resize', 'dirty confirmation']) {
+  test(`Task Editor denies close after ${failurePoint} fails and permits a later retry`, async () => {
+    const failure = new Error(`${failurePoint} failed`);
+    let fail = true;
+    let confirmCalls = 0;
+    const harness = createHarness({
+      onCancelActiveResize() {
+        if (fail && failurePoint.endsWith('resize')) throw failure;
+      },
+      onCloseConfirm(key) {
+        assert.equal(key, 'renderer.tasks.alerts.close_unsaved');
+        confirmCalls += 1;
+        if (fail && failurePoint === 'dirty confirmation') throw failure;
+        return true;
+      },
+    });
+    await harness.initializeRow();
+    if (failurePoint.startsWith('dirty')) {
+      harness.elements.taskNameInput.value = 'Edited task';
+      harness.elements.taskNameInput.dispatch('input');
+    }
+
+    harness.requestClose();
+    assert.deepEqual(JSON.parse(JSON.stringify(harness.closeResponseCalls)), [{ kind: 'normal', allow: false }]);
+    assert.ok(harness.errorLogs.some((entry) => entry[1] === failure));
+    assert.equal(confirmCalls, failurePoint === 'dirty confirmation' ? 1 : 0);
+
+    fail = false;
+    harness.requestClose();
+    assert.deepEqual(JSON.parse(JSON.stringify(harness.closeResponseCalls)), [
+      { kind: 'normal', allow: false }, { kind: 'normal', allow: true },
+    ]);
+    assert.equal(confirmCalls, failurePoint === 'clean resize' ? 0 : failurePoint === 'dirty resize' ? 1 : 2);
+  });
+}
+
+test('Task Editor close retains a negative or non-affirmative confirmation', async () => {
+  for (const decision of [false, undefined]) {
+    const harness = createHarness({ onCloseConfirm: () => decision });
+    await harness.initializeRow();
+    harness.elements.taskNameInput.value = 'Edited task';
+    harness.elements.taskNameInput.dispatch('input');
+    harness.requestClose();
+    assert.deepEqual(JSON.parse(JSON.stringify(harness.closeResponseCalls)), [{ kind: 'normal', allow: false }]);
+  }
+});
+
+test('Task Editor terminal close bypasses ordinary preparation and decision', async () => {
+  const harness = createHarness({
+    terminalTransitionLanguage: 'es',
+    onCancelActiveResize() { assert.fail('terminal close must not prepare ordinary close'); },
+    onCloseConfirm() { assert.fail('terminal close must not acquire an ordinary decision'); },
+  });
+  await harness.initializeRow();
+  harness.elements.taskNameInput.value = 'Edited task';
+  harness.elements.taskNameInput.dispatch('input');
+  await harness.queueSettings({ language: 'es' });
+  await harness.waitForTaskSemanticWork();
+  harness.requestClose();
+  assert.deepEqual(JSON.parse(JSON.stringify(harness.closeResponseCalls)), [{
+    kind: 'terminal', phase: 'initialized', initId: 1, dirty: true,
+  }]);
+});
+
+test('Task Editor does not retry an ambiguous close-response transport failure', async () => {
+  const failure = new Error('response transport failed');
+  const harness = createHarness({ onCloseResponse() { throw failure; } });
+  await harness.initializeRow();
+  harness.requestClose();
+  assert.deepEqual(JSON.parse(JSON.stringify(harness.closeResponseCalls)), [{ kind: 'normal', allow: true }]);
+  assert.ok(harness.warningLogs.some((entry) => entry[1] === failure));
+});
+
+test('Task close failure settles Main and releases application termination for a later attempt', async () => {
+  const actions = [];
+  const failure = new Error('confirmation failed');
+  let fail = true;
+  let harness;
+  const task = new EventEmitter();
+  task.isDestroyed = () => false;
+  task.webContents = { send() { harness.requestClose(); } };
+  const lifecycle = taskEditorLifecycle.createController({
+    dialog: { async showMessageBox() { throw new Error('unexpected terminal dialog'); } },
+    getSelectedLanguage: () => 'en',
+  });
+  lifecycle.attachWindow(task);
+  harness = createHarness({
+    onCloseConfirm() { if (fail) throw failure; return false; },
+    onCloseResponse(payload) { lifecycle.handleCloseResponse({ sender: task.webContents }, payload); },
+  });
+  await harness.initializeRow();
+  harness.elements.taskNameInput.value = 'Edited task';
+  harness.elements.taskNameInput.dispatch('input');
+
+  const main = { isDestroyed: () => false };
+  const termination = applicationTermination.createController({
+    isReady: () => true,
+    getMainWindow: () => main,
+    getTaskWindow: () => task,
+    requestTaskClose: () => lifecycle.requestNativeClose(main),
+    extractionCommand: async (command) => { actions.push(command); },
+    abortExtraction: () => assert.fail('denied close must not abort extraction'),
+    terminateReadingTest: () => assert.fail('denied close must not terminate the test'),
+    getDependentWindows: () => [],
+    setInteractionHeld: (held) => { actions.push(held ? 'hold' : 'release-hold'); },
+    quit: () => assert.fail('denied close must not quit'),
+    reportFailure: () => assert.fail('denied close is not a termination failure'),
+    log: { error() {} },
+  });
+  const closeEvent = () => ({ preventDefault() {} });
+  termination.handleEvent(closeEvent());
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(actions, ['begin', 'release-hold', 'release']);
+  assert.equal(harness.closeResponseCalls.length, 1);
+  assert.ok(harness.errorLogs.some((entry) => entry[1] === failure));
+
+  fail = false;
+  termination.handleEvent(closeEvent());
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(actions, ['begin', 'release-hold', 'release', 'begin', 'release-hold', 'release']);
+  assert.equal(harness.closeResponseCalls.length, 2);
 });
 
 test('Task Editor retains the current dirty draft identity in an initialized terminal report', async () => {

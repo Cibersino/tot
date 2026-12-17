@@ -2258,12 +2258,13 @@ function registerTaskEditorCloseGuard() {
       sendTaskEditorCloseResponse(getTaskEditorTerminalClosePayload());
       return;
     }
-    columnLayoutController.cancelActiveResize();
-    if (!dirty) {
-      sendTaskEditorCloseResponse({ kind: 'normal', allow: true });
-      return;
+    let allow = false;
+    try {
+      columnLayoutController.cancelActiveResize();
+      allow = !dirty || window.Notify.confirm('renderer.tasks.alerts.close_unsaved') === true;
+    } catch (error) {
+      log.error('Task Editor close preparation or decision failed; close not authorized:', error);
     }
-    const allow = window.Notify.confirm('renderer.tasks.alerts.close_unsaved') === true;
     sendTaskEditorCloseResponse({ kind: 'normal', allow });
   });
 }
