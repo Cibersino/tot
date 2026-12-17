@@ -1629,7 +1629,6 @@ function closeRendererAfterI18nFailure(event, payload) {
     return;
   }
 
-  const selectedLanguage = getSelectedLanguage();
   const isSettingsListenerFailure = failureKind === 'settings-listener';
   const isQuestionsNotifyFailure = failureKind === 'notify-bootstrap';
   const messageKey = isQuestionsNotifyFailure
@@ -1644,7 +1643,6 @@ function closeRendererAfterI18nFailure(event, payload) {
     titleKey: 'interface_problem_title',
     messageKey,
     sourceWindow,
-    language: selectedLanguage,
     logContext: isQuestionsNotifyFailure
       ? 'Reading-test questions Notify failure'
       : (failureKind === 'init-listener' ? 'Reading-test initialization failure' : 'Renderer i18n failure'),

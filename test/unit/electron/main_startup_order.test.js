@@ -34,6 +34,7 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
   const errors = [];
   const menuLanguages = [];
   const nativeDialogCalls = [];
+  const nativeDialogLanguages = [];
   const admittedSettings = { language: initialLanguage };
   let mainWindow = null;
   let publicationOptions = null;
@@ -170,7 +171,7 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
     ['./menu_builder', {
       buildAppMenu: (language, options) => { menuLanguages.push(language); menuOptions = options; },
       initializeDefaultMainTranslations: noop,
-      getDialogTexts: () => nativeDialogTexts,
+      getDialogTexts: (language) => { nativeDialogLanguages.push(language); return nativeDialogTexts; },
       resolveDialogText: require('../../../electron/menu_builder').resolveDialogText,
     }],
     ['./native_failure_disclosure', require('../../../electron/native_failure_disclosure')],
@@ -296,6 +297,7 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
     errors,
     menuLanguages,
     nativeDialogCalls,
+    nativeDialogLanguages,
     menuDependencies,
     getMenuOptions: () => menuOptions,
     setFocusedWindow: (window) => { focusedWindow = window; },
@@ -865,6 +867,39 @@ test('renderer i18n failure discloses on its source window before closing it', (
   assert.equal(harness.nativeDialogCalls[0][0], mainWindow);
   assert.equal(harness.nativeDialogCalls[0][1].title, '');
   assert.equal(harness.nativeDialogCalls[0][1].message, 'Failure');
+  assert.deepEqual(harness.nativeDialogLanguages, ['en']);
+});
+
+test('renderer terminal failures request closure when selected-language acquisition fails', () => {
+  for (const kind of ['transition-restoration', 'notify-bootstrap']) {
+    const questions = { webContents: {}, isDestroyed: () => false, closeCalls: 0, close() { this.closeCalls += 1; } };
+    const harness = createMainDecoratorHarness({
+      decorateSpellcheck: (settings) => settings,
+      getSnapshotTagPreferences: () => ({}),
+      additionalWindows: [questions],
+      readingTestController: {
+        getSettingsWindows: () => ({ readingTestQuestionsWin: questions }),
+        registerIpc() {},
+        isInteractionLocked: () => false,
+      },
+      nativeDialogTexts: { interface_problem_title: 'Problem', ok: 'OK' },
+    });
+    const source = kind === 'notify-bootstrap' ? questions : harness.getMainWindow();
+    if (source !== questions) source.close = () => { source.closeCalls = (source.closeCalls || 0) + 1; };
+    harness.setAdmittedLanguage('');
+
+    assert.doesNotThrow(() => {
+      harness.listeners.get('renderer-i18n-failed')({ sender: source.webContents }, { kind });
+    });
+    assert.equal(source.closeCalls, 1);
+    assert.deepEqual(harness.nativeDialogCalls, []);
+    assert.deepEqual(harness.nativeDialogLanguages, []);
+    const context = kind === 'notify-bootstrap' ? 'Reading-test questions Notify failure' : 'Renderer i18n failure';
+    assert.ok(harness.errors.some(([message, error]) =>
+      message === `${context} native dialog translations unavailable:`
+      && error.message === 'Selected language is unavailable after settings initialization'));
+    assert.ok(harness.errors.some(([message]) => message === `${context} native dialog copy unavailable.`));
+  }
 });
 
 for (const settlementFails of [false, true]) {
