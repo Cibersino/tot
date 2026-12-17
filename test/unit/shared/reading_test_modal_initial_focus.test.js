@@ -252,6 +252,7 @@ test('reading-test questions focuses the first answer and uses Continue when no 
   let onInitData = null;
   const window = {
     ...createBaseWindow(),
+    Notify: { alert() {} },
     ReadingTestQuestionsCore: questionsCore,
     readingTestQuestionsAPI: {
       async getSettings() {

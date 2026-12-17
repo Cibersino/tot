@@ -711,6 +711,37 @@ test('Result and Questions report an unavailable init listener with local fallba
   }
 });
 
+test('Questions reports required Notify failure without admitting initialization', () => {
+  const source = fs.readFileSync(path.resolve(__dirname, '../../../public/reading_test_questions.js'), 'utf8');
+  for (const missing of ['object', 'alert']) {
+    for (const mode of ['available', 'absent', 'throws']) {
+      const reports = [];
+      let closes = 0;
+      let listeners = 0;
+      const api = { onInitData() {}, onSettingsChanged() {} };
+      if (mode !== 'absent') api.reportRendererI18nFailure = (payload) => {
+        reports.push(payload.kind);
+        if (mode === 'throws') throw new Error('reporter failed');
+      };
+      const window = {
+        getLogger: () => ({ error() {}, warn() {} }),
+        readingTestQuestionsAPI: api,
+        RendererI18n: { transitionRendererTranslations() {}, tRenderer() {}, msgRenderer() {} },
+        AppConstants: { DEFAULT_LANG: 'en' },
+        FormatUtils: { obtenerSeparadoresDeNumeros() {}, formatearNumero() {} },
+        ReadingTestQuestionsCore: { validateQuestionsPayload() {}, computeRandomGuessPercentage() {}, scoreQuestions() {} },
+        Notify: missing === 'object' ? null : { alert: 'not callable' },
+        close() { closes += 1; },
+      };
+      const context = vm.createContext({ window, document: { addEventListener() { listeners += 1; } }, console });
+      assert.throws(() => vm.runInContext(source, context), /Notify\.alert unavailable/);
+      assert.deepEqual(reports, mode === 'absent' ? [] : ['notify-bootstrap']);
+      assert.equal(closes, mode === 'available' ? 0 : 1);
+      assert.equal(listeners, 0);
+    }
+  }
+});
+
 test('Reading Test renderer scripts report an unavailable settings listener before DOM wiring', () => {
   const rendererScripts = [
     {

@@ -293,6 +293,7 @@ function createEditorScriptHarness({
   basePresentationReportError = null,
   locationSearch = '?firstShowGeneration=1',
   captureEvaluationError = false,
+  missingNotifyMethod = '',
 } = {}) {
   const subscriptions = {};
   const updateDirectionCalls = [];
@@ -664,6 +665,8 @@ function createEditorScriptHarness({
       return setSpellcheckEnabledImpl(enabled);
     },
   };
+  if (missingNotifyMethod === 'object') delete sandbox.window.Notify;
+  else if (missingNotifyMethod) sandbox.window.Notify[missingNotifyMethod] = null;
   if (includeInitialCurrentTextSnapshot) {
     sandbox.window.editorAPI.getInitialCurrentTextSnapshot = async () => {
       getInitialCurrentTextSnapshotCallCount += 1;
@@ -752,6 +755,16 @@ async function bootstrapEditorScriptHarness(options = {}) {
   harness.fontSizeCalls.length = 0;
   return harness;
 }
+
+test('editor reports missing Notify before establishing normal interaction', async () => {
+  for (const missingNotifyMethod of ['object', 'alert', 'toast']) {
+    const harness = await bootstrapEditorScriptHarness({ missingNotifyMethod });
+    assert.deepEqual(harness.basePresentationReports.map((payload) => payload.status), ['failed']);
+    assert.equal(harness.basePresentationReports[0].reason, 'bootstrap-failed');
+    assert.equal(harness.normalInteractionCalls.includes(true), false);
+    assert.equal(harness.getInitialCurrentTextSnapshotCallCount(), 0);
+  }
+});
 
 test('editor wires both pointer gutters and resets but only the right gutter handles keys', async () => {
   const harness = await bootstrapEditorScriptHarness();

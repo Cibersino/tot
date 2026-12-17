@@ -63,6 +63,7 @@ function createHarness({
   stateListenerMode = 'available',
   focusListenerMode = 'available',
   settingsListenerMode = 'available',
+  missingNotify = '',
 } = {}) {
   const notifyCalls = [];
   const replaceCurrentCalls = [];
@@ -261,6 +262,8 @@ function createHarness({
   if (loggerMode === 'missing') {
     delete sandbox.window.getLogger;
   }
+  if (missingNotify === 'object') delete sandbox.window.Notify;
+  else if (missingNotify) sandbox.window.Notify.alert = null;
   if (omittedFindApiMethod) {
     delete sandbox.window.editorFindAPI[omittedFindApiMethod];
   }
@@ -309,6 +312,16 @@ function createHarness({
     },
   };
 }
+
+test('find rejects missing Notify before registering commands', () => {
+  for (const missingNotify of ['object', 'alert']) {
+    const harness = createHarness({ missingNotify, expectStartupThrow: true });
+    assert.match(harness.startupError.message, /Notify\.alert unavailable/);
+    assert.equal(harness.localCloseCalls.length, 1);
+    assert.equal(harness.subscriptions.init, undefined);
+    assert.equal(harness.getReporterCalls(), 0);
+  }
+});
 
 test('find reports earliest required i18n failure before dynamic control setup', () => {
   const harness = createHarness({

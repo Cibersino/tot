@@ -967,6 +967,28 @@ test('reading-test init listener failure accepts only owned result or questions 
   }
 });
 
+test('Questions Notify bootstrap failure uses its own disclosure and accepts only the Questions sender', () => {
+  const makeWindow = () => ({ webContents: {}, isDestroyed: () => false, closeCalls: 0, close() { this.closeCalls += 1; } });
+  const result = makeWindow();
+  const questions = makeWindow();
+  const unrelated = makeWindow();
+  const harness = createMainDecoratorHarness({
+    decorateSpellcheck: (settings) => settings,
+    getSnapshotTagPreferences: () => ({}),
+    additionalWindows: [result, questions, unrelated],
+    readingTestController: { getSettingsWindows: () => ({ readingTestResultWin: result, readingTestQuestionsWin: questions }), registerIpc() {}, isInteractionLocked: () => false },
+    nativeDialogTexts: { interface_problem_title: 'Problem', reading_test_questions_notify_failure_message: 'Questions notification service unavailable', ok: 'OK' },
+  });
+  const report = harness.listeners.get('renderer-i18n-failed');
+  for (const win of [result, unrelated]) report({ sender: win.webContents }, { kind: 'notify-bootstrap' });
+  assert.equal(harness.nativeDialogCalls.length, 0);
+  assert.equal(result.closeCalls, 0);
+  assert.equal(unrelated.closeCalls, 0);
+  report({ sender: questions.webContents }, { kind: 'notify-bootstrap' });
+  assert.equal(questions.closeCalls, 1);
+  assert.equal(harness.nativeDialogCalls.at(-1)[1].message, 'Questions notification service unavailable');
+});
+
 test('failed development shortcut registration is reported without blocking startup', () => {
   const harness = createMainDecoratorHarness({
     decorateSpellcheck: (settings) => settings,

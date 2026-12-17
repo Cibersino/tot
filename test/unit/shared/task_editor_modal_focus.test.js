@@ -453,6 +453,9 @@ function createHarness(options = {}) {
     },
   };
 
+  if (options.missingNotify === 'object') delete window.Notify;
+  else if (options.missingNotify) window.Notify[options.missingNotify] = null;
+  if (options.missingTerminalReporter) delete window.taskEditorAPI.reportTerminalState;
   const sandbox = { window, document, console, setTimeout, clearTimeout };
   vm.createContext(sandbox);
   const source = fs.readFileSync(
@@ -506,6 +509,7 @@ function createHarness(options = {}) {
   }
 
   return {
+    taskEditorRoot,
     elements,
     dirtyStateCalls,
     terminalStateCalls,
@@ -602,6 +606,25 @@ function createHarness(options = {}) {
     },
   };
 }
+
+test('Task Editor reports missing Notify as no-draft and keeps interaction unavailable', () => {
+  for (const missingNotify of ['object', 'toast', 'confirm', 'activateModalFocus', 'deactivateModalFocus', 'isTopModal']) {
+    for (const reporterMode of ['available', 'missing', 'throws']) {
+      const probe = { bridgeSubscriptions: [], elementListeners: [], windowListeners: [], columnLayoutCreateCalls: 0, columnLayoutInitializeCalls: 0 };
+      const harness = createHarness({ missingNotify, bootstrapProbe: probe,
+        missingTerminalReporter: reporterMode === 'missing', terminalReporterThrows: reporterMode === 'throws' });
+      assert.equal(harness.taskEditorRoot.getAttribute('inert') !== null, true);
+      assert.deepEqual(probe.bridgeSubscriptions, []);
+      assert.deepEqual(probe.elementListeners, []);
+      assert.equal(harness.terminalStateCalls.length, reporterMode === 'missing' ? 0 : 1);
+      if (reporterMode !== 'missing') {
+        assert.equal(harness.terminalStateCalls[0].kind, 'bootstrap-notify');
+        assert.equal(harness.terminalStateCalls[0].phase, 'no-draft');
+        assert.equal(harness.terminalStateCalls[0].dirty, null);
+      }
+    }
+  }
+});
 
 test('Task Editor fails fast before wiring when TaskEditorColumnLayout is unavailable or invalid', () => {
   const scenarios = [

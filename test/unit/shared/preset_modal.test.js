@@ -76,6 +76,8 @@ function createHarness({
   captureBootstrapError = false,
   createPresetImpl = null,
   editPresetImpl = null,
+  missingNotify = '',
+  closeThrows = false,
 } = {}) {
   const subscriptions = {};
   const transitionLanguages = [];
@@ -249,6 +251,7 @@ function createHarness({
       },
       close() {
         closeCalls += 1;
+        if (closeThrows) throw new Error('close failed');
       },
     },
     document,
@@ -256,6 +259,9 @@ function createHarness({
     setTimeout,
     clearTimeout,
   };
+
+  if (missingNotify === 'object') delete sandbox.window.Notify;
+  else if (missingNotify) sandbox.window.Notify.alert = null;
 
   vm.createContext(sandbox);
   const source = fs.readFileSync(
@@ -322,6 +328,22 @@ function createHarness({
     },
   };
 }
+
+test('preset stays locked when required Notify is missing, including if local close fails', () => {
+  for (const missingNotify of ['object', 'alert']) {
+    for (const closeThrows of [false, true]) {
+      const harness = createHarness({ missingNotify, closeThrows, captureBootstrapError: true });
+      assert.equal(harness.getCloseCalls(), 1);
+      for (const id of ['presetName', 'presetWpm', 'presetDesc', 'btnSave']) {
+        assert.equal(harness.elements[id].disabled, true);
+      }
+      assert.equal(harness.subscriptions.onInit, undefined);
+      assert.equal(harness.getSettingsCalls(), 0);
+      assert.equal(harness.getReportRendererI18nFailureCalls(), 0);
+      assert.equal(!!harness.getBootstrapError(), closeThrows);
+    }
+  }
+});
 
 test('preset translation populates initially empty placeholders', async () => {
   const harness = createHarness({ emptyInitialPlaceholders: true });

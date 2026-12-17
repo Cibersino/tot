@@ -15,171 +15,214 @@
 // =============================================================================
 // Logger and startup constants
 // =============================================================================
-if (typeof window.getLogger !== 'function') {
-  throw new Error('[renderer] getLogger unavailable; cannot initialize renderer');
+function closeAfterUnreportableMainStartupFailure() {
+  try {
+    if (typeof window.close === 'function') window.close();
+  } catch (error) {
+    console.error('BOOTSTRAP: Main renderer local close failed:', error);
+  }
 }
-const log = window.getLogger('renderer');
 
-const { AppConstants } = window;
-if (!AppConstants) {
-  throw new Error('[renderer] AppConstants unavailable; verify constants.js load order');
+// This boundary covers synchronous required composition before the normal startup coordinator exists.
+function initializeRequiredMainSurface(work) {
+  try {
+    return work();
+  } catch (error) {
+    console.error('BOOTSTRAP: Main renderer required initialization failed:', error);
+    reportRequiredRendererStartupFailure('required-initialization', error, console);
+    throw error;
+  }
 }
+
+const log = initializeRequiredMainSurface(() => {
+  if (typeof window.getLogger !== 'function') {
+    throw new Error('[renderer] getLogger unavailable; cannot initialize renderer');
+  }
+  return window.getLogger('renderer');
+});
 
 const {
-  DEFAULT_LANG,
-  MAX_CLIPBOARD_REPEAT,
-} = AppConstants;
-if (typeof DEFAULT_LANG !== 'string' || !DEFAULT_LANG.trim()) {
-  throw new Error('[renderer] AppConstants.DEFAULT_LANG unavailable; cannot continue');
-}
-if (!Number.isFinite(MAX_CLIPBOARD_REPEAT) || MAX_CLIPBOARD_REPEAT < 1) {
-  throw new Error('[renderer] AppConstants.MAX_CLIPBOARD_REPEAT unavailable; cannot continue');
-}
-if (!Number.isFinite(AppConstants.MAX_TEXT_CHARS) || AppConstants.MAX_TEXT_CHARS < 1) {
-  throw new Error('[renderer] AppConstants.MAX_TEXT_CHARS unavailable; cannot continue');
-}
+  AppConstants, DEFAULT_LANG, MAX_CLIPBOARD_REPEAT, btnHelp, textExtractionEntry,
+  textExtractionDragDrop, textExtractionBatchFlow, textExtractionStatusUi,
+  textExtractionOcrConnectionFlow, textExtractionOcrActivation, textExtractionOcrActivationRecovery,
+  textExtractionOcrDisconnect, browserExtensionModal, mainLogoLinks, activeCustomPromptTranslationOwners,
+  currentTextSelectorSection, resultsTimeMultiplier, currentTextRuntime, currentTextRefreshPolicyModule,
+  textTimeCalculatorLauncher, infoModal, readingSpeedTestUi, configureCurrentTextSnapshots, saveSnapshot, loadSnapshot,
+} = initializeRequiredMainSurface(() => {
+  const { AppConstants } = window;
+  if (!AppConstants) {
+    throw new Error('[renderer] AppConstants unavailable; verify constants.js load order');
+  }
 
-// =============================================================================
-// Required renderer surfaces and primary DOM references
-// =============================================================================
-const btnHelp = document.getElementById('btnHelp');
+  const {
+    DEFAULT_LANG,
+    MAX_CLIPBOARD_REPEAT,
+  } = AppConstants;
+  if (typeof DEFAULT_LANG !== 'string' || !DEFAULT_LANG.trim()) {
+    throw new Error('[renderer] AppConstants.DEFAULT_LANG unavailable; cannot continue');
+  }
+  if (!Number.isFinite(MAX_CLIPBOARD_REPEAT) || MAX_CLIPBOARD_REPEAT < 1) {
+    throw new Error('[renderer] AppConstants.MAX_CLIPBOARD_REPEAT unavailable; cannot continue');
+  }
+  if (!Number.isFinite(AppConstants.MAX_TEXT_CHARS) || AppConstants.MAX_TEXT_CHARS < 1) {
+    throw new Error('[renderer] AppConstants.MAX_TEXT_CHARS unavailable; cannot continue');
+  }
+  if (!window.Notify || ['alert', 'confirm', 'toast', 'registerCustomPrompt', 'activateModalFocus',
+    'deactivateModalFocus', 'claimModalEscape', 'isTopModal', 'focusWithoutScroll']
+    .some((name) => typeof window.Notify[name] !== 'function')) {
+    throw new Error('[renderer] required Notify methods unavailable; cannot continue');
+  }
 
-const textExtractionEntry = window.TextExtractionEntry;
-if (!textExtractionEntry
-  || typeof textExtractionEntry.configure !== 'function'
-  || typeof textExtractionEntry.startFromFilePath !== 'function'
-  || typeof textExtractionEntry.startFromFilePaths !== 'function'
-  || typeof textExtractionEntry.startFromDroppedFiles !== 'function'
-  || typeof textExtractionEntry.startFromPicker !== 'function'
-  || typeof textExtractionEntry.isCurrentOperation !== 'function'
-  || typeof textExtractionEntry.isOperationActive !== 'function') {
-  throw new Error('[renderer] TextExtractionEntry unavailable; cannot continue');
-}
+  // =============================================================================
+  // Required renderer surfaces and primary DOM references
+  // =============================================================================
+  const btnHelp = document.getElementById('btnHelp');
 
-const textExtractionDragDrop = window.TextExtractionDragDrop;
-if (!textExtractionDragDrop
-  || typeof textExtractionDragDrop.applyTranslations !== 'function'
-  || typeof textExtractionDragDrop.configure !== 'function') {
-  throw new Error('[renderer] TextExtractionDragDrop unavailable; cannot continue');
-}
-const textExtractionBatchFlow = window.TextExtractionBatchFlow || null;
-if (!textExtractionBatchFlow
-  || typeof textExtractionBatchFlow.configure !== 'function'
-  || typeof textExtractionBatchFlow.startFromSelectedFiles !== 'function'
-  || typeof textExtractionBatchFlow.startSyntheticSingleFileHeavySplit !== 'function') {
-  throw new Error('[renderer] TextExtractionBatchFlow unavailable; cannot continue');
-}
+  const textExtractionEntry = window.TextExtractionEntry;
+  if (!textExtractionEntry
+    || typeof textExtractionEntry.configure !== 'function'
+    || typeof textExtractionEntry.startFromFilePath !== 'function'
+    || typeof textExtractionEntry.startFromFilePaths !== 'function'
+    || typeof textExtractionEntry.startFromDroppedFiles !== 'function'
+    || typeof textExtractionEntry.startFromPicker !== 'function'
+    || typeof textExtractionEntry.isCurrentOperation !== 'function'
+    || typeof textExtractionEntry.isOperationActive !== 'function') {
+    throw new Error('[renderer] TextExtractionEntry unavailable; cannot continue');
+  }
 
-const textExtractionStatusUi = window.TextExtractionStatusUi;
-if (!textExtractionStatusUi
-  || typeof textExtractionStatusUi.applyCurrentTextProcessingState !== 'function'
-  || typeof textExtractionStatusUi.applyProcessingModeState !== 'function'
-  || typeof textExtractionStatusUi.applyStandaloneFullRefreshPendingState !== 'function'
-  || typeof textExtractionStatusUi.applyTranslations !== 'function'
-  || typeof textExtractionStatusUi.beginAbortFinalization !== 'function'
-  || typeof textExtractionStatusUi.beginPrepare !== 'function'
-  || typeof textExtractionStatusUi.clearPendingExecutionContext !== 'function'
-  || typeof textExtractionStatusUi.endAbortFinalization !== 'function'
-  || typeof textExtractionStatusUi.endPrepare !== 'function'
-  || typeof textExtractionStatusUi.getAbortButton !== 'function'
-  || typeof textExtractionStatusUi.getFinalElapsedValueText !== 'function'
-  || typeof textExtractionStatusUi.isAbortFinalizationActive !== 'function'
-  || typeof textExtractionStatusUi.isCurrentTextAreaPendingActive !== 'function'
-  || typeof textExtractionStatusUi.isCurrentTextProcessingActive !== 'function'
-  || typeof textExtractionStatusUi.isProcessingModeActive !== 'function'
-  || typeof textExtractionStatusUi.isStandaloneFullRefreshPendingActive !== 'function'
-  || typeof textExtractionStatusUi.setTerminalUnavailable !== 'function'
-  || typeof textExtractionStatusUi.setPendingExecutionContext !== 'function') {
-  throw new Error('[renderer] TextExtractionStatusUi unavailable; cannot continue');
-}
-const textExtractionOcrConnectionFlow = window.TextExtractionOcrConnectionFlow || null;
-const textExtractionOcrActivation = window.TextExtractionOcrActivation || null;
-const textExtractionOcrActivationRecovery = window.TextExtractionOcrActivationRecovery || null;
-const textExtractionOcrDisconnect = window.TextExtractionOcrDisconnect || null;
-const browserExtensionModal = window.BrowserExtensionModal || null;
-const mainLogoLinks = window.MainLogoLinks || null;
-const activeCustomPromptTranslationOwners = [
-  window.SnapshotSaveTagsModal,
-  window.TextExtractionPdfOptionsModal,
-  window.TextExtractionRouteChoiceModal,
-  window.TextExtractionApplyModal,
-  window.TextExtractionBatchPlanningModal,
-  window.TextExtractionBatchFinalModal,
-  window.TextExtractionSingleFileHeavyPdfModal,
-  window.TextExtractionOcrActivationDisclosureModal,
-];
-const currentTextSelectorSection = window.CurrentTextSelectorSection || null;
-if (!currentTextSelectorSection
-  || typeof currentTextSelectorSection.applyTranslations !== 'function'
-  || typeof currentTextSelectorSection.bindActions !== 'function'
-  || typeof currentTextSelectorSection.getClipboardRepeatCount !== 'function'
-  || typeof currentTextSelectorSection.renderPreview !== 'function'
-  || typeof currentTextSelectorSection.setEditorLaunchPending !== 'function'
-  || typeof currentTextSelectorSection.setInteractionLocked !== 'function'
-  || typeof currentTextSelectorSection.setPreviewSpoilerEnabled !== 'function') {
-  throw new Error('[renderer] CurrentTextSelectorSection unavailable; cannot continue');
-}
-const resultsTimeMultiplier = window.ResultsTimeMultiplier;
-if (!resultsTimeMultiplier
-  || typeof resultsTimeMultiplier.clearBaseReadingDuration !== 'function'
-  || typeof resultsTimeMultiplier.setBaseReadingDuration !== 'function') {
-  throw new Error('[renderer] ResultsTimeMultiplier unavailable; cannot continue');
-}
-const currentTextRuntime = window.CurrentTextRuntime || null;
-if (!currentTextRuntime
-  || typeof currentTextRuntime.applyCurrentTextProcessingState !== 'function'
-  || typeof currentTextRuntime.copyCurrentTextProcessingState !== 'function'
-  || typeof currentTextRuntime.configure !== 'function'
-  || typeof currentTextRuntime.getCurrentText !== 'function'
-  || typeof currentTextRuntime.handleCurrentTextUpdated !== 'function'
-  || typeof currentTextRuntime.requestDerivedRefresh !== 'function'
-  || typeof currentTextRuntime.requestStatsDisplayRefresh !== 'function'
-  || typeof currentTextRuntime.requestTimeOnlyRefresh !== 'function'
-  || typeof currentTextRuntime.setTerminalPresentationUnavailable !== 'function'
-  || typeof currentTextRuntime.startDeferredBootstrapSettle !== 'function'
-  || typeof currentTextRuntime.syncBootstrapState !== 'function') {
-  throw new Error('[renderer] CurrentTextRuntime unavailable; cannot continue');
-}
-const currentTextRefreshPolicyModule = window.CurrentTextRefreshPolicy || null;
-if (!currentTextRefreshPolicyModule
-  || typeof currentTextRefreshPolicyModule.createController !== 'function') {
-  throw new Error('[renderer] CurrentTextRefreshPolicy unavailable; cannot continue');
-}
-const textTimeCalculatorLauncher = window.TextTimeCalculatorLauncher || null;
-if (!textTimeCalculatorLauncher
-  || typeof textTimeCalculatorLauncher.applyTranslations !== 'function'
-  || typeof textTimeCalculatorLauncher.bindActions !== 'function'
-  || typeof textTimeCalculatorLauncher.setInteractionLocked !== 'function') {
-  throw new Error('[renderer] TextTimeCalculatorLauncher unavailable; cannot continue');
-}
-const infoModal = window.InfoModal || null;
-if (!infoModal
-  || typeof infoModal.applyTranslations !== 'function'
-  || typeof infoModal.init !== 'function'
-  || typeof infoModal.isOpen !== 'function'
-  || typeof infoModal.open !== 'function') {
-  throw new Error('[renderer] InfoModal unavailable; cannot continue');
-}
-const readingSpeedTestUi = window.ReadingSpeedTestUi || null;
-if (!readingSpeedTestUi
-  || typeof readingSpeedTestUi.applyTranslations !== 'function'
-  || typeof readingSpeedTestUi.configure !== 'function'
-  || typeof readingSpeedTestUi.hasBlockingModalOpen !== 'function'
-  || typeof readingSpeedTestUi.isInteractionLocked !== 'function'
-  || typeof readingSpeedTestUi.isSessionActive !== 'function'
-  || typeof readingSpeedTestUi.openEntryFlow !== 'function') {
-  throw new Error('[renderer] ReadingSpeedTestUi unavailable; cannot continue');
-}
-const {
-  configure: configureCurrentTextSnapshots,
-  saveSnapshot,
-  loadSnapshot,
-} = window.CurrentTextSnapshots || {};
-if (typeof configureCurrentTextSnapshots !== 'function'
-  || typeof saveSnapshot !== 'function'
-  || typeof loadSnapshot !== 'function') {
-  log.warn('CurrentTextSnapshots bridge unavailable; snapshot actions disabled.');
-}
+  const textExtractionDragDrop = window.TextExtractionDragDrop;
+  if (!textExtractionDragDrop
+    || typeof textExtractionDragDrop.applyTranslations !== 'function'
+    || typeof textExtractionDragDrop.configure !== 'function') {
+    throw new Error('[renderer] TextExtractionDragDrop unavailable; cannot continue');
+  }
+  const textExtractionBatchFlow = window.TextExtractionBatchFlow || null;
+  if (!textExtractionBatchFlow
+    || typeof textExtractionBatchFlow.configure !== 'function'
+    || typeof textExtractionBatchFlow.startFromSelectedFiles !== 'function'
+    || typeof textExtractionBatchFlow.startSyntheticSingleFileHeavySplit !== 'function') {
+    throw new Error('[renderer] TextExtractionBatchFlow unavailable; cannot continue');
+  }
+
+  const textExtractionStatusUi = window.TextExtractionStatusUi;
+  if (!textExtractionStatusUi
+    || typeof textExtractionStatusUi.applyCurrentTextProcessingState !== 'function'
+    || typeof textExtractionStatusUi.applyProcessingModeState !== 'function'
+    || typeof textExtractionStatusUi.applyStandaloneFullRefreshPendingState !== 'function'
+    || typeof textExtractionStatusUi.applyTranslations !== 'function'
+    || typeof textExtractionStatusUi.beginAbortFinalization !== 'function'
+    || typeof textExtractionStatusUi.beginPrepare !== 'function'
+    || typeof textExtractionStatusUi.clearPendingExecutionContext !== 'function'
+    || typeof textExtractionStatusUi.endAbortFinalization !== 'function'
+    || typeof textExtractionStatusUi.endPrepare !== 'function'
+    || typeof textExtractionStatusUi.getAbortButton !== 'function'
+    || typeof textExtractionStatusUi.getFinalElapsedValueText !== 'function'
+    || typeof textExtractionStatusUi.isAbortFinalizationActive !== 'function'
+    || typeof textExtractionStatusUi.isCurrentTextAreaPendingActive !== 'function'
+    || typeof textExtractionStatusUi.isCurrentTextProcessingActive !== 'function'
+    || typeof textExtractionStatusUi.isProcessingModeActive !== 'function'
+    || typeof textExtractionStatusUi.isStandaloneFullRefreshPendingActive !== 'function'
+    || typeof textExtractionStatusUi.setTerminalUnavailable !== 'function'
+    || typeof textExtractionStatusUi.setPendingExecutionContext !== 'function') {
+    throw new Error('[renderer] TextExtractionStatusUi unavailable; cannot continue');
+  }
+  const textExtractionOcrConnectionFlow = window.TextExtractionOcrConnectionFlow || null;
+  const textExtractionOcrActivation = window.TextExtractionOcrActivation || null;
+  const textExtractionOcrActivationRecovery = window.TextExtractionOcrActivationRecovery || null;
+  const textExtractionOcrDisconnect = window.TextExtractionOcrDisconnect || null;
+  const browserExtensionModal = window.BrowserExtensionModal || null;
+  const mainLogoLinks = window.MainLogoLinks || null;
+  const activeCustomPromptTranslationOwners = [
+    window.SnapshotSaveTagsModal,
+    window.TextExtractionPdfOptionsModal,
+    window.TextExtractionRouteChoiceModal,
+    window.TextExtractionApplyModal,
+    window.TextExtractionBatchPlanningModal,
+    window.TextExtractionBatchFinalModal,
+    window.TextExtractionSingleFileHeavyPdfModal,
+    window.TextExtractionOcrActivationDisclosureModal,
+  ];
+  const currentTextSelectorSection = window.CurrentTextSelectorSection || null;
+  if (!currentTextSelectorSection
+    || typeof currentTextSelectorSection.applyTranslations !== 'function'
+    || typeof currentTextSelectorSection.bindActions !== 'function'
+    || typeof currentTextSelectorSection.getClipboardRepeatCount !== 'function'
+    || typeof currentTextSelectorSection.renderPreview !== 'function'
+    || typeof currentTextSelectorSection.setEditorLaunchPending !== 'function'
+    || typeof currentTextSelectorSection.setInteractionLocked !== 'function'
+    || typeof currentTextSelectorSection.setPreviewSpoilerEnabled !== 'function') {
+    throw new Error('[renderer] CurrentTextSelectorSection unavailable; cannot continue');
+  }
+  const resultsTimeMultiplier = window.ResultsTimeMultiplier;
+  if (!resultsTimeMultiplier
+    || typeof resultsTimeMultiplier.clearBaseReadingDuration !== 'function'
+    || typeof resultsTimeMultiplier.setBaseReadingDuration !== 'function') {
+    throw new Error('[renderer] ResultsTimeMultiplier unavailable; cannot continue');
+  }
+  const currentTextRuntime = window.CurrentTextRuntime || null;
+  if (!currentTextRuntime
+    || typeof currentTextRuntime.applyCurrentTextProcessingState !== 'function'
+    || typeof currentTextRuntime.copyCurrentTextProcessingState !== 'function'
+    || typeof currentTextRuntime.configure !== 'function'
+    || typeof currentTextRuntime.getCurrentText !== 'function'
+    || typeof currentTextRuntime.handleCurrentTextUpdated !== 'function'
+    || typeof currentTextRuntime.requestDerivedRefresh !== 'function'
+    || typeof currentTextRuntime.requestStatsDisplayRefresh !== 'function'
+    || typeof currentTextRuntime.requestTimeOnlyRefresh !== 'function'
+    || typeof currentTextRuntime.setTerminalPresentationUnavailable !== 'function'
+    || typeof currentTextRuntime.startDeferredBootstrapSettle !== 'function'
+    || typeof currentTextRuntime.syncBootstrapState !== 'function') {
+    throw new Error('[renderer] CurrentTextRuntime unavailable; cannot continue');
+  }
+  const currentTextRefreshPolicyModule = window.CurrentTextRefreshPolicy || null;
+  if (!currentTextRefreshPolicyModule
+    || typeof currentTextRefreshPolicyModule.createController !== 'function') {
+    throw new Error('[renderer] CurrentTextRefreshPolicy unavailable; cannot continue');
+  }
+  const textTimeCalculatorLauncher = window.TextTimeCalculatorLauncher || null;
+  if (!textTimeCalculatorLauncher
+    || typeof textTimeCalculatorLauncher.applyTranslations !== 'function'
+    || typeof textTimeCalculatorLauncher.bindActions !== 'function'
+    || typeof textTimeCalculatorLauncher.setInteractionLocked !== 'function') {
+    throw new Error('[renderer] TextTimeCalculatorLauncher unavailable; cannot continue');
+  }
+  const infoModal = window.InfoModal || null;
+  if (!infoModal
+    || typeof infoModal.applyTranslations !== 'function'
+    || typeof infoModal.init !== 'function'
+    || typeof infoModal.isOpen !== 'function'
+    || typeof infoModal.open !== 'function') {
+    throw new Error('[renderer] InfoModal unavailable; cannot continue');
+  }
+  const readingSpeedTestUi = window.ReadingSpeedTestUi || null;
+  if (!readingSpeedTestUi
+    || typeof readingSpeedTestUi.applyTranslations !== 'function'
+    || typeof readingSpeedTestUi.configure !== 'function'
+    || typeof readingSpeedTestUi.hasBlockingModalOpen !== 'function'
+    || typeof readingSpeedTestUi.isInteractionLocked !== 'function'
+    || typeof readingSpeedTestUi.isSessionActive !== 'function'
+    || typeof readingSpeedTestUi.openEntryFlow !== 'function') {
+    throw new Error('[renderer] ReadingSpeedTestUi unavailable; cannot continue');
+  }
+  const {
+    configure: configureCurrentTextSnapshots,
+    saveSnapshot,
+    loadSnapshot,
+  } = window.CurrentTextSnapshots || {};
+  if (typeof configureCurrentTextSnapshots !== 'function'
+    || typeof saveSnapshot !== 'function'
+    || typeof loadSnapshot !== 'function') {
+    log.warn('CurrentTextSnapshots bridge unavailable; snapshot actions disabled.');
+  }
+  return {
+    AppConstants, DEFAULT_LANG, MAX_CLIPBOARD_REPEAT, btnHelp, textExtractionEntry,
+    textExtractionDragDrop, textExtractionBatchFlow, textExtractionStatusUi,
+    textExtractionOcrConnectionFlow, textExtractionOcrActivation, textExtractionOcrActivationRecovery,
+    textExtractionOcrDisconnect, browserExtensionModal, mainLogoLinks, activeCustomPromptTranslationOwners,
+    currentTextSelectorSection, resultsTimeMultiplier, currentTextRuntime, currentTextRefreshPolicyModule,
+    textTimeCalculatorLauncher, infoModal, readingSpeedTestUi, configureCurrentTextSnapshots, saveSnapshot, loadSnapshot,
+  };
+});
 
 // =============================================================================
 // UI controls and panels
@@ -254,76 +297,79 @@ let textExtractionPrepareAttemptId = 0;
 let lastHelpTipIdx = -1;
 let lastProcessingLockNoticeAt = 0;
 
-const { RendererCombobox, WpmControls } = window;
-if (!RendererCombobox || typeof RendererCombobox.create !== 'function') {
-  throw new Error('[renderer] RendererCombobox unavailable; cannot continue');
-}
-const presetsCombobox = RendererCombobox.create({
-  host: presetsHost,
-  mode: 'select',
-  options: [],
-  value: '',
-});
-if (!WpmControls || typeof WpmControls.createController !== 'function') {
-  throw new Error('[renderer] WpmControls unavailable; cannot continue');
-}
-const wpmControls = WpmControls.createController({
-  wpmInput,
-  wpmSlider,
-  presetsCombobox,
-  presetDescription,
-  onPresetSelectionChanged: () => {
-    syncPresetActionButtons();
-  },
-});
-if (!wpmControls
-  || typeof wpmControls.bind !== 'function'
-  || typeof wpmControls.getAllPresets !== 'function'
-  || typeof wpmControls.getWpm !== 'function'
-  || typeof wpmControls.handlePresetCreated !== 'function'
-  || typeof wpmControls.handlePresetSelectionChange !== 'function'
-  || typeof wpmControls.loadPresets !== 'function') {
-  throw new Error('[renderer] WpmControls controller unavailable; cannot continue');
-}
-if (typeof configureCurrentTextSnapshots === 'function') {
-  configureCurrentTextSnapshots({ getCurrentWpm: () => wpmControls.getWpm() });
-}
+const { presetsCombobox, wpmControls, currentTextRefreshPolicy } = initializeRequiredMainSurface(() => {
+  const { RendererCombobox, WpmControls } = window;
+  if (!RendererCombobox || typeof RendererCombobox.create !== 'function') {
+    throw new Error('[renderer] RendererCombobox unavailable; cannot continue');
+  }
+  const presetsCombobox = RendererCombobox.create({
+    host: presetsHost,
+    mode: 'select',
+    options: [],
+    value: '',
+  });
+  if (!WpmControls || typeof WpmControls.createController !== 'function') {
+    throw new Error('[renderer] WpmControls unavailable; cannot continue');
+  }
+  const wpmControls = WpmControls.createController({
+    wpmInput,
+    wpmSlider,
+    presetsCombobox,
+    presetDescription,
+    onPresetSelectionChanged: () => {
+      syncPresetActionButtons();
+    },
+  });
+  if (!wpmControls
+    || typeof wpmControls.bind !== 'function'
+    || typeof wpmControls.getAllPresets !== 'function'
+    || typeof wpmControls.getWpm !== 'function'
+    || typeof wpmControls.handlePresetCreated !== 'function'
+    || typeof wpmControls.handlePresetSelectionChange !== 'function'
+    || typeof wpmControls.loadPresets !== 'function') {
+    throw new Error('[renderer] WpmControls controller unavailable; cannot continue');
+  }
+  if (typeof configureCurrentTextSnapshots === 'function') {
+    configureCurrentTextSnapshots({ getCurrentWpm: () => wpmControls.getWpm() });
+  }
 
-if (!window.electronAPI || typeof window.electronAPI.resolveCurrentTextProcessing !== 'function') {
-  throw new Error('[renderer] electronAPI.resolveCurrentTextProcessing unavailable; cannot continue');
-}
-currentTextRuntime.configure({
-  currentTextSelectorSection,
-  resultsTimeMultiplier,
-  countText: contarTexto,
-  getCountContext: getCurrentTextCountContext,
-  getDefaultCountLocaleTag: () => getLocaleTag(DEFAULT_LANG),
-  getLanguageId: () => idiomaActual,
-  getSettingsCache: () => settingsCache,
-  getWpm: () => wpmControls.getWpm(),
-  applyStandaloneFullRefreshPendingState: (state, context) => {
-    textExtractionStatusUi.applyStandaloneFullRefreshPendingState(state, context);
-    syncMainInteractionLockUi();
-  },
-  resolveCurrentTextProcessing: window.electronAPI.resolveCurrentTextProcessing.bind(window.electronAPI),
+  if (!window.electronAPI || typeof window.electronAPI.resolveCurrentTextProcessing !== 'function') {
+    throw new Error('[renderer] electronAPI.resolveCurrentTextProcessing unavailable; cannot continue');
+  }
+  currentTextRuntime.configure({
+    currentTextSelectorSection,
+    resultsTimeMultiplier,
+    countText: contarTexto,
+    getCountContext: getCurrentTextCountContext,
+    getDefaultCountLocaleTag: () => getLocaleTag(DEFAULT_LANG),
+    getLanguageId: () => idiomaActual,
+    getSettingsCache: () => settingsCache,
+    getWpm: () => wpmControls.getWpm(),
+    applyStandaloneFullRefreshPendingState: (state, context) => {
+      textExtractionStatusUi.applyStandaloneFullRefreshPendingState(state, context);
+      syncMainInteractionLockUi();
+    },
+    resolveCurrentTextProcessing: window.electronAPI.resolveCurrentTextProcessing.bind(window.electronAPI),
+  });
+  const currentTextRefreshPolicy = currentTextRefreshPolicyModule.createController({
+    getDefaultCountLocaleTag: () => getLocaleTag(DEFAULT_LANG),
+    requestFullRefresh: (reason) => {
+      currentTextRuntime.requestDerivedRefresh(reason);
+    },
+    requestStatsDisplayRefresh: (reason) => {
+      currentTextRuntime.requestStatsDisplayRefresh(reason);
+    },
+    requestTimeOnlyRefresh: (reason) => {
+      currentTextRuntime.requestTimeOnlyRefresh(reason);
+    },
+  });
+  if (!currentTextRefreshPolicy
+    || typeof currentTextRefreshPolicy.dispatchPresetOutcome !== 'function'
+    || typeof currentTextRefreshPolicy.dispatchSettingsChange !== 'function') {
+    throw new Error('[renderer] CurrentTextRefreshPolicy controller unavailable; cannot continue');
+  }
+  return { presetsCombobox, wpmControls, currentTextRefreshPolicy };
 });
-const currentTextRefreshPolicy = currentTextRefreshPolicyModule.createController({
-  getDefaultCountLocaleTag: () => getLocaleTag(DEFAULT_LANG),
-  requestFullRefresh: (reason) => {
-    currentTextRuntime.requestDerivedRefresh(reason);
-  },
-  requestStatsDisplayRefresh: (reason) => {
-    currentTextRuntime.requestStatsDisplayRefresh(reason);
-  },
-  requestTimeOnlyRefresh: (reason) => {
-    currentTextRuntime.requestTimeOnlyRefresh(reason);
-  },
-});
-if (!currentTextRefreshPolicy
-  || typeof currentTextRefreshPolicy.dispatchPresetOutcome !== 'function'
-  || typeof currentTextRefreshPolicy.dispatchSettingsChange !== 'function') {
-  throw new Error('[renderer] CurrentTextRefreshPolicy controller unavailable; cannot continue');
-}
 
 // =============================================================================
 // Startup gating + handshake
@@ -552,23 +598,25 @@ function sendRendererCoreReady() {
   rendererCoreReadySent = true;
 }
 
-function reportRequiredRendererStartupFailure(failureKind, error) {
+function reportRequiredRendererStartupFailure(failureKind, error, diagnosticLogger) {
   const api = window.electronAPI;
   if (!api || typeof api.reportRendererStartupFailure !== 'function') {
-    log.error('Required renderer startup failure could not be reported: reporter unavailable.', {
+    diagnosticLogger.error('Required renderer startup failure could not be reported: reporter unavailable.', {
       failureKind,
       error,
     });
+    closeAfterUnreportableMainStartupFailure();
     return;
   }
 
   try {
     api.reportRendererStartupFailure({ kind: failureKind });
   } catch (reportError) {
-    log.error('Required renderer startup failure could not be reported:', {
+    diagnosticLogger.error('Required renderer startup failure could not be reported:', {
       failureKind,
       error,
     }, reportError);
+    closeAfterUnreportableMainStartupFailure();
   }
 }
 
@@ -613,7 +661,7 @@ function maybeUnblockReady() {
     syncMainInteractionLockUi();
   } catch (error) {
     log.error('Error synchronizing interaction state during renderer READY:', error);
-    reportRequiredRendererStartupFailure('renderer-core-ready', error);
+    reportRequiredRendererStartupFailure('renderer-core-ready', error, log);
     return;
   }
 
@@ -622,7 +670,7 @@ function maybeUnblockReady() {
       startupSplash.remove();
     } catch (error) {
       log.error('Error removing startup splash:', error);
-      reportRequiredRendererStartupFailure('splash-removal', error);
+      reportRequiredRendererStartupFailure('splash-removal', error, log);
       return;
     }
   } else {
@@ -633,7 +681,7 @@ function maybeUnblockReady() {
     sendSplashRemoved();
   } catch (error) {
     log.error('Error confirming startup splash removal:', error);
-    reportRequiredRendererStartupFailure('splash-removed-send', error);
+    reportRequiredRendererStartupFailure('splash-removed-send', error, log);
     return;
   }
   log.info('Main Window renderer startup: READY received; splash-removal acknowledgment sent to Main.');
@@ -894,17 +942,20 @@ function reportTerminalRendererI18nFailure(kind) {
 // =============================================================================
 // Text counting
 // =============================================================================
-const {
-  contarTexto: contarTextoModulo,
-  isPreciseCountFailure,
-} = window.CountUtils || {};
-if (typeof contarTextoModulo !== 'function' || typeof isPreciseCountFailure !== 'function') {
-  throw new Error('[renderer] CountUtils unavailable; cannot continue');
-}
-const { obtenerSeparadoresDeNumeros, formatearNumero } = window.FormatUtils || {};
-if (!obtenerSeparadoresDeNumeros || !formatearNumero) {
-  throw new Error('[renderer] FormatUtils unavailable; cannot continue');
-}
+const { contarTextoModulo, isPreciseCountFailure, obtenerSeparadoresDeNumeros, formatearNumero } = initializeRequiredMainSurface(() => {
+  const {
+    contarTexto: contarTextoModulo,
+    isPreciseCountFailure,
+  } = window.CountUtils || {};
+  if (typeof contarTextoModulo !== 'function' || typeof isPreciseCountFailure !== 'function') {
+    throw new Error('[renderer] CountUtils unavailable; cannot continue');
+  }
+  const { obtenerSeparadoresDeNumeros, formatearNumero } = window.FormatUtils || {};
+  if (!obtenerSeparadoresDeNumeros || !formatearNumero) {
+    throw new Error('[renderer] FormatUtils unavailable; cannot continue');
+  }
+  return { contarTextoModulo, isPreciseCountFailure, obtenerSeparadoresDeNumeros, formatearNumero };
+});
 
 function reportPreciseCountingFailure(error) {
   const api = window.electronAPI;
@@ -1367,7 +1418,7 @@ async function runMainStartup() {
       if (settingsCache.modeConteo) modoConteo = settingsCache.modeConteo;
     } catch (error) {
       log.error('BOOTSTRAP: required settings aggregate unavailable:', error);
-      reportRequiredRendererStartupFailure('required-initialization', error);
+      reportRequiredRendererStartupFailure('required-initialization', error, log);
       return;
     }
     currentTextSelectorSection.setPreviewSpoilerEnabled(settingsCache.previewSpoilerEnabled);
@@ -1441,11 +1492,11 @@ async function runMainStartup() {
       markRendererInvariantsReady();
     } catch (error) {
       log.error('Error completing renderer READY handshake:', error);
-      reportRequiredRendererStartupFailure('renderer-core-ready', error);
+      reportRequiredRendererStartupFailure('renderer-core-ready', error, log);
     }
   } catch (error) {
     log.error('Error initializing renderer:', error);
-    reportRequiredRendererStartupFailure('required-initialization', error);
+    reportRequiredRendererStartupFailure('required-initialization', error, log);
   }
 }
 
@@ -2422,7 +2473,7 @@ function startRendererBootstrap() {
     log.info('Main Window renderer startup: initial IPC subscriptions and UI listeners registered.');
   } catch (error) {
     log.error('Required renderer preparation failed:', error);
-    reportRequiredRendererStartupFailure('required-initialization', error);
+    reportRequiredRendererStartupFailure('required-initialization', error, log);
     return;
   }
   runStartupOrchestrator();

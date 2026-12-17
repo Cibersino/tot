@@ -58,6 +58,14 @@
       return;
     }
 
+    // Do not expose the form if a required notification dependency failed to establish.
+    setPresetFormInteractionLocked(true);
+    if (!window.Notify || typeof window.Notify.alert !== 'function') {
+      log.error('BOOTSTRAP: required Notify.alert unavailable; closing preset modal.');
+      if (typeof window.close === 'function') window.close();
+      return;
+    }
+
     // =============================================================================
     // Constants / limits
     // =============================================================================
@@ -289,9 +297,6 @@
     // =============================================================================
     // Bridge listener registration and initialization
     // =============================================================================
-
-    // Bootstrap HTML is only a temporary visual shell. Keep user interaction and persistence locked until an authoritative preset payload has been presented through successfully established renderer translations.
-    setPresetFormInteractionLocked(true);
 
     function registerPresetSettingsChanged() {
       if (typeof presetApi.onSettingsChanged !== 'function') {

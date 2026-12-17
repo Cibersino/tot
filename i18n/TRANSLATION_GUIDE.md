@@ -656,6 +656,11 @@ Estados de revisión recomendados:
         "en": "The reading test window could not receive the data needed for this step. The window will close."
         // [PROPÓSITO] Diálogo nativo cuando la ventana de resultados o preguntas de la prueba de lectura no puede establecer la recepción de sus datos iniciales; se intenta cerrar esa ventana. No afirma que se hayan perdido la medición o respuestas ya admitidas.
       },
+      "reading_test_questions_notify_failure_message": {
+        "es": "La ventana de preguntas de la prueba de lectura no pudo establecer el servicio de notificaciones necesario. La ventana se cerrará.",
+        "en": "The reading test questions window could not establish its required notification service. The window will close."
+        // [PROPÓSITO] Diálogo nativo cuando la ventana de preguntas no puede establecer la comunicación necesaria con el usuario; se intenta cerrar esa ventana. No indica que se hayan perdido resultados previos ni que se cierre toda la prueba.
+      },
       "window_problem_title": {
         "es": "Problema con la ventana",
         "en": "Window problem"

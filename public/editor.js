@@ -300,6 +300,8 @@ function requireBootstrapMethod(owner, methodName, ownerName) {
 }
 
 function validateEditorBootstrapRequirements() {
+  requireBootstrapMethod(window.Notify, 'alert', 'Notify');
+  requireBootstrapMethod(window.Notify, 'toast', 'Notify');
   requireBootstrapMethod(ctx.editorAPI, 'setCurrentText', 'editorAPI');
   requireBootstrapMethod(ctx.editorAPI, 'getInitialCurrentTextSnapshot', 'editorAPI');
   requireBootstrapMethod(ctx.editorAPI, 'onExternalUpdate', 'editorAPI');

@@ -134,6 +134,8 @@ async function createRendererHarness({
   useRealBrowserExtensionModal = false,
   useRealMenuActions = false,
   wpmControlsOverrides = {},
+  beforeMain = null,
+  captureMainEvaluationError = false,
 } = {}) {
   const absentElectronMethodSet = new Set(absentElectronMethods);
   const createElement = Array.isArray(focusCalls)
@@ -141,6 +143,7 @@ async function createRendererHarness({
     : createMockElement;
   let activeLanguage = 'en';
   const errors = [];
+  const bootstrapConsoleErrors = [];
   const infos = [];
   const notifications = [];
   const notificationCalls = [];
@@ -540,7 +543,9 @@ async function createRendererHarness({
 
   const sandbox = {
     clearTimeout,
-    console,
+    console: captureMainEvaluationError
+      ? { ...console, error: (...args) => bootstrapConsoleErrors.push(args) }
+      : console,
     DOMParser: class DOMParser {
       parseFromString(html) {
         return {
@@ -626,7 +631,14 @@ async function createRendererHarness({
     path.resolve(__dirname, '../../../public/renderer.js'),
     'utf8'
   );
-  vm.runInContext(source, sandbox, { filename: 'public/renderer.js' });
+  if (beforeMain) beforeMain(window);
+  let mainEvaluationError = null;
+  try {
+    vm.runInContext(source, sandbox, { filename: 'public/renderer.js' });
+  } catch (error) {
+    if (!captureMainEvaluationError) throw error;
+    mainEvaluationError = error;
+  }
 
   if (!expectEarlyStartupFailure) assert.equal(typeof subscriptions.startupReady, 'function');
   const completeStartupReady = async () => {
@@ -644,6 +656,8 @@ async function createRendererHarness({
   }
 
   return {
+    mainEvaluationError,
+    bootstrapConsoleErrors,
     currentTextRuntimeCalls,
     statusUiCalls,
     elements,
@@ -698,6 +712,88 @@ async function createRendererHarness({
     getElement,
   };
 }
+
+test('Main reports incomplete Notify establishment before wiring and READY', async () => {
+  for (const missing of [null, 'alert', 'confirm', 'toast', 'registerCustomPrompt',
+    'activateModalFocus', 'deactivateModalFocus', 'claimModalEscape', 'isTopModal', 'focusWithoutScroll']) {
+    const reports = [];
+    let closes = 0;
+    const harness = await createRendererHarness({
+      expectStartupError: true, expectEarlyStartupFailure: true, captureMainEvaluationError: true,
+      beforeMain(window) {
+        window.electronAPI.reportRendererStartupFailure = (payload) => reports.push(payload.kind);
+        window.close = () => { closes += 1; };
+        if (missing === null) {
+          window.Notify = null;
+          // A dependent script may also fail to publish its surface when Notify is absent.
+          window.InfoModal = null;
+        }
+        else window.Notify[missing] = 'not callable';
+      },
+    });
+    assert.match(harness.mainEvaluationError.message, /required Notify methods unavailable/);
+    assert.ok(harness.bootstrapConsoleErrors.length > 0);
+    assert.deepEqual(reports, ['required-initialization']);
+    assert.equal(closes, 0);
+    assert.equal(harness.subscriptions.startupReady, undefined);
+    assert.equal(harness.selectorActions, null);
+  }
+});
+
+test('Main retains its i18n-specific startup failure disposition', async () => {
+  const reports = [];
+  const harness = await createRendererHarness({
+    expectStartupError: true, expectEarlyStartupFailure: true, captureMainEvaluationError: true,
+    beforeMain(window) {
+      window.RendererI18n = null;
+      window.electronAPI.reportRendererI18nFailure = (payload) => reports.push(payload.kind);
+      window.electronAPI.reportRendererStartupFailure = (payload) => reports.push(payload.kind);
+    },
+  });
+  assert.match(harness.mainEvaluationError.message, /RendererI18n unavailable/);
+  assert.deepEqual(reports, ['startup-api']);
+  assert.equal(harness.subscriptions.startupReady, undefined);
+});
+
+test('Main required composition failures report before READY and fall back to local close if reporting fails', async () => {
+  for (const mode of ['report', 'missing', 'throws']) {
+    for (const breakSurface of [
+      (window) => { window.InfoModal = null; },
+      (window) => { window.RendererCombobox.create = () => { throw new Error('combobox failed'); }; },
+      (window) => { window.CountUtils = null; },
+      (window) => { window.FormatUtils = null; },
+      (window) => { window.getLogger = null; },
+      (window) => { window.getLogger = () => { throw new Error('logger acquisition failed'); }; },
+    ]) {
+      const reports = [];
+      const reportFailure = new Error('report unavailable');
+      let closes = 0;
+      const harness = await createRendererHarness({
+        expectStartupError: true, expectEarlyStartupFailure: true, captureMainEvaluationError: true,
+        beforeMain(window) {
+          window.close = () => { closes += 1; };
+          window.electronAPI.reportRendererStartupFailure = mode === 'missing' ? undefined : (payload) => {
+            reports.push(payload.kind);
+            if (mode === 'throws') throw reportFailure;
+          };
+          breakSurface(window);
+        },
+      });
+      assert.ok(harness.mainEvaluationError);
+      assert.equal(harness.bootstrapConsoleErrors[0][1], harness.mainEvaluationError);
+      if (mode !== 'report') {
+        const diagnostic = harness.bootstrapConsoleErrors[1];
+        assert.equal(diagnostic[1].failureKind, 'required-initialization');
+        assert.equal(diagnostic[1].error, harness.mainEvaluationError);
+        if (mode === 'throws') assert.equal(diagnostic[2], reportFailure);
+      }
+      assert.deepEqual(reports, mode === 'missing' ? [] : ['required-initialization']);
+      assert.equal(closes, mode === 'report' ? 0 : 1);
+      assert.equal(harness.subscriptions.startupReady, undefined);
+      assert.equal(harness.selectorActions, null);
+    }
+  }
+});
 
 test('Info menu respects an extension modal and preserves Info navigation', async () => {
   let extensionOpen = true;
@@ -2812,7 +2908,9 @@ test('main renderer reports a core READY send failure when the startup reporter 
 });
 
 test('main renderer does not claim a core READY failure was reported when its reporter is unavailable', async () => {
+  let closes = 0;
   const harness = await createRendererHarness({
+    beforeMain(window) { window.close = () => { closes += 1; }; },
     electronMethodOverrides: {
       sendStartupRendererCoreReady() {
         throw new Error('core READY transport failed');
@@ -2824,6 +2922,26 @@ test('main renderer does not claim a core READY failure was reported when its re
 
   assert.equal(harness.getElement('startupSplash').removed, false);
   assert.equal(harness.errors.some((entry) => entry[0] === 'Required renderer startup failure could not be reported: reporter unavailable.'), true);
+  assert.equal(closes, 1);
+});
+
+test('main renderer diagnoses a failed later startup report with its scoped logger and closes locally', async () => {
+  const reportFailure = new Error('startup report failed');
+  let closes = 0;
+  const harness = await createRendererHarness({
+    beforeMain(window) { window.close = () => { closes += 1; }; },
+    electronMethodOverrides: {
+      sendStartupRendererCoreReady() { throw new Error('core READY transport failed'); },
+      reportRendererStartupFailure() { throw reportFailure; },
+    },
+    expectStartupError: true,
+  });
+
+  const diagnostic = harness.errors.find((entry) => entry[0] === 'Required renderer startup failure could not be reported:');
+  assert.equal(diagnostic[1].failureKind, 'renderer-core-ready');
+  assert.match(diagnostic[1].error.message, /core READY transport failed/);
+  assert.equal(diagnostic[2], reportFailure);
+  assert.equal(closes, 1);
 });
 
 test('main renderer reports a startup-splash removal failure before acknowledgment', async () => {

@@ -1607,6 +1607,14 @@ function closeRendererAfterI18nFailure(event, payload) {
     }
   }
 
+  if (failureKind === 'notify-bootstrap') {
+    const windows = readingTestSessionController && readingTestSessionController.getSettingsWindows();
+    if (!windows || sourceWindow !== windows.readingTestQuestionsWin) {
+      log.warn('Reading-test questions Notify failure ignored for an unrelated window.');
+      return;
+    }
+  }
+
   // The main renderer cannot enter READY until its required RendererI18n API, translation state, and translated semantics have been established.
   // Initial Main renderer i18n failure belongs to the required startup owner.
   if (sourceWindow === mainWin
@@ -1623,7 +1631,10 @@ function closeRendererAfterI18nFailure(event, payload) {
 
   const selectedLanguage = getSelectedLanguage();
   const isSettingsListenerFailure = failureKind === 'settings-listener';
-  const messageKey = failureKind === 'init-listener'
+  const isQuestionsNotifyFailure = failureKind === 'notify-bootstrap';
+  const messageKey = isQuestionsNotifyFailure
+    ? 'reading_test_questions_notify_failure_message'
+    : failureKind === 'init-listener'
     ? 'reading_test_init_listener_failure_message'
     : isSettingsListenerFailure
     ? 'renderer_settings_listener_failure_message'
@@ -1634,10 +1645,14 @@ function closeRendererAfterI18nFailure(event, payload) {
     messageKey,
     sourceWindow,
     language: selectedLanguage,
-    logContext: failureKind === 'init-listener' ? 'Reading-test initialization failure' : 'Renderer i18n failure',
+    logContext: isQuestionsNotifyFailure
+      ? 'Reading-test questions Notify failure'
+      : (failureKind === 'init-listener' ? 'Reading-test initialization failure' : 'Renderer i18n failure'),
   });
 
-  log.error(failureKind === 'init-listener'
+  log.error(isQuestionsNotifyFailure
+    ? 'Reading-test questions Notify failure closing affected window:'
+    : failureKind === 'init-listener'
     ? 'Reading-test initialization failure closing affected window:'
     : 'Renderer i18n failure closing affected window:', {
     failureKind,

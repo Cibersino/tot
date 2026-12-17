@@ -2198,7 +2198,14 @@ function wireTaskEditorEvents() {
   window.addEventListener('keydown', handleTaskEditorModalEscape);
 }
 
+const taskEditorNotifyAvailable = !!window.Notify
+  && ['toast', 'confirm', 'activateModalFocus', 'deactivateModalFocus', 'isTopModal']
+    .every((name) => typeof window.Notify[name] === 'function');
+
 function validateTaskEditorBootstrapContracts() {
+  if (!taskEditorNotifyAvailable) {
+    throw new Error('[task-editor] required Notify methods unavailable');
+  }
   const api = window.taskEditorAPI;
   const requiredMethods = [
     'onInit',
@@ -2353,7 +2360,10 @@ try {
   });
 } catch (error) {
   log.error('Task Editor required bootstrap contract failed:', error);
-  closeTaskEditorAfterI18nFailure({ startup: true, kind: 'bootstrap-contract' });
+  closeTaskEditorAfterI18nFailure({
+    startup: true,
+    kind: taskEditorNotifyAvailable ? 'bootstrap-contract' : 'bootstrap-notify',
+  });
 }
 
 // =============================================================================

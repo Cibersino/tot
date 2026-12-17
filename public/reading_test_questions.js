@@ -92,6 +92,13 @@
     throw error;
   }
 
+  if (!window.Notify || typeof window.Notify.alert !== 'function') {
+    const error = new Error('[reading-test-questions] Notify.alert unavailable; cannot continue');
+    log.error('Reading-test questions bootstrap failed:', error);
+    reportTerminalQuestionsFailure('notify-bootstrap');
+    throw error;
+  }
+
   // =============================================================================
   // App lifecycle / bootstrapping
   // =============================================================================
