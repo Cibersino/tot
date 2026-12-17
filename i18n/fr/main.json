@@ -84,6 +84,7 @@
       "renderer_i18n_failure_message": "L’interface n’a pas pu charger les ressources linguistiques requises. La fenêtre va se fermer.",
       "renderer_settings_listener_failure_message": "L’interface n’a pas pu établir la synchronisation requise avec les paramètres. La fenêtre va se fermer.",
       "reading_test_init_listener_failure_message": "La fenêtre du test de lecture n’a pas pu recevoir les données nécessaires à cette étape. La fenêtre va se fermer.",
+      "reading_test_questions_notify_failure_message": "La fenêtre de questions du test de lecture n’a pas pu établir le service de notification nécessaire. La fenêtre va se fermer.",
       "window_problem_title": "Problème de fenêtre",
       "text_time_calculator_initial_document_failure_message": "La calculatrice rapide n’a pas pu se charger et va se fermer.",
       "preset_modal_initial_document_failure_message": "La boîte de dialogue du preset n’a pas pu se charger et va se fermer.",

@@ -84,6 +84,7 @@
       "renderer_i18n_failure_message": "Arayüz gerekli dil kaynaklarını yükleyemedi. Pencere kapanacak.",
       "renderer_settings_listener_failure_message": "Arayüz gerekli ayar senkronizasyonunu kuramadı. Pencere kapanacak.",
       "reading_test_init_listener_failure_message": "Okuma testi penceresi bu adım için gerekli verileri alamadı. Pencere kapanacak.",
+      "reading_test_questions_notify_failure_message": "Okuma testinin soru penceresi gerekli bildirim hizmetini kuramadı. Pencere kapanacak.",
       "window_problem_title": "Pencere sorunu",
       "text_time_calculator_initial_document_failure_message": "Hızlı hesaplayıcı yüklenemedi ve kapanacak.",
       "preset_modal_initial_document_failure_message": "Ön ayar modalı yüklenemedi ve kapanacak.",

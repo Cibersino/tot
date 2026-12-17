@@ -84,6 +84,7 @@
       "renderer_i18n_failure_message": "رابط نتوانست منابع زبانی لازم را بارگذاری کند. پنجره بسته خواهد شد.",
       "renderer_settings_listener_failure_message": "رابط نتوانست همگام‌سازی لازم با تنظیمات را برقرار کند. پنجره بسته خواهد شد.",
       "reading_test_init_listener_failure_message": "پنجره آزمون خواندن نتوانست داده‌های لازم برای این مرحله را دریافت کند. پنجره بسته خواهد شد.",
+      "reading_test_questions_notify_failure_message": "پنجره پرسش‌های آزمون خواندن نتوانست سرویس اعلان‌های لازم را برقرار کند. پنجره بسته خواهد شد.",
       "window_problem_title": "مشکل در پنجره",
       "text_time_calculator_initial_document_failure_message": "ماشین‌حساب سریع نتوانست بارگذاری شود و بسته خواهد شد.",
       "preset_modal_initial_document_failure_message": "مودال پیش‌تنظیم نتوانست بارگذاری شود و بسته خواهد شد.",

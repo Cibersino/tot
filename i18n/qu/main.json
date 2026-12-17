@@ -84,6 +84,7 @@
       "renderer_i18n_failure_message": "Interfaz mana munasqa simi recurso-kunata churayta atirqanchu. Qhawana wichq’akunqa.",
       "renderer_settings_listener_failure_message": "Interfaz mana atirqanchu wakisqa configuración sincronizaciónta churayta. Qhawana wichq’akunqa.",
       "reading_test_init_listener_failure_message": "Ñawinchana test qhawana kay tatkipaq wakisqa willaykunata chaskiyta mana atirqanchu. Qhawana wichq’akunqa.",
+      "reading_test_questions_notify_failure_message": "Ñawinchana test tapukuykunapa qhawananqa wakisqa servicio de notificaciones nisqata churayta mana atirqanchu. Qhawana wichq’akunqa.",
       "window_problem_title": "Qhawanapa sasachakuynin",
       "text_time_calculator_initial_document_failure_message": "Utqay yupana mana churayta atirqanchu hinaspa wichq’akunqa.",
       "preset_modal_initial_document_failure_message": "Preset modal mana churayta atirqanchu hinaspa wichq’akunqa.",

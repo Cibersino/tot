@@ -84,6 +84,7 @@
       "renderer_i18n_failure_message": "界面无法加载所需的语言资源。窗口即将关闭。",
       "renderer_settings_listener_failure_message": "界面无法建立所需的设置同步。窗口即将关闭。",
       "reading_test_init_listener_failure_message": "阅读测试窗口无法接收此步骤所需的数据。窗口即将关闭。",
+      "reading_test_questions_notify_failure_message": "阅读测试的答题窗口无法建立所需的通知服务。窗口即将关闭。",
       "window_problem_title": "窗口问题",
       "text_time_calculator_initial_document_failure_message": "快速计算器无法加载，即将关闭。",
       "preset_modal_initial_document_failure_message": "预设模态窗口无法加载，即将关闭。",

@@ -84,6 +84,7 @@
       "renderer_i18n_failure_message": "Interface no fit load di language resources wey e need. Di window go close.",
       "renderer_settings_listener_failure_message": "Interface no fit establish di settings sync wey e need. Di window go close.",
       "reading_test_init_listener_failure_message": "Di reading test window no fit receive di data wey e need for dis step. Di window go close.",
+      "reading_test_questions_notify_failure_message": "Di reading test questions window no fit set up di notification service wey e need. Di window go close.",
       "window_problem_title": "Window get problem",
       "text_time_calculator_initial_document_failure_message": "Quick calculator no fit load, so e go close.",
       "preset_modal_initial_document_failure_message": "Preset modal no fit load, so e go close.",

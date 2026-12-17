@@ -84,6 +84,7 @@
       "renderer_i18n_failure_message": "Gränssnittet kunde inte läsa in sina nödvändiga språkresurser. Fönstret kommer att stängas.",
       "renderer_settings_listener_failure_message": "Gränssnittet kunde inte upprätta den nödvändiga synkroniseringen med inställningarna. Fönstret kommer att stängas.",
       "reading_test_init_listener_failure_message": "Lästestets fönster kunde inte ta emot de data som behövs för detta steg. Fönstret kommer att stängas.",
+      "reading_test_questions_notify_failure_message": "Lästestets frågefönster kunde inte upprätta den nödvändiga aviseringstjänsten. Fönstret kommer att stängas.",
       "window_problem_title": "Problem med fönstret",
       "text_time_calculator_initial_document_failure_message": "Snabbkalkylatorn kunde inte läsas in och kommer att stängas.",
       "preset_modal_initial_document_failure_message": "Modalen för förinställningar kunde inte läsas in och kommer att stängas.",

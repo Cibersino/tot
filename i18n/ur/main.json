@@ -84,6 +84,7 @@
       "renderer_i18n_failure_message": "انٹرفیس مطلوبہ زبان کے وسائل لوڈ نہیں کر سکا۔ ونڈو بند ہو جائے گی۔",
       "renderer_settings_listener_failure_message": "انٹرفیس مطلوبہ ترتیبات کی ہم وقت سازی قائم نہیں کر سکا۔ ونڈو بند ہو جائے گی۔",
       "reading_test_init_listener_failure_message": "ریڈنگ ٹیسٹ کی ونڈو اس مرحلے کے لیے ضروری ڈیٹا وصول نہیں کر سکی۔ ونڈو بند ہو جائے گی۔",
+      "reading_test_questions_notify_failure_message": "ریڈنگ ٹیسٹ کے سوالات کی ونڈو مطلوبہ نوٹیفکیشن سروس قائم نہیں کر سکی۔ ونڈو بند ہو جائے گی۔",
       "window_problem_title": "ونڈو کا مسئلہ",
       "text_time_calculator_initial_document_failure_message": "فوری کیلکولیٹر لوڈ نہیں ہو سکا اور بند ہو جائے گا۔",
       "preset_modal_initial_document_failure_message": "پری سیٹ موڈل لوڈ نہیں ہو سکا اور بند ہو جائے گا۔",

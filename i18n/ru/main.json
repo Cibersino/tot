@@ -84,6 +84,7 @@
       "renderer_i18n_failure_message": "Интерфейс не смог загрузить необходимые языковые ресурсы. Окно будет закрыто.",
       "renderer_settings_listener_failure_message": "Интерфейс не смог установить необходимую синхронизацию с настройками. Окно будет закрыто.",
       "reading_test_init_listener_failure_message": "Окно теста чтения не смогло получить данные, необходимые для этого этапа. Окно будет закрыто.",
+      "reading_test_questions_notify_failure_message": "Не удалось настроить необходимую службу уведомлений в окне вопросов теста чтения. Окно будет закрыто.",
       "window_problem_title": "Проблема с окном",
       "text_time_calculator_initial_document_failure_message": "Быстрый калькулятор не удалось загрузить, и он будет закрыт.",
       "preset_modal_initial_document_failure_message": "Модальное окно пресета не удалось загрузить, и оно будет закрыто.",

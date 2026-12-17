@@ -84,6 +84,7 @@
       "renderer_i18n_failure_message": "Kāore te atanga i uta i ngā rauemi reo e hiahiatia ana. Ka kati te matapihi.",
       "renderer_settings_listener_failure_message": "Kāore te atanga i āhei ki te whakarite i te tukutahitanga e hiahiatia ana ki ngā tautuhinga. Ka kati te matapihi.",
       "reading_test_init_listener_failure_message": "Kāore i taea e te matapihi whakamātautau pānui te whiwhi i ngā raraunga e hiahiatia ana mō tēnei hipanga. Ka kati te matapihi.",
+      "reading_test_questions_notify_failure_message": "Kāore i taea e te matapihi pātai o te whakamātautau pānui te whakarite i te ratonga whakamōhiotanga e hiahiatia ana. Ka kati te matapihi.",
       "window_problem_title": "He raru ki te matapihi",
       "text_time_calculator_initial_document_failure_message": "Kāore te tātaitai tere i taea te uta, ā, ka kati.",
       "preset_modal_initial_document_failure_message": "Kāore i taea te uta i te modal preset, ā, ka kati.",

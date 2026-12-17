@@ -84,6 +84,7 @@
       "renderer_i18n_failure_message": "인터페이스가 필요한 언어 리소스를 불러올 수 없습니다. 창이 닫힙니다.",
       "renderer_settings_listener_failure_message": "인터페이스가 필요한 설정 동기화를 구성할 수 없습니다. 창이 닫힙니다",
       "reading_test_init_listener_failure_message": "읽기 테스트 창이 이 단계에 필요한 데이터를 받지 못했습니다. 창이 닫힙니다.",
+      "reading_test_questions_notify_failure_message": "읽기 테스트의 질문 창이 필요한 알림 서비스를 구성하지 못했습니다. 창이 닫힙니다.",
       "window_problem_title": "창 문제",
       "text_time_calculator_initial_document_failure_message": "빠른 계산기를 불러올 수 없어 닫힙니다.",
       "preset_modal_initial_document_failure_message": "프리셋 모달을 불러올 수 없어 닫힙니다.",

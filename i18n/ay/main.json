@@ -84,6 +84,7 @@
       "renderer_i18n_failure_message": "Interfazax wakiskir aru recursos janiw cargañ atkiti. Ventanax jist’antatäniwa.",
       "renderer_settings_listener_failure_message": "Interfazax wakiskir configuración sincronización janiw utt’ayañ atkiti. Ventanax jist’antatäniwa.",
       "reading_test_init_listener_failure_message": "Ullañ yant’awi ventanax aka t’aqatak wakiskir datos janiw katuqañ atkiti. Ventanax jist’antatäniwa.",
+      "reading_test_questions_notify_failure_message": "Ullañ yant’awin jiskt’awinakan ventanapax wakiskir servicio de notificaciones janiw utt’ayañ atkiti. Ventanax jist’antatäniwa.",
       "window_problem_title": "Ventanan pantjasiwi",
       "text_time_calculator_initial_document_failure_message": "Jank’a jakhuña janiw cargañ atkiti; jist’antatäniwa.",
       "preset_modal_initial_document_failure_message": "Preset modal janiw cargañ atkiti; jist’antatäniwa.",
