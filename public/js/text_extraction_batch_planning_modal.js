@@ -169,6 +169,7 @@
           (element.getAttribute('data-action') || '') === action
           && (element.getAttribute('data-input-id') || '') === inputId
           && (element.getAttribute('data-unit-key') || '') === unitKey
+          && (descriptor.radioValue === null || (element.type === 'radio' && element.value === descriptor.radioValue))
         );
       if (matches) {
         return element;
@@ -194,25 +195,19 @@
       action,
       inputId,
       unitKey,
+      radioValue: element.type === 'radio' ? element.value : null,
       selectionStart: typeof element.selectionStart === 'number' ? element.selectionStart : null,
       selectionEnd: typeof element.selectionEnd === 'number' ? element.selectionEnd : null,
     };
   }
 
   function restoreFocusFromDescriptor(descriptor) {
-    if (!descriptor) return;
+    if (!descriptor) return false;
     const target = descriptor.id
       ? document.getElementById(descriptor.id)
       : findDescendantByDescriptor(body, descriptor);
-    if (!target || typeof target.focus !== 'function') {
-      return;
-    }
-    try {
-      target.focus({ preventScroll: true });
-    } catch (error) {
-      log.warn('focus({ preventScroll: true }) failed; falling back to focus().', error);
-      target.focus();
-    }
+    if (!target || !modal.contains(target) || !window.Notify.focusWithoutScroll(target)
+      || !window.Notify.isTopModal(modal)) return false;
     if (typeof target.setSelectionRange === 'function'
       && typeof descriptor.selectionStart === 'number'
       && typeof descriptor.selectionEnd === 'number') {
@@ -223,6 +218,7 @@
       }
     }
     target.scrollIntoView({ block: 'nearest', inline: 'nearest', container: 'nearest' });
+    return true;
   }
 
   // =============================================================================
@@ -901,14 +897,6 @@
         }
       };
 
-      const restoreRerenderUiState = (uiState, { restoreFocusedElement = true } = {}) => {
-        if (!uiState) return;
-        setScrollTop(uiState.scrollTop);
-        if (restoreFocusedElement) {
-          restoreFocusFromDescriptor(uiState.focusedElement);
-        }
-      };
-
       const comboboxContext = {
         instances: comboboxInstances,
         onRouteChange(inputId, route) {
@@ -923,8 +911,7 @@
 
       const rerender = ({ restoreFocusedElement = true } = {}) => {
         const uiState = captureRerenderUiState();
-        const focusedNodeWillBeReplaced = !restoreFocusedElement
-          && !!(document.activeElement && body.contains(document.activeElement));
+        const focusedNodeWillBeReplaced = !!(document.activeElement && body.contains(document.activeElement));
         comboboxInstances.splice(0).forEach((combobox) => combobox.destroy());
         currentModel = controller.getViewModel();
         syncPageSelectionDrafts();
@@ -944,9 +931,12 @@
         failurePolicyDefault.checked = currentModel.failurePolicy !== 'omit_failed_and_continue';
         failurePolicyContinue.checked = currentModel.failurePolicy === 'omit_failed_and_continue';
         syncStartButtonState();
-        restoreRerenderUiState(uiState, { restoreFocusedElement });
-        if (focusedNodeWillBeReplaced) {
-          btnClose.focus({ preventScroll: true });
+        setScrollTop(uiState.scrollTop);
+        if (focusedNodeWillBeReplaced && window.Notify.isTopModal(modal)) {
+          const restored = restoreFocusedElement && restoreFocusFromDescriptor(uiState.focusedElement);
+          if (!restored && window.Notify.isTopModal(modal) && !window.Notify.focusWithoutScroll(btnClose)) {
+            log.error('Batch planning focus recovery failed.');
+          }
         }
       };
 

@@ -241,6 +241,7 @@ let sourcePath = null;
 let dirty = false;
 let rowIdCounter = 1;
 let pendingCommentRowId = null;
+let pendingCommentTableOpener = null;
 let pendingCommentSnapshotRelPath = '';
 let pendingSnapshotDetailsConfirmation = null;
 let pendingSnapshotSourceReminderFileSelection = null;
@@ -448,10 +449,11 @@ function openModal(modalEl, initialFocusEl) {
   });
 }
 
-function closeModal(modalEl) {
+function closeModal(modalEl, restorationTarget = null) {
   if (!modalEl) return;
   modalEl.setAttribute('aria-hidden', 'true');
-  window.Notify.deactivateModalFocus(modalEl);
+  if (restorationTarget) window.Notify.deactivateModalFocus(modalEl, { restorationTarget });
+  else window.Notify.deactivateModalFocus(modalEl);
 }
 
 // Centralized modal close wiring for consistent behavior across dialogs.
@@ -471,9 +473,7 @@ function handleTaskEditorModalEscape(event) {
     { modal: snapshotSourceReminderModal, close: () => resolveSnapshotSourceReminder(false) },
     { modal: snapshotDetailsConfirmModal, close: () => resolveSnapshotDetailsConfirmation(false) },
   ];
-  const isVisible = ({ modal }) => modal && modal.getAttribute('aria-hidden') === 'false';
-  const focusedEntry = closeEntries.find(({ modal }) => isVisible({ modal }) && modal.contains(document.activeElement));
-  const entry = focusedEntry || closeEntries.slice().reverse().find(isVisible);
+  const entry = closeEntries.find(({ modal }) => modal && window.Notify.isTopModal(modal));
   if (!entry) return;
 
   event.preventDefault();
@@ -660,6 +660,7 @@ async function resolveSnapshotSourceReminder(shouldSelectFile) {
 
 function resetPendingCommentDraft() {
   pendingCommentRowId = null;
+  pendingCommentTableOpener = null;
   pendingCommentSnapshotRelPath = '';
   pendingSnapshotDetailsConfirmation = null;
   setCommentSnapshotDisplay('');
@@ -671,13 +672,17 @@ function dismissCommentModal() {
     return;
   }
   if (commentSaveInFlight) return;
+  const restorationTarget = pendingCommentTableOpener && !pendingCommentTableOpener.isConnected
+    ? renderedRowFields.get(pendingCommentRowId)?.commentButton || null
+    : null;
   resetPendingCommentDraft();
-  closeModal(commentModal);
+  closeModal(commentModal, restorationTarget);
 }
 
-function commitCommentChangesAndDismiss({ texto = null, estimatedSeconds = null } = {}) {
+function commitCommentChangesAndDismiss({ texto = null, estimatedSeconds = null, closeDetailsConfirmation = false } = {}) {
   const row = rows.find((r) => r.id === pendingCommentRowId);
   if (!row) {
+    if (closeDetailsConfirmation) closeModal(snapshotDetailsConfirmModal);
     dismissCommentModal();
     return true;
   }
@@ -711,6 +716,7 @@ function commitCommentChangesAndDismiss({ texto = null, estimatedSeconds = null 
   Object.assign(row, nextRow);
   if (needsRender) renderTable();
   if (changed) markDirty();
+  if (closeDetailsConfirmation) closeModal(snapshotDetailsConfirmModal);
   dismissCommentModal();
   return true;
 }
@@ -845,6 +851,7 @@ function resolveSnapshotDetailsConfirmation(applySelectedDetails) {
   } = getSnapshotDetailsConfirmationState(confirmation);
   pendingSnapshotDetailsConfirmation = null;
   const committed = commitCommentChangesAndDismiss({
+    closeDetailsConfirmation: true,
     texto: applySelectedDetails
       && hasTextChange
       && (!allowsIndividualSelection || !!(snapshotDetailsConfirmApplyText && snapshotDetailsConfirmApplyText.checked))
@@ -860,7 +867,6 @@ function resolveSnapshotDetailsConfirmation(applySelectedDetails) {
     pendingSnapshotDetailsConfirmation = confirmation;
     return;
   }
-  closeModal(snapshotDetailsConfirmModal);
 }
 
 async function applyCommentChangesAndDismiss() {
@@ -1433,6 +1439,7 @@ function renderRow(row) {
   commentBtn.setAttribute('data-tot-tooltip', commentButtonName);
   commentBtn.addEventListener('click', () => {
     pendingCommentRowId = row.id;
+    pendingCommentTableOpener = tableBody.contains(document.activeElement) ? document.activeElement : null;
     pendingCommentSnapshotRelPath = snapshotRelPath;
     commentInput.value = row.comentario;
     setCommentSnapshotDisplay(pendingCommentSnapshotRelPath);
@@ -1472,7 +1479,7 @@ function renderRow(row) {
   trEl.appendChild(tdEnlace);
   trEl.appendChild(tdActions);
 
-  renderedRowFields.set(row.id, { textoInput });
+  renderedRowFields.set(row.id, { textoInput, commentButton: commentBtn });
   return trEl;
 }
 

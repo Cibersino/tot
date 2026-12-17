@@ -543,7 +543,7 @@
     fieldState.selectedValues = fieldState.selectedValues.filter((candidate) => candidate !== value);
     renderSelectedValues(field);
     updateFieldPicker(field, { value: '' });
-    focusElementWithoutScroll(fieldState.combobox);
+    window.Notify.focusWithoutScroll(fieldState.combobox.input);
   }
 
   function resetFields(initialTags) {
@@ -582,20 +582,6 @@
   // =============================================================================
   // Prompt presentation and interaction
   // =============================================================================
-  function focusElementWithoutScroll(element) {
-    if (!element || typeof element.focus !== 'function') return;
-
-    try {
-      element.focus({ preventScroll: true });
-    } catch (error) {
-      log.warn(
-        'focus({ preventScroll: true }) failed; falling back to focus().',
-        error
-      );
-      element.focus();
-    }
-  }
-
   function scrollOpenPickerIntoView(fieldKey) {
     const field = getFieldDef(fieldKey);
     if (!field || !isFieldOpen(fieldKey) || typeof panel.getBoundingClientRect !== 'function') return;
@@ -760,6 +746,19 @@
       let changeChain = Promise.resolve();
       const draftInputsByCategory = new Map();
       const draftSubmitButtonsByCategory = new Map();
+      const recoverManagerFocus = (preferred = null) => {
+        if (!window.Notify.isTopModal(managerModal)) return;
+        if (preferred && window.Notify.focusWithoutScroll(preferred)) return;
+        if (!window.Notify.isTopModal(managerModal)) return;
+        const active = document.activeElement;
+        if (active && active.isConnected && managerModal.contains(active)
+          && !(managerContent.inert && managerContent.contains(active))) return;
+        for (const target of [managerCloseButton, managerDoneButton]) {
+          if (target !== preferred && window.Notify.focusWithoutScroll(target)) return;
+          if (!window.Notify.isTopModal(managerModal)) return;
+        }
+        log.error('Snapshot tag manager focus recovery failed.');
+      };
       const refreshManagerContentPreservingFocus = ({ validationCategory = '', validationFromSubmit = false } = {}) => {
         const focusedNode = document.activeElement;
         const focusedNodeWillBeReplaced = !!(
@@ -776,10 +775,12 @@
         const selectionDirection = focusedDraft && focusedNode.selectionDirection;
         const focusValidationInput = validationFromSubmit && focusedSubmit && focusedSubmit[0] === validationCategory;
         renderManagerContent({ focusNewDraft: false });
+        if (!window.Notify.isTopModal(managerModal)) return;
         const restoredInput = draftInputsByCategory.get(focusedDraft ? focusedDraft[0] : validationCategory);
         if (restoredInput && (focusedDraft || focusValidationInput)) {
-          focusElementWithoutScroll(restoredInput);
-          if (focusedDraft && typeof restoredInput.setSelectionRange === 'function'
+          const restored = window.Notify.focusWithoutScroll(restoredInput);
+          if (!window.Notify.isTopModal(managerModal)) return;
+          if (restored && focusedDraft && typeof restoredInput.setSelectionRange === 'function'
             && typeof selectionStart === 'number' && typeof selectionEnd === 'number') {
             try {
               restoredInput.setSelectionRange(selectionStart, selectionEnd, selectionDirection);
@@ -787,10 +788,11 @@
               log.warn('Snapshot tag manager draft selection restoration failed (ignored):', error);
             }
           }
+          if (!restored && focusedNodeWillBeReplaced) recoverManagerFocus();
         } else if (focusedSubmit && draftSubmitButtonsByCategory.has(focusedSubmit[0])) {
-          focusElementWithoutScroll(draftSubmitButtonsByCategory.get(focusedSubmit[0]));
+          recoverManagerFocus(draftSubmitButtonsByCategory.get(focusedSubmit[0]));
         } else if (focusedNodeWillBeReplaced) {
-          focusElementWithoutScroll(managerCloseButton);
+          recoverManagerFocus();
         }
       };
       function getDraftState(category) {
@@ -880,7 +882,7 @@
         draftState.errorKey = '';
       }
 
-      function renderManagerContent({ focusNewDraft = true } = {}) {
+      function renderManagerContent({ focusNewDraft = '' } = {}) {
         managerTitle.textContent = tRenderer('renderer.snapshots.manager.title');
         managerMessage.textContent = tRenderer('renderer.snapshots.manager.message');
         managerDoneButton.textContent = tRenderer('renderer.snapshots.manager.done');
@@ -895,6 +897,7 @@
           });
           const draftState = getDraftState(category);
           const section = document.createElement('section');
+          let newDraftInput = null;
           section.className = 'snapshot-tag-manager-category';
 
           const headingRow = document.createElement('div');
@@ -911,7 +914,7 @@
             () => {
               draftState.active = true;
               draftState.errorKey = '';
-              renderManagerContent();
+              renderManagerContent({ focusNewDraft: category });
             }
           ));
           categoryActions.appendChild(createManagerActionButton(
@@ -947,6 +950,7 @@
             const draftWrap = document.createElement('div');
             draftWrap.className = 'snapshot-tag-manager-draft';
             const draftInput = document.createElement('input');
+            newDraftInput = draftInput;
             draftInput.className = 'snapshot-tag-manager-draft-input';
             draftInput.type = 'text';
             draftInput.value = draftState.value;
@@ -970,8 +974,10 @@
                 if (typeof event.stopPropagation === 'function') {
                   event.stopPropagation();
                 }
+                const focusWillBeRemoved = managerContent.contains(document.activeElement);
                 resetDraftState(draftState);
                 renderManagerContent();
+                if (focusWillBeRemoved) recoverManagerFocus();
               }
             });
 
@@ -988,8 +994,10 @@
             draftActions.appendChild(createManagerActionButton(
               'renderer.snapshots.manager.cancel_draft',
               () => {
+                const focusWillBeRemoved = managerContent.contains(document.activeElement);
                 resetDraftState(draftState);
                 renderManagerContent();
+                if (focusWillBeRemoved) recoverManagerFocus();
               }
             ));
 
@@ -1006,11 +1014,6 @@
             }
             section.appendChild(validation);
 
-            if (focusNewDraft) {
-              setTimeout(() => {
-                focusElementWithoutScroll(draftInput);
-              }, 0);
-            }
           }
 
           if (!categoryInfo.visibleOptions.length) {
@@ -1106,6 +1109,17 @@
           }
 
           managerContent.appendChild(section);
+          if (focusNewDraft === category && newDraftInput) {
+            const previousFocus = document.activeElement;
+            setTimeout(() => {
+              if (settled || closeRequested || !window.Notify.isTopModal(managerModal)) return;
+              const active = document.activeElement;
+              if (active !== previousFocus && active !== document.body) return;
+              if (!newDraftInput.isConnected && active && managerModal.contains(active)) return;
+              const currentDraft = draftInputsByCategory.get(category);
+              recoverManagerFocus(currentDraft && currentDraft.isConnected ? currentDraft : null);
+            }, 0);
+          }
         });
       }
 
@@ -1160,7 +1174,7 @@
           closeRequested = true;
           const focusInsideContent = managerContent.contains(document.activeElement);
           managerContent.inert = true;
-          if (focusInsideContent) focusElementWithoutScroll(managerCloseButton);
+          if (focusInsideContent) recoverManagerFocus(managerCloseButton);
           return;
         }
         settled = true;
@@ -1374,6 +1388,7 @@
       function onWindowKeyDown(ev) {
         if (modal.getAttribute('aria-hidden') !== 'false') return;
         if (ev.key !== 'Escape') return;
+        if (!window.Notify.isTopModal(modal)) return;
 
         const openFieldDef = FIELD_DEFS.find((field) => isFieldOpen(field.key));
         if (openFieldDef) {

@@ -100,6 +100,11 @@ function createHarness(options = {}) {
       maxLength: 0,
       parentNode: null,
       fallbackFocus: null,
+      get isConnected() {
+        let root = this;
+        while (root.parentNode) root = root.parentNode;
+        return root._documentRoot === true;
+      },
       get _children() {
         return children;
       },
@@ -129,6 +134,10 @@ function createHarness(options = {}) {
       },
       set innerHTML(value) {
         textContent = String(value || '');
+        children.forEach((child) => {
+          if (child.contains(activeElement)) activeElement = null;
+          child.parentNode = null;
+        });
         children.splice(0, children.length);
       },
       appendChild(child) {
@@ -217,6 +226,7 @@ function createHarness(options = {}) {
     'includeCommentCancel', 'includeCommentTitle', 'includeCommentText',
   ];
   const elements = Object.fromEntries(ids.map((id) => [id, createElement(id)]));
+  Object.values(elements).forEach((element) => { element._documentRoot = true; });
   [
     ['thTexto', 'thTextoLabel'],
     ['thTiempo', 'thTiempoLabel'],
@@ -345,14 +355,18 @@ function createHarness(options = {}) {
       },
     },
     Notify: {
+      isTopModal(modal) { return Array.from(modalOpeners.keys()).at(-1) === modal; },
       activateModalFocus(modal, { initialFocus }) {
         modalOpeners.set(modal, activeElement);
         initialFocus.focus();
       },
-      deactivateModalFocus(modal) {
-        const opener = modalOpeners.get(modal);
-        modalOpeners.delete(modal);
-        if (opener) opener.focus();
+      deactivateModalFocus(modal, { restorationTarget = null } = {}) {
+        const opener = restorationTarget || modalOpeners.get(modal);
+        const entries = Array.from(modalOpeners.keys());
+        const index = entries.indexOf(modal);
+        if (index < 0) return;
+        entries.slice(index).forEach((entry) => modalOpeners.delete(entry));
+        if (opener && opener.isConnected) opener.focus();
       },
       confirm() { return true; },
       toast(key) { notifications.push(key); },
@@ -1497,6 +1511,103 @@ test('Task Editor trusts snapshot cancellation codes only from canonical failure
   assert.deepEqual(deniedLoadHarness.snapshotLoadCalls, ['/snapshot.json']);
   assert.deepEqual(deniedLoadHarness.notifications, []);
   assert.deepEqual(deniedLoadHarness.warningLogs, []);
+});
+
+test('Task Editor restores the rebuilt comment control after snapshot changes', async () => {
+  for (const mode of ['clear', 'without-details', 'translation-before-save', 'apply', 'keep', 'escape']) {
+    const harness = createHarness();
+    const row = { texto: 'Text', tiempoSeconds: 60, percentComplete: 0, enlace: '', comentario: 'Comment', snapshotRelPath: mode === 'clear' ? '/old.json' : '' };
+    await harness.initializeTask({ sourcePath: 'task.json', task: { meta: createTaskMeta(), rows: [{ ...row, texto: 'Another reading', snapshotRelPath: '' }, row] } });
+    const original = harness.findByIconIn(harness.elements.taskTableBody._children[1], 'task-comment');
+    original.focus();
+    original.dispatch('click');
+    if (mode === 'clear') {
+      harness.elements.commentSnapshotClear.dispatch('click');
+    } else {
+      harness.setSelectedTaskRowSnapshotResult({ ok: true, snapshotRelPath: '/selected.json' });
+      if (mode !== 'without-details' && mode !== 'translation-before-save') {
+        harness.setTaskRowSnapshotInspectionResult({ ok: true, name: null, sourceComment: null, estimatedSeconds: 120, wpm: 200 });
+      }
+      harness.elements.commentSnapshotSelect.dispatch('click');
+      await new Promise((resolve) => setImmediate(resolve));
+    }
+    if (mode === 'translation-before-save') await harness.queueSettings({ language: 'es' });
+    harness.elements.commentSave.dispatch('click');
+    await new Promise((resolve) => setImmediate(resolve));
+    if (mode === 'apply') harness.elements.snapshotDetailsConfirmApply.dispatch('click');
+    if (mode === 'keep') harness.elements.snapshotDetailsConfirmKeep.dispatch('click');
+    if (mode === 'escape') harness.dispatchWindow('keydown', { key: 'Escape' });
+    const replacement = harness.findByIconIn(harness.elements.taskTableBody._children[1], 'task-comment');
+    assert.notEqual(replacement, original, mode);
+    assert.equal(original.isConnected, false, mode);
+    assert.equal(harness.getActiveElement() === replacement, true, mode);
+    assert.equal(harness.elements.commentModal.getAttribute('aria-hidden'), 'true', mode);
+    assert.equal(harness.elements.snapshotDetailsConfirmModal.getAttribute('aria-hidden'), 'true', mode);
+  }
+});
+
+test('Task Editor preserves surviving openers when saving or cancelling a comment', async () => {
+  for (const mode of ['comment-only', 'cancel', 'surviving-opener']) {
+    const harness = createHarness();
+    await harness.initializeRow();
+    const comment = harness.findByIcon('task-comment');
+    const opener = mode === 'surviving-opener' ? harness.elements.btnTaskAddRow : comment;
+    opener.focus();
+    comment.dispatch('click');
+    if (mode === 'cancel') {
+      harness.elements.commentCancel.dispatch('click');
+    } else {
+      if (mode === 'surviving-opener') {
+        harness.setSelectedTaskRowSnapshotResult({ ok: true, snapshotRelPath: '/selected.json' });
+        harness.elements.commentSnapshotSelect.dispatch('click');
+        await new Promise((resolve) => setImmediate(resolve));
+      } else {
+        harness.elements.commentInput.value = 'Updated comment';
+      }
+      harness.elements.commentSave.dispatch('click');
+      await new Promise((resolve) => setImmediate(resolve));
+    }
+    assert.equal(harness.getActiveElement(), opener, mode);
+  }
+});
+
+for (const mode of ['save', 'cancel', 'escape']) {
+  test(`Task Editor restores a detached comment opener after translation and ${mode}`, async () => {
+    const harness = createHarness();
+    await harness.initializeRow({ snapshotRelPath: '/unchanged.json' });
+    const original = harness.findByIcon('task-comment');
+    original.focus();
+    original.dispatch('click');
+    harness.elements.commentInput.value = 'Updated comment';
+    await harness.queueSettings({ language: 'es' });
+    const rebuilt = harness.findByIcon('task-comment');
+    assert.equal(original.isConnected, false, mode);
+    assert.notEqual(rebuilt, original, mode);
+    if (mode === 'save') harness.elements.commentSave.dispatch('click');
+    if (mode === 'cancel') harness.elements.commentCancel.dispatch('click');
+    if (mode === 'escape') harness.dispatchWindow('keydown', { key: 'Escape' });
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(harness.findByIcon('task-comment'), rebuilt, `${mode}: no later rebuild`);
+    assert.equal(harness.getActiveElement() === rebuilt, true, mode);
+    assert.equal(harness.elements.commentModal.getAttribute('aria-hidden'), 'true', mode);
+    assert.deepEqual(harness.snapshotInspectionCalls, [], mode);
+    rebuilt.dispatch('click');
+    assert.equal(harness.elements.commentInput.value, mode === 'save' ? 'Updated comment' : 'Comment', mode);
+    harness.elements.commentCancel.dispatch('click');
+  });
+}
+
+test('Task Editor preserves a connected outside opener after a translation rebuild', async () => {
+  const harness = createHarness();
+  await harness.initializeRow();
+  const opener = harness.elements.btnTaskAddRow;
+  opener.focus();
+  harness.findByIcon('task-comment').dispatch('click');
+  await harness.queueSettings({ language: 'es' });
+  const rebuilt = harness.findByIcon('task-comment');
+  harness.elements.commentCancel.dispatch('click');
+  assert.equal(harness.findByIcon('task-comment'), rebuilt);
+  assert.equal(harness.getActiveElement(), opener);
 });
 
 test('Task Editor applies the changed snapshot estimate only after confirmation', async () => {

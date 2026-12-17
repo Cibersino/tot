@@ -266,7 +266,7 @@ function findNodesByAttributes(node, expectedAttributes = {}, matches = []) {
   return matches;
 }
 
-function createHarness({ missingElementIds = [], onComboboxScrollIntoView = null } = {}) {
+function createHarness({ missingElementIds = [], onComboboxScrollIntoView = null, onCreateElement = null } = {}) {
   activeElementRef = null;
   const registeredPromptNames = [];
   const loggerCalls = [];
@@ -290,6 +290,8 @@ function createHarness({ missingElementIds = [], onComboboxScrollIntoView = null
     textExtractionBatchPlanCancel: createElement('textExtractionBatchPlanCancel'),
     textExtractionBatchPlanClose: createElement('textExtractionBatchPlanClose'),
   };
+  elements.textExtractionBatchPlanModal.appendChild(elements.textExtractionBatchPlanModalPanel);
+  elements.textExtractionBatchPlanModalPanel.appendChild(elements.textExtractionBatchPlanUnits);
   missingElementIds.forEach((id) => {
     delete elements[id];
   });
@@ -332,6 +334,8 @@ function createHarness({ missingElementIds = [], onComboboxScrollIntoView = null
   const sandbox = {
     window: {
       Notify: {
+        isTopModal(modal) { return modalFocusStack[modalFocusStack.length - 1] === modal; },
+        focusWithoutScroll(element) { if (!element) return false; element.focus({ preventScroll: true }); return activeElementRef === element; },
         activateModalFocus(modal, { initialFocus }) {
           modalOpeners.set(modal, activeElementRef);
           if (!modalFocusStack.includes(modal)) modalFocusStack.push(modal);
@@ -473,7 +477,9 @@ function createHarness({ missingElementIds = [], onComboboxScrollIntoView = null
         return elements[id] || null;
       },
       createElement(tagName) {
-        return createElement('', tagName);
+        const element = createElement('', tagName);
+        if (onCreateElement) onCreateElement(element);
+        return element;
       },
     },
     console,
@@ -622,85 +628,84 @@ test('batch planning Escape leaves the prompt open while a nested modal claims i
   assert.equal(await promptPromise, null);
 });
 
-test('batch planning logs a focus restoration retry without deduplication', async () => {
+test('batch planning does not restore focus outside the active modal during rerender', async () => {
   const harness = createHarness();
   const controller = {
-    getViewModel() {
-      return {
-        flowKind: 'batch',
-        failurePolicy: 'finish_unit_after_last_success',
-        startDisabled: false,
-        unitCount: 1,
-        units: [],
-      };
-    },
+    getViewModel: () => ({ flowKind: 'batch', failurePolicy: 'finish_unit_after_last_success', startDisabled: false, unitCount: 1, units: [] }),
     applyAction() {},
   };
-  const focusError = new Error('preventScroll unsupported');
-  const promptPromise = harness.prompt({ controller });
-
-  harness.elements.outsideLauncher.focus = (options) => {
-    if (options && options.preventScroll) throw focusError;
-    activeElementRef = harness.elements.outsideLauncher;
-  };
+  const prompt = harness.prompt({ controller });
+  let focusCalls = 0;
+  harness.elements.outsideLauncher.focus = () => { focusCalls += 1; activeElementRef = harness.elements.outsideLauncher; };
   harness.elements.outsideLauncher.focus();
+  focusCalls = 0;
   harness.elements.textExtractionBatchPlanPresetAll.dispatch('click');
-
+  assert.equal(focusCalls, 0);
   assert.equal(harness.getActiveElement(), harness.elements.outsideLauncher);
-  assert.deepEqual(
-    harness.getLoggerCalls().filter((call) => call.level === 'warn'),
-    [{
-      level: 'warn',
-      args: [
-        'focus({ preventScroll: true }) failed; falling back to focus().',
-        focusError,
-      ],
-    }]
-  );
-
   harness.elements.textExtractionBatchPlanCancel.dispatch('click');
-  await promptPromise;
+  await prompt;
 });
 
-test('batch planning logs an ignored selection restoration failure without deduplication', async () => {
-  const harness = createHarness();
+test('batch planning retains restored in-modal focus when selection restoration fails', async () => {
+  const harness = createHarness({ onCreateElement(element) {
+    if (element.tagName === 'input') element.setSelectionRange = () => { throw new Error('selection failed'); };
+  } });
   const controller = {
-    getViewModel() {
-      return {
-        flowKind: 'batch',
-        failurePolicy: 'finish_unit_after_last_success',
-        startDisabled: false,
-        unitCount: 1,
-        units: [],
-      };
-    },
+    getViewModel: () => ({ flowKind: 'batch', failurePolicy: 'finish_unit_after_last_success', startDisabled: false, unitCount: 1, units: [{ unitKey: 'unit-1', inputs: [] }] }),
     applyAction() {},
   };
-  const selectionError = new Error('selection unavailable');
-  const promptPromise = harness.prompt({ controller });
-
-  harness.elements.outsideLauncher.selectionStart = 2;
-  harness.elements.outsideLauncher.selectionEnd = 2;
-  harness.elements.outsideLauncher.setSelectionRange = () => {
-    throw selectionError;
-  };
-  harness.elements.outsideLauncher.focus();
+  const prompt = harness.prompt({ controller });
+  const input = findNodesByAttributes(harness.elements.textExtractionBatchPlanUnits, { 'data-action': 'rename-unit' })[0];
+  input.selectionStart = 1;
+  input.selectionEnd = 2;
+  input.focus();
   harness.elements.textExtractionBatchPlanPresetAll.dispatch('click');
-
-  assert.equal(harness.getActiveElement(), harness.elements.outsideLauncher);
-  assert.deepEqual(
-    harness.getLoggerCalls().filter((call) => call.level === 'warn'),
-    [{
-      level: 'warn',
-      args: [
-        'Batch planning selection restoration failed (ignored):',
-        selectionError,
-      ],
-    }]
-  );
-
+  const restored = findNodesByAttributes(harness.elements.textExtractionBatchPlanUnits, { 'data-action': 'rename-unit' })[0];
+  assert.notEqual(restored, input);
+  assert.equal(harness.getActiveElement(), restored);
+  assert.ok(harness.getLoggerCalls().some((call) => String(call.args[0]).includes('selection restoration failed')));
   harness.elements.textExtractionBatchPlanCancel.dispatch('click');
-  await promptPromise;
+  await prompt;
+});
+
+test('batch planning falls back when reconstructed control does not receive focus', async () => {
+  const harness = createHarness();
+  const controller = {
+    getViewModel: () => ({ flowKind: 'batch', failurePolicy: 'finish_unit_after_last_success', startDisabled: false, unitCount: 1, units: [{ unitKey: 'unit-1', inputs: [] }] }),
+    applyAction() {},
+  };
+  const prompt = harness.prompt({ controller });
+  const input = findNodesByAttributes(harness.elements.textExtractionBatchPlanUnits, { 'data-action': 'rename-unit' })[0];
+  input.focus();
+  const originalFocus = harness.notify.focusWithoutScroll;
+  harness.notify.focusWithoutScroll = (element) => element.getAttribute('data-action') === 'rename-unit' ? false : originalFocus(element);
+  harness.elements.textExtractionBatchPlanPresetAll.dispatch('click');
+  assert.equal(harness.getActiveElement(), harness.elements.textExtractionBatchPlanClose);
+  harness.elements.textExtractionBatchPlanCancel.dispatch('click');
+  await prompt;
+});
+
+test('batch planning rerender does not steal focus while a child modal is active', async () => {
+  const harness = createHarness();
+  const controller = {
+    getViewModel: () => ({ flowKind: 'batch', failurePolicy: 'finish_unit_after_last_success', startDisabled: false, unitCount: 1, units: [{ unitKey: 'unit-1', inputs: [] }] }),
+    applyAction() {},
+  };
+  const prompt = harness.prompt({ controller });
+  const input = findNodesByAttributes(harness.elements.textExtractionBatchPlanUnits, { 'data-action': 'rename-unit' })[0];
+  input.focus();
+  const child = createElement('child');
+  const childTarget = createElement('childTarget');
+  childTarget.focus = () => {};
+  harness.notify.activateModalFocus(child, { initialFocus: childTarget });
+  let attempts = 0;
+  harness.notify.focusWithoutScroll = () => { attempts += 1; return false; };
+  harness.elements.textExtractionBatchPlanPresetAll.dispatch('click');
+  assert.equal(attempts, 0);
+  assert.equal(harness.notify.isTopModal(child), true);
+  harness.notify.deactivateModalFocus(child);
+  harness.elements.textExtractionBatchPlanCancel.dispatch('click');
+  await prompt;
 });
 
 test('batch planning modal keeps each heavy preview under its groupable source input in a mixed unit', async () => {
