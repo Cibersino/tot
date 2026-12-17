@@ -224,10 +224,18 @@
     return true;
   }
 
-  function focusEntryFallback(entry, attempted = new Set()) {
+  function focusEntryTarget(entry, target, reveal) {
+    if (!focusWithoutScroll(target)) return false;
+    if (reveal && isTopModal(entry.modal) && document.activeElement === target) {
+      target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
+    return true;
+  }
+
+  function focusEntryFallback(entry, { attempted = new Set(), reveal = false } = {}) {
     if (entry && isElementVisiblyAvailable(entry.fallbackFocus, entry.modal)
       && !attempted.has(entry.fallbackFocus) && ensureFallbackFocusable(entry)) {
-      if (focusWithoutScroll(entry.fallbackFocus)) return true;
+      if (focusEntryTarget(entry, entry.fallbackFocus, reveal)) return true;
     }
     if (entry && isTopModal(entry.modal)) {
       log.error('Modal focus fallback unavailable; focus containment invariant failed.');
@@ -235,17 +243,17 @@
     return false;
   }
 
-  function focusEntryBoundary(entry, reverse, attempted = new Set()) {
+  function focusEntryBoundary(entry, reverse, { attempted = new Set(), reveal = false } = {}) {
     const targets = getSequentialFocusTargets(entry.modal);
     if (reverse) targets.reverse();
     for (const target of targets) {
       if (!isTopModal(entry.modal)) return false;
       if (attempted.has(target) || !isSequentialFocusTarget(target, entry.modal)) continue;
       attempted.add(target);
-      if (focusWithoutScroll(target)) return true;
+      if (focusEntryTarget(entry, target, reveal)) return true;
     }
     if (!isTopModal(entry.modal)) return false;
-    return focusEntryFallback(entry, attempted);
+    return focusEntryFallback(entry, { attempted, reveal });
   }
 
   function handleModalFocusKeydown(event) {
@@ -255,7 +263,7 @@
     const targets = getSequentialFocusTargets(entry.modal);
     if (!targets.length) {
       event.preventDefault();
-      focusEntryFallback(entry);
+      focusEntryFallback(entry, { reveal: true });
       return;
     }
 
@@ -268,7 +276,7 @@
     if (!shouldWrap) return;
 
     event.preventDefault();
-    focusEntryBoundary(entry, reverse);
+    focusEntryBoundary(entry, reverse, { reveal: true });
   }
 
   function isTopModal(modal) {
@@ -330,7 +338,7 @@
     if (initialFocus) {
       log.warn('Modal initial focus target unavailable; using modal focus fallback.');
     }
-    focusEntryBoundary(entry, false, attempted);
+    focusEntryBoundary(entry, false, { attempted });
   }
 
   function syncModalMarker() {
@@ -393,7 +401,7 @@
     if ((modalFocusStack[modalFocusStack.length - 1] || null) !== activeEntry) return;
     if (activeEntry) {
       log.warn('Modal focus restoration target unavailable; using parent modal focus fallback.');
-      focusEntryBoundary(activeEntry, false, attempted);
+      focusEntryBoundary(activeEntry, false, { attempted });
       return;
     }
     if (opener) {

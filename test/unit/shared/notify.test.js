@@ -178,6 +178,7 @@ function createModalFocusHarness({ logger = null } = {}) {
       parentNode: null,
       children,
       focusCount: 0,
+      scrollCalls: [],
       styleState: { display: 'block', visibility: 'visible' },
       appendChild(child) {
         child.parentElement = this;
@@ -225,6 +226,9 @@ function createModalFocusHarness({ logger = null } = {}) {
       focus() {
         this.focusCount += 1;
         document.activeElement = this;
+      },
+      scrollIntoView(options) {
+        this.scrollCalls.push(options);
       },
     };
     return element;
@@ -628,6 +632,7 @@ test('notify restores a feature-selected replacement after deactivation', () => 
   };
   harness.notify.deactivateModalFocus(modal, { restorationTarget: replacement });
   assert.equal(harness.document.activeElement, replacement);
+  assert.equal(replacement.scrollCalls.length, 0);
   assert.deepEqual(harness.warnings, []);
 });
 
@@ -681,6 +686,7 @@ test('parent recovery does not retry a failed child opener', () => {
   harness.notify.deactivateModalFocus(child);
   assert.equal(attempts, 1);
   assert.equal(harness.document.activeElement, next);
+  assert.equal(next.scrollCalls.length, 0);
   assert.equal(harness.notify.isTopModal(parent), true);
 });
 
@@ -734,14 +740,19 @@ test('notify modal focus wraps forward and backward and re-enters from outside',
 
   harness.notify.activateModalFocus(modal, { initialFocus: middle, fallbackFocus: modal });
   assert.equal(harness.document.activeElement, middle);
+  assert.equal(middle.scrollCalls.length, 0);
 
   last.focus();
   assert.equal(harness.dispatchTab().defaultPrevented, true);
   assert.equal(harness.document.activeElement, first);
+  assert.equal(first.scrollCalls.length, 1);
+  assert.equal(first.scrollCalls[0].block, 'nearest');
+  assert.equal(first.scrollCalls[0].inline, 'nearest');
 
   first.focus();
   assert.equal(harness.dispatchTab({ shiftKey: true }).defaultPrevented, true);
   assert.equal(harness.document.activeElement, last);
+  assert.equal(last.scrollCalls.length, 1);
 
   outside.focus();
   harness.dispatchTab();
@@ -805,14 +816,72 @@ test('notify modal focus uses a programmatic fallback when no sequential target 
 
   assert.equal(harness.document.activeElement, modal);
   assert.equal(modal.getAttribute('tabindex'), '-1');
+  assert.equal(modal.scrollCalls.length, 0);
   const event = harness.dispatchTab();
   assert.equal(event.defaultPrevented, true);
   assert.equal(harness.document.activeElement, modal);
+  assert.equal(modal.scrollCalls.length, 1);
 
   harness.notify.deactivateModalFocus(modal);
   assert.equal(modal.getAttribute('tabindex'), null);
   assert.equal(harness.document.activeElement, opener);
   assert.deepEqual(harness.errors, []);
+});
+
+test('keyboard wrapping reveals the current target when it is the only focusable control', () => {
+  const harness = createModalFocusHarness();
+  const modal = harness.createElement('modal');
+  const only = harness.createElement('only', { tabIndex: 0 });
+  modal.appendChild(only);
+  harness.notify.activateModalFocus(modal, { initialFocus: only });
+  assert.equal(only.scrollCalls.length, 0);
+  harness.dispatchTab();
+  harness.dispatchTab({ shiftKey: true });
+  assert.equal(harness.document.activeElement, only);
+  assert.equal(only.scrollCalls.length, 2);
+});
+
+test('keyboard recovery reveals the declared fallback after sequential attempts fail', () => {
+  const harness = createModalFocusHarness();
+  const modal = harness.createElement('modal');
+  const first = harness.createElement('first', { tabIndex: 0 });
+  const last = harness.createElement('last', { tabIndex: 0 });
+  const fallback = harness.createElement('fallback');
+  const outside = harness.createElement('outside', { tabIndex: 0 });
+  modal.appendChild(first);
+  modal.appendChild(last);
+  modal.appendChild(fallback);
+  harness.notify.activateModalFocus(modal, { initialFocus: first, fallbackFocus: fallback });
+  first.focus = () => {};
+  last.focus = () => {};
+  outside.focus();
+  harness.dispatchTab();
+  assert.equal(harness.document.activeElement, fallback);
+  assert.equal(first.scrollCalls.length, 0);
+  assert.equal(last.scrollCalls.length, 0);
+  assert.equal(fallback.scrollCalls.length, 1);
+});
+
+test('keyboard recovery does not scroll a target after a child becomes the active modal', () => {
+  const harness = createModalFocusHarness();
+  const parent = harness.createElement('parent');
+  const first = harness.createElement('first', { tabIndex: 0 });
+  const last = harness.createElement('last', { tabIndex: 0 });
+  const child = harness.createElement('child');
+  const childTarget = harness.createElement('childTarget', { tabIndex: 0 });
+  parent.appendChild(first);
+  parent.appendChild(last);
+  child.appendChild(childTarget);
+  harness.notify.activateModalFocus(parent, { initialFocus: last });
+  childTarget.focus = () => {};
+  child.focus = () => {};
+  first.focus = () => {
+    harness.document.activeElement = first;
+    harness.notify.activateModalFocus(child, { initialFocus: childTarget, fallbackFocus: child });
+  };
+  harness.dispatchTab();
+  assert.equal(harness.notify.isTopModal(child), true);
+  assert.equal(first.scrollCalls.length, 0);
 });
 
 test('notify modal focus gives nested children precedence and restores each per-open opener', () => {
