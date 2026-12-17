@@ -107,6 +107,7 @@ async function createRendererHarness({
   absentElectronMethods = [],
   currentTextRuntimeOverrides = {},
   currentTextSelectorOverrides = {},
+  textApplyResult = { ok: true, truncated: false },
   textExtractionEntryOverrides = {},
   useRealTextExtractionEntry = false,
   deferStartupReady = false,
@@ -338,7 +339,7 @@ async function createRendererHarness({
   const textApplyCanonical = createNoopSurface({
     async applyTextWithMode(payload) {
       textApplyCalls.push(payload);
-      return { ok: true, truncated: false };
+      return textApplyResult;
     },
   });
   const infoModalLinks = createNoopSurface({
@@ -2988,6 +2989,26 @@ test('main renderer reports a startup-splash acknowledgment send failure without
   assert.equal(harness.getElement('startupSplash').removed, true);
   assert.deepEqual(harness.notifications, []);
   assert.equal(harness.errors[0][1].message, '[renderer] sendStartupSplashRemoved failed; cannot complete renderer READY handshake: Error: splash acknowledgment transport failed');
+});
+
+test('clipboard truncation uses a short toast after successful overwrite and append', async () => {
+  for (const action of ['onOverwriteClipboard', 'onAppendClipboard']) {
+    for (const truncated of [true, false]) {
+      const toastCalls = [];
+      const harness = await createRendererHarness({
+        electronMethodOverrides: { async readClipboard() { return { ok: true, text: 'clipboard text' }; } },
+        textApplyResult: { ok: true, truncated },
+        notifyOverrides: { toast: (key, options) => toastCalls.push({ key, options }) },
+      });
+      await harness.selectorActions[action]();
+      assert.equal(harness.textApplyCalls.length, 1);
+      assert.equal(harness.textApplyCalls[0].mode, action === 'onOverwriteClipboard' ? 'overwrite' : 'append');
+      assert.deepEqual(JSON.parse(JSON.stringify(toastCalls)), truncated ? [{
+        key: 'renderer.main.alerts.apply_truncated', options: { duration: 'short' },
+      }] : []);
+      assert.deepEqual(harness.notificationCalls, []);
+    }
+  }
 });
 
 test('main renderer accepts clipboard text only from an explicit successful envelope', async () => {

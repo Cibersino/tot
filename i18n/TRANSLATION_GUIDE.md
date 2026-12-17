@@ -1246,7 +1246,7 @@ Estados de revisión recomendados:
           "es": "El texto fue truncado para ajustarse al límite de la app.",
           "en": "The text was truncated to fit the app limit."
           // [PROPÓSITO] Informa que la operación sobre el texto actual se completó, pero el texto final quedó recortado para ajustarse al límite del texto actual admitido por la app.
-          // [CONCEPTO_APP] texto actual; reemplazar texto actual; agregar al texto actual; repeticiones de pegado; extracción de texto
+          // [CONCEPTO_APP] texto actual; reemplazar texto actual; agregar al texto actual; repeticiones de pegado; extracción de texto; snapshot de texto
         },
         "append_text_limit": {
           "es": "No se puede agregar el texto: ya se alcanzó el tamaño máximo.",
@@ -3195,12 +3195,6 @@ Estados de revisión recomendados:
           "es": "El snapshot de texto debe estar dentro de la carpeta de snapshots.",
           "en": "The text snapshot must be inside the snapshots folder."
           // [CONCEPTO_APP] snapshot de texto
-        },
-        "truncated": {
-          "es": "El snapshot de texto excedía el tamaño máximo y fue truncado.",
-          "en": "Text snapshot exceeded the maximum size and was truncated."
-          // [PROPÓSITO] El texto contenido por el snapshot fue aplicado al texto actual, pero fue truncado al superar el límite admitido por la app.
-          // [CONCEPTO_APP] snapshot de texto; texto actual
         },
         "unavailable": {
           "es": "La función de snapshots de texto no está disponible.",

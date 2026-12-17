@@ -1998,7 +1998,7 @@ async function handleClipboardOverwrite() {
     }
     assertCurrentTextSubscription();
     if (applyResult.truncated) {
-      window.Notify.alert('renderer.main.alerts.apply_truncated');
+      window.Notify.toast('renderer.main.alerts.apply_truncated', { duration: 'short' });
     }
   } catch (error) {
     log.error('clipboard error:', error);
@@ -2033,7 +2033,7 @@ async function handleClipboardAppend() {
     }
     assertCurrentTextSubscription();
     if (applyResult.truncated) {
-      window.Notify.alert('renderer.main.alerts.apply_truncated');
+      window.Notify.toast('renderer.main.alerts.apply_truncated', { duration: 'short' });
     }
   } catch (error) {
     log.error('An error occurred while pasting the clipboard:', error);

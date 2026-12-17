@@ -979,6 +979,9 @@ async function loadSnapshotForRow(row) {
     window.Notify.toast('renderer.tasks.alerts.link_error');
     return;
   }
+  if (res.truncated) {
+    window.Notify.toast('renderer.main.alerts.apply_truncated', { duration: 'short' });
+  }
 }
 
 async function selectFileForRow(row, fields = {}) {

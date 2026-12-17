@@ -34,6 +34,7 @@ function createHarness({
   const applyPayloads = [];
   const notifications = [];
   const toasts = [];
+  const toastCalls = [];
   const warnings = [];
   const errors = [];
   let pdfOptionsPromptCount = 0;
@@ -62,8 +63,9 @@ function createHarness({
         alert(key) {
           notifications.push(key);
         },
-        toast(key) {
+        toast(key, options) {
           toasts.push(key);
+          toastCalls.push({ key, options });
         },
         async promptTextExtractionPdfOptions(options) {
           pdfOptionsPromptCount += 1;
@@ -311,6 +313,7 @@ function createHarness({
     notifications,
     errors,
     toasts,
+    toastCalls,
     getCapturedSingleFileHeavyOptions() {
       return capturedSingleFileHeavyOptions;
     },
@@ -1400,6 +1403,30 @@ test('an invalid successful native result reports native execution failure witho
   await harness.entry.startFromFilePath({ filePath: 'C:\\docs\\book.pdf', source: 'test' });
   assert.deepEqual(harness.notifications, ['renderer.text_extraction.alerts.native.runtime_error']);
   assert.deepEqual(harness.getApplyPayloads(), []);
+});
+
+test('single-file successful truncation uses a short toast unless termination is in progress', async () => {
+  for (const { truncated, termination } of [
+    { truncated: true, termination: false },
+    { truncated: false, termination: false },
+    { truncated: true, termination: true },
+  ]) {
+    let harness;
+    harness = createHarness({
+      executePreparedTextExtractionResult: { ok: true, result: { state: 'success', text: 'Text', textApplicability: 'applicable' } },
+      applyChoice: { mode: 'overwrite', repetitions: 1 },
+      applyTextViaCanonicalPathImpl() {
+        if (termination) harness.entry.beginTerminationAttempt();
+        return { ok: true, truncated };
+      },
+    });
+    await harness.entry.startFromFilePath({ filePath: 'C:\\docs\\book.pdf', source: 'test' });
+    assert.equal(harness.getApplyPayloads().length, 1);
+    assert.deepEqual(harness.notifications, []);
+    assert.deepEqual(JSON.parse(JSON.stringify(harness.toastCalls)), truncated && !termination ? [{
+      key: 'renderer.main.alerts.apply_truncated', options: { duration: 'short' },
+    }] : []);
+  }
 });
 
 test('actual text application failures keep their distinct notifications', async () => {

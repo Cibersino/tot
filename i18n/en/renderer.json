@@ -513,7 +513,6 @@
         "load_success": "Text snapshot loaded.",
         "load_error": "Could not load the text snapshot.",
         "outside": "The text snapshot must be inside the snapshots folder.",
-        "truncated": "Text snapshot exceeded the maximum size and was truncated.",
         "unavailable": "Text snapshot functionality is unavailable.",
         "catalog_update_error": "Could not update text snapshot tags."
       }

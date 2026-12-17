@@ -34,7 +34,7 @@
     loadSuccess: 'renderer.snapshots.alerts.load_success',
     loadError: 'renderer.snapshots.alerts.load_error',
     outside: 'renderer.snapshots.alerts.outside',
-    truncated: 'renderer.snapshots.alerts.truncated',
+    truncated: 'renderer.main.alerts.apply_truncated',
     unavailable: 'renderer.snapshots.alerts.unavailable',
   });
 

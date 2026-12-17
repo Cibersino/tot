@@ -110,12 +110,19 @@ test('truncated snapshot load presents success and warning concurrently for the 
   const container = body.children[0];
   assert.deepEqual(container.children.map((toast) => toast.textContent), [
     'renderer.snapshots.alerts.load_success',
-    'renderer.snapshots.alerts.truncated',
+    'renderer.main.alerts.apply_truncated',
   ]);
   assert.deepEqual(timers.map(({ delay }) => delay), [4500, 4500]);
   assert.deepEqual(container.children.map((toast) => toast.dataset.state), ['visible', 'visible']);
   timers.slice(0, 2).forEach(({ handler }) => handler());
   assert.equal(container.children.length, 0);
+});
+
+test('snapshot load preserves its result and only reports success when not truncated', async () => {
+  const loadResult = { ok: true, truncated: false, snapshotRelPath: '/snapshot.json' };
+  const { snapshots, toastCalls } = loadSnapshotsModule({ loadResult });
+  assert.equal(await snapshots.loadSnapshot(), loadResult);
+  assert.deepEqual(toastCalls.map(({ key }) => key), ['renderer.snapshots.alerts.load_success']);
 });
 
 test('a blocked snapshot prompt reports busy without saving or reporting cancellation', async () => {

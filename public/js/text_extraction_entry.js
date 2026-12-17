@@ -968,7 +968,7 @@
         }
 
         if (applyResult.truncated) {
-          if (!terminationAttempt) window.Notify.alert('renderer.main.alerts.apply_truncated');
+          if (!terminationAttempt) window.Notify.toast('renderer.main.alerts.apply_truncated', { duration: 'short' });
         }
         return;
       }

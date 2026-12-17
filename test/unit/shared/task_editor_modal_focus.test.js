@@ -58,6 +58,7 @@ function createHarness(options = {}) {
   const documentListeners = new Map();
   const windowListeners = new Map();
   const notifications = [];
+  const toastCalls = [];
   const errorLogs = [];
   const warningLogs = [];
   const dirtyStateCalls = [];
@@ -371,7 +372,7 @@ function createHarness(options = {}) {
         if (opener && opener.isConnected) opener.focus();
       },
       confirm(key) { return options.onCloseConfirm ? options.onCloseConfirm(key) : true; },
-      toast(key) { notifications.push(key); },
+      toast(key, options) { notifications.push(key); toastCalls.push({ key, options }); },
     },
     TaskEditorColumnLayout: options.taskEditorColumnLayout === undefined
       ? {
@@ -522,6 +523,7 @@ function createHarness(options = {}) {
     findByIconIn,
     findInputByHeaderId,
     notifications,
+    toastCalls,
     errorLogs,
     warningLogs,
     savedLibraryEntries,
@@ -1590,6 +1592,24 @@ test('Task Editor selects a local file directly when snapshot-source inspection 
   assert.equal(invalidSnapshotHarness.elements.snapshotSourceReminderModal.getAttribute('aria-hidden'), 'true');
   assert.deepEqual(invalidSnapshotHarness.taskFileSelectionCalls, [true]);
   assert.equal(invalidSnapshotLinkInput.value, 'C:\\Books\\replacement.pdf');
+});
+
+test('Task Editor reports only successful truncated snapshot loads with a short toast', async () => {
+  const harness = createHarness();
+  await harness.initializeRow({ snapshotRelPath: '/snapshot.json' });
+  for (const result of [
+    { ok: true, truncated: true },
+    { ok: true, truncated: false },
+    { ok: false, code: 'CONFIRM_DENIED', truncated: true },
+  ]) {
+    harness.setTaskRowSnapshotLoadResult(result);
+    harness.findByIcon('task-text-snapshot-load').dispatch('click');
+    await new Promise((resolve) => setImmediate(resolve));
+  }
+  assert.deepEqual(harness.snapshotLoadCalls, ['/snapshot.json', '/snapshot.json', '/snapshot.json']);
+  assert.deepEqual(JSON.parse(JSON.stringify(harness.toastCalls)), [{
+    key: 'renderer.main.alerts.apply_truncated', options: { duration: 'short' },
+  }]);
 });
 
 test('Task Editor trusts snapshot cancellation codes only from canonical failure responses', async () => {
