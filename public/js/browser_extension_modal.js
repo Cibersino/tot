@@ -91,7 +91,7 @@
     if (interactionLocked || isModalOpen()) return;
     if (hasBlockingModalOpen()) {
       log.warn('Browser extension modal open blocked because the main window has a blocking dialog or operation.');
-      window.Notify.alert('renderer.browser_extension.alerts.modal_open_blocked');
+      window.Notify.toast('renderer.browser_extension.alerts.modal_open_blocked', { duration: 'long' });
       return;
     }
 
@@ -106,7 +106,7 @@
     if (interactionLocked && !isModalOpen()) return;
 
     const result = await window.ResourceOpeners.openExternalUrl(window.electronAPI, chromeStoreLink.href);
-    if (!result.ok) window.Notify.alert(result.notificationKey);
+    if (!result.ok) window.Notify.toast(result.notificationKey, { duration: 'long' });
   }
 
   function bindStaticListeners() {

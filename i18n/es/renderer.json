@@ -25,7 +25,8 @@
       },
       "crono": {
         "title": "CRONÓMETRO",
-        "speed": "Velocidad:"
+        "speed": "Velocidad:",
+        "speed_unavailable": "Velocidad no disponible"
       },
       "processing": {
         "current_text_waiting": "Actualizando el texto actual...",
@@ -103,13 +104,14 @@
         "spellcheck_availability_failed": "No se pudo determinar la disponibilidad del corrector ortográfico.",
         "crono_edit_rejected": "No se cambió el tiempo del cronómetro. Inténtalo de nuevo cuando el cronómetro esté detenido y termine la operación actual.",
         "crono_edit_indeterminate": "No se pudo confirmar el cambio del tiempo del cronómetro. El tiempo mostrado corresponde al último estado conocido.",
+        "crono_edit_unavailable": "La edición del tiempo del cronómetro no está disponible.",
         "current_text_recount_locked": "Los resultados del texto actual todavía se están recalculando. Las interacciones de la ventana principal quedan bloqueadas hasta que se asiente el último reconteo.",
         "wip": {
-          "design_skins": "WIP: Aquí se abrirá el selector de skins en una futura versión.",
-          "floating_stopwatch": "WIP: Aquí se abrirá la configuración del Cronómetro Flotante en una futura versión.",
-          "fonts": "WIP: Aquí se abrirá el selector de fuentes en una futura versión.",
-          "colors": "WIP: Aquí se abrirá el selector de colores en una futura versión.",
-          "shortcuts": "WIP: Aquí se abrirá el selector de atajos del teclado en una futura versión."
+          "design_skins": "El selector de skins no está disponible en esta versión.",
+          "floating_stopwatch": "La configuración del Cronómetro Flotante no está disponible en esta versión.",
+          "fonts": "El selector de fuentes no está disponible en esta versión.",
+          "colors": "El selector de colores no está disponible en esta versión.",
+          "shortcuts": "La configuración de atajos de teclado no está disponible en esta versión."
         }
       }
     },
@@ -279,6 +281,7 @@
         "operation_in_progress": "Ya hay otra extracción de texto en curso.",
         "abort_error": "Ocurrió un error al solicitar la cancelación.",
         "cancellation_requested": "Cancelación solicitada. Por favor, espera a que termine.",
+        "cancellation_pending_locked": "Espera a que termine la cancelación de la extracción antes de volver a intentarlo.",
         "cancellation_complete": "La cancelación terminó.",
         "drop_invalid_file": "El elemento soltado no es un archivo local válido.",
         "cleanup_local_warning": "Es posible que hayan quedado archivos temporales locales sin eliminar.",
@@ -292,6 +295,8 @@
         "planning_modal_error": "No se pudieron mostrar las opciones de planificación de la extracción.",
         "final_report_error": "No se pudo mostrar el informe final de la extracción.",
         "apply_error": "Ocurrió un error al aplicar el texto extraído.",
+        "apply_result_append_limit": "La extracción produjo texto, pero no se pudo agregar porque el texto actual alcanzó el límite de tamaño.",
+        "apply_result_too_large": "La extracción produjo texto, pero el resultado es demasiado grande para incorporarlo al texto actual.",
         "batch_tags_error": "No se pudo abrir el editor de etiquetas del lote.",
         "prepare_invalid": "La solicitud preparada de extracción ya no es válida. Inicia el flujo nuevamente.",
         "unsupported_format": "La extracción de texto no admite este formato de archivo.",
@@ -509,7 +514,7 @@
       },
       "alerts": {
         "save_success": "Snapshot de texto guardado.",
-        "save_error": "No se pudo guardar el snapshot de texto.",
+        "save_error": "No se pudo confirmar que el snapshot de texto se haya guardado.",
         "load_success": "Snapshot de texto cargado.",
         "load_error": "No se pudo cargar el snapshot de texto.",
         "outside": "El snapshot de texto debe estar dentro de la carpeta de snapshots.",
@@ -755,7 +760,7 @@
         "delete_error": "Ocurrió un error al borrar el preset.",
         "restore_error": "Ocurrió un error al restaurar presets.",
         "open_folder_unsupported": "No es posible abrir la carpeta de presets en este entorno.",
-        "open_folder_error": "Ocurrió un error al intentar abrir la carpeta de presets.",
+        "open_folder_error": "No se pudo confirmar la apertura de la carpeta de presets por defecto.",
         "open_default_folder_failed": "No se pudo abrir la carpeta de presets por defecto.",
         "catalog_load_partial": "No se pudieron cargar uno o más archivos del catálogo de presets por defecto. toT continuará con los presets por defecto disponibles y con cualquier preset personalizado que se haya podido recibir. El preset seleccionado o el WPM pueden diferir de la configuración.",
         "catalog_load_complete": "No se pudo cargar el catálogo de presets por defecto. toT continuará con cualquier preset personalizado que se haya podido recibir. El preset seleccionado o el WPM pueden diferir de la configuración.",
@@ -775,7 +780,7 @@
       "chrome_store_aria": "Abrir página de Chrome Web Store de la extensión",
       "close_aria": "Cerrar ventana de extensión del navegador",
       "alerts": {
-        "modal_open_blocked": "La ventana de la extensión del navegador no puede abrirse ahora mismo."
+        "modal_open_blocked": "Termina o cierra el diálogo o la operación actual y vuelve a intentar abrir la ventana de la extensión."
       }
     },
     "info": {
@@ -793,7 +798,7 @@
       },
       "appdoc": {
         "blocked": "Documento bloqueado",
-        "missing": "Documento no encontrado",
+        "missing": "Documento no disponible",
         "error": "Error al abrir documento"
       },
       "acerca_de": {

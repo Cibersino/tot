@@ -2371,7 +2371,7 @@ test('real logo action honors Main readiness and reports an admitted opening fai
   logo.dispatch('click');
   await flushAsyncWork();
   assert.deepEqual(openedUrls, ['https://totapp.org/']);
-  assert.deepEqual(harness.notificationCalls, [{ key: 'renderer.info.external.blocked', method: 'alert' }]);
+  assert.deepEqual(harness.notificationCalls, [{ key: 'renderer.info.external.blocked', method: 'toast' }]);
 });
 
 test('speed presets become visible with their localized accessible name after startup translation', async () => {
@@ -2991,7 +2991,7 @@ test('main renderer reports a startup-splash acknowledgment send failure without
   assert.equal(harness.errors[0][1].message, '[renderer] sendStartupSplashRemoved failed; cannot complete renderer READY handshake: Error: splash acknowledgment transport failed');
 });
 
-test('clipboard truncation uses a short toast after successful overwrite and append', async () => {
+test('clipboard truncation uses a long toast after successful overwrite and append', async () => {
   for (const action of ['onOverwriteClipboard', 'onAppendClipboard']) {
     for (const truncated of [true, false]) {
       const toastCalls = [];
@@ -3004,7 +3004,7 @@ test('clipboard truncation uses a short toast after successful overwrite and app
       assert.equal(harness.textApplyCalls.length, 1);
       assert.equal(harness.textApplyCalls[0].mode, action === 'onOverwriteClipboard' ? 'overwrite' : 'append');
       assert.deepEqual(JSON.parse(JSON.stringify(toastCalls)), truncated ? [{
-        key: 'renderer.main.alerts.apply_truncated', options: { duration: 'short' },
+        key: 'renderer.main.alerts.apply_truncated', options: { duration: 'long' },
       }] : []);
       assert.deepEqual(harness.notificationCalls, []);
     }
@@ -3034,4 +3034,78 @@ test('main renderer accepts clipboard text only from an explicit successful enve
   assert.equal(canonicalHarness.textApplyCalls[0].textToApply, 'clipboard text');
   assert.deepEqual(canonicalHarness.notifications, []);
   assert.equal(canonicalHarness.errors.length, 0);
+});
+
+test('processing lock rejects menu actions and explains the current cause in one long toast', async () => {
+  for (const [cause, key] of [
+    ['isProcessingModeActive', 'renderer.text_extraction.alerts.processing_locked'],
+    ['isStandaloneFullRefreshPendingActive', 'renderer.main.alerts.current_text_recount_locked'],
+    ['isCurrentTextAreaPendingActive', 'renderer.main.alerts.current_text_processing_locked'],
+    ['isAbortFinalizationActive', 'renderer.text_extraction.alerts.cancellation_pending_locked'],
+  ]) {
+    let locked = false;
+    const notices = [];
+    const harness = await createRendererHarness({
+      statusUiOverrides: {
+        [cause]: () => locked,
+        ...(cause === 'isStandaloneFullRefreshPendingActive' ? { isCurrentTextAreaPendingActive: () => locked } : {}),
+      },
+      notifyOverrides: { toast(key, options) { notices.push([key, options?.duration]); } },
+    });
+    locked = true;
+    harness.invokeMenuAction('__menu_processing_lock_notice__');
+    harness.invokeMenuAction('diseno_skins');
+    assert.deepEqual(notices, [[key, 'long']]);
+    assert.deepEqual(harness.notificationCalls, []);
+  }
+});
+
+test('preset folder feedback distinguishes an absent method, a failed open and a lost reply', async () => {
+  for (const [method, key] of [
+    [null, 'open_folder_unsupported'],
+    [async () => ({ ok: false, error: 'shell failed' }), 'open_default_folder_failed'],
+    [async () => { throw new Error('lost reply'); }, 'open_folder_error'],
+    [async () => ({ ok: true }), null],
+  ]) {
+    const notices = [];
+    const harness = await createRendererHarness({
+      electronMethodOverrides: { openDefaultPresetsFolder: method },
+      notifyOverrides: {
+        toast(key, options) {
+          notices.push([key, options?.duration]);
+          throw new Error('notice failed');
+        },
+      },
+    });
+    harness.invokeMenuAction('presets_por_defecto');
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.deepEqual(notices, key ? [['renderer.presets.alerts.' + key, 'long']] : []);
+    assert.deepEqual(harness.notificationCalls, []);
+    if (key) assert.ok(harness.errors.some(([message]) => /folder notice failed/.test(message)));
+  }
+});
+
+test('clipboard limit feedback and presentation failure do not change the application outcome', async () => {
+  for (const [action, result, expected] of [
+    ['onOverwriteClipboard', { ok: false, code: 'PAYLOAD_TOO_LARGE' }, ['renderer.main.alerts.apply_too_large', 'long']],
+    ['onAppendClipboard', { ok: false, code: 'TEXT_LIMIT' }, ['renderer.main.alerts.append_text_limit', 'short']],
+    ['onAppendClipboard', { ok: true, truncated: true }, ['renderer.main.alerts.apply_truncated', 'long']],
+  ]) {
+    const notices = [];
+    const harness = await createRendererHarness({
+      electronMethodOverrides: { async readClipboard() { return { ok: true, text: 'clipboard text' }; } },
+      textApplyResult: result,
+      notifyOverrides: {
+        toast(key, { duration }) {
+          notices.push([key, duration]);
+          throw new Error('notice failed');
+        },
+      },
+    });
+    await harness.selectorActions[action]();
+    assert.deepEqual(notices, [expected]);
+    assert.equal(harness.textApplyCalls.length, 1);
+    assert.deepEqual(harness.notificationCalls, []);
+    assert.ok(harness.errors.some(([message]) => /application notice failed/.test(message)));
+  }
 });

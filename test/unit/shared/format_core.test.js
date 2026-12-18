@@ -20,13 +20,13 @@ test('createFormatUtils creates number-formatting utilities', () => {
   assert.equal(typeof utils.formatearNumero, 'function');
 });
 
-test('createFormatUtils resolves separators from the requested language bucket', async () => {
+test('createFormatUtils resolves separators synchronously from the requested language bucket', () => {
   const utils = createFormatUtils({
     DEFAULT_LANG: TEST_DEFAULT_LANG,
     getPreferenceScope,
   });
 
-  const separators = await utils.obtenerSeparadoresDeNumeros('en', {
+  const separators = utils.obtenerSeparadoresDeNumeros('en', {
     numberFormattingByScope: {
       en: { separadorMiles: ',', separadorDecimal: '.' },
       es: { separadorMiles: '.', separadorDecimal: ',' },
@@ -39,27 +39,27 @@ test('createFormatUtils resolves separators from the requested language bucket',
   });
 });
 
-test('createFormatUtils rejects a missing required scope entry', async () => {
+test('createFormatUtils rejects a missing required scope entry', () => {
   const utils = createFormatUtils({
     DEFAULT_LANG: TEST_DEFAULT_LANG,
     getPreferenceScope,
   });
 
-  await assert.rejects(() => utils.obtenerSeparadoresDeNumeros('fr', {
+  assert.throws(() => utils.obtenerSeparadoresDeNumeros('fr', {
     numberFormattingByScope: {
       es: { separadorMiles: '.', separadorDecimal: ',' },
     },
   }), /required number formatting/);
 });
 
-test('createFormatUtils rejects unavailable number-format state', async () => {
+test('createFormatUtils rejects unavailable number-format state', () => {
   const utils = createFormatUtils({
     DEFAULT_LANG: TEST_DEFAULT_LANG,
     getPreferenceScope,
   });
 
-  await assert.rejects(() => utils.obtenerSeparadoresDeNumeros('es', null), /unavailable/);
-  await assert.rejects(() => utils.obtenerSeparadoresDeNumeros('es', {}), /required number formatting/);
+  assert.throws(() => utils.obtenerSeparadoresDeNumeros('es', null), /unavailable/);
+  assert.throws(() => utils.obtenerSeparadoresDeNumeros('es', {}), /required number formatting/);
 });
 
 test('createFormatUtils formats integers with grouping separators', () => {

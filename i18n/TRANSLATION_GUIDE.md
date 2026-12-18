@@ -423,10 +423,9 @@ Estados de revisión recomendados:
         // [PROTEGIDO] `toT`
       },
       "termination_failure_message": {
-        "es": "toT no pudo terminar de cerrarse. Revisa tu trabajo e inténtalo de nuevo. El Editor de tareas que autorizaste cerrar puede haberse cerrado ya.",
-        "en": "toT could not finish closing. Please check your work and try again. A Task Editor you approved closing may already have closed."
-        // [PROPÓSITO] Aviso de que la aplicación no terminó de cerrarse y se puede revisar el trabajo antes de reintentar. El Editor de Tareas solo puede haber cerrado ya si se autorizó su cierre; no afirmar que haya cerrado ni que se hayan guardado o perdido cambios.
-        // [CONCEPTO_APP] Editor de Tareas
+        "es": "toT no pudo terminar de cerrarse. Es posible que algunas ventanas ya se hayan cerrado o que algunas operaciones se hayan cancelado. Revisa tu trabajo antes de volver a intentarlo.",
+        "en": "toT could not finish closing. Some windows may already have closed or some operations may have been cancelled. Check your work before trying again."
+        // [PROPÓSITO] La aplicación no terminó de cerrarse. Puede haber cerrado ventanas o cancelado operaciones antes del fallo. Pedir que se revise el trabajo sin afirmar qué ventanas u operaciones se vieron afectadas ni que se hayan guardado o perdido cambios.
         // [PROTEGIDO] `toT`
       },
       "continue_button": {
@@ -937,6 +936,11 @@ Estados de revisión recomendados:
           "es": "Velocidad:",
           "en": "Speed:"
           // [CONCEPTO_APP] Cronómetro; velocidad de lectura
+        },
+        "speed_unavailable": {
+          "es": "Velocidad no disponible",
+          "en": "Speed unavailable"
+          // [PROPÓSITO] Estado integrado si falla el cálculo o la presentación de la velocidad real.
         }
       },
       "processing": {
@@ -1315,6 +1319,11 @@ Estados de revisión recomendados:
           "en": "The stopwatch time change could not be confirmed. The displayed time reflects the last known stopwatch state."
           // [PROPÓSITO] Informa que no se conoce el resultado de una edición manual; no afirma que se haya rechazado.
         },
+        "crono_edit_unavailable": {
+          "es": "La edición del tiempo del cronómetro no está disponible.",
+          "en": "Editing the stopwatch time is unavailable."
+          // [PROPÓSITO] La edición manual del tiempo no puede iniciarse en el contexto actual.
+        },
         "spellcheck_availability_failed": {
           "es": "No se pudo determinar la disponibilidad del corrector ortográfico.",
           "en": "Spellcheck availability could not be determined."
@@ -1330,30 +1339,25 @@ Estados de revisión recomendados:
         },
         "wip": {
           "design_skins": {
-            "es": "WIP: Aquí se abrirá el selector de skins en una futura versión.",
-            "en": "WIP: The skins selector will open here in a future version."
-            // [PROTEGIDO] `WIP`
+            "es": "El selector de skins no está disponible en esta versión.",
+            "en": "The skins selector is unavailable in this version."
           },
           "floating_stopwatch": {
-            "es": "WIP: Aquí se abrirá la configuración del Cronómetro Flotante en una futura versión.",
-            "en": "WIP: Floating Stopwatch settings will open here in a future version."
+            "es": "La configuración del Cronómetro Flotante no está disponible en esta versión.",
+            "en": "Floating Stopwatch settings are unavailable in this version."
             // [CONCEPTO_APP] Cronómetro Flotante
-            // [PROTEGIDO] `WIP`
           },
           "fonts": {
-            "es": "WIP: Aquí se abrirá el selector de fuentes en una futura versión.",
-            "en": "WIP: The fonts selector will open here in a future version."
-            // [PROTEGIDO] `WIP`
+            "es": "El selector de fuentes no está disponible en esta versión.",
+            "en": "The font selector is unavailable in this version."
           },
           "colors": {
-            "es": "WIP: Aquí se abrirá el selector de colores en una futura versión.",
-            "en": "WIP: The colors selector will open here in a future version."
-            // [PROTEGIDO] `WIP`
+            "es": "El selector de colores no está disponible en esta versión.",
+            "en": "The color selector is unavailable in this version."
           },
           "shortcuts": {
-            "es": "WIP: Aquí se abrirá el selector de atajos del teclado en una futura versión.",
-            "en": "WIP: The keyboard shortcuts selector will open here in a future version."
-            // [PROTEGIDO] `WIP`
+            "es": "La configuración de atajos de teclado no está disponible en esta versión.",
+            "en": "Keyboard shortcut settings are unavailable in this version."
           }
         }
       }
@@ -2181,6 +2185,11 @@ Estados de revisión recomendados:
           "en": "Cancellation requested. Please wait for it to finish."
           // [CONCEPTO_APP] extracción de texto
         },
+        "cancellation_pending_locked": {
+          "es": "Espera a que termine la cancelación de la extracción antes de volver a intentarlo.",
+          "en": "Wait for extraction cancellation to finish before trying again."
+          // [PROPÓSITO] Motivo de rechazo de otra actuación mientras termina la cancelación.
+        },
         "cancellation_complete": {
           "es": "La cancelación terminó.",
           "en": "Cancellation finished."
@@ -2254,6 +2263,16 @@ Estados de revisión recomendados:
           "es": "Ocurrió un error al aplicar el texto extraído.",
           "en": "An error occurred while applying extracted text."
           // [CONCEPTO_APP] extracción de texto; texto actual
+        },
+        "apply_result_too_large": {
+          "es": "La extracción produjo texto, pero el resultado es demasiado grande para incorporarlo al texto actual.",
+          "en": "Extraction produced text, but the result is too large to apply to the current text."
+          // [PROPÓSITO] Rechazo por tamaño al incorporar el resultado de una extracción individual.
+        },
+        "apply_result_append_limit": {
+          "es": "La extracción produjo texto, pero no se pudo agregar porque el texto actual alcanzó el límite de tamaño.",
+          "en": "Extraction produced text, but it could not be appended because the current text has reached its size limit."
+          // [PROPÓSITO] Rechazo por falta de capacidad al añadir el resultado de una extracción individual.
         },
         "batch_tags_error": {
           "es": "No se pudo abrir el editor de etiquetas del lote.",
@@ -3177,8 +3196,8 @@ Estados de revisión recomendados:
           // [CONCEPTO_APP] snapshot de texto; texto actual
         },
         "save_error": {
-          "es": "No se pudo guardar el snapshot de texto.",
-          "en": "Could not save the text snapshot."
+          "es": "No se pudo confirmar que el snapshot de texto se haya guardado.",
+          "en": "Could not confirm that the text snapshot was saved."
           // [CONCEPTO_APP] snapshot de texto; texto actual
         },
         "load_success": {
@@ -4245,8 +4264,8 @@ Estados de revisión recomendados:
           // [CONCEPTO_APP] preset de velocidad de lectura
         },
         "open_folder_error": {
-          "es": "Ocurrió un error al intentar abrir la carpeta de presets.",
-          "en": "An error occurred while trying to open the presets folder."
+          "es": "No se pudo confirmar la apertura de la carpeta de presets por defecto.",
+          "en": "Could not confirm whether the default presets folder opened."
           // [CONCEPTO_APP] preset de velocidad de lectura
         },
         "open_default_folder_failed": {
@@ -4337,8 +4356,8 @@ Estados de revisión recomendados:
       },
       "alerts": {
         "modal_open_blocked": {
-          "es": "La ventana de la extensión del navegador no puede abrirse ahora mismo.",
-          "en": "The browser extension window cannot be opened right now."
+          "es": "Termina o cierra el diálogo o la operación actual y vuelve a intentar abrir la ventana de la extensión.",
+          "en": "Finish or close the current dialog or operation, then try opening the extension window again."
           // [CONCEPTO_APP] extensión del navegador
         }
       }
@@ -4392,9 +4411,9 @@ Estados de revisión recomendados:
           // [PROPÓSITO] Bloquea cuando se intenta abrir un documento en una ruta local no admitida por la app. No debería suceder normalmente.
         },
         "missing": {
-          "es": "Documento no encontrado",
-          "en": "Document not found"
-          // [PROPÓSITO] Informa cuando se intenta abrir un documento en una ruta local y no la encuentra.
+          "es": "Documento no disponible",
+          "en": "Document unavailable"
+          // [PROPÓSITO] No se puede abrir un documento de la aplicación porque no se encontró o no está disponible en el entorno de desarrollo o en la plataforma actual.
         },
         "error": {
           "es": "Error al abrir documento",

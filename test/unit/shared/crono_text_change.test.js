@@ -34,7 +34,7 @@ function createController(crono, getCurrentText) {
     contarTexto(text) {
       return { palabras: text === 'restored text' ? 120 : 0 };
     },
-    obtenerSeparadoresDeNumeros: async () => ({ separadorMiles: '.', separadorDecimal: ',' }),
+    obtenerSeparadoresDeNumeros: () => ({ separadorMiles: '.', separadorDecimal: ',' }),
     formatearNumero(value) {
       return String(value);
     },
@@ -69,7 +69,7 @@ test('stopwatch action name follows state and translation changes without repeat
   assert.equal(nameWrites, 3);
 });
 
-test('Real WPM formatting receives the canonical application-language ID', async (t) => {
+test('Real WPM formatting receives the canonical application-language ID', (t) => {
   const { crono } = loadRendererCrono(t);
   const languageIds = [];
   const controller = crono.createController({
@@ -80,7 +80,7 @@ test('Real WPM formatting receives the canonical application-language ID', async
     contarTexto() {
       return { palabras: 120 };
     },
-    async obtenerSeparadoresDeNumeros(languageId) {
+    obtenerSeparadoresDeNumeros(languageId) {
       languageIds.push(languageId);
       assert.equal(languageId, 'app-french-canada');
       return { separadorMiles: ' ', separadorDecimal: ',' };
@@ -97,34 +97,74 @@ test('Real WPM formatting receives the canonical application-language ID', async
   });
 
   controller.handleState({ elapsed: 60000, running: false });
-  await new Promise((resolve) => setImmediate(resolve));
 
   assert.deepEqual(languageIds, ['app-french-canada']);
 });
 
-test('empty current text preserves stopwatch state and allows cumulative Real WPM after text returns', async (t) => {
+test('empty current text preserves stopwatch state and allows cumulative Real WPM after text returns', (t) => {
   const { crono } = loadRendererCrono(t);
   let currentText = '';
   const { controller, cronoDisplay, realWpmDisplay } = createController(crono, () => currentText);
 
   controller.handleState({ elapsed: 60000, running: true });
-  realWpmDisplay.innerHTML = '120 WPM';
-  await controller.handleTextChange('prior text', '');
+  realWpmDisplay.textContent = '120 WPM';
+  controller.handleTextChange('prior text', '');
   let state = controller.getState();
   assert.equal(state.elapsed, 60000);
   assert.equal(state.running, true);
   assert.equal(cronoDisplay.value, '00:01:00');
-  assert.equal(realWpmDisplay.innerHTML, '&nbsp;');
+  assert.equal(realWpmDisplay.textContent, '\u00a0');
 
   currentText = 'restored text';
-  await controller.handleTextChange('', currentText);
-  assert.equal(realWpmDisplay.innerHTML, '&nbsp;');
+  controller.handleTextChange('', currentText);
+  assert.equal(realWpmDisplay.textContent, '\u00a0');
   controller.handleState({ elapsed: 60000, running: false });
-  await new Promise((resolve) => setImmediate(resolve));
 
   state = controller.getState();
   assert.equal(state.elapsed, 60000);
   assert.equal(state.running, false);
   assert.equal(cronoDisplay.value, '00:01:00');
   assert.equal(realWpmDisplay.textContent, '120 WPM');
+});
+
+test('a failed Real WPM calculation clears the old result and later calculation restores it', (t) => {
+  const { crono } = loadRendererCrono(t);
+  const realWpmDisplay = { textContent: '' };
+  const realWpmUnavailable = { hidden: true };
+  const controller = crono.createController({
+    elements: { realWpmDisplay, realWpmUnavailable },
+    contarTexto: () => ({ palabras: 60 }),
+    obtenerSeparadoresDeNumeros() { return {}; },
+    formatearNumero: String,
+    getCurrentText: () => 'initial text',
+  });
+  controller.handleState({ elapsed: 60000, running: false });
+  assert.equal(realWpmDisplay.textContent, '60 WPM');
+
+  controller.updateDeps({ obtenerSeparadoresDeNumeros() { throw new Error('format unavailable'); } });
+  controller.handleTextChange('initial text', 'new text');
+  assert.equal(realWpmDisplay.textContent, '\u00a0');
+  assert.equal(realWpmUnavailable.hidden, false);
+
+  controller.updateDeps({ obtenerSeparadoresDeNumeros() { return {}; } });
+  controller.handleTextChange('new text', 'more text');
+  assert.equal(realWpmDisplay.textContent, '60 WPM');
+  assert.equal(realWpmUnavailable.hidden, true);
+});
+
+test('reset clears an established Real WPM result', (t) => {
+  const { crono } = loadRendererCrono(t);
+  const realWpmDisplay = { textContent: '' };
+  const controller = crono.createController({
+    elements: { realWpmDisplay },
+    contarTexto: () => ({ palabras: 60 }),
+    obtenerSeparadoresDeNumeros() { return {}; },
+    formatearNumero: String,
+    getCurrentText: () => 'initial text',
+  });
+  controller.handleState({ elapsed: 60000, running: false });
+  assert.equal(realWpmDisplay.textContent, '60 WPM');
+  controller.handleState({ elapsed: 0, running: false });
+  assert.equal(realWpmDisplay.textContent, '\u00a0');
+  assert.equal(controller.getState().elapsed, 0);
 });

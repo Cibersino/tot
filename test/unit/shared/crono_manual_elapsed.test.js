@@ -25,7 +25,7 @@ function createHarness(t, setCronoElapsed) {
     electronAPI: setCronoElapsed ? { setCronoElapsed } : {},
     getCurrentText: () => 'text',
     contarTexto: () => { counts += 1; return { palabras: 60 }; },
-    obtenerSeparadoresDeNumeros: async () => ({ separadorMiles: ',', separadorDecimal: '.' }),
+    obtenerSeparadoresDeNumeros: () => ({ separadorMiles: ',', separadorDecimal: '.' }),
     formatearNumero: String,
   });
   controller.bind();
@@ -95,7 +95,7 @@ test('rejected and indeterminate requests disclose distinct outcomes without cha
     [() => Promise.resolve({ status: 'rejected' }), 'crono_edit_rejected'],
     [() => Promise.resolve({ status: 'indeterminate' }), 'crono_edit_indeterminate'],
     [() => Promise.reject(new Error('IPC failed')), 'crono_edit_indeterminate'],
-    [null, 'crono_edit_rejected'],
+    [null, 'crono_edit_unavailable'],
   ]) {
     const harness = createHarness(t, request);
     harness.controller.handleState({ elapsed: 30000, running: false, display: '00:00:30' });
@@ -104,7 +104,8 @@ test('rejected and indeterminate requests disclose distinct outcomes without cha
     harness.display.dispatch('blur');
     await settle();
     assert.equal(harness.display.value, '00:00:30');
-    assert.match(harness.notifications[0][0], new RegExp(key));
+    assert.equal(harness.notifications[0][0], 'renderer.main.alerts.' + key);
+    assert.equal(harness.notifications[0][1]?.duration || 'short', key === 'crono_edit_rejected' ? 'short' : 'long');
   }
 });
 

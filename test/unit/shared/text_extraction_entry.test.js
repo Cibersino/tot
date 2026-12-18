@@ -28,6 +28,7 @@ function createHarness({
   startFromSelectedFilesImpl = null,
   startSyntheticSingleFileHeavySplitImpl = null,
   maybeRecoverTextExtractionOcrSetupAndRetryImpl = null,
+  alertImpl = null,
 } = {}) {
   let capturedSingleFileHeavyOptions = null;
   let capturedApplyPromptOptions = null;
@@ -62,6 +63,7 @@ function createHarness({
       Notify: {
         alert(key) {
           notifications.push(key);
+          alertImpl?.(key);
         },
         toast(key, options) {
           toasts.push(key);
@@ -1405,7 +1407,7 @@ test('an invalid successful native result reports native execution failure witho
   assert.deepEqual(harness.getApplyPayloads(), []);
 });
 
-test('single-file successful truncation uses a short toast unless termination is in progress', async () => {
+test('single-file successful truncation uses a long toast unless termination is in progress', async () => {
   for (const { truncated, termination } of [
     { truncated: true, termination: false },
     { truncated: false, termination: false },
@@ -1424,7 +1426,7 @@ test('single-file successful truncation uses a short toast unless termination is
     assert.equal(harness.getApplyPayloads().length, 1);
     assert.deepEqual(harness.notifications, []);
     assert.deepEqual(JSON.parse(JSON.stringify(harness.toastCalls)), truncated && !termination ? [{
-      key: 'renderer.main.alerts.apply_truncated', options: { duration: 'short' },
+      key: 'renderer.main.alerts.apply_truncated', options: { duration: 'long' },
     }] : []);
   }
 });
@@ -1432,8 +1434,8 @@ test('single-file successful truncation uses a short toast unless termination is
 test('actual text application failures keep their distinct notifications', async () => {
   const cases = [
     ['SET_CURRENT_TEXT_FAILED', 'renderer.text_extraction.alerts.apply_error'],
-    ['PAYLOAD_TOO_LARGE', 'renderer.main.alerts.apply_too_large'],
-    ['TEXT_LIMIT', 'renderer.main.alerts.append_text_limit'],
+    ['PAYLOAD_TOO_LARGE', 'renderer.text_extraction.alerts.apply_result_too_large'],
+    ['TEXT_LIMIT', 'renderer.text_extraction.alerts.apply_result_append_limit'],
   ];
   for (const [code, key] of cases) {
     const harness = createHarness({
@@ -1466,6 +1468,20 @@ test('thrown preparation, execution and application calls retain stage-specific 
   await applicationHarness.entry.startFromFilePath({ filePath: 'C:\\docs\\book.pdf', source: 'test' });
   assert.equal(applicationHarness.getApplyPayloads().length, 1);
   assert.deepEqual(applicationHarness.notifications, ['renderer.text_extraction.alerts.apply_error']);
+});
+
+test('a failed extraction application alert does not report a start failure', async () => {
+  const harness = createHarness({
+    executePreparedTextExtractionResult: { ok: true, result: { state: 'success', text: 'Text', textApplicability: 'applicable' } },
+    applyChoice: { mode: 'overwrite', repetitions: 1 },
+    applyTextViaCanonicalPathImpl() { throw new Error('apply failed'); },
+    alertImpl() { throw new Error('notification failed'); },
+  });
+  await harness.entry.startFromFilePath({ filePath: 'C:\\docs\\book.pdf', source: 'test' });
+  assert.equal(harness.getApplyPayloads().length, 1);
+  assert.deepEqual(harness.notifications, ['renderer.text_extraction.alerts.apply_error']);
+  assert.match(harness.errors[0][0], /text application failed unexpectedly/);
+  assert.match(harness.errors[1][0], /text application notice failed/);
 });
 
 test('single-file entry shows the OCR image-upload alert without opening the heavy-PDF modal', async () => {

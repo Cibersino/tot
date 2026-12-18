@@ -45,7 +45,7 @@ function loadMainLogoLinksHarness() {
   ]);
   const sandbox = {
     window: {
-      Notify: { alert(key) { notifications.push(key); } },
+      Notify: { toast(key, { duration }) { notifications.push({ key, duration }); } },
       getLogger() {
         return {
           debug() {},
@@ -172,7 +172,7 @@ for (const scenario of [
 
     await harness.controls.get('devLogoLink').dispatch('click');
 
-    assert.deepEqual(harness.notifications, [scenario.expected]);
+    assert.deepEqual(harness.notifications, [{ key: scenario.expected, duration: 'long' }]);
   });
 }
 

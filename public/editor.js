@@ -982,7 +982,7 @@ if (!bootstrapSetupError && btnTrash) btnTrash.addEventListener('click', () => {
       onError: (error) => log.error('Text Editor clear sync failed:', error),
     });
     if (!didSend) {
-      window.Notify.toast('renderer.editor.alerts.calc_error', { duration: 'short' });
+      window.Notify.alert('renderer.editor.alerts.calc_error');
     }
   }
   ctx.ui.restoreFocusToEditor();
@@ -994,7 +994,7 @@ if (!bootstrapSetupError && btnCalc) btnCalc.addEventListener('click', () => {
     onError: (error) => log.error('Text Editor apply sync failed:', error),
   });
   if (!didSend) {
-    window.Notify.toast('renderer.editor.alerts.calc_error', { duration: 'short' });
+    window.Notify.alert('renderer.editor.alerts.calc_error');
     ctx.ui.restoreFocusToEditor();
   }
 });

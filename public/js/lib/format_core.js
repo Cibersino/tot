@@ -40,7 +40,7 @@
       throw new Error('[format_core] getPreferenceScope is required');
     }
 
-    async function obtenerSeparadoresDeNumeros(idioma, settingsCache) {
+    function obtenerSeparadoresDeNumeros(idioma, settingsCache) {
       if (!settingsCache || typeof settingsCache !== 'object') throw new Error('[format_core] number formatting settings are unavailable');
       const preferenceScopeId = getPreferenceScope(idioma || defaultLang);
       const numberFormattingByScope = settingsCache.numberFormattingByScope;

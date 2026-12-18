@@ -9,7 +9,7 @@
 // - Prompt the pre-save snapshot metadata modal before saving.
 // - Forward optional name/source metadata, metrics choices, and active WPM to IPC.
 // - Call electronAPI save/load snapshot IPC.
-// - Map { ok, code } responses to Notify toasts (no DOM wiring).
+// - Map { ok, code } responses to Notify messages (no DOM wiring).
 
 (() => {
   // =============================================================================
@@ -28,7 +28,7 @@
   // =============================================================================
   // Constants / config
   // =============================================================================
-  const TOAST_KEYS = Object.freeze({
+  const NOTICE_KEYS = Object.freeze({
     saveSuccess: 'renderer.snapshots.alerts.save_success',
     saveError: 'renderer.snapshots.alerts.save_error',
     loadSuccess: 'renderer.snapshots.alerts.load_success',
@@ -49,120 +49,114 @@
       || (result.ok === false && typeof result.code === 'string' && result.code.length > 0);
   }
 
-  function handleSaveResult(result) {
-    if (!isSnapshotIpcResult(result)) {
-      log.error('Snapshot save IPC returned an invalid result:', result);
-      window.Notify.toast(TOAST_KEYS.saveError, { duration: 'long' });
+  function reportSnapshotResult(operation, result, unavailable = false) {
+    const saving = operation === 'save';
+    let key = saving ? NOTICE_KEYS.saveError : NOTICE_KEYS.loadError;
+    let duration;
+    if (unavailable) {
+      key = NOTICE_KEYS.unavailable;
+      duration = 'long';
+    } else if (!isSnapshotIpcResult(result)) {
+      log.error(`Snapshot ${operation} IPC returned an invalid result:`, result);
+    } else if (result.ok) {
+      const truncated = !saving && result.truncated;
+      key = truncated ? NOTICE_KEYS.truncated : saving ? NOTICE_KEYS.saveSuccess : NOTICE_KEYS.loadSuccess;
+      duration = truncated ? 'long' : 'short';
+    } else if (result.code === 'CANCELLED' || (!saving && result.code === 'CONFIRM_DENIED')) {
       return;
+    } else if (result.code === 'PATH_OUTSIDE_SNAPSHOTS') {
+      key = NOTICE_KEYS.outside;
+      duration = 'long';
+    } else if (saving && result.code === 'MODAL_BUSY') {
+      key = 'renderer.main.alerts.modal_action_blocked';
+      duration = 'long';
     }
-    if (result.ok !== true) {
-      const code = result.code;
-      if (code === 'CANCELLED') return;
-      if (code === 'PATH_OUTSIDE_SNAPSHOTS') {
-        window.Notify.toast(TOAST_KEYS.outside, { duration: 'long' });
-        return;
-      }
-      window.Notify.toast(TOAST_KEYS.saveError, { duration: 'long' });
-      return;
-    }
-    window.Notify.toast(TOAST_KEYS.saveSuccess, { duration: 'short' });
-  }
 
-  function handleLoadResult(result) {
-    if (!isSnapshotIpcResult(result)) {
-      log.error('Snapshot load IPC returned an invalid result:', result);
-      window.Notify.toast(TOAST_KEYS.loadError, { duration: 'long' });
-      return;
-    }
-    if (result.ok !== true) {
-      const code = result.code;
-      if (code === 'CANCELLED' || code === 'CONFIRM_DENIED') return;
-      if (code === 'PATH_OUTSIDE_SNAPSHOTS') {
-        window.Notify.toast(TOAST_KEYS.outside, { duration: 'long' });
-        return;
-      }
-      window.Notify.toast(TOAST_KEYS.loadError, { duration: 'long' });
-      return;
-    }
-    window.Notify.toast(TOAST_KEYS.loadSuccess, { duration: 'short' });
-    if (result.truncated) {
-      window.Notify.toast(TOAST_KEYS.truncated, { duration: 'short' });
+    try {
+      if (duration) window.Notify.toast(key, { duration });
+      else window.Notify.alert(key);
+    } catch (error) {
+      log.error(`Snapshot ${operation} notice failed:`, key, error);
     }
   }
 
   // =============================================================================
   // Snapshot operations
   // =============================================================================
-  async function saveSnapshot({ canPresent } = {}) {
-    try {
-      if (!window.electronAPI || typeof window.electronAPI.saveCurrentTextSnapshot !== 'function') {
-        log.warn('saveCurrentTextSnapshot unavailable in electronAPI');
-        window.Notify.toast(TOAST_KEYS.unavailable, { duration: 'long' });
+  async function requestSnapshotSave({ canPresent }) {
+    const payload = await window.Notify.promptSnapshotSave({ canPresent });
+    if (payload && payload.modalAdmissionBlocked === true) {
+      return { ok: false, code: 'MODAL_BUSY' };
+    }
+    if (!payload) {
+      return { ok: false, code: 'CANCELLED' };
+    }
+
+    const normalizedTags = snapshotTagCatalog.normalizeTags(payload.tags);
+    if (!normalizedTags) {
+      log.error('Snapshot save prompt returned invalid tags.');
+      return { ok: false, code: 'INVALID_SCHEMA' };
+    }
+    const includeCount = payload.includeCount === true;
+    const includeReading = payload.includeReading === true;
+    const savePayload = {
+      includeCount,
+      includeReading,
+      tags: normalizedTags,
+    };
+    if (typeof payload.name === 'string' && payload.name.trim()) {
+      savePayload.name = payload.name;
+    }
+    if (typeof payload.sourceComment === 'string' && payload.sourceComment.trim()) {
+      savePayload.sourceComment = payload.sourceComment;
+    }
+    if (includeReading) {
+      if (typeof getCurrentWpm !== 'function') {
+        log.error('Current WPM provider unavailable for snapshot reading metadata.');
         return { ok: false, code: 'WRITE_FAILED' };
       }
+      savePayload.wpm = getCurrentWpm();
+    }
 
-      const payload = await window.Notify.promptSnapshotSave({ canPresent });
-      if (payload && payload.modalAdmissionBlocked === true) {
-        window.Notify.toast('renderer.main.alerts.modal_action_blocked', { duration: 'long' });
-        return { ok: false, code: 'MODAL_BUSY' };
-      }
-      if (!payload) {
-        return { ok: false, code: 'CANCELLED' };
-      }
+    return window.electronAPI.saveCurrentTextSnapshot(savePayload);
+  }
 
-      const normalizedTags = snapshotTagCatalog.normalizeTags(payload.tags);
-      if (!normalizedTags) {
-        log.error('Snapshot save prompt returned invalid tags.');
-        window.Notify.toast(TOAST_KEYS.saveError, { duration: 'long' });
-        return { ok: false, code: 'INVALID_SCHEMA' };
-      }
-      const includeCount = payload.includeCount === true;
-      const includeReading = payload.includeReading === true;
-      const savePayload = {
-        includeCount,
-        includeReading,
-        tags: normalizedTags,
-      };
-      if (typeof payload.name === 'string' && payload.name.trim()) {
-        savePayload.name = payload.name;
-      }
-      if (typeof payload.sourceComment === 'string' && payload.sourceComment.trim()) {
-        savePayload.sourceComment = payload.sourceComment;
-      }
-      if (includeReading) {
-        if (typeof getCurrentWpm !== 'function') {
-          log.error('Current WPM provider unavailable for snapshot reading metadata.');
-          window.Notify.toast(TOAST_KEYS.saveError, { duration: 'long' });
-          return { ok: false, code: 'WRITE_FAILED' };
-        }
-        savePayload.wpm = getCurrentWpm();
-      }
+  async function saveSnapshot({ canPresent } = {}) {
+    if (!window.electronAPI || typeof window.electronAPI.saveCurrentTextSnapshot !== 'function') {
+      log.warn('saveCurrentTextSnapshot unavailable in electronAPI');
+      const result = { ok: false, code: 'WRITE_FAILED' };
+      reportSnapshotResult('save', result, true);
+      return result;
+    }
 
-      const saveResult = await window.electronAPI.saveCurrentTextSnapshot(savePayload);
-      handleSaveResult(saveResult);
-      return saveResult;
+    let result;
+    try {
+      result = await requestSnapshotSave({ canPresent });
     } catch (error) {
       log.error('snapshot save failed:', error);
-      window.Notify.toast(TOAST_KEYS.saveError, { duration: 'long' });
-      return { ok: false, code: 'WRITE_FAILED', error: String(error) };
+      result = { ok: false, code: 'WRITE_FAILED', error: String(error) };
     }
+    reportSnapshotResult('save', result);
+    return result;
   }
 
   async function loadSnapshot() {
+    if (!window.electronAPI || typeof window.electronAPI.loadCurrentTextSnapshot !== 'function') {
+      log.warn('loadCurrentTextSnapshot unavailable in electronAPI');
+      const result = { ok: false, code: 'READ_FAILED' };
+      reportSnapshotResult('load', result, true);
+      return result;
+    }
+
+    let result;
     try {
-      if (!window.electronAPI || typeof window.electronAPI.loadCurrentTextSnapshot !== 'function') {
-        log.warn('loadCurrentTextSnapshot unavailable in electronAPI');
-        window.Notify.toast(TOAST_KEYS.unavailable, { duration: 'long' });
-        return { ok: false, code: 'READ_FAILED' };
-      }
-      const loadResult = await window.electronAPI.loadCurrentTextSnapshot();
-      handleLoadResult(loadResult);
-      return loadResult;
+      result = await window.electronAPI.loadCurrentTextSnapshot();
     } catch (error) {
       log.error('snapshot load failed:', error);
-      window.Notify.toast(TOAST_KEYS.loadError, { duration: 'long' });
-      return { ok: false, code: 'READ_FAILED', error: String(error) };
+      result = { ok: false, code: 'READ_FAILED', error: String(error) };
     }
+    reportSnapshotResult('load', result);
+    return result;
   }
 
   // =============================================================================

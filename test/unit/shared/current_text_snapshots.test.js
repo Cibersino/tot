@@ -15,9 +15,11 @@ function loadSnapshotsModule({
   saveResult = { ok: true },
   loadResult = { ok: true },
   realToast = false,
+  toastImpl = null,
 } = {}) {
   const saveCalls = [];
   const toastCalls = [];
+  const alertCalls = [];
   const logCalls = [];
   const timers = [];
   const elements = new Map();
@@ -61,8 +63,10 @@ function loadSnapshotsModule({
           }
           return promptResult;
         },
+        alert(key) { alertCalls.push(key); },
         toast(key, options) {
           toastCalls.push({ key, options });
+          toastImpl?.(key, options);
         },
       },
       electronAPI: {
@@ -101,20 +105,19 @@ function loadSnapshotsModule({
   if (typeof getCurrentWpm === 'function') {
     snapshots.configure({ getCurrentWpm });
   }
-  return { snapshots, saveCalls, toastCalls, logCalls, body, timers };
+  return { snapshots, saveCalls, toastCalls, alertCalls, logCalls, body, timers };
 }
 
-test('truncated snapshot load presents success and warning concurrently for the short duration', async () => {
+test('truncated snapshot load presents only one long notice', async () => {
   const { snapshots, body, timers } = loadSnapshotsModule({ realToast: true, loadResult: { ok: true, truncated: true } });
   await snapshots.loadSnapshot();
   const container = body.children[0];
   assert.deepEqual(container.children.map((toast) => toast.textContent), [
-    'renderer.snapshots.alerts.load_success',
     'renderer.main.alerts.apply_truncated',
   ]);
-  assert.deepEqual(timers.map(({ delay }) => delay), [4500, 4500]);
-  assert.deepEqual(container.children.map((toast) => toast.dataset.state), ['visible', 'visible']);
-  timers.slice(0, 2).forEach(({ handler }) => handler());
+  assert.deepEqual(timers.map(({ delay }) => delay), [9000]);
+  assert.deepEqual(container.children.map((toast) => toast.dataset.state), ['visible']);
+  timers.forEach(({ handler }) => handler());
   assert.equal(container.children.length, 0);
 });
 
@@ -123,6 +126,27 @@ test('snapshot load preserves its result and only reports success when not trunc
   const { snapshots, toastCalls } = loadSnapshotsModule({ loadResult });
   assert.equal(await snapshots.loadSnapshot(), loadResult);
   assert.deepEqual(toastCalls.map(({ key }) => key), ['renderer.snapshots.alerts.load_success']);
+});
+
+test('snapshot result notice failure leaves completed save and load results intact', async () => {
+  const saveResult = { ok: true, snapshotRelPath: 'saved.json' };
+  const loadResult = { ok: true, truncated: true };
+  const failure = new Error('toast message could not be resolved');
+  const { snapshots, saveCalls, alertCalls, logCalls } = loadSnapshotsModule({
+    promptResult: { tags: {} },
+    saveResult,
+    loadResult,
+    toastImpl() { throw failure; },
+  });
+
+  assert.equal(await snapshots.saveSnapshot(), saveResult);
+  assert.equal(await snapshots.loadSnapshot(), loadResult);
+  assert.equal(saveCalls.length, 1);
+  assert.deepEqual(alertCalls, []);
+  assert.deepEqual(logCalls.filter(({ level }) => level === 'error').map(({ args }) => args), [
+    ['Snapshot save notice failed:', 'renderer.snapshots.alerts.save_success', failure],
+    ['Snapshot load notice failed:', 'renderer.main.alerts.apply_truncated', failure],
+  ]);
 });
 
 test('a blocked snapshot prompt reports busy without saving or reporting cancellation', async () => {
@@ -157,7 +181,7 @@ test('manual snapshot save forwards selected count and reading metadata with act
 });
 
 test('manual snapshot prompt failure reports save failure instead of cancellation', async () => {
-  const { snapshots, saveCalls, toastCalls, logCalls } = loadSnapshotsModule({
+  const { snapshots, saveCalls, alertCalls, logCalls } = loadSnapshotsModule({
     promptSnapshotSaveImpl() {
       throw new Error('Snapshot prompt DOM elements missing.');
     },
@@ -171,10 +195,7 @@ test('manual snapshot prompt failure reports save failure instead of cancellatio
     error: 'Error: Snapshot prompt DOM elements missing.',
   });
   assert.deepEqual(saveCalls, []);
-  assert.deepEqual(JSON.parse(JSON.stringify(toastCalls)), [{
-    key: 'renderer.snapshots.alerts.save_error',
-    options: { duration: 'long' },
-  }]);
+  assert.deepEqual(alertCalls, ['renderer.snapshots.alerts.save_error']);
   assert.equal(logCalls.filter(({ level }) => level === 'error').length, 1);
 });
 
@@ -221,7 +242,7 @@ test('manual snapshot save forwards optional snapshot name and source comment', 
 });
 
 test('manual snapshot save logs an invalid falsey IPC result while preserving the error response', async () => {
-  const { snapshots, toastCalls, logCalls } = loadSnapshotsModule({
+  const { snapshots, alertCalls, logCalls } = loadSnapshotsModule({
     promptResult: {
       tags: {},
       includeCount: false,
@@ -233,10 +254,7 @@ test('manual snapshot save logs an invalid falsey IPC result while preserving th
   const result = await snapshots.saveSnapshot();
 
   assert.equal(result, null);
-  assert.deepEqual(JSON.parse(JSON.stringify(toastCalls)), [{
-    key: 'renderer.snapshots.alerts.save_error',
-    options: { duration: 'long' },
-  }]);
+  assert.deepEqual(alertCalls, ['renderer.snapshots.alerts.save_error']);
   assert.deepEqual(logCalls.filter(({ level }) => level === 'error'), [{
     level: 'error',
     args: ['Snapshot save IPC returned an invalid result:', null],
@@ -244,15 +262,12 @@ test('manual snapshot save logs an invalid falsey IPC result while preserving th
 });
 
 test('manual snapshot load logs an invalid falsey IPC result while preserving the error response', async () => {
-  const { snapshots, toastCalls, logCalls } = loadSnapshotsModule({ loadResult: null });
+  const { snapshots, alertCalls, logCalls } = loadSnapshotsModule({ loadResult: null });
 
   const result = await snapshots.loadSnapshot();
 
   assert.equal(result, null);
-  assert.deepEqual(JSON.parse(JSON.stringify(toastCalls)), [{
-    key: 'renderer.snapshots.alerts.load_error',
-    options: { duration: 'long' },
-  }]);
+  assert.deepEqual(alertCalls, ['renderer.snapshots.alerts.load_error']);
   assert.deepEqual(logCalls.filter(({ level }) => level === 'error'), [{
     level: 'error',
     args: ['Snapshot load IPC returned an invalid result:', null],
@@ -278,14 +293,8 @@ test('manual snapshot operations reject malformed responses with operation-speci
 
   assert.deepEqual(saveResult, { code: 'CANCELLED' });
   assert.deepEqual(loadResult, { code: 'CONFIRM_DENIED' });
-  assert.deepEqual(JSON.parse(JSON.stringify(saveHarness.toastCalls)), [{
-    key: 'renderer.snapshots.alerts.save_error',
-    options: { duration: 'long' },
-  }]);
-  assert.deepEqual(JSON.parse(JSON.stringify(loadHarness.toastCalls)), [{
-    key: 'renderer.snapshots.alerts.load_error',
-    options: { duration: 'long' },
-  }]);
+  assert.deepEqual(saveHarness.alertCalls, ['renderer.snapshots.alerts.save_error']);
+  assert.deepEqual(loadHarness.alertCalls, ['renderer.snapshots.alerts.load_error']);
   assert.deepEqual(JSON.parse(JSON.stringify(saveHarness.logCalls.filter(({ level }) => level === 'error'))), [{
     level: 'error',
     args: ['Snapshot save IPC returned an invalid result:', { code: 'CANCELLED' }],
@@ -315,14 +324,8 @@ test('manual snapshot operations log malformed failure envelopes while using gen
 
   assert.deepEqual(saveResult, { ok: false });
   assert.deepEqual(loadResult, { ok: false, code: 123 });
-  assert.deepEqual(JSON.parse(JSON.stringify(saveHarness.toastCalls)), [{
-    key: 'renderer.snapshots.alerts.save_error',
-    options: { duration: 'long' },
-  }]);
-  assert.deepEqual(JSON.parse(JSON.stringify(loadHarness.toastCalls)), [{
-    key: 'renderer.snapshots.alerts.load_error',
-    options: { duration: 'long' },
-  }]);
+  assert.deepEqual(saveHarness.alertCalls, ['renderer.snapshots.alerts.save_error']);
+  assert.deepEqual(loadHarness.alertCalls, ['renderer.snapshots.alerts.load_error']);
   assert.deepEqual(JSON.parse(JSON.stringify(saveHarness.logCalls.filter(({ level }) => level === 'error'))), [{
     level: 'error',
     args: ['Snapshot save IPC returned an invalid result:', { ok: false }],

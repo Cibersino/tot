@@ -953,22 +953,23 @@
           completeAbortFinalization({ textExtractionStatusUi });
           textExtractionStatusUi.clearPendingExecutionContext();
           log.error('text extraction text application failed unexpectedly:', error);
-          if (!terminationAttempt) window.Notify.alert('renderer.text_extraction.alerts.apply_error');
-          return;
         }
-        if (!applyResult || applyResult.ok !== true) {
-          if (applyResult && applyResult.code === 'PAYLOAD_TOO_LARGE') {
-            if (!terminationAttempt) window.Notify.alert('renderer.main.alerts.apply_too_large');
-          } else if (applyResult && applyResult.code === 'TEXT_LIMIT') {
-            if (!terminationAttempt) window.Notify.alert('renderer.main.alerts.append_text_limit');
-          } else {
-            if (!terminationAttempt) window.Notify.alert('renderer.text_extraction.alerts.apply_error');
+        if (!terminationAttempt) {
+          try {
+            if (!applyResult || applyResult.ok !== true) {
+              const code = applyResult && applyResult.code;
+              const noticeKey = code === 'PAYLOAD_TOO_LARGE'
+                ? 'renderer.text_extraction.alerts.apply_result_too_large'
+                : code === 'TEXT_LIMIT'
+                  ? 'renderer.text_extraction.alerts.apply_result_append_limit'
+                  : 'renderer.text_extraction.alerts.apply_error';
+              window.Notify.alert(noticeKey);
+            } else if (applyResult.truncated) {
+              window.Notify.toast('renderer.main.alerts.apply_truncated', { duration: 'long' });
+            }
+          } catch (error) {
+            log.error('Extraction text application notice failed:', error);
           }
-          return;
-        }
-
-        if (applyResult.truncated) {
-          if (!terminationAttempt) window.Notify.toast('renderer.main.alerts.apply_truncated', { duration: 'short' });
         }
         return;
       }

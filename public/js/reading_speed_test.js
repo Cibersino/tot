@@ -660,7 +660,7 @@
       event.preventDefault();
     }
     const result = await window.ResourceOpeners.openExternalUrl(window.electronAPI, getMoreFilesLink.href);
-    if (!result.ok) window.Notify.alert(result.notificationKey);
+    if (!result.ok) window.Notify.toast(result.notificationKey, { duration: 'long' });
   }
 
   async function runStartReadingTest(startReadingTest, payload) {

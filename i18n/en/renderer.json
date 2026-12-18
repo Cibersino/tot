@@ -25,7 +25,8 @@
       },
       "crono": {
         "title": "STOPWATCH",
-        "speed": "Speed:"
+        "speed": "Speed:",
+        "speed_unavailable": "Speed unavailable"
       },
       "processing": {
         "current_text_waiting": "Updating current text...",
@@ -103,13 +104,14 @@
         "spellcheck_availability_failed": "Spellcheck availability could not be determined.",
         "crono_edit_rejected": "The stopwatch time was not changed. Try again when the stopwatch is stopped and the current operation has finished.",
         "crono_edit_indeterminate": "The stopwatch time change could not be confirmed. The displayed time reflects the last known stopwatch state.",
+        "crono_edit_unavailable": "Editing the stopwatch time is unavailable.",
         "current_text_recount_locked": "Current text results are still being recalculated. Main-window interactions are locked until the latest recount settles.",
         "wip": {
-          "design_skins": "WIP: The skins selector will open here in a future version.",
-          "floating_stopwatch": "WIP: Floating Stopwatch settings will open here in a future version.",
-          "fonts": "WIP: The fonts selector will open here in a future version.",
-          "colors": "WIP: The colors selector will open here in a future version.",
-          "shortcuts": "WIP: The keyboard shortcuts selector will open here in a future version."
+          "design_skins": "The skins selector is unavailable in this version.",
+          "floating_stopwatch": "Floating Stopwatch settings are unavailable in this version.",
+          "fonts": "The font selector is unavailable in this version.",
+          "colors": "The color selector is unavailable in this version.",
+          "shortcuts": "Keyboard shortcut settings are unavailable in this version."
         }
       }
     },
@@ -279,6 +281,7 @@
         "operation_in_progress": "Another text extraction is already in progress.",
         "abort_error": "An error occurred while requesting cancellation.",
         "cancellation_requested": "Cancellation requested. Please wait for it to finish.",
+        "cancellation_pending_locked": "Wait for extraction cancellation to finish before trying again.",
         "cancellation_complete": "Cancellation finished.",
         "drop_invalid_file": "Dropped item is not a valid local file.",
         "cleanup_local_warning": "Some local temporary files may not have been removed.",
@@ -292,6 +295,8 @@
         "planning_modal_error": "Could not show the extraction planning options.",
         "final_report_error": "Could not show the final extraction report.",
         "apply_error": "An error occurred while applying extracted text.",
+        "apply_result_append_limit": "Extraction produced text, but it could not be appended because the current text has reached its size limit.",
+        "apply_result_too_large": "Extraction produced text, but the result is too large to apply to the current text.",
         "batch_tags_error": "Could not open the batch tag editor.",
         "prepare_invalid": "The prepared extraction request is no longer valid. Start the flow again.",
         "unsupported_format": "Text extraction does not support this file format.",
@@ -509,7 +514,7 @@
       },
       "alerts": {
         "save_success": "Text snapshot saved.",
-        "save_error": "Could not save the text snapshot.",
+        "save_error": "Could not confirm that the text snapshot was saved.",
         "load_success": "Text snapshot loaded.",
         "load_error": "Could not load the text snapshot.",
         "outside": "The text snapshot must be inside the snapshots folder.",
@@ -755,7 +760,7 @@
         "delete_error": "An error occurred while deleting the preset.",
         "restore_error": "An error occurred while restoring presets.",
         "open_folder_unsupported": "Cannot open presets folder in this environment.",
-        "open_folder_error": "An error occurred while trying to open the presets folder.",
+        "open_folder_error": "Could not confirm whether the default presets folder opened.",
         "open_default_folder_failed": "Could not open the default presets folder.",
         "catalog_load_partial": "One or more default preset catalog files could not be loaded. toT will continue with the available default presets and any custom presets that were delivered. The selected preset or WPM may differ from the configuration.",
         "catalog_load_complete": "The default preset catalog could not be loaded. toT will continue with any custom presets that were delivered. The selected preset or WPM may differ from the configuration.",
@@ -775,7 +780,7 @@
       "chrome_store_aria": "Open the extension Chrome Web Store page",
       "close_aria": "Close browser extension window",
       "alerts": {
-        "modal_open_blocked": "The browser extension window cannot be opened right now."
+        "modal_open_blocked": "Finish or close the current dialog or operation, then try opening the extension window again."
       }
     },
     "info": {
@@ -793,7 +798,7 @@
       },
       "appdoc": {
         "blocked": "Document blocked",
-        "missing": "Document not found",
+        "missing": "Document unavailable",
         "error": "Error opening document"
       },
       "acerca_de": {

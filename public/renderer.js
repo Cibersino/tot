@@ -534,8 +534,8 @@ function maybeNotifyProcessingLock(actionId) {
   const now = Date.now();
   if ((now - lastProcessingLockNoticeAt) < PROCESSING_LOCK_NOTICE_THROTTLE_MS) return;
   lastProcessingLockNoticeAt = now;
-  const alertKey = isAbortFinalizationActive()
-    ? 'renderer.text_extraction.alerts.cancellation_requested'
+  const noticeKey = isAbortFinalizationActive()
+    ? 'renderer.text_extraction.alerts.cancellation_pending_locked'
     : (isProcessingModeActive()
       ? 'renderer.text_extraction.alerts.processing_locked'
       : (isStandaloneFullRefreshPendingActive()
@@ -543,7 +543,7 @@ function maybeNotifyProcessingLock(actionId) {
         : 'renderer.main.alerts.current_text_processing_locked'));
   if (!textExtractionEntry.isTerminationAttempt()
     || (!isAbortFinalizationActive() && !isProcessingModeActive())) {
-    window.Notify.alert(alertKey);
+    window.Notify.toast(noticeKey, { duration: 'long' });
   }
   log.warnOnce(
     `renderer.processing_lock.${actionId}`,
@@ -861,6 +861,8 @@ function applyTranslations() {
   // Stopwatch labels and controls
   const realWpmLabel = document.getElementById('realWpmLabel');
   if (realWpmLabel) realWpmLabel.textContent = tRenderer('renderer.main.crono.speed');
+  const realWpmUnavailable = document.getElementById('realWpmUnavailable');
+  if (realWpmUnavailable) realWpmUnavailable.textContent = tRenderer('renderer.main.crono.speed_unavailable');
   const cronoDisplayEl = document.getElementById('cronoDisplay');
   const cronoResetBtn = document.getElementById('cronoReset');
   const vfSwitchWrapper = document.querySelector('.vf-switch-wrapper');
@@ -1326,7 +1328,7 @@ function setupToggleModoPreciso() {
       if (!persistModeConteo) {
         syncToggleFromSettings(settingsCache || {});
         syncToggleModoPrecisoInteractionState();
-        window.Notify.toast('renderer.main.alerts.counting_mode_persistence_failed', { duration: 'long' });
+        window.Notify.toast('renderer.main.alerts.counting_mode_persistence_failed');
         return;
       }
       if (!guardUserAction('toggle-modo-preciso')) {
@@ -1350,7 +1352,7 @@ function setupToggleModoPreciso() {
         } catch (error) {
           log.error('Error persisting modeConteo using setModeConteo:', error);
           syncToggleFromSettings(settingsCache || {});
-          window.Notify.toast('renderer.main.alerts.counting_mode_persistence_failed', { duration: 'long' });
+          window.Notify.toast('renderer.main.alerts.counting_mode_persistence_failed');
         } finally {
           isModeConteoPersistencePending = false;
           syncToggleModoPrecisoInteractionState();
@@ -1530,41 +1532,46 @@ function registerMenuActions() {
     registerMenuActionGuarded('instrucciones_completas', () => { openInfoFromMenu('instrucciones') });
     registerMenuActionGuarded('faq', () => { openInfoFromMenu('faq') });
     registerMenuActionGuarded('diseno_skins', () => {
-      window.Notify.alert('renderer.main.alerts.wip.design_skins'); // WIP
+      window.Notify.toast('renderer.main.alerts.wip.design_skins');
     });
     registerMenuActionGuarded('diseno_crono_flotante', () => {
-      window.Notify.alert('renderer.main.alerts.wip.floating_stopwatch'); // WIP
+      window.Notify.toast('renderer.main.alerts.wip.floating_stopwatch');
     });
     registerMenuActionGuarded('diseno_fuentes', () => {
-      window.Notify.alert('renderer.main.alerts.wip.fonts'); // WIP
+      window.Notify.toast('renderer.main.alerts.wip.fonts');
     });
     registerMenuActionGuarded('diseno_colores', () => {
-      window.Notify.alert('renderer.main.alerts.wip.colors'); // WIP
+      window.Notify.toast('renderer.main.alerts.wip.colors');
     });
     registerMenuActionGuarded('shortcuts', () => {
-      window.Notify.alert('renderer.main.alerts.wip.shortcuts'); // WIP
+      window.Notify.toast('renderer.main.alerts.wip.shortcuts');
     });
     registerMenuActionGuarded('presets_por_defecto', async () => {
+      const openFolder = getOptionalElectronMethod('openDefaultPresetsFolder', {
+        unavailableMessage: 'openDefaultPresetsFolder unavailable; action skipped.',
+      });
+      let noticeKey = 'renderer.presets.alerts.open_folder_unsupported';
+      if (openFolder) {
+        try {
+          const result = await openFolder();
+          if (result && result.ok === true) {
+            log.debug('Default presets folder open request accepted.');
+            return;
+          }
+          log.error('Default presets folder open request returned a failure or invalid result:', result);
+          noticeKey = result && result.ok === false
+            ? 'renderer.presets.alerts.open_default_folder_failed'
+            : 'renderer.presets.alerts.open_folder_error';
+        } catch (error) {
+          log.error('Default presets folder open request could not be confirmed:', error);
+          noticeKey = 'renderer.presets.alerts.open_folder_error';
+        }
+      }
+
       try {
-        if (!window.electronAPI || typeof window.electronAPI.openDefaultPresetsFolder !== 'function') {
-          log.warn('openDefaultPresetsFolder unavailable at electronAPI; action skipped.');
-          window.Notify.alert('renderer.presets.alerts.open_folder_unsupported');
-          return;
-        }
-
-        const res = await window.electronAPI.openDefaultPresetsFolder();
-        if (res && res.ok) {
-          // Successful native folder opening is intentionally silent in the main window.
-          log.debug('config/presets_defaults folder opened in explorer.');
-          return;
-        }
-
-        const errorMessage = res && res.error ? String(res.error) : 'Unknown';
-        log.error('default presets folder failed to open:', errorMessage);
-        window.Notify.alert('renderer.presets.alerts.open_default_folder_failed');
+        window.Notify.toast(noticeKey, { duration: 'long' });
       } catch (error) {
-        log.error('default presets folder failed to open', error);
-        window.Notify.alert('renderer.presets.alerts.open_folder_error');
+        log.error('Default presets folder notice failed:', error);
       }
     });
     registerMenuActionGuarded('enable_google_ocr', async () => {
@@ -1649,13 +1656,12 @@ function bindSpeedControls() {
 // =============================================================================
 // Clipboard and text-apply helpers
 // =============================================================================
-async function readClipboardText({ tooLargeKey, unavailableKey }) {
+async function readClipboardText() {
   const readClipboard = getOptionalElectronMethod('readClipboard', {
     unavailableMessage: 'readClipboard unavailable; clipboard action skipped.'
   });
   if (!readClipboard) {
-    if (unavailableKey) window.Notify.alert(unavailableKey);
-    return { ok: false, unavailable: true };
+    return { ok: false };
   }
 
   const res = await readClipboard();
@@ -1664,7 +1670,6 @@ async function readClipboardText({ tooLargeKey, unavailableKey }) {
   }
   if (res.ok === false) {
     if (res.tooLarge === true) {
-      window.Notify.alert(tooLargeKey);
       return { ok: false, tooLarge: true };
     }
     if (typeof res.error !== 'string') {
@@ -1972,72 +1977,46 @@ async function handleTextExtractionAbort() {
 // =============================================================================
 // Current text actions
 // =============================================================================
-// Clipboard overwrite/append use the canonical apply path so truncation, persistence, and shared notifications stay consistent across entry points.
-async function handleClipboardOverwrite() {
-  if (!guardUserAction('clipboard-overwrite')) return;
+async function handleClipboardApply(mode) {
+  if (!guardUserAction(`clipboard-${mode}`)) return;
+  const failureKey = mode === 'overwrite'
+    ? 'renderer.main.alerts.overwrite_clipboard_error'
+    : 'renderer.main.alerts.append_clipboard_error';
+  let noticeKey = failureKey;
+  let duration;
   try {
-    const read = await readClipboardText({
-      tooLargeKey: 'renderer.main.alerts.clipboard_too_large',
-      unavailableKey: 'renderer.main.alerts.overwrite_clipboard_error'
-    });
-    if (!read.ok) return;
-    const clip = read.text;
-    const repeatCount = currentTextSelectorSection.getClipboardRepeatCount();
-    const applyResult = await applyTextViaCanonicalPath({
-      mode: 'overwrite',
-      textToApply: clip,
-      repeatCount,
-    });
-    if (!applyResult || applyResult.ok !== true) {
-      if (applyResult && applyResult.code === 'PAYLOAD_TOO_LARGE') {
-        window.Notify.alert('renderer.main.alerts.apply_too_large');
-      } else {
-        window.Notify.alert('renderer.main.alerts.overwrite_clipboard_error');
+    const read = await readClipboardText();
+    if (read.tooLarge) {
+      noticeKey = 'renderer.main.alerts.clipboard_too_large';
+      duration = 'long';
+    } else if (read.ok) {
+      const applyResult = await applyTextViaCanonicalPath({
+        mode,
+        textToApply: read.text,
+        repeatCount: currentTextSelectorSection.getClipboardRepeatCount(),
+      });
+      if (applyResult && applyResult.ok === true) {
+        assertCurrentTextSubscription();
+        if (!applyResult.truncated) return;
+        noticeKey = 'renderer.main.alerts.apply_truncated';
+        duration = 'long';
+      } else if (applyResult && applyResult.code === 'PAYLOAD_TOO_LARGE') {
+        noticeKey = 'renderer.main.alerts.apply_too_large';
+        duration = 'long';
+      } else if (mode === 'append' && applyResult && applyResult.code === 'TEXT_LIMIT') {
+        noticeKey = 'renderer.main.alerts.append_text_limit';
+        duration = 'short';
       }
-      return;
-    }
-    assertCurrentTextSubscription();
-    if (applyResult.truncated) {
-      window.Notify.toast('renderer.main.alerts.apply_truncated', { duration: 'short' });
     }
   } catch (error) {
-    log.error('clipboard error:', error);
-    window.Notify.alert('renderer.main.alerts.overwrite_clipboard_error');
+    log.error('Clipboard text application failed:', mode, error);
   }
-}
 
-async function handleClipboardAppend() {
-  if (!guardUserAction('clipboard-append')) return;
   try {
-    const read = await readClipboardText({
-      tooLargeKey: 'renderer.main.alerts.clipboard_too_large',
-      unavailableKey: 'renderer.main.alerts.append_clipboard_error'
-    });
-    if (!read.ok) return;
-    const clip = read.text;
-    const repeatCount = currentTextSelectorSection.getClipboardRepeatCount();
-    const applyResult = await applyTextViaCanonicalPath({
-      mode: 'append',
-      textToApply: clip,
-      repeatCount,
-    });
-    if (!applyResult || applyResult.ok !== true) {
-      if (applyResult && applyResult.code === 'PAYLOAD_TOO_LARGE') {
-        window.Notify.alert('renderer.main.alerts.apply_too_large');
-      } else if (applyResult && applyResult.code === 'TEXT_LIMIT') {
-        window.Notify.alert('renderer.main.alerts.append_text_limit');
-      } else {
-        window.Notify.alert('renderer.main.alerts.append_clipboard_error');
-      }
-      return;
-    }
-    assertCurrentTextSubscription();
-    if (applyResult.truncated) {
-      window.Notify.toast('renderer.main.alerts.apply_truncated', { duration: 'short' });
-    }
+    if (duration) window.Notify.toast(noticeKey, { duration });
+    else window.Notify.alert(noticeKey);
   } catch (error) {
-    log.error('An error occurred while pasting the clipboard:', error);
-    window.Notify.alert('renderer.main.alerts.append_clipboard_error');
+    log.error('Clipboard text application notice failed:', mode, noticeKey, error);
   }
 }
 
@@ -2130,7 +2109,7 @@ async function handleLoadSnapshot() {
   try {
     await loadSnapshot();
   } catch (error) {
-    log.error('Error loading snapshot:', error);
+    log.error('Snapshot load action failed:', error);
   }
 }
 
@@ -2147,7 +2126,7 @@ async function handleSaveSnapshot() {
   try {
     await saveSnapshot({ canPresent: () => !isIndependentModalAdmissionBlocked() });
   } catch (error) {
-    log.error('Error saving snapshot:', error);
+    log.error('Snapshot save action failed:', error);
   }
 }
 
@@ -2390,6 +2369,7 @@ const initCronoController = () => {
       tToggle: cronoToggleButton,
       tReset: cronoResetButton,
       realWpmDisplay,
+      realWpmUnavailable: document.getElementById('realWpmUnavailable'),
       toggleVF,
     },
     electronAPI: window.electronAPI,
@@ -2446,8 +2426,8 @@ function startRendererBootstrap() {
     currentTextSelectorSection.bindActions({
       onTextExtraction: handleTextExtractionPicker,
       onTextExtractionAbort: handleTextExtractionAbort,
-      onOverwriteClipboard: handleClipboardOverwrite,
-      onAppendClipboard: handleClipboardAppend,
+      onOverwriteClipboard: () => handleClipboardApply('overwrite'),
+      onAppendClipboard: () => handleClipboardApply('append'),
       onOpenEditor: handleOpenEditor,
       onClearText: handleClearText,
       onLoadSnapshot: handleLoadSnapshot,

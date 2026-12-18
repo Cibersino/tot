@@ -542,7 +542,7 @@
         }
         if (result.persisted === false) {
           try {
-            window.Notify.toast('renderer.editor.alerts.maximized_text_width_not_persisted');
+            window.Notify.toast('renderer.editor.alerts.maximized_text_width_not_persisted', { duration: 'long' });
           } catch (error) {
             log.error('Text Editor width persistence notice failed:', error);
           }

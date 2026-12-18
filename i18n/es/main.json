@@ -38,7 +38,7 @@
     "dialog": {
       "ok": "Aceptar",
       "termination_failure_title": "No se pudo cerrar toT",
-      "termination_failure_message": "toT no pudo terminar de cerrarse. Revisa tu trabajo e inténtalo de nuevo. El Editor de tareas que autorizaste cerrar puede haberse cerrado ya.",
+      "termination_failure_message": "toT no pudo terminar de cerrarse. Es posible que algunas ventanas ya se hayan cerrado o que algunas operaciones se hayan cancelado. Revisa tu trabajo antes de volver a intentarlo.",
       "continue_button": "Sí, continuar",
       "cancel_button": "No, cancelar",
       "all_files": "Todos los archivos",

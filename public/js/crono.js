@@ -45,46 +45,6 @@
     return parseStopwatchInput(input);
   }
 
-  async function actualizarVelocidadRealFromElapsed({
-    ms,
-    currentText,
-    contarTexto,
-    obtenerSeparadoresDeNumeros,
-    formatearNumero,
-    languageId,
-    settingsCache,
-    realWpmDisplay
-  }) {
-    const secondsTotal = (ms || 0) / 1000;
-    const stats = contarTexto(currentText);
-    const words = stats?.palabras || 0;
-    if (words > 0 && secondsTotal > 0) {
-      const realWpm = (words / secondsTotal) * 60;
-      const { separadorMiles, separadorDecimal } = await obtenerSeparadoresDeNumeros(
-        languageId,
-        settingsCache
-      );
-      const velocidadFormateada = formatearNumero(realWpm, separadorMiles, separadorDecimal);
-      if (realWpmDisplay) realWpmDisplay.textContent = `${velocidadFormateada} WPM`;
-      return realWpm;
-    }
-    if (realWpmDisplay) realWpmDisplay.innerHTML = '&nbsp;';
-    return 0;
-  }
-
-  function clearRealWpmDisplay(realWpmDisplay) {
-    if (realWpmDisplay) realWpmDisplay.innerHTML = '&nbsp;';
-  }
-
-  async function safeRecomputeRealWpm(payload) {
-    try {
-      return await actualizarVelocidadRealFromElapsed(payload);
-    } catch (error) {
-      log.error('Real WPM update failed (ignored):', error);
-      return 0;
-    }
-  }
-
   // =============================================================================
   // UI helpers
   // =============================================================================
@@ -98,12 +58,6 @@
   function setToggleChecked(toggleVF, isChecked) {
     if (!toggleVF) return;
     toggleVF.checked = !!isChecked;
-  }
-
-  function uiResetCrono({ cronoDisplay, realWpmDisplay, tToggle, playIconName = 'play' }) {
-    if (cronoDisplay) cronoDisplay.value = '00:00:00';
-    clearRealWpmDisplay(realWpmDisplay);
-    applyToggleIcon(tToggle, playIconName);
   }
 
   function restoreDisplayValue(cronoDisplay, displayValue) {
@@ -256,7 +210,7 @@
       }
       if (result && result.status === 'accepted') return msRounded;
       if (result && result.status === 'rejected') {
-        window.Notify.toast('renderer.main.alerts.crono_edit_rejected', { duration: 'long' });
+        window.Notify.toast('renderer.main.alerts.crono_edit_rejected');
         return null;
       }
       log.warn('Manual elapsed edit outcome could not be confirmed:', result);
@@ -265,73 +219,8 @@
     }
 
     log.warn('[crono] setCronoElapsed unavailable; manual elapsed edit ignored');
-    window.Notify.toast('renderer.main.alerts.crono_edit_rejected', { duration: 'long' });
+    window.Notify.toast('renderer.main.alerts.crono_edit_unavailable', { duration: 'long' });
     return null;
-  }
-
-  // =============================================================================
-  // Stopwatch state application
-  // =============================================================================
-  function handleCronoState({
-    state,
-    cronoDisplay,
-    cronoEditing,
-    tToggle,
-    realWpmDisplay,
-    currentText,
-    contarTexto,
-    obtenerSeparadoresDeNumeros,
-    formatearNumero,
-    languageId,
-    settingsCache,
-    prevRunning = false,
-    lastComputedElapsedForWpm = null,
-    playIconName = 'play',
-    pauseIconName = 'pause'
-  }) {
-    const newElapsed = typeof state?.elapsed === 'number' ? state.elapsed : 0;
-    const newRunning = !!state?.running;
-
-    if (cronoDisplay) {
-      cronoDisplay.disabled = newRunning;
-      if (newRunning) setCronoDisplayInvalidState(cronoDisplay, false);
-    }
-
-    if (cronoDisplay && !cronoEditing) {
-      cronoDisplay.value = state?.display || formatCrono(newElapsed);
-    }
-
-    applyToggleIcon(tToggle, newRunning ? pauseIconName : playIconName);
-
-    let updatedLast = lastComputedElapsedForWpm;
-    const becamePaused = prevRunning === true && newRunning === false;
-    const shouldRefreshStoppedWpm = !newRunning
-      && (becamePaused || updatedLast === null || updatedLast !== newElapsed);
-    if (shouldRefreshStoppedWpm) {
-      void safeRecomputeRealWpm({
-        ms: newElapsed,
-        currentText,
-        contarTexto,
-        obtenerSeparadoresDeNumeros,
-        formatearNumero,
-        languageId,
-        settingsCache,
-        realWpmDisplay
-      });
-      updatedLast = newElapsed;
-    }
-
-    if (!newRunning && newElapsed === 0 && !cronoEditing) {
-      uiResetCrono({ cronoDisplay, realWpmDisplay, tToggle, playIconName });
-      updatedLast = 0;
-    }
-
-    return {
-      elapsed: newElapsed,
-      running: newRunning,
-      prevRunning: newRunning,
-      lastComputedElapsedForWpm: updatedLast
-    };
   }
 
   // =============================================================================
@@ -355,7 +244,6 @@
 
     let elapsed = 0;
     let running = false;
-    let prevRunning = false;
     let lastComputedElapsedForWpm = null;
     let cronoEditing = false;
     let baselineDisplay = null;
@@ -390,64 +278,62 @@
       if (typeof next.getSettingsCache === 'function') deps.getSettingsCache = next.getSettingsCache;
     };
 
-    const getWpmDependencies = () => ({
-      contarTexto: deps.contarTexto,
-      obtenerSeparadoresDeNumeros: deps.obtenerSeparadoresDeNumeros,
-      formatearNumero: deps.formatearNumero,
-      languageId: deps.getLanguageId(),
-      settingsCache: deps.getSettingsCache()
-    });
+    const showRealWpm = (value = '', unavailable = false) => {
+      if (elements.realWpmDisplay) elements.realWpmDisplay.textContent = value || '\u00a0';
+      if (elements.realWpmUnavailable) elements.realWpmUnavailable.hidden = !unavailable;
+    };
 
-    const handleState = (state) => {
-      const nextState = handleCronoState({
-        state,
-        cronoDisplay: elements.cronoDisplay,
-        cronoEditing,
-        tToggle: elements.tToggle,
-        realWpmDisplay: elements.realWpmDisplay,
-        currentText: deps.getCurrentText(),
-        ...getWpmDependencies(),
-        prevRunning,
-        lastComputedElapsedForWpm,
-        playIconName,
-        pauseIconName
-      });
-      if (nextState) {
-        elapsed = nextState.elapsed;
-        running = nextState.running;
-        updateToggleName();
-        prevRunning = nextState.prevRunning;
-        lastComputedElapsedForWpm = nextState.lastComputedElapsedForWpm;
+    const refreshRealWpm = (text) => {
+      try {
+        if (!text || !(elapsed > 0)) {
+          showRealWpm();
+          return;
+        }
+        const words = deps.contarTexto(text)?.palabras;
+        if (!(words > 0)) {
+          showRealWpm();
+          return;
+        }
+        const { separadorMiles, separadorDecimal } = deps.obtenerSeparadoresDeNumeros(
+          deps.getLanguageId(),
+          deps.getSettingsCache()
+        );
+        const wpm = (words / (elapsed / 1000)) * 60;
+        showRealWpm(deps.formatearNumero(wpm, separadorMiles, separadorDecimal) + ' WPM');
+      } catch (error) {
+        log.error('Real WPM update failed:', error);
+        showRealWpm('', true);
       }
     };
 
-    const handleTextChange = async (previousText, nextText) => {
-      try {
-        // NOTE: previousText is currently only used for the strict equality guard below.
-        if (previousText === nextText) return;
-
-        if (!nextText) {
-          // Real WPM is text-derived; clearing its source leaves stopwatch state intact.
-          clearRealWpmDisplay(elements.realWpmDisplay);
-          lastComputedElapsedForWpm = null;
-          return;
-        }
-
-        if (running) return;
-
-        if (!(typeof elapsed === 'number' && elapsed > 0)) return;
-        if (!deps.contarTexto || !deps.obtenerSeparadoresDeNumeros || !deps.formatearNumero) return;
-
-        await safeRecomputeRealWpm({
-          ms: elapsed,
-          currentText: nextText,
-          ...getWpmDependencies(),
-          realWpmDisplay: elements.realWpmDisplay
-        });
-        lastComputedElapsedForWpm = elapsed;
-      } catch (error) {
-        log.error('Text-change stopwatch update failed (ignored):', error);
+    const handleState = (state) => {
+      const wasRunning = running;
+      elapsed = typeof state?.elapsed === 'number' ? state.elapsed : 0;
+      running = !!state?.running;
+      const { cronoDisplay, tToggle } = elements;
+      if (cronoDisplay) {
+        cronoDisplay.disabled = running;
+        if (running) setCronoDisplayInvalidState(cronoDisplay, false);
+        if (!cronoEditing) cronoDisplay.value = state?.display || formatCrono(elapsed);
       }
+      applyToggleIcon(tToggle, running ? pauseIconName : playIconName);
+      updateToggleName();
+
+      if (!running && (wasRunning || lastComputedElapsedForWpm !== elapsed)) {
+        refreshRealWpm(deps.getCurrentText());
+        lastComputedElapsedForWpm = elapsed;
+      }
+    };
+
+    const handleTextChange = (previousText, nextText) => {
+      if (previousText === nextText) return;
+      if (running || !nextText) {
+        lastComputedElapsedForWpm = null;
+        showRealWpm();
+        return;
+      }
+      refreshRealWpm(nextText);
+      lastComputedElapsedForWpm = elapsed;
     };
 
     const openFlotanteWindow = async () => {
@@ -467,7 +353,6 @@
       });
       if (openResult && typeof openResult.elapsed === 'number') {
         lastComputedElapsedForWpm = openResult.elapsed;
-        prevRunning = running;
       }
       return openResult;
     };
@@ -585,7 +470,7 @@
       getState: () => ({
         elapsed,
         running,
-        prevRunning,
+        prevRunning: running,
         lastComputedElapsedForWpm,
         cronoEditing
       })
@@ -598,12 +483,9 @@
   window.RendererCrono = {
     formatCrono,
     parseCronoInput,
-    actualizarVelocidadRealFromElapsed,
-    uiResetCrono,
     openFlotante,
     closeFlotante,
     applyManualTime,
-    handleCronoState,
     createController
   };
 })();

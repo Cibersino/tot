@@ -44,6 +44,7 @@ function createHarness({
   autoEnabled = true,
   latestNonEditorRevisionSeen = 1,
   setCurrentTextImpl = null,
+  toastImpl = null,
 } = {}) {
   const execCalls = [];
   const setRangeTextCalls = [];
@@ -151,7 +152,10 @@ function createHarness({
         };
       },
       Notify: {
-        toast(...args) { notifyEditorCalls.push(args); },
+        toast(...args) {
+          notifyEditorCalls.push(args);
+          toastImpl?.(...args);
+        },
       },
     },
     document,
@@ -233,6 +237,22 @@ test('initial seeds apply empty and truncated documents without native editing',
     assert.deepEqual(harness.dispatchedSuppressStates, [true]);
     assert.equal(harness.notifyEditorCalls.length, truncated ? 1 : 0);
   }
+});
+
+test('a failed defensive truncation notice leaves an applied initial seed successful', async () => {
+  const failure = new Error('toast message could not be resolved');
+  const harness = createHarness({
+    initialValue: 'old',
+    maxTextChars: 4,
+    toastImpl() { throw failure; },
+  });
+
+  assert.equal(await harness.engine.applyInitialText({ text: 'abcdef' }), true);
+  assert.equal(harness.editor.value, 'abcd');
+  assert.equal(harness.state.suppressLocalUpdate, false);
+  assert.deepEqual(harness.errorLogs, [[
+    'Editor text truncation notice failed:', 'renderer.editor.alerts.text_truncated', failure,
+  ]]);
 });
 
 test('live startup updates seed the current document without native editing and retain truncation and sync suppression', async () => {
@@ -578,6 +598,23 @@ test('paste transfer commits through setCurrentText only when auto is on', () =>
   assert.equal(setCurrentTextCalls.length, 1);
   assert.equal(setCurrentTextCalls[0].meta.action, 'paste');
   assert.equal(setCurrentTextCalls[0].text, 'abcZ');
+});
+
+test('a failed paste truncation notice does not prevent synchronization of the inserted text', () => {
+  const harness = createHarness({
+    initialValue: 'abc',
+    maxTextChars: 4,
+    toastImpl() { throw new Error('toast message could not be resolved'); },
+  });
+  harness.engine.handleTextTransferInsert(
+    { preventDefault() {}, stopPropagation() {} },
+    { getText: () => 'XY', insertOptions: { action: 'paste' } },
+  );
+
+  assert.equal(harness.editor.value, 'abcX');
+  assert.equal(harness.setCurrentTextCalls[0].text, 'abcX');
+  assert.equal(harness.notifyEditorCalls[0][0], 'renderer.editor.alerts.paste_truncated');
+  assert.match(harness.errorLogs[0][0], /truncation notice failed/);
 });
 
 test('drop transfer stays local when auto is off', () => {

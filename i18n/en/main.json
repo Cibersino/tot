@@ -38,7 +38,7 @@
     "dialog": {
       "ok": "OK",
       "termination_failure_title": "Could not close toT",
-      "termination_failure_message": "toT could not finish closing. Please check your work and try again. A Task Editor you approved closing may already have closed.",
+      "termination_failure_message": "toT could not finish closing. Some windows may already have closed or some operations may have been cancelled. Check your work before trying again.",
       "continue_button": "Yes, continue",
       "cancel_button": "No, cancel",
       "all_files": "All files",

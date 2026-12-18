@@ -470,8 +470,12 @@
       }
     }
 
-    function notifyTextTruncated() {
-      window.Notify.toast('renderer.editor.alerts.text_truncated', { duration: 'short' });
+    function notifyTextTruncated(key = 'renderer.editor.alerts.text_truncated') {
+      try {
+        window.Notify.toast(key, { duration: 'long' });
+      } catch (error) {
+        log.error('Editor text truncation notice failed:', key, error);
+      }
     }
 
     function notifyIfTruncated(truncated) {
@@ -556,7 +560,7 @@
         }
 
         if (truncated) {
-          window.Notify.toast(truncatedAlertKey, { duration: 'short' });
+          notifyTextTruncated(truncatedAlertKey);
         }
 
         ctx.ui.restoreFocusToEditor();
@@ -769,7 +773,6 @@
         }
 
         withLocalUpdateSuppressed(() => applyStartupDocumentValue(initialText));
-        notifyIfTruncated(truncated);
       } catch (error) {
         log.error('applyInitialText error:', error);
         return false;
@@ -785,6 +788,7 @@
         return false;
       }
 
+      notifyIfTruncated(truncated);
       return true;
     }
 

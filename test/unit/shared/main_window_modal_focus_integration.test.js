@@ -195,7 +195,7 @@ function createBrowserExtensionEnvironment(openExternalUrl) {
   const notifications = [];
   const logs = [];
   env.elements.browserExtensionModal.setAttribute('aria-hidden', 'true');
-  env.window.Notify.alert = (key) => notifications.push(key);
+  env.window.Notify.toast = (key, { duration }) => notifications.push({ key, duration });
   env.window.Notify.claimModalEscape = (event) => event.key === 'Escape';
   env.window.getLogger = () => ({
     warn(...args) { logs.push({ level: 'warn', args }); },
@@ -266,7 +266,7 @@ test('browser-extension configuration rejects invalid admission without installi
     get() { providerReads += 1; return provider; },
   });
   env.elements.browserExtensionModal.setAttribute('aria-hidden', 'true');
-  env.window.Notify.alert = (key) => notices.push(key);
+  env.window.Notify.toast = (key, { duration }) => notices.push({ key, duration });
   env.run('../../../public/js/browser_extension_modal.js');
   const extension = env.window.BrowserExtensionModal;
   for (const hasBlockingModalOpen of [undefined, null, false, 'invalid']) {
@@ -284,7 +284,7 @@ test('browser-extension configuration rejects invalid admission without installi
   assert.throws(() => extension.configure({}), /configure requires hasBlockingModalOpen/);
   env.elements.browserExtensionLogoLink.dispatch('click');
   assert.equal(env.elements.browserExtensionModal.getAttribute('aria-hidden'), 'true');
-  assert.deepEqual(notices, ['renderer.browser_extension.alerts.modal_open_blocked']);
+  assert.deepEqual(notices, [{ key: 'renderer.browser_extension.alerts.modal_open_blocked', duration: 'long' }]);
   assert.equal(providerReads, 0);
 
   blocked = false;
@@ -377,7 +377,7 @@ test('temporary interaction locks preserve the open browser-extension modal and 
   assert.equal(urls.length, 2);
   pending[1]({ ok: false, reason: 'blocked' });
   await new Promise((resolve) => setImmediate(resolve));
-  assert.deepEqual(env.notifications, ['renderer.info.external.blocked']);
+  assert.deepEqual(env.notifications, [{ key: 'renderer.info.external.blocked', duration: 'long' }]);
   assert.equal(modal.getAttribute('aria-hidden'), 'false');
 
   close.dispatch('click');
@@ -415,7 +415,7 @@ test('store-link failure paths retain their feedback and leave the modal open', 
     env.elements.browserExtensionChromeStoreLink.dispatch('click');
     await new Promise((resolve) => setImmediate(resolve));
     assert.equal(env.elements.browserExtensionModal.getAttribute('aria-hidden'), 'false');
-    assert.deepEqual(env.notifications, [key]);
+    assert.deepEqual(env.notifications, [{ key, duration: 'long' }]);
     assert.equal(env.logs.at(-1).level, level);
   }
 });
