@@ -268,7 +268,6 @@
 
     return new Promise((resolve) => {
       let settled = false;
-      let dismissedForTermination = false;
       let revealPending = false;
 
       const cleanup = () => {
@@ -281,7 +280,7 @@
         btnClose.removeEventListener('click', onCancel);
         backdrop.removeEventListener('click', onCancel);
         window.removeEventListener('keydown', onWindowKeyDown);
-        window.removeEventListener('text-extraction-termination-attempt', onTermination);
+        window.removeEventListener('text-extraction-termination-attempt', onCancel);
         modal.setAttribute('aria-hidden', 'true');
         window.Notify.deactivateModalFocus(modal);
       };
@@ -297,25 +296,24 @@
       const onReturnToPages = () => finish('return_to_pages');
       const onUseNative = () => finish('use_native');
       const onCancel = () => finish('cancel');
-      const onTermination = () => {
-        dismissedForTermination = true;
-        onCancel();
-      };
       const onReveal = async () => {
         if (!canRevealGeneratedPdf || revealPending) return;
         revealPending = true;
         btnReveal.disabled = true;
         try {
           await onRevealGeneratedPdf();
+          return;
         } catch (error) {
           log.error('Single-file heavy modal reveal failed:', error);
-          if (!dismissedForTermination || !window.TextExtractionEntry.isTerminationAttempt()) window.Notify.alert('renderer.text_extraction.alerts.generated_pdf_reveal_failed');
         } finally {
           revealPending = false;
           // btnReveal is reused by later prompts; stale completions must not update it.
           if (!settled) {
             btnReveal.disabled = false;
           }
+        }
+        if (!window.TextExtractionEntry.isTerminationAttempt()) {
+          window.Notify.toast('renderer.text_extraction.alerts.generated_pdf_reveal_failed', { duration: 'long' });
         }
       };
       const onWindowKeyDown = (event) => {
@@ -332,7 +330,7 @@
       btnClose.addEventListener('click', onCancel);
       backdrop.addEventListener('click', onCancel);
       window.addEventListener('keydown', onWindowKeyDown);
-      window.addEventListener('text-extraction-termination-attempt', onTermination);
+      window.addEventListener('text-extraction-termination-attempt', onCancel);
       activePromptTranslations = renderModalCopy;
 
       modal.setAttribute('aria-hidden', 'false');

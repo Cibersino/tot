@@ -1939,38 +1939,38 @@ async function handleTextExtractionPicker() {
 
 async function handleTextExtractionAbort() {
   if (!guardUserAction('text-extraction-abort', { allowDuringProcessing: true })) return;
+  let accepted = false;
   try {
     const requestTextExtractionAbort = getOptionalElectronMethod('requestTextExtractionAbort', {
       unavailableMessage: 'requestTextExtractionAbort unavailable; abort action skipped.'
     });
-    if (!requestTextExtractionAbort) {
-      if (!textExtractionEntry.isTerminationAttempt()) window.Notify.alert('renderer.text_extraction.alerts.abort_error');
-      return;
-    }
-
-    const result = await requestTextExtractionAbort({
-      source: 'main_window',
-      reason: 'user_abort_button',
-    });
-    if (!result || result.ok !== true) {
-      if (result && result.code === 'NOT_ACTIVE' && result.state) {
+    if (requestTextExtractionAbort) {
+      const result = await requestTextExtractionAbort({
+        source: 'main_window',
+        reason: 'user_abort_button',
+      });
+      if (result?.ok === true) {
+        textExtractionStatusUi.beginAbortFinalization();
+        if (result.state) {
+          textExtractionStatusUi.applyProcessingModeState(result.state, { source: 'abort_response' });
+        }
+        syncMainInteractionLockUi();
+        accepted = true;
+      } else if (result?.code === 'NOT_ACTIVE' && result.state) {
         textExtractionStatusUi.applyProcessingModeState(result.state, { source: 'abort_not_active' });
         return;
+      } else {
+        log.error('text extraction abort failed:', result);
       }
-      log.error('text extraction abort failed:', result);
-      if (!textExtractionEntry.isTerminationAttempt()) window.Notify.alert('renderer.text_extraction.alerts.abort_error');
-      return;
     }
-
-    textExtractionStatusUi.beginAbortFinalization();
-    if (result.state) {
-      textExtractionStatusUi.applyProcessingModeState(result.state, { source: 'abort_response' });
-    }
-    syncMainInteractionLockUi();
-    if (!textExtractionEntry.isTerminationAttempt()) window.Notify.alert('renderer.text_extraction.alerts.cancellation_requested');
   } catch (error) {
     log.error('Error handling text extraction abort:', error);
-    if (!textExtractionEntry.isTerminationAttempt()) window.Notify.alert('renderer.text_extraction.alerts.abort_error');
+  }
+  if (textExtractionEntry.isTerminationAttempt()) return;
+  if (accepted) {
+    window.Notify.toast('renderer.text_extraction.alerts.cancellation_requested');
+  } else {
+    window.Notify.alert('renderer.text_extraction.alerts.abort_error');
   }
 }
 

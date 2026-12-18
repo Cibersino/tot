@@ -13,7 +13,7 @@ function deferred() {
   return { promise, resolve, reject };
 }
 
-function createHarness({ holdValidation = false, holdRevocation = false, abortAware = false } = {}) {
+function createHarness({ holdValidation = false, holdRevocation = false, abortAware = false, tokenReadCode, failDelete = false } = {}) {
   const mainWin = {};
   const oauth = deferred();
   const confirmation = deferred();
@@ -48,7 +48,21 @@ function createHarness({ holdValidation = false, holdRevocation = false, abortAw
       return oauth.promise;
     } },
     './ocr_google_drive_setup_validation': { validateGoogleDriveOcrSetup: () => holdValidation ? validation.promise : Promise.resolve({ ok: true }) },
-    './ocr_google_drive_token_storage': { readEncryptedTokenFile: () => ({ refresh_token: 'token' }), writeEncryptedTokenFile() { writes += 1; }, deleteEncryptedTokenFile() { deletes += 1; } },
+    './ocr_google_drive_token_storage': {
+      readEncryptedTokenFile() {
+        if (tokenReadCode) {
+          const error = new Error('token read failed');
+          error.code = tokenReadCode;
+          throw error;
+        }
+        return { refresh_token: 'token' };
+      },
+      writeEncryptedTokenFile() { writes += 1; },
+      deleteEncryptedTokenFile() {
+        deletes += 1;
+        if (failDelete) throw new Error('delete failed');
+      },
+    },
   };
   const ipcMain = { handle: (channel, handler) => handlers.set(channel, handler) };
   for (const name of ['text_extraction_ocr_activation_ipc', 'text_extraction_ocr_disconnect_ipc']) {
@@ -123,4 +137,25 @@ test('disconnect retains admission during revocation until the token is deleted'
   h.revocation.resolve();
   assert.equal((await first).ok, true);
   assert.equal(h.counts().deletes, 1);
+});
+
+test('disconnect returns distinct disclosure for token read, revocation and local cleanup failures', async () => {
+  for (const [options, expected, deletes] of [
+    [{ tokenReadCode: 'missing_file' }, 'disconnect_not_connected', 0],
+    [{ tokenReadCode: 'unreadable' }, 'disconnect_failed', 0],
+    [{ holdRevocation: true }, 'disconnect_revocation_unconfirmed', 0],
+    [{ failDelete: true }, 'disconnect_local_cleanup_failed', 1],
+  ]) {
+    const harness = createHarness(options);
+    const response = harness.invoke('text-extraction-disconnect-ocr');
+    harness.confirmation.resolve({ response: 0 });
+    if (options.holdRevocation) {
+      await Promise.resolve();
+      harness.revocation.reject(new Error('revocation failed'));
+    }
+    const result = await response;
+    assert.equal(result.ok, false);
+    assert.equal(result.alertKey, `renderer.text_extraction.alerts.ocr.${expected}`);
+    assert.equal(harness.counts().deletes, deletes);
+  }
 });

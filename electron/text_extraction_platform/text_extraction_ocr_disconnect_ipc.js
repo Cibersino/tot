@@ -273,6 +273,7 @@ function registerIpc(ipcMain, { getWindows, resolvePaths } = {}) {
           errorMessage: safeErrorMessage(error),
         });
         return buildFailure({
+          alertKey: 'renderer.text_extraction.alerts.ocr.disconnect_revocation_unconfirmed',
           detailsSafeForLogs: {
             stage: 'token_revoke',
             reason: 'revoke_failed',
@@ -298,6 +299,7 @@ function registerIpc(ipcMain, { getWindows, resolvePaths } = {}) {
           errorMessage: safeErrorMessage(error),
         });
         return buildFailure({
+          alertKey: 'renderer.text_extraction.alerts.ocr.disconnect_local_cleanup_failed',
           detailsSafeForLogs: {
             stage: 'token_delete',
             reason: 'delete_failed',

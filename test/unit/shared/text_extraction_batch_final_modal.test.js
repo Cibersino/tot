@@ -167,7 +167,7 @@ function createElement(id, tagName = 'div') {
     },
     dispatch(type, event = {}) {
       const handlers = listeners.get(type) || [];
-      handlers.forEach((handler) => handler(event));
+      return handlers.map((handler) => handler(event));
     },
     setAttribute(name, value) {
       attributes[name] = String(value);
@@ -219,7 +219,7 @@ function findDescendantByAttribute(root, attributeName, attributeValue) {
   return null;
 }
 
-function createHarness() {
+function createHarness({ writeClipboard, onToast } = {}) {
   activeElementRef = null;
   const registeredPromptNames = [];
   const modalOpeners = new Map();
@@ -240,7 +240,8 @@ function createHarness() {
 
   const windowListeners = new Map();
   const clipboardWrites = [];
-  const notifiedKeys = [];
+  const toasts = [];
+  let terminating = false;
   const translations = {
     'renderer.text_extraction.batch_report.title': 'Batch extraction complete',
     'renderer.text_extraction.batch_report.single_file_title': 'Automatic PDF split complete',
@@ -285,14 +286,16 @@ function createHarness() {
           modalOpeners.delete(modal);
           if (opener) opener.focus();
         },
-        alert(key) {
-          notifiedKeys.push(key);
+        toast(key, { duration = 'short' } = {}) {
+          toasts.push([key, duration]);
+          onToast?.(key);
         },
         registerCustomPrompt(name, handler) {
           registeredPromptNames.push(name);
           this[name] = handler;
         },
       },
+      TextExtractionEntry: { isTerminationAttempt: () => terminating },
       getLogger() {
         return {
           debug() {},
@@ -344,6 +347,7 @@ function createHarness() {
       clipboard: {
         async writeText(text) {
           clipboardWrites.push(String(text));
+          await writeClipboard?.(text);
         },
       },
     },
@@ -360,7 +364,8 @@ function createHarness() {
   return {
     elements,
     clipboardWrites,
-    notifiedKeys,
+    toasts,
+    setTerminating(value) { terminating = value; },
     translations,
     applyTranslations: sandbox.window.TextExtractionBatchFinalModal.applyTranslations,
     getRegisteredPromptNames() {
@@ -498,9 +503,11 @@ test('batch final modal renders report rows with explicit DOM and exposes reveal
     elapsedValueText: '00:42',
     async onRevealGeneratedPdf(artifactPath) {
       revealedPaths.push(artifactPath);
+      return { ok: true };
     },
     async onOpenSnapshotsFolder() {
       snapshotsOpened += 1;
+      return { ok: true };
     },
   });
 
@@ -551,8 +558,7 @@ test('batch final modal renders report rows with explicit DOM and exposes reveal
   await Promise.resolve();
   assert.deepEqual(revealedPaths, ['C:\\tmp\\source_pages_1_4.pdf', 'C:\\tmp\\heavy_pages_1_2.pdf']);
 
-  harness.elements.textExtractionBatchFinalModalCopy.dispatch('click');
-  await Promise.resolve();
+  await Promise.all(harness.elements.textExtractionBatchFinalModalCopy.dispatch('click'));
   assert.equal(harness.clipboardWrites.length, 1);
   assert.match(harness.clipboardWrites[0], /Batch extraction complete/);
   assert.match(harness.clipboardWrites[0], /Execution time: 00:42/);
@@ -564,10 +570,64 @@ test('batch final modal renders report rows with explicit DOM and exposes reveal
   harness.elements.textExtractionBatchFinalModalOpenSnapshots.dispatch('click');
   await Promise.resolve();
   assert.equal(snapshotsOpened, 1);
+  assert.deepEqual(harness.toasts, [['renderer.text_extraction.alerts.batch_report_copied', 'short']]);
 
   harness.elements.textExtractionBatchFinalModalOk.dispatch('click');
   await promptPromise;
   assert.equal(harness.getActiveElement(), harness.elements.outsideLauncher);
+});
+
+test('batch report gives one notice for each failed action and leaves the report open', async () => {
+  const harness = createHarness({ writeClipboard() { throw new Error('clipboard unavailable'); } });
+  const prompt = harness.prompt({ report: { units: [] } });
+  await Promise.all(harness.elements.textExtractionBatchFinalModalCopy.dispatch('click'));
+  await Promise.all(harness.elements.textExtractionBatchFinalModalOpenSnapshots.dispatch('click'));
+  assert.deepEqual(harness.toasts, [
+    ['renderer.text_extraction.alerts.batch_report_copy_failed', 'long'],
+    ['renderer.text_extraction.alerts.batch_snapshot_folder_failed', 'long'],
+  ]);
+  assert.equal(harness.elements.textExtractionBatchFinalModal.getAttribute('aria-hidden'), 'false');
+  harness.elements.textExtractionBatchFinalModalOk.dispatch('click');
+  await prompt;
+});
+
+test('late report resource failure checks current termination after ordinary dismissal', async () => {
+  for (const terminatingAtResponse of [true, false]) {
+    const harness = createHarness();
+    let finishRequest;
+    const prompt = harness.prompt({
+      report: { units: [] },
+      onOpenSnapshotsFolder: () => new Promise((resolve) => { finishRequest = resolve; }),
+    });
+    const [request] = harness.elements.textExtractionBatchFinalModalOpenSnapshots.dispatch('click');
+    harness.elements.textExtractionBatchFinalModalOk.dispatch('click');
+    await prompt;
+
+    harness.setTerminating(true);
+    if (!terminatingAtResponse) harness.setTerminating(false);
+    finishRequest({ ok: false, code: 'READ_FAILED' });
+    await request;
+    assert.deepEqual(harness.toasts, terminatingAtResponse
+      ? [] : [['renderer.text_extraction.alerts.batch_snapshot_folder_failed', 'long']]);
+  }
+});
+
+test('a report resource notice failure does not trigger another notice or another request', async () => {
+  const harness = createHarness({ onToast() { throw new Error('message resolution failed'); } });
+  let requests = 0;
+  const prompt = harness.prompt({
+    report: { units: [] },
+    onOpenSnapshotsFolder() {
+      requests += 1;
+      throw new Error('open failed');
+    },
+  });
+  const [request] = harness.elements.textExtractionBatchFinalModalOpenSnapshots.dispatch('click');
+  await assert.rejects(request, /message resolution failed/);
+  assert.equal(requests, 1);
+  assert.deepEqual(harness.toasts, [['renderer.text_extraction.alerts.batch_snapshot_folder_failed', 'long']]);
+  harness.elements.textExtractionBatchFinalModalOk.dispatch('click');
+  await prompt;
 });
 
 test('batch final modal renders ordinary selected-page PDF rows with the range suffix in UI and copied text', async () => {

@@ -487,7 +487,10 @@ test('picker preflight stops before native file selection when preconditions rej
   assert.equal(harness.getCheckTextExtractionPreconditionsCallCount(), 1);
   assert.equal(harness.getOpenTextExtractionPickerCallCount(), 0);
   assert.equal(harness.entry.isOperationActive(), false);
-  assert.deepEqual(harness.notifications, ['renderer.text_extraction.alerts.precondition_blocked']);
+  assert.deepEqual(harness.toastCalls.map(({ key, options }) => [key, options.duration]), [
+    ['renderer.text_extraction.alerts.precondition_blocked', 'long'],
+  ]);
+  assert.deepEqual(harness.notifications, []);
 });
 
 test('picker rechecks preconditions after selection before inspecting the file', async () => {
@@ -518,7 +521,24 @@ test('picker rechecks preconditions after selection before inspecting the file',
   assert.equal(harness.getOpenTextExtractionPickerCallCount(), 1);
   assert.equal(harness.getInspectTextExtractionSelectedFileCallCount(), 0);
   assert.equal(harness.getExecutePreparedTextExtractionCallCount(), 0);
-  assert.deepEqual(harness.notifications, ['renderer.text_extraction.alerts.precondition_blocked']);
+  assert.deepEqual(harness.toasts, ['renderer.text_extraction.alerts.precondition_blocked']);
+});
+
+test('picker failure uses a long notice and cancellation stays silent', async () => {
+  for (const failure of [false, true]) {
+    const harness = createHarness({
+      openTextExtractionPickerImpl() {
+        if (failure) throw new Error('picker failed');
+        return { ok: true, canceled: true };
+      },
+    });
+    await harness.entry.startFromPicker();
+    assert.deepEqual(harness.notifications, []);
+    assert.deepEqual(harness.toastCalls.map(({ key, options }) => [key, options.duration]),
+      failure ? [['renderer.text_extraction.alerts.picker_error', 'long']] : []);
+    assert.equal(harness.getInspectTextExtractionSelectedFileCallCount(), 0);
+    assert.equal(harness.entry.isOperationActive(), false);
+  }
 });
 
 test('dropped-file admission begins before asynchronous path resolution', async () => {
@@ -1274,8 +1294,8 @@ test('single-file cancellation finishes abort finalization only after execution 
   assert.equal(harness.isAbortFinalizationActive(), false);
   assert.equal(harness.getSyncMainInteractionLockUiCallCount(), 1);
   assert.deepEqual(
-    harness.notifications,
-    ['renderer.text_extraction.alerts.cancellation_complete']
+    harness.toastCalls.map(({ key, options }) => [key, options.duration]),
+    [['renderer.text_extraction.alerts.cancellation_complete', 'long']]
   );
   assert.equal(harness.entry.isOperationActive(), false);
 
@@ -1342,8 +1362,11 @@ test('individual execution distinguishes an active lock, prepared invalidation a
   for (const [result, alert] of cases) {
     const harness = createHarness({ executePreparedTextExtractionResult: result });
     await harness.entry.startFromFilePath({ filePath: 'C:\\docs\\book.pdf', source: 'test' });
-    assert.deepEqual(harness.notifications, [`renderer.text_extraction.alerts.${alert}`]);
-    assert.deepEqual(harness.toasts, []);
+    const key = `renderer.text_extraction.alerts.${alert}`;
+    const toast = alert !== 'execution_error';
+    assert.deepEqual(harness.notifications, toast ? [] : [key]);
+    assert.deepEqual(harness.toastCalls.map(({ key, options }) => [key, options.duration]),
+      toast ? [[key, 'long']] : []);
     assert.equal(harness.getExecutePreparedTextExtractionCallCount(), 1);
   }
 });
@@ -1370,7 +1393,10 @@ test('individual preparation distinguishes a fingerprint read failure from an IP
   for (const [preparation, alert] of cases) {
     const harness = createHarness({ requestPreparedImportResult: { preparation } });
     await harness.entry.startFromFilePath({ filePath: 'C:\\docs\\book.pdf', source: 'test' });
-    assert.deepEqual(harness.notifications, [`renderer.text_extraction.alerts.${alert}`]);
+    const key = `renderer.text_extraction.alerts.${alert}`;
+    assert.deepEqual(harness.notifications, alert === 'prepare_error' ? [key] : []);
+    assert.deepEqual(harness.toastCalls.map(({ key, options }) => [key, options.duration]),
+      alert === 'prepare_error' ? [] : [[key, 'long']]);
     assert.equal(harness.getExecutePreparedTextExtractionCallCount(), 0);
   }
 });

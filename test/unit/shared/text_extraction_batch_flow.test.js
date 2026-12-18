@@ -47,6 +47,7 @@ function createHarness({
   let capturedFinalReport = null;
   let capturedFinalReportOptions = null;
   const notifications = [];
+  const toasts = [];
   let snapshotTagsPromptOptions = null;
   let ocrAvailabilityCallCount = 0;
   let savedSnapshotPayload = null;
@@ -147,6 +148,9 @@ function createHarness({
       Notify: {
         alert(key) {
           notifications.push(key);
+        },
+        toast(key, { duration } = {}) {
+          toasts.push([key, duration]);
         },
         confirm() {
           return typeof confirmImpl === 'function' ? confirmImpl() : true;
@@ -391,6 +395,7 @@ function createHarness({
     batchFlow: admittedBatchFlow,
     rawBatchFlow: batchFlow,
     operation,
+    toasts,
     getCapturedViewModel() {
       return capturedViewModel;
     },
@@ -732,7 +737,8 @@ test('batch stops before preparing selected files when preconditions reject', as
   assert.equal(harness.getCheckTextExtractionPreconditionsCallCount(), 1);
   assert.deepEqual(harness.getPreparationRequests(), []);
   assert.equal(harness.getCapturedViewModel(), null);
-  assert.deepEqual(harness.notifications, ['renderer.text_extraction.alerts.precondition_blocked']);
+  assert.deepEqual(harness.toasts, [['renderer.text_extraction.alerts.precondition_blocked', 'long']]);
+  assert.deepEqual(harness.notifications, []);
 });
 
 test('planning prompt failure is reported for batch and single-file split', async () => {
@@ -1403,8 +1409,8 @@ test('batch start validation blocks OCR routes before execution when Google OCR 
   assert.equal(canStart, false);
   assert.equal(harness.getOcrAvailabilityCallCount(), 1);
   assert.deepEqual(
-    harness.notifications,
-    ['renderer.text_extraction.alerts.ocr.batch_ocr.activation_required']
+    harness.toasts,
+    [['renderer.text_extraction.alerts.ocr.batch_ocr.activation_required', 'long']]
   );
 });
 
@@ -1423,7 +1429,9 @@ test('batch OCR preflight blocks all seven categories and selects their localize
     const harness = createHarness({ preparationsByPath, ocrAvailabilityResult: { ok: true, available: false, code } });
     await harness.batchFlow.startFromSelectedFiles({ filePaths: ['scan.pdf'], source: 'test', actionId: 'ocr-preflight' });
     assert.equal(await harness.getCapturedController().validateStart(), false, code);
-    assert.deepEqual(harness.notifications, [`renderer.text_extraction.alerts.ocr.batch_ocr.${suffix}`]);
+    const key = `renderer.text_extraction.alerts.ocr.batch_ocr.${suffix}`;
+    assert.deepEqual(harness.notifications, suffix === 'unavailable' ? [key] : []);
+    assert.deepEqual(harness.toasts, suffix === 'unavailable' ? [] : [[key, 'long']]);
     assert.equal(harness.getExecutePreparedTextExtractionCallCount(), 0);
   }
 });
@@ -1433,7 +1441,9 @@ test('batch session acquisition failures notify once and do not execute', async 
   for (const [code, alert] of [['ALREADY_ACTIVE', 'operation_in_progress'], ['SESSION_FAILED', 'execution_error']]) {
     const harness = createHarness({ preparationsByPath, promptBatchPlanResult: { action: 'start' }, processingSessionEnterResult: { ok: false, code } });
     await harness.batchFlow.startFromSelectedFiles({ filePaths: ['first.pdf'], source: 'test', actionId: 'session' });
-    assert.deepEqual(harness.notifications, [`renderer.text_extraction.alerts.${alert}`]);
+    const key = `renderer.text_extraction.alerts.${alert}`;
+    assert.deepEqual(harness.notifications, code === 'ALREADY_ACTIVE' ? [] : [key]);
+    assert.deepEqual(harness.toasts, code === 'ALREADY_ACTIVE' ? [[key, 'long']] : []);
     assert.equal(harness.getEnterTextExtractionProcessingSessionCallCount(), 1);
     assert.equal(harness.getExecutePreparedTextExtractionCallCount(), 0);
   }
@@ -1796,7 +1806,7 @@ test('batch resolves each snapshot save at the unit boundary and continues after
   assert.deepEqual(harness.getResolverWarnings(), []);
 });
 
-test('batch final report resolves folder opening on each action and preserves failure handling', async () => {
+test('batch final report receives the folder operation outcome from a fresh bridge lookup', async () => {
   const harness = createHarness({
     preparationsByPath: {
       'first.txt': createPreparation({ fileName: 'first.txt', chosenRoute: 'native', fileKind: 'txt' }),
@@ -1817,25 +1827,24 @@ test('batch final report resolves folder opening on each action and preserves fa
     opened += 1;
     return { ok: true };
   };
-  await openFolder();
+  assert.equal((await openFolder()).ok, true);
   provider.openCurrentTextSnapshotsFolder = () => ({ ok: false, code: 'OPEN_FAILED' });
-  await openFolder();
+  assert.equal((await openFolder()).code, 'OPEN_FAILED');
   provider.openCurrentTextSnapshotsFolder = () => Promise.reject(new Error('folder open failed'));
-  await openFolder();
+  await assert.rejects(openFolder, /folder open failed/);
   delete provider.openCurrentTextSnapshotsFolder;
-  await openFolder();
-  await openFolder();
+  assert.equal((await openFolder()).code, 'METHOD_UNAVAILABLE');
+  assert.equal((await openFolder()).code, 'METHOD_UNAVAILABLE');
 
   assert.equal(opened, 1);
   assert.equal(harness.getSnapshotResolverCalls().length, 5);
   assert.ok(harness.getSnapshotResolverCalls().every((call) => call.methodName === 'openCurrentTextSnapshotsFolder' && !call.options.unavailableWarningKey));
   assert.deepEqual(harness.getResolverWarnings(), [
-    'openCurrentTextSnapshotsFolder failed (ignored): method unavailable.',
-    'openCurrentTextSnapshotsFolder failed (ignored): method unavailable.',
+    'openCurrentTextSnapshotsFolder unavailable; folder request skipped.',
+    'openCurrentTextSnapshotsFolder unavailable; folder request skipped.',
   ]);
-  assert.equal(harness.getWarnLogs().filter(([message]) => message === 'openCurrentTextSnapshotsFolder failed (ignored):').length, 2);
-  assert.equal(harness.getWarnLogs().filter(([message]) => message === 'openCurrentTextSnapshotsFolder failed (ignored): method unavailable.').length, 0);
   assert.deepEqual(harness.notifications, []);
+  assert.deepEqual(harness.toasts, []);
   assert.ok(harness.getCapturedFinalReport());
 });
 

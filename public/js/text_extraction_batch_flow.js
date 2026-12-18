@@ -905,13 +905,16 @@
   }
 
   function resolvePreconditionFailure(preconditions) {
-    if (!preconditions || preconditions.ok === false) {
+    if (!preconditions || preconditions.ok !== true || typeof preconditions.canStart !== 'boolean') {
       log.error('Batch precondition check failed:', preconditions);
       if (!isTerminationAttempt()) window.Notify.alert('renderer.text_extraction.alerts.precondition_error');
       return true;
     }
     if (!preconditions.canStart) {
-      if (!isTerminationAttempt()) window.Notify.alert(preconditions.guidanceKey || 'renderer.text_extraction.alerts.precondition_blocked');
+      if (!isTerminationAttempt()) window.Notify.toast(
+        preconditions.guidanceKey || 'renderer.text_extraction.alerts.precondition_blocked',
+        { duration: 'long' },
+      );
       return true;
     }
     return false;
@@ -964,7 +967,15 @@
           code: availabilityResult && availabilityResult.code ? availabilityResult.code : '',
           state: availabilityResult && availabilityResult.state ? availabilityResult.state : '',
         });
-        if (canContinue() && !isTerminationAttempt()) window.Notify.alert(mapBatchOcrBlockedAlertKey(availabilityResult));
+        if (canContinue() && !isTerminationAttempt()) {
+          if (availabilityResult?.ok !== true || availabilityResult.available !== false) {
+            window.Notify.alert('renderer.text_extraction.alerts.start_error');
+          } else {
+            const key = mapBatchOcrBlockedAlertKey(availabilityResult);
+            if (key === 'renderer.text_extraction.alerts.ocr.batch_ocr.unavailable') window.Notify.alert(key);
+            else window.Notify.toast(key, { duration: 'long' });
+          }
+        }
         return false;
       }
       if (!canContinue()) return false;
@@ -1522,9 +1533,13 @@
       if (!sessionEnterThrew) {
         log.error('Batch processing session start failed:', sessionEnterResult);
       }
-      if (!isTerminationAttempt()) window.Notify.alert(sessionEnterResult && sessionEnterResult.code === 'ALREADY_ACTIVE'
-        ? 'renderer.text_extraction.alerts.operation_in_progress'
-        : 'renderer.text_extraction.alerts.execution_error');
+      if (!isTerminationAttempt()) {
+        if (sessionEnterResult?.code === 'ALREADY_ACTIVE') {
+          window.Notify.toast('renderer.text_extraction.alerts.operation_in_progress', { duration: 'long' });
+        } else {
+          window.Notify.alert('renderer.text_extraction.alerts.execution_error');
+        }
+      }
       return;
     }
 
@@ -1839,47 +1854,24 @@
       syncMainInteractionLockUi();
       return;
     }
-    const openSnapshotsFolder = async () => {
-      const openCurrentTextSnapshotsFolder = getOptionalElectronMethod('openCurrentTextSnapshotsFolder', {
-        unavailableMessage: 'openCurrentTextSnapshotsFolder failed (ignored): method unavailable.',
-      });
-      if (!openCurrentTextSnapshotsFolder) {
-        return;
-      }
-      try {
-        const result = await openCurrentTextSnapshotsFolder();
-        if (!result || result.ok !== true) {
-          log.warn('openCurrentTextSnapshotsFolder failed (ignored):', result);
-        }
-      } catch (error) {
-        log.warn('openCurrentTextSnapshotsFolder failed (ignored):', error);
-      }
-    };
-
     try {
       const finalReportPrompt = window.Notify.promptTextExtractionBatchFinalReport({
         report: finalReport,
         elapsedValueText: textExtractionStatusUi.getFinalElapsedValueText(),
-        onRevealGeneratedPdf: async (artifactPath) => {
+        onRevealGeneratedPdf: (artifactPath) => {
           const revealTextExtractionGeneratedPdf = getOptionalElectronMethod('revealTextExtractionGeneratedPdf', {
             unavailableMessage: 'revealTextExtractionGeneratedPdf unavailable; reveal action disabled.',
           });
-          if (!revealTextExtractionGeneratedPdf) {
-            if (!isTerminationAttempt()) window.Notify.alert('renderer.text_extraction.alerts.generated_pdf_reveal_failed');
-            return;
-          }
-          try {
-            const revealResult = await revealTextExtractionGeneratedPdf({ artifactPath });
-            if (!revealResult || revealResult.ok !== true) {
-              log.warn('revealTextExtractionGeneratedPdf failed (ignored):', revealResult);
-              if (!isTerminationAttempt()) window.Notify.alert('renderer.text_extraction.alerts.generated_pdf_reveal_failed');
-            }
-          } catch (error) {
-            log.warn('revealTextExtractionGeneratedPdf failed (ignored):', error);
-            if (!isTerminationAttempt()) window.Notify.alert('renderer.text_extraction.alerts.generated_pdf_reveal_failed');
-          }
+          if (!revealTextExtractionGeneratedPdf) return { ok: false, code: 'METHOD_UNAVAILABLE' };
+          return revealTextExtractionGeneratedPdf({ artifactPath });
         },
-        onOpenSnapshotsFolder: openSnapshotsFolder,
+        onOpenSnapshotsFolder: () => {
+          const openFolder = getOptionalElectronMethod('openCurrentTextSnapshotsFolder', {
+            unavailableMessage: 'openCurrentTextSnapshotsFolder unavailable; folder request skipped.',
+          });
+          if (!openFolder) return { ok: false, code: 'METHOD_UNAVAILABLE' };
+          return openFolder();
+        },
       });
       textExtractionStatusUi.endAbortFinalization();
       syncMainInteractionLockUi();

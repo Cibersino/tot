@@ -113,8 +113,8 @@ function createHarness({ missingElementIds = [] } = {}) {
           initialFocus.focus();
         },
         deactivateModalFocus() {},
-        alert(key) {
-          notifiedKeys.push(key);
+        toast(key, { duration }) {
+          notifiedKeys.push([key, duration]);
         },
         registerCustomPrompt(name, handler) {
           registeredPromptNames.push(name);
@@ -136,6 +136,7 @@ function createHarness({ missingElementIds = [] } = {}) {
           return Math.min(numeric, Number(maxRepeat) || 1);
         },
       },
+      TextExtractionEntry: { isTerminationAttempt: () => false },
       getLogger() {
         return {
           debug() {},
@@ -298,7 +299,7 @@ test('apply modal keeps the retained PDF reveal action available and reports its
   await flushMicrotasks();
 
   assert.deepEqual(harness.notifiedKeys, [
-    'renderer.text_extraction.alerts.generated_pdf_reveal_failed',
+    ['renderer.text_extraction.alerts.generated_pdf_reveal_failed', 'long'],
   ]);
 
   harness.elements.textExtractionApplyModalCancel.dispatch('click');

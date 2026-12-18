@@ -172,14 +172,15 @@ function createHarness({ missingElementIds = [] } = {}) {
           initialFocus.focus();
         },
         deactivateModalFocus() {},
-        alert(key) {
-          notifiedKeys.push(key);
+        toast(key, { duration }) {
+          notifiedKeys.push([key, duration]);
         },
         registerCustomPrompt(name, handler) {
           registeredPromptNames.push(name);
           this[name] = handler;
         },
       },
+      TextExtractionEntry: { isTerminationAttempt: () => false },
       getLogger() {
         return {
           debug(...args) {
@@ -498,7 +499,7 @@ test('single-file heavy PDF modal prevents concurrent reveals and allows retry a
   await flushMicrotasks();
 
   assert.deepEqual(harness.notifiedKeys, [
-    'renderer.text_extraction.alerts.generated_pdf_reveal_failed',
+    ['renderer.text_extraction.alerts.generated_pdf_reveal_failed', 'long'],
   ]);
   assert.deepEqual(
     harness.loggerCalls

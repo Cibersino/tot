@@ -3109,3 +3109,39 @@ test('clipboard limit feedback and presentation failure do not change the applic
     assert.ok(harness.errors.some(([message]) => /application notice failed/.test(message)));
   }
 });
+
+test('extraction abort presents acceptance after the pending state and preserves silent NOT_ACTIVE reconciliation', async () => {
+  const accepted = { ok: true, state: { active: true } };
+  const notActive = { ok: false, code: 'NOT_ACTIVE', state: { active: false } };
+  for (const [result, terminating, expected] of [
+    [accepted, false, [['renderer.text_extraction.alerts.cancellation_requested', 'short']]],
+    [accepted, true, []],
+    [notActive, false, []],
+    [{ ok: false, code: 'ABORT_FAILED' }, false, [['renderer.text_extraction.alerts.abort_error', 'alert']]],
+  ]) {
+    let pending = false;
+    const notices = [];
+    const importedState = [];
+    const harness = await createRendererHarness({
+      electronMethodOverrides: { requestTextExtractionAbort: async () => result },
+      statusUiOverrides: {
+        beginAbortFinalization() { pending = true; },
+        applyProcessingModeState(state, options) {
+          if (options?.source?.startsWith('abort_')) importedState.push(state);
+        },
+      },
+      textExtractionEntryOverrides: { isTerminationAttempt: () => terminating },
+      notifyOverrides: {
+        toast(key, { duration = 'short' } = {}) {
+          assert.equal(pending, true);
+          notices.push([key, duration]);
+        },
+        alert(key) { notices.push([key, 'alert']); },
+      },
+    });
+    await harness.selectorActions.onTextExtractionAbort();
+    assert.equal(pending, result.ok);
+    assert.deepEqual(notices, expected);
+    assert.deepEqual(importedState, result.state ? [result.state] : []);
+  }
+});

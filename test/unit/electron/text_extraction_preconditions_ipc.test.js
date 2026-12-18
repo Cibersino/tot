@@ -72,8 +72,26 @@ test('text extraction preconditions reject when the text time calculator window 
     assert.equal(result.ok, true);
     assert.equal(result.canStart, false);
     assert.deepEqual(result.reasons, ['secondary_windows_open']);
+    assert.equal(result.guidanceKey, 'renderer.text_extraction.alerts.precondition_windows_open');
     assert.deepEqual(result.detailsSafeForLogs.openSecondaryWindowIds, ['text_time_calculator']);
   } finally {
     harness.restore();
+  }
+});
+
+test('extraction preconditions distinguish the running stopwatch from both barriers', async () => {
+  for (const isOpen of [false, true]) {
+    const harness = createHarness({
+      openSecondaryWindows: [{ id: 'editor', isOpen }],
+      stopwatchRunning: true,
+    });
+    try {
+      const result = await harness.ipcMain.invoke('text-extraction-check-preconditions', harness.senderEvent);
+      assert.equal(result.canStart, false);
+      assert.deepEqual(result.reasons, isOpen ? ['secondary_windows_open', 'stopwatch_running'] : ['stopwatch_running']);
+      assert.equal(result.guidanceKey, `renderer.text_extraction.alerts.${isOpen ? 'precondition_blocked' : 'precondition_stopwatch_running'}`);
+    } finally {
+      harness.restore();
+    }
   }
 });

@@ -461,7 +461,6 @@
 
     return new Promise((resolve) => {
       let settled = false;
-      let dismissedForTermination = false;
       // A refresh replaces report-body nodes, so return body focus to a stable control.
       const refreshModalTranslations = () => {
         const scrollTop = typeof panel.scrollTop === 'number' ? panel.scrollTop : 0;
@@ -479,7 +478,7 @@
         btnClose.removeEventListener('click', onOk);
         backdrop.removeEventListener('click', onOk);
         window.removeEventListener('keydown', onWindowKeyDown);
-        window.removeEventListener('text-extraction-termination-attempt', onTermination);
+        window.removeEventListener('text-extraction-termination-attempt', onOk);
         modal.setAttribute('aria-hidden', 'true');
         window.Notify.deactivateModalFocus(modal);
       };
@@ -492,44 +491,50 @@
         resolve();
       };
 
+      const openReportResource = async (action, request, noticeKey, ...args) => {
+        try {
+          if (typeof request !== 'function') throw new Error('Report resource callback unavailable');
+          const result = await request(...args);
+          if (result?.ok === true) return;
+          log.warn('Batch report resource request did not succeed:', action, result);
+        } catch (error) {
+          log.error('Batch report resource request failed:', action, error);
+        }
+        if (!window.TextExtractionEntry.isTerminationAttempt()) {
+          window.Notify.toast(noticeKey, { duration: 'long' });
+        }
+      };
+
       // Delegate because renderModalCopy replaces report-body nodes.
-      const onBodyClick = async (event) => {
+      const onBodyClick = (event) => {
         const target = event.target && event.target.closest ? event.target.closest('[data-action="reveal-generated-pdf"]') : null;
         if (!target) return;
-        if (typeof onRevealGeneratedPdf !== 'function') {
-          log.warn('Generated PDF reveal action ignored: onRevealGeneratedPdf unavailable.');
-          return;
-        }
-        try {
-          await onRevealGeneratedPdf(target.getAttribute('data-artifact-path') || '');
-        } catch (error) {
-          log.error('Generated PDF reveal failed (ignored):', error);
-          if (!dismissedForTermination || !window.TextExtractionEntry.isTerminationAttempt()) window.Notify.alert('renderer.text_extraction.alerts.generated_pdf_reveal_failed');
-        }
+        return openReportResource(
+          'reveal generated PDF',
+          onRevealGeneratedPdf,
+          'renderer.text_extraction.alerts.generated_pdf_reveal_failed',
+          target.getAttribute('data-artifact-path') || '',
+        );
       };
       const onCopy = async () => {
+        let copied = false;
         try {
           await copyReportText(reportText);
+          copied = true;
         } catch (error) {
-          log.error('Batch report copy failed (ignored):', error);
+          log.error('Batch report copy failed:', error);
+        }
+        if (!window.TextExtractionEntry.isTerminationAttempt()) {
+          if (copied) window.Notify.toast('renderer.text_extraction.alerts.batch_report_copied');
+          else window.Notify.toast('renderer.text_extraction.alerts.batch_report_copy_failed', { duration: 'long' });
         }
       };
-      const onOpenSnapshots = async () => {
-        if (typeof onOpenSnapshotsFolder !== 'function') {
-          log.warn('Open snapshots folder action ignored: onOpenSnapshotsFolder unavailable.');
-          return;
-        }
-        try {
-          await onOpenSnapshotsFolder();
-        } catch (error) {
-          log.error('Open snapshots folder failed (ignored):', error);
-        }
-      };
+      const onOpenSnapshots = () => openReportResource(
+        'open snapshots folder',
+        onOpenSnapshotsFolder,
+        'renderer.text_extraction.alerts.batch_snapshot_folder_failed',
+      );
       const onOk = () => finish();
-      const onTermination = () => {
-        dismissedForTermination = true;
-        onOk();
-      };
       const onWindowKeyDown = (event) => {
         if (modal.getAttribute('aria-hidden') !== 'false') return;
         if (!window.Notify.claimModalEscape(event, modal)) return;
@@ -543,7 +548,7 @@
       btnClose.addEventListener('click', onOk);
       backdrop.addEventListener('click', onOk);
       window.addEventListener('keydown', onWindowKeyDown);
-      window.addEventListener('text-extraction-termination-attempt', onTermination);
+      window.addEventListener('text-extraction-termination-attempt', onOk);
       activePromptTranslations = refreshModalTranslations;
 
       modal.setAttribute('aria-hidden', 'false');

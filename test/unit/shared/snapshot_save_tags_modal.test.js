@@ -744,9 +744,9 @@ test('snapshot tag prompt cancels without a mutation baseline after a non-ok pre
   assert.equal(await harness.promptManager({ initialPreferences: null }), null);
   assert.deepEqual(harness.getSavedPreferences(), []);
   assert.deepEqual(harness.notifications, [
-    'renderer.snapshots.alerts.catalog_update_error',
-    'renderer.snapshots.alerts.catalog_update_error',
-    'renderer.snapshots.alerts.catalog_update_error',
+    'renderer.snapshots.alerts.catalog_load_error',
+    'renderer.snapshots.alerts.catalog_load_error',
+    'renderer.snapshots.alerts.catalog_load_error',
   ]);
 });
 
@@ -766,8 +766,8 @@ test('missing snapshot-tag preference bridge cancels each prompt without fabrica
   assert.equal(bridgeWarnings.length, 2);
   assert.deepEqual(harness.getSavedPreferences(), []);
   assert.deepEqual(harness.notifications, [
-    'renderer.snapshots.alerts.catalog_update_error',
-    'renderer.snapshots.alerts.catalog_update_error',
+    'renderer.snapshots.alerts.catalog_load_error',
+    'renderer.snapshots.alerts.catalog_load_error',
   ]);
 });
 

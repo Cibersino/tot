@@ -9,8 +9,10 @@ const vm = require('node:vm');
 function createHarness({
   activationResult = null,
   retriedPreparationRun = null,
+  onToast,
 } = {}) {
   const notifications = [];
+  const toasts = [];
   let activationCallCount = 0;
   let retryPrepareCallCount = 0;
 
@@ -19,6 +21,10 @@ function createHarness({
       Notify: {
         alert(key) {
           notifications.push(key);
+        },
+        toast(key, { duration }) {
+          toasts.push([key, duration]);
+          onToast?.();
         },
       },
       getLogger() {
@@ -57,6 +63,7 @@ function createHarness({
   return {
     recovery,
     notifications,
+    toasts,
     getActivationCallCount() {
       return activationCallCount;
     },
@@ -102,13 +109,26 @@ test('OCR activation recovery reuses the shared flow, notifies success, and retr
     routePreference: 'ocr',
   });
 
-  assert.deepEqual(harness.notifications, [
-    'renderer.text_extraction.alerts.ocr.activation_success',
+  assert.deepEqual(harness.toasts, [
+    ['renderer.text_extraction.alerts.ocr.activation_success', 'long'],
   ]);
   assert.equal(harness.getActivationCallCount(), 1);
   assert.equal(harness.getRetryPrepareCallCount(), 1);
   assert.equal(result.handled, false);
   assert.ok(result.preparationRun);
+});
+
+test('OCR recovery still retries preparation when its success toast cannot be requested', async () => {
+  const harness = createHarness({ onToast() { throw new Error('message resolution failed'); } });
+  const result = await harness.recovery.recoverAfterSetupFailure({
+    preparation: buildRecoverablePreparation(),
+    retryPrepare: harness.getRetryPrepare(),
+    getOptionalElectronMethod() { return null; },
+    routePreference: 'ocr',
+  });
+  assert.equal(harness.getRetryPrepareCallCount(), 1);
+  assert.ok(result.preparationRun);
+  assert.deepEqual(harness.notifications, []);
 });
 
 test('OCR activation recovery keeps bridge-unavailable as a non-handled fallback', async () => {

@@ -104,7 +104,8 @@
   const SNAPSHOT_SOURCE_COMMENT_LABEL_KEY = 'renderer.snapshots.labels.source_comment';
   const SNAPSHOT_NAME_PLACEHOLDER_KEY = 'renderer.snapshots.placeholders.name';
   const SNAPSHOT_SOURCE_COMMENT_PLACEHOLDER_KEY = 'renderer.snapshots.placeholders.source_comment';
-  const MANAGER_UNAVAILABLE_ALERT_KEY = 'renderer.snapshots.alerts.catalog_update_error';
+  const CATALOG_LOAD_ERROR_KEY = 'renderer.snapshots.alerts.catalog_load_error';
+  const CATALOG_UPDATE_ERROR_KEY = 'renderer.snapshots.alerts.catalog_update_error';
 
   const FIELD_DEFS = [
     {
@@ -281,7 +282,7 @@
       log.warn(
         'Snapshot-tag preference bridge unavailable; snapshot-tag prompt cancelled.'
       );
-      if (canPresentSnapshot(options) && !suppressExtractionCommunication(options)) window.Notify.alert(MANAGER_UNAVAILABLE_ALERT_KEY);
+      if (canPresentSnapshot(options) && !suppressExtractionCommunication(options)) window.Notify.alert(CATALOG_LOAD_ERROR_KEY);
       return null;
     }
 
@@ -295,7 +296,7 @@
       log.error('Snapshot-tag preferences load failed; snapshot-tag prompt cancelled:', error);
     }
 
-    if (canPresentSnapshot(options) && !suppressExtractionCommunication(options)) window.Notify.alert(MANAGER_UNAVAILABLE_ALERT_KEY);
+    if (canPresentSnapshot(options) && !suppressExtractionCommunication(options)) window.Notify.alert(CATALOG_LOAD_ERROR_KEY);
     return null;
   }
 
@@ -304,7 +305,7 @@
       log.warn(
         'Snapshot-tag preference bridge unavailable; cannot persist snapshot-tag preferences.'
       );
-      if (!suppressExtractionCommunication(options)) window.Notify.alert(MANAGER_UNAVAILABLE_ALERT_KEY);
+      if (!suppressExtractionCommunication(options)) window.Notify.alert(CATALOG_UPDATE_ERROR_KEY);
       return null;
     }
 
@@ -318,7 +319,7 @@
       log.error('Snapshot-tag preferences save failed:', error);
     }
 
-    if (!suppressExtractionCommunication(options)) window.Notify.alert(MANAGER_UNAVAILABLE_ALERT_KEY);
+    if (!suppressExtractionCommunication(options)) window.Notify.alert(CATALOG_UPDATE_ERROR_KEY);
     return null;
   }
 

@@ -191,7 +191,6 @@
 
     return await new Promise((resolve) => {
       let settled = false;
-      let dismissedForTermination = false;
 
       const cleanup = () => {
         activePromptTranslations = null;
@@ -205,7 +204,7 @@
         repeatInput.removeEventListener('blur', onRepeatBlur);
         repeatInput.removeEventListener('keydown', onRepeatKeyDown);
         window.removeEventListener('keydown', onWindowKeyDown);
-        window.removeEventListener('text-extraction-termination-attempt', onTermination);
+        window.removeEventListener('text-extraction-termination-attempt', onCancel);
         modal.setAttribute('aria-hidden', 'true');
         window.Notify.deactivateModalFocus(modal);
       };
@@ -233,10 +232,6 @@
         finish(resolveChoice('append'));
       };
       const onCancel = () => finish(null);
-      const onTermination = () => {
-        dismissedForTermination = true;
-        onCancel();
-      };
       const onRepeatInput = () => {
         updateRepeatInvalidState(repeatInput.value, safeMaxRepeat);
       };
@@ -249,19 +244,21 @@
         event.preventDefault();
         repeatInput.blur();
       };
-      // Reveal completion and failure reporting are independent of prompt settlement. A late completion may re-enable the shared button, but each prompt's revealPending guard prevents duplicate requests during its own reveal.
       const onRevealSavedPdf = async () => {
         if (!canRevealGeneratedPdf || revealPending) return;
         revealPending = true;
         btnRevealSavedPdf.disabled = true;
         try {
           await onRevealGeneratedPdf();
+          return;
         } catch (error) {
           log.error('Reveal saved generated PDF failed:', error);
-          if (!dismissedForTermination || !window.TextExtractionEntry.isTerminationAttempt()) window.Notify.alert('renderer.text_extraction.alerts.generated_pdf_reveal_failed');
         } finally {
           revealPending = false;
-          btnRevealSavedPdf.disabled = false;
+          if (!settled) btnRevealSavedPdf.disabled = false;
+        }
+        if (!window.TextExtractionEntry.isTerminationAttempt()) {
+          window.Notify.toast('renderer.text_extraction.alerts.generated_pdf_reveal_failed', { duration: 'long' });
         }
       };
       const onWindowKeyDown = (ev) => {
@@ -280,7 +277,7 @@
       repeatInput.addEventListener('blur', onRepeatBlur);
       repeatInput.addEventListener('keydown', onRepeatKeyDown);
       window.addEventListener('keydown', onWindowKeyDown);
-      window.addEventListener('text-extraction-termination-attempt', onTermination);
+      window.addEventListener('text-extraction-termination-attempt', onCancel);
       activePromptTranslations = renderModalCopy;
 
       modal.setAttribute('aria-hidden', 'false');

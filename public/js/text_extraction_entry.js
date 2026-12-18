@@ -209,6 +209,21 @@
       : fallbackKey;
   }
 
+  const LONG_PREPARATION_NOTICE_KEYS = new Set([
+    'renderer.text_extraction.alerts.unsupported_format',
+    'renderer.text_extraction.alerts.unreadable_or_corrupt',
+    'renderer.text_extraction.alerts.pdf.encrypted_or_password_protected',
+    'renderer.text_extraction.alerts.pdf.page_count_unavailable',
+    'renderer.text_extraction.alerts.pdf.page_selection_invalid',
+  ]);
+
+  function reportPreparationRejection(result) {
+    if (terminationAttempt) return;
+    const key = resolvePrimaryAlertKey(result, 'renderer.text_extraction.alerts.prepare_error');
+    if (LONG_PREPARATION_NOTICE_KEYS.has(key)) window.Notify.toast(key, { duration: 'long' });
+    else window.Notify.alert(key);
+  }
+
   function hasOwn(resultLike, key) {
     return !!resultLike && Object.prototype.hasOwnProperty.call(resultLike, key);
   }
@@ -267,6 +282,19 @@
       fileName,
       artifactPath,
     };
+  }
+
+  async function revealRetainedGeneratedPdf(artifactPath) {
+    const reveal = getOptionalElectronMethod('revealTextExtractionGeneratedPdf', {
+      unavailableMessage: 'revealTextExtractionGeneratedPdf unavailable; retained generated PDF reveal action unavailable.',
+    });
+    if (!reveal) throw new Error('revealTextExtractionGeneratedPdf unavailable');
+    const result = await reveal({ artifactPath });
+    if (result?.ok !== true) {
+      const error = new Error('text extraction generated PDF reveal failed');
+      error.revealResult = result;
+      throw error;
+    }
   }
 
   function consumeRecoveryPreparationState({
@@ -354,7 +382,7 @@
     if (logMessage) {
       log.error(logMessage, preparation);
     }
-    if (!terminationAttempt) window.Notify.alert(resolvePrimaryAlertKey(preparation, 'renderer.text_extraction.alerts.prepare_error'));
+    reportPreparationRejection(preparation);
   }
 
   function completeAbortFinalization({
@@ -366,8 +394,8 @@
     }
     textExtractionStatusUi.endAbortFinalization();
     syncMainInteractionLockUi();
-    if (notifyCompletion) {
-      if (!terminationAttempt) window.Notify.alert('renderer.text_extraction.alerts.cancellation_complete');
+    if (notifyCompletion && !terminationAttempt) {
+      window.Notify.toast('renderer.text_extraction.alerts.cancellation_complete', { duration: 'long' });
     }
     return true;
   }
@@ -381,14 +409,24 @@
       return false;
     }
 
-    const preconditions = await checkTextExtractionPreconditions();
-    if (!preconditions || preconditions.ok === false) {
+    let preconditions;
+    try {
+      preconditions = await checkTextExtractionPreconditions();
+    } catch (error) {
+      log.error('text extraction precondition request failed:', error);
+      if (!terminationAttempt) window.Notify.alert('renderer.text_extraction.alerts.precondition_error');
+      return false;
+    }
+    if (!preconditions || preconditions.ok !== true || typeof preconditions.canStart !== 'boolean') {
       log.error('text extraction precondition check failed:', preconditions);
       if (!terminationAttempt) window.Notify.alert('renderer.text_extraction.alerts.precondition_error');
       return false;
     }
     if (!preconditions.canStart) {
-      if (!terminationAttempt) window.Notify.alert(preconditions.guidanceKey || 'renderer.text_extraction.alerts.precondition_blocked');
+      if (!terminationAttempt) window.Notify.toast(
+        preconditions.guidanceKey || 'renderer.text_extraction.alerts.precondition_blocked',
+        { duration: 'long' },
+      );
       return false;
     }
     return true;
@@ -492,7 +530,7 @@
       if (terminationAdmitted) return;
       if (inspection.isPdf === true && inspection.error) {
         log.warn('text extraction PDF inspect failed:', inspection.error);
-        if (!terminationAttempt) window.Notify.alert(inspection.primaryAlertKey || 'renderer.text_extraction.alerts.prepare_error');
+        reportPreparationRejection(inspection);
         return;
       }
 
@@ -733,9 +771,16 @@
           textExtractionStatusUi.applyProcessingModeState(execution.state, { source: 'execute_already_active' });
         }
         log.error('text extraction execution IPC failed:', execution);
-        if (!terminationAttempt) window.Notify.alert(execution && execution.code === 'ALREADY_ACTIVE'
-          ? 'renderer.text_extraction.alerts.operation_in_progress'
-          : resolvePrimaryAlertKey(execution, 'renderer.text_extraction.alerts.execution_error'));
+        if (!terminationAttempt) {
+          const key = resolvePrimaryAlertKey(execution, 'renderer.text_extraction.alerts.execution_error');
+          if (execution?.code === 'ALREADY_ACTIVE') {
+            window.Notify.toast('renderer.text_extraction.alerts.operation_in_progress', { duration: 'long' });
+          } else if (execution?.code === 'PREPARED_ID_INVALID') {
+            window.Notify.toast('renderer.text_extraction.alerts.prepare_invalid', { duration: 'long' });
+          } else {
+            window.Notify.alert(key);
+          }
+        }
         return;
       }
 
@@ -803,20 +848,7 @@
             canUseNative: getPreparationRouteOptions(preparation).includes('native'),
             retainedGeneratedPdf,
             onRevealGeneratedPdf: retainedGeneratedPdf
-              ? async () => {
-                const revealTextExtractionGeneratedPdf = getOptionalElectronMethod('revealTextExtractionGeneratedPdf', {
-                  unavailableMessage: 'revealTextExtractionGeneratedPdf unavailable; retained generated PDF reveal action disabled.',
-                });
-                if (!revealTextExtractionGeneratedPdf) {
-                  throw new Error('revealTextExtractionGeneratedPdf unavailable');
-                }
-                const revealResult = await revealTextExtractionGeneratedPdf({
-                  artifactPath: retainedGeneratedPdf.artifactPath,
-                });
-                if (!revealResult || revealResult.ok !== true) {
-                  throw new Error('reveal generated PDF failed');
-                }
-              }
+              ? () => revealRetainedGeneratedPdf(retainedGeneratedPdf.artifactPath)
               : null,
           });
         } catch (error) {
@@ -894,22 +926,7 @@
               ? { fileName: retainedGeneratedPdf.fileName }
               : null,
             onRevealGeneratedPdf: retainedGeneratedPdf
-              ? async () => {
-                const revealTextExtractionGeneratedPdf = getOptionalElectronMethod('revealTextExtractionGeneratedPdf', {
-                  unavailableMessage: 'revealTextExtractionGeneratedPdf unavailable; retained generated PDF reveal action unavailable.'
-                });
-                if (!revealTextExtractionGeneratedPdf) {
-                  throw new Error('revealTextExtractionGeneratedPdf unavailable');
-                }
-                const revealResult = await revealTextExtractionGeneratedPdf({
-                  artifactPath: retainedGeneratedPdf.artifactPath,
-                });
-                if (!revealResult || revealResult.ok !== true) {
-                  const error = new Error('text extraction generated PDF reveal failed');
-                  error.revealResult = revealResult;
-                  throw error;
-                }
-              }
+              ? () => revealRetainedGeneratedPdf(retainedGeneratedPdf.artifactPath)
               : null,
           });
         } catch (error) {
@@ -1049,16 +1066,18 @@
         const openTextExtractionPicker = getOptionalElectronMethod('openTextExtractionPicker', {
           unavailableMessage: 'openTextExtractionPicker unavailable; text extraction entrypoint skipped.'
         });
-        if (!openTextExtractionPicker) {
-          if (!terminationAttempt) window.Notify.alert('renderer.text_extraction.alerts.start_error');
-          return;
+        let picker;
+        if (openTextExtractionPicker) {
+          try {
+            picker = await openTextExtractionPicker();
+            if (picker?.ok !== true) log.error('text extraction picker failed:', picker);
+          } catch (error) {
+            log.error('text extraction picker request failed:', error);
+          }
         }
-
-        const picker = await openTextExtractionPicker();
         if (terminationAdmitted) return;
-        if (!picker || picker.ok === false) {
-          log.error('text extraction picker failed:', picker && picker.error ? picker.error : picker);
-          if (!terminationAttempt) window.Notify.alert('renderer.text_extraction.alerts.start_error');
+        if (!picker || picker.ok !== true) {
+          if (!terminationAttempt) window.Notify.toast('renderer.text_extraction.alerts.picker_error', { duration: 'long' });
           return;
         }
         if (picker.canceled) return;
@@ -1109,7 +1128,7 @@
       const filePaths = await resolveDroppedFilePaths(files);
       if (terminationAdmitted) return;
       if (!filePaths.length) {
-        if (!terminationAttempt) window.Notify.alert('renderer.text_extraction.alerts.drop_invalid_file');
+        if (!terminationAttempt) window.Notify.toast('renderer.text_extraction.alerts.drop_invalid_file');
         return;
       }
       await runFromFilePaths({

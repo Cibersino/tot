@@ -69,13 +69,19 @@ function buildBlockedResult({ openSecondaryWindows, stopwatchRunning }) {
   const reasons = [];
   if (openSecondaryWindows.length > 0) reasons.push('secondary_windows_open');
   if (stopwatchRunning) reasons.push('stopwatch_running');
+  let guidanceKey = 'renderer.text_extraction.alerts.precondition_blocked';
+  if (reasons.length === 1) {
+    guidanceKey = openSecondaryWindows.length > 0
+      ? 'renderer.text_extraction.alerts.precondition_windows_open'
+      : 'renderer.text_extraction.alerts.precondition_stopwatch_running';
+  }
 
   return {
     ok: true,
     canStart: false,
     state: 'precondition_rejected',
     reasons,
-    guidanceKey: 'renderer.text_extraction.alerts.precondition_blocked',
+    guidanceKey,
     detailsSafeForLogs: {
       openSecondaryWindowIds: openSecondaryWindows.map((w) => w.id),
       openSecondaryWindowCount: openSecondaryWindows.length,

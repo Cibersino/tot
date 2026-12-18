@@ -2155,8 +2155,18 @@ Estados de revisión recomendados:
         "precondition_blocked": {
           "es": "Para iniciar la extracción, cierra todas las ventanas secundarias y detén el cronómetro.",
           "en": "To start text extraction, close all secondary windows and stop the stopwatch."
-          // [PROPÓSITO] Alerta de bloqueo preventivo antes de iniciar extracción por ventanas secundarias abiertas o cronómetro no restablecido a 0.
+          // [PROPÓSITO] Bloqueo de inicio cuando hay ventanas secundarias abiertas y el cronómetro está en marcha.
           // [CONCEPTO_APP] extracción de texto; Cronómetro; ventanas secundarias
+        },
+        "precondition_windows_open": {
+          "es": "Para iniciar la extracción, cierra todas las ventanas secundarias.",
+          "en": "To start text extraction, close all secondary windows."
+          // [PROPÓSITO] La única barrera es que hay ventanas secundarias abiertas.
+        },
+        "precondition_stopwatch_running": {
+          "es": "Para iniciar la extracción, detén el cronómetro.",
+          "en": "To start text extraction, stop the stopwatch."
+          // [PROPÓSITO] La única barrera es que el cronómetro está en marcha.
         },
         "precondition_error": {
           "es": "Ocurrió un error al revisar las precondiciones de extracción.",
@@ -2231,10 +2241,30 @@ Estados de revisión recomendados:
           // [CONCEPTO_APP] PDF fuente; ruta OCR
           // [PROTEGIDO] `PDF`; `OCR`
         },
+        "picker_error": {
+          "es": "No se pudo seleccionar el archivo para la extracción de texto.",
+          "en": "Could not select the file for text extraction."
+          // [PROPÓSITO] Fallo o resultado no confirmado del selector de archivos de extracción.
+        },
+        "batch_report_copied": {
+          "es": "Se copió el informe de extracción.",
+          "en": "Extraction report copied."
+          // [PROPÓSITO] La copia del informe al portapapeles se completó.
+        },
+        "batch_report_copy_failed": {
+          "es": "No se pudo copiar el informe de extracción.",
+          "en": "Could not copy the extraction report."
+          // [PROPÓSITO] Falló la copia del informe al portapapeles.
+        },
+        "batch_snapshot_folder_failed": {
+          "es": "No se pudo abrir la carpeta de snapshots de texto.",
+          "en": "Could not open the text snapshots folder."
+          // [PROPÓSITO] Falló o no se confirmó la apertura de la carpeta solicitada desde el informe.
+        },
         "generated_pdf_reveal_failed": {
-          "es": "No se pudo mostrar el PDF guardado. Revisa si el archivo sigue existiendo.",
-          "en": "The saved PDF could not be revealed. Check whether the file still exists."
-          // [PROPÓSITO] Alerta cuando no se puede mostrar la carpeta de un PDF generado guardado.
+          "es": "No se pudo mostrar la ubicación del PDF guardado en el explorador de archivos.",
+          "en": "Could not show the saved PDF’s location in the file manager."
+          // [PROPÓSITO] La solicitud de mostrar la ubicación del PDF guardado no se completó o no se pudo confirmar.
           // [CONCEPTO_APP] PDF generado; PDF guardado
           // [PROTEGIDO] `PDF`
         },
@@ -2407,16 +2437,31 @@ Estados de revisión recomendados:
             // [CONCEPTO_APP] Google OCR; token local OCR
             // [PROTEGIDO] `Google OCR`
           },
+          "disconnect_revocation_unconfirmed": {
+            "es": "No se pudo completar o confirmar la revocación de Google OCR. Se conservó el estado local de inicio de sesión.",
+            "en": "Google OCR revocation could not be completed or confirmed. The local sign-in state was kept."
+            // [PROPÓSITO] La desconexión no alcanzó el borrado local.
+          },
+          "disconnect_local_cleanup_failed": {
+            "es": "Se revocó la autorización de Google OCR, pero no se pudo eliminar el estado local de inicio de sesión.",
+            "en": "Google OCR authorization was revoked, but the local sign-in state could not be removed."
+            // [PROPÓSITO] La revocación se completó antes de que fallara el borrado local.
+          },
+          "disconnect_outcome_unknown": {
+            "es": "No se pudo confirmar el resultado de la desconexión de Google OCR.",
+            "en": "The outcome of the Google OCR disconnection could not be confirmed."
+            // [PROPÓSITO] La respuesta no permite establecer el resultado de la desconexión.
+          },
           "disconnect_failed": {
-            "es": "La desconexión de Google OCR falló. El estado guardado de inicio de sesión no fue eliminado.",
-            "en": "Google OCR disconnect failed. The saved sign-in state was not removed."
+            "es": "No se pudo desconectar Google OCR.",
+            "en": "Could not disconnect Google OCR."
             // [CONCEPTO_APP] Google OCR; token local OCR
             // [PROTEGIDO] `Google OCR`
           },
           "operation_in_progress": {
             "es": "Ya hay una activación o desconexión de Google OCR en curso. Espera a que termine y vuelve a intentarlo.",
             "en": "A Google OCR activation or disconnection is already in progress. Wait for it to finish, then try again."
-            // [PROPÓSITO] Alerta cuando una solicitud de activación o desconexión se rechaza porque otra de esas operaciones sigue en curso; la persona debe volver a intentarlo.
+            // [PROPÓSITO] Solicitud de activación o desconexión rechazada porque otra operación de conexión de OCR sigue en curso.
             // [CONCEPTO_APP] Google OCR
             // [PROTEGIDO] `Google OCR`
           },
@@ -3220,10 +3265,15 @@ Estados de revisión recomendados:
           "en": "Text snapshot functionality is unavailable."
           // [CONCEPTO_APP] snapshot de texto
         },
+        "catalog_load_error": {
+          "es": "No se pudo cargar el catálogo de etiquetas de snapshot de texto.",
+          "en": "Could not load the text snapshot tag catalog."
+          // [PROPÓSITO] Fallo de carga del catálogo antes de presentar el selector o gestor de etiquetas.
+        },
         "catalog_update_error": {
           "es": "No se pudieron actualizar las etiquetas de snapshot de texto.",
           "en": "Could not update text snapshot tags."
-          // [PROPÓSITO] Error al persistir o refrescar el catálogo visible de etiquetas usado por snapshots y unidades de extracción por lotes.
+          // [PROPÓSITO] Error al guardar cambios del catálogo de etiquetas, incluso si hay un cierre o una confirmación pendiente.
           // [CONCEPTO_APP] etiquetas de snapshot de texto; unidad de extracción por lotes
         }
       }
