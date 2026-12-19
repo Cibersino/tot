@@ -1228,7 +1228,7 @@ test('main startup discloses a default-preset catalog failure only after READY',
     wpmControlsOverrides: {
       async loadPresets(options) {
         catalogLoadCalls.push(options);
-        return { catalogFailure: 'partial', selectionOutcome: null };
+        return { catalogFailure: { kind: 'partial', scope: 'en', failedResources: ['general'] }, selectionOutcome: null };
       },
     },
   });
@@ -1254,7 +1254,7 @@ test('main startup distinguishes a complete default-preset catalog failure', asy
   const harness = await createRendererHarness({
     wpmControlsOverrides: {
       async loadPresets() {
-        return { catalogFailure: 'complete', selectionOutcome: null };
+        return { catalogFailure: { kind: 'complete', scope: 'en', failedResources: ['catalog'] }, selectionOutcome: null };
       },
     },
   });
@@ -1265,6 +1265,50 @@ test('main startup distinguishes a complete default-preset catalog failure', asy
     method: 'alert',
   }]);
   assert.deepEqual(harness.errors, []);
+});
+
+test('catalog feedback follows resource identity, scope and verified recovery', async () => {
+  let failedResources = ['general'];
+  const catalogResult = (scope) => ({
+    catalogFailure: failedResources?.length
+      ? { kind: 'partial', scope, failedResources }
+      : failedResources === null ? null : undefined,
+  });
+  const harness = await createRendererHarness({
+    wpmControlsOverrides: {
+      async loadPresets({ language }) { return catalogResult(language); },
+      async handlePresetCreated({ language }) { return catalogResult(language); },
+    },
+  });
+  let scope = 'en';
+  const reload = () => harness.subscriptions.presetCreated({
+    preset: { name: 'Created' },
+    settingsSnapshot: { language: scope },
+    preferenceScopeId: scope,
+  });
+
+  await reload();
+  assert.equal(harness.notifications.length, 1);
+  failedResources = ['scope:en'];
+  await reload();
+  assert.equal(harness.notifications.length, 2);
+  failedResources = ['general'];
+  await reload();
+  assert.equal(harness.notifications.length, 3);
+  scope = 'es';
+  await harness.subscriptions.settingsChanged({ language: scope });
+  assert.equal(harness.notifications.length, 4);
+  failedResources = [];
+  await reload(); // A reconciliation without a catalog result is not recovery.
+  failedResources = ['general'];
+  await reload();
+  assert.equal(harness.notifications.length, 4);
+  failedResources = null;
+  await reload();
+  failedResources = ['general'];
+  await reload();
+  assert.equal(harness.notifications.length, 5);
+  assert.ok(harness.notifications.every((key) => key === 'renderer.presets.alerts.catalog_load_partial'));
 });
 
 test('main renderer keeps stopwatch controls named without visual tooltips across language changes', async () => {
@@ -2110,13 +2154,82 @@ for (const scenario of [
   });
 }
 
+test('Main reports explicit preset persistence after applying the effective selection', async () => {
+  const events = [];
+  let applySelection;
+  const harness = await createRendererHarness({
+    wpmControlsOverrides: { handlePresetSelectionChange: () => applySelection() },
+    notifyOverrides: { toast(key, options) { events.push([key, options.duration]); } },
+  });
+  const { onChange } = harness.presetComboboxUpdates.find(({ options }) => options.onChange).options;
+  for (const [failure, notice] of [
+    ['restored', ['renderer.main.alerts.preset_selection_restored', 'short']],
+    ['retained', ['renderer.main.alerts.preset_selection_persistence_failed', 'long']],
+    [null, null],
+  ]) {
+    const result = createDeferred();
+    applySelection = async () => {
+      await result.promise;
+      events.push('effective state applied');
+      return { persistenceFailure: failure };
+    };
+    const change = onChange();
+    assert.deepEqual(events, []);
+    result.resolve();
+    await change;
+    assert.deepEqual(events.splice(0), notice ? ['effective state applied', notice] : ['effective state applied']);
+  }
+});
+
+test('Main uses nonblocking preset admission notices and keeps the generic open-failure alert', async () => {
+  for (const [button, methods, notice] of [
+    ['btnNewPreset', { absentElectronMethods: ['openPresetModal'] }, { method: 'toast', key: 'renderer.presets.alerts.unavailable' }],
+    ['btnEditPreset', {}, { method: 'toast', key: 'renderer.presets.alerts.not_found' }],
+    ['btnNewPreset', { electronMethodOverrides: { async openPresetModal() { return { ok: false }; } } },
+      { method: 'alert', key: 'renderer.presets.alerts.open_error' }],
+  ]) {
+    const harness = await createRendererHarness({ ...methods, presetValue: 'Missing preset' });
+    harness.getElement(button).dispatch('click');
+    await flushAsyncWork();
+    assert.deepEqual(harness.notificationCalls, [notice]);
+  }
+});
+
+test('Main uses a shared catalog denial notice, preserving cancellation and confirmed restore outcomes', async () => {
+  let result;
+  const harness = await createRendererHarness({
+    presetValue: 'Selected',
+    electronMethodOverrides: {
+      async requestDeletePreset() { return result; },
+      async requestRestoreDefaults() { return result; },
+    },
+  });
+  for (const [button, failureNotice] of [
+    ['btnDeletePreset', { method: 'toast', key: 'renderer.presets.alerts.delete_error' }],
+    ['btnResetDefaultPresets', { method: 'alert', key: 'renderer.presets.alerts.restore_error' }],
+  ]) {
+    for (const [outcome, notice] of [
+      [{ ok: false, code: 'CANCELLED' }, null],
+      [{ ok: false, code: 'DEFAULT_CATALOG_UNAVAILABLE' }, { method: 'toast', key: 'renderer.presets.alerts.catalog_operation_unavailable' }],
+      [{ ok: false }, failureNotice],
+      [{ ok: true, preferenceScopeId: 'en', settingsSnapshot: { language: 'en' } },
+        button === 'btnResetDefaultPresets' ? { method: 'toast', key: 'renderer.presets.alerts.restore_success' } : null],
+    ]) {
+      result = outcome;
+      harness.getElement(button).dispatch('click');
+      await flushAsyncWork();
+      assert.deepEqual(harness.notificationCalls.splice(0), notice ? [notice] : []);
+    }
+  }
+});
+
 test('settings language change dispatches its refresh before reporting catalog degradation', async () => {
   const events = [];
   let loads = 0;
   const harness = await createRendererHarness({
     wpmControlsOverrides: { async loadPresets() {
       loads += 1;
-      return { catalogFailure: loads === 1 ? 'none' : 'partial', selectionOutcome: { wpmChanged: true } };
+      return { catalogFailure: loads === 1 ? null : { kind: 'partial', scope: 'es', failedResources: ['general'] }, selectionOutcome: { wpmChanged: true } };
     } },
     currentTextRuntimeOverrides: { requestDerivedRefresh() { events.push('refresh'); } },
     notifyOverrides: { alert() { events.push('notice'); throw new Error('notice failed'); } },
@@ -2132,7 +2245,7 @@ for (const operation of ['created', 'delete', 'restore']) {
     const events = [];
     const settingsSnapshot = { language: 'en' };
     let startup = true;
-    const result = () => ({ catalogFailure: 'complete', selectionOutcome: { wpmChanged: true } });
+    const result = () => ({ catalogFailure: { kind: 'complete', scope: 'en', failedResources: ['catalog'] }, selectionOutcome: { wpmChanged: true } });
     const harness = await createRendererHarness({
       presetValue: 'Selected',
       wpmControlsOverrides: {
@@ -2140,7 +2253,10 @@ for (const operation of ['created', 'delete', 'restore']) {
         async handlePresetCreated() { return result(); },
       },
       currentTextRuntimeOverrides: { requestTimeOnlyRefresh() { events.push('refresh'); } },
-      notifyOverrides: { alert() { events.push('notice'); throw new Error('notice failed'); } },
+      notifyOverrides: {
+        alert() { events.push('notice'); throw new Error('notice failed'); },
+        toast(key) { events.push(key); },
+      },
       electronMethodOverrides: {
         async requestDeletePreset() { return { ok: true, preferenceScopeId: 'en', settingsSnapshot }; },
         async requestRestoreDefaults() { return { ok: true, preferenceScopeId: 'en', settingsSnapshot }; },
@@ -2153,7 +2269,9 @@ for (const operation of ['created', 'delete', 'restore']) {
       harness.getElement(operation === 'delete' ? 'btnDeletePreset' : 'btnResetDefaultPresets').dispatch('click');
       await flushAsyncWork();
     }
-    assert.deepEqual(events, ['refresh', 'notice']);
+    assert.deepEqual(events, operation === 'restore'
+      ? ['refresh', 'notice', 'renderer.presets.alerts.restore_success']
+      : ['refresh', 'notice']);
     assert.deepEqual(harness.errors.map(([message]) => message), ['Default preset catalog failure notice failed:']);
   });
 }
@@ -2247,7 +2365,11 @@ for (const pending of [false, true]) {
         },
         sendStartupSplashRemoved() { events.push(['ack']); },
       },
-      wpmControlsOverrides: { async loadPresets() { return { catalogFailure: 'partial', selectionOutcome: null }; } },
+      wpmControlsOverrides: {
+        async loadPresets() {
+          return { catalogFailure: { kind: 'partial', scope: 'en', failedResources: ['general'] }, selectionOutcome: null };
+        },
+      },
       notifyOverrides: {
         toast() { events.push(['spellcheck']); throw new Error('toast failure'); },
         alert() { events.push(['catalog']); throw new Error('alert failure'); },

@@ -93,6 +93,7 @@ function createHarness({ languageDirection = 'rtl' } = {}) {
       return {
         async setSelectedPreset(name) {
           persistedSelections.push(String(name));
+          return { ok: true };
         },
       };
     },
@@ -188,7 +189,7 @@ test('preset selection flows use the shared description helper for selected and 
     electronAPI: harness.createElectronApi(),
   });
 
-  assert.equal(selected.name, 'latin');
+  assert.equal(selected.preset.name, 'latin');
   assert.equal(descriptionEl.textContent, 'Google OCR وصف');
   assert.equal(descriptionEl.getAttribute('dir'), 'ltr');
 

@@ -29,8 +29,14 @@
           type="text"
           placeholder="ej. 250wpm"
           maxlength="20"
+          aria-describedby="presetNameError"
         />
       </label>
+      <p
+        id="presetNameError"
+        class="field-error"
+        hidden
+      ></p>
 
       <label id="presetWpmLabel">
         WPM:
@@ -40,8 +46,14 @@
           min="10"
           max="700"
           value="200"
+          aria-describedby="presetWpmError"
         />
       </label>
+      <p
+        id="presetWpmError"
+        class="field-error"
+        hidden
+      ></p>
 
       <label id="presetDescriptionLabel">
         Descripción:

@@ -155,6 +155,7 @@ function createHarness({ languageDirection = 'rtl', setSelectedPresetImpl = null
           { name: 'default', wpm: 200, description: 'rtl:الوصف الافتراضي' },
           { name: 'latin', wpm: 250, description: 'Google OCR وصف' },
         ],
+        catalogResources: { general: true },
         defaultPresetsByScope: {},
       };
     },
@@ -163,6 +164,7 @@ function createHarness({ languageDirection = 'rtl', setSelectedPresetImpl = null
       if (typeof setSelectedPresetImpl === 'function') {
         return setSelectedPresetImpl(name);
       }
+      return { ok: true };
     },
   };
 
@@ -213,7 +215,7 @@ test('wpm controls apply and clear preset descriptions through the shared direct
     electronAPI,
   });
 
-  assert.equal(selected.name, 'latin');
+  assert.equal(selected.preset.name, 'latin');
   assert.equal(dom.presetDescription.textContent, 'Google OCR وصف');
   assert.equal(dom.presetDescription.getAttribute('dir'), 'ltr');
 
@@ -279,11 +281,36 @@ test('wpm controls roll back to the previous preset when selection persistence f
   });
 
   assert.deepEqual(selectionPersists, ['latin']);
-  assert.equal(selected.name, 'default');
+  assert.equal(selected.preset.name, 'default');
   assert.equal(dom.presetsCombobox.getValue(), 'default');
   assert.equal(dom.presetDescription.textContent, 'rtl:الوصف الافتراضي');
   assert.equal(dom.presetDescription.getAttribute('dir'), 'rtl');
   assert.equal(dom.wpmInput.value, '200');
   assert.equal(dom.wpmSlider.value, '200');
-  assert.deepEqual(notifications, ['renderer.main.alerts.preset_selection_persistence_failed']);
+  assert.equal(selected.persistenceFailure, 'restored');
+  assert.deepEqual(notifications, []);
+});
+
+test('wpm controls retain the new preset and apply its description and WPM when no preset can be restored', async () => {
+  const harness = createHarness({ setSelectedPresetImpl: () => ({ ok: false, error: 'disk full' }) });
+  const { controller, dom, electronAPI, selectionPersists, notifications } = harness;
+  const settingsSnapshot = { language: 'ar', selectedPresetByScope: { ar: 'default' } };
+  await controller.loadPresets({ settingsSnapshot, electronAPI });
+  dom.wpmInput.value = '333';
+  dom.wpmInput.blur();
+  dom.presetsCombobox.update({ value: 'latin' });
+  const updates = [];
+  const result = await controller.handlePresetSelectionChange({
+    settingsSnapshot,
+    electronAPI,
+    onWpmChanged(wpm) { updates.push(wpm); },
+  });
+  assert.equal(result.persistenceFailure, 'retained');
+  assert.equal(result.preset.name, 'latin');
+  assert.deepEqual(selectionPersists, ['latin']);
+  assert.equal(dom.presetsCombobox.getValue(), 'latin');
+  assert.ok(dom.presetDescription.textContent.startsWith('Google OCR'));
+  assert.equal(dom.wpmInput.value, '250');
+  assert.deepEqual(updates, [250]);
+  assert.deepEqual(notifications, []);
 });

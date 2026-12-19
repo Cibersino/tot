@@ -290,7 +290,8 @@ let splashRemovedSent = false;
 let ipcSubscriptionsArmed = false;
 let uiListenersArmed = false;
 let pendingSpellcheckAvailabilityFailureNotice = false;
-let pendingStartupDefaultPresetCatalogFailure = 'none';
+let pendingStartupDefaultPresetCatalogFailure;
+let lastDefaultPresetCatalogFailureKey = null;
 let syncToggleFromSettings = null;
 let hasCurrentTextSubscription = false;
 let textExtractionPrepareAttemptId = 0;
@@ -696,9 +697,9 @@ function maybeUnblockReady() {
       log.error('Spellcheck availability notice failed:', error);
     }
   }
-  if (pendingStartupDefaultPresetCatalogFailure !== 'none') {
+  if (pendingStartupDefaultPresetCatalogFailure !== undefined) {
     const catalogFailure = pendingStartupDefaultPresetCatalogFailure;
-    pendingStartupDefaultPresetCatalogFailure = 'none';
+    pendingStartupDefaultPresetCatalogFailure = undefined;
     reportDefaultPresetCatalogFailure(catalogFailure);
   }
 }
@@ -740,17 +741,25 @@ function getRequiredElectronMethod(methodName) {
 }
 
 function reportDefaultPresetCatalogFailure(catalogFailure) {
-  if (catalogFailure !== 'partial' && catalogFailure !== 'complete') return;
+  if (catalogFailure === undefined) return;
   if (!isRendererReady()) {
     pendingStartupDefaultPresetCatalogFailure = catalogFailure;
     return;
   }
+  if (catalogFailure === null) {
+    lastDefaultPresetCatalogFailureKey = null;
+    return;
+  }
+  const { kind, scope, failedResources } = catalogFailure;
+  const failureKey = JSON.stringify([kind, scope, failedResources]);
+  if (failureKey === lastDefaultPresetCatalogFailureKey) return;
   try {
     window.Notify.alert(
-      catalogFailure === 'partial'
+      kind === 'partial'
         ? 'renderer.presets.alerts.catalog_load_partial'
         : 'renderer.presets.alerts.catalog_load_complete'
     );
+    lastDefaultPresetCatalogFailureKey = failureKey;
   } catch (error) {
     log.error('Default preset catalog failure notice failed:', error);
   }
@@ -1062,7 +1071,7 @@ async function applySettingsChange(newSettings) {
     const nuevoIdioma = nextSettings.language || DEFAULT_LANG;
     const idiomaCambio = (nuevoIdioma !== idiomaActual);
     let presetOutcome = null;
-    let catalogFailure = 'none';
+    let catalogFailure;
     let recoveredLanguageFailure = false;
     // The shared transition queue remains rejected after terminal restoration failure.
     if (idiomaCambio && !mainRendererI18nRuntimeFailed) {
@@ -1638,8 +1647,9 @@ function registerMenuActions() {
 function bindPresetSelection() {
   presetsCombobox.update({ onChange: async () => {
     if (!guardUserAction('preset-change')) return;
+    let result;
     try {
-      await wpmControls.handlePresetSelectionChange({
+      result = await wpmControls.handlePresetSelectionChange({
         settingsSnapshot: settingsCache,
         language: idiomaActual,
         electronAPI: window.electronAPI,
@@ -1647,6 +1657,15 @@ function bindPresetSelection() {
       });
     } finally {
       syncPresetActionButtons();
+    }
+    if (!result?.persistenceFailure) return;
+    const restored = result.persistenceFailure === 'restored';
+    try {
+      window.Notify.toast(restored
+        ? 'renderer.main.alerts.preset_selection_restored'
+        : 'renderer.main.alerts.preset_selection_persistence_failed', { duration: restored ? 'short' : 'long' });
+    } catch (error) {
+      log.error('Preset selection persistence notice failed:', error);
     }
   } });
 }
@@ -2268,21 +2287,46 @@ async function handleOpenReadingSpeedTest() {
 // =============================================================================
 // Renderer actions request modal or dialog work through electronAPI; this file handles returned outcomes.
 async function openPresetModalFromMain(payload) {
-  if (!window.electronAPI || typeof window.electronAPI.openPresetModal !== 'function') {
-    log.warn('openPresetModal unavailable in electronAPI; preset-modal action skipped.');
-    window.Notify.alert('renderer.presets.alerts.unavailable');
+  const openPresetModal = getOptionalElectronMethod('openPresetModal', {
+    unavailableMessage: 'openPresetModal unavailable; preset-modal action skipped.'
+  });
+  if (!openPresetModal) {
+    window.Notify.toast('renderer.presets.alerts.unavailable', { duration: 'long' });
     return;
   }
 
+  let result;
   try {
-    const res = await window.electronAPI.openPresetModal(payload);
-    if (!res || res.ok === false) {
-      log.error('Preset modal open failed:', res);
-      window.Notify.alert('renderer.presets.alerts.open_error');
-    }
+    result = await openPresetModal(payload);
   } catch (error) {
     log.error('Error opening preset modal:', error);
+  }
+  if (result?.ok !== true) {
+    if (result !== undefined) log.error('Preset modal open failed:', result);
     window.Notify.alert('renderer.presets.alerts.open_error');
+  }
+}
+
+async function requestPresetMutation(method, reason, ...args) {
+  const request = getOptionalElectronMethod(method, {
+    unavailableMessage: `${method} unavailable; ${reason} skipped.`
+  });
+  let result;
+  if (request) {
+    try {
+      result = await request(...args);
+    } catch (error) {
+      log.error('Preset mutation request failed:', reason, error);
+    }
+  }
+  return result;
+}
+
+async function reconcilePresetMutation(result, reason) {
+  try {
+    await enqueuePresetReconciliation(result, reason);
+  } catch (error) {
+    log.error('Confirmed preset mutation reconciliation failed:', reason, error);
   }
 }
 
@@ -2294,87 +2338,53 @@ function bindPresetActions() {
 
   btnEditPreset.addEventListener('click', async () => {
     if (!guardUserAction('preset-edit')) return;
-    try {
-      const selectedName = presetsCombobox.getValue();
-      if (!selectedName) {
-        log.warn('Preset edit requested without a selected preset; action skipped.');
-        syncPresetActionButtons();
-        return;
-      }
-
-      const preset = wpmControls.getAllPresets().find(p => p.name === selectedName);
-      if (!preset) {
-        window.Notify.alert('renderer.presets.alerts.not_found');
-        return;
-      }
-
-      const payload = { wpm: wpmControls.getWpm(), mode: 'edit', preset: preset };
-      log.debug('openPresetModal payload:', payload);
-      await openPresetModalFromMain(payload);
-    } catch (error) {
-      log.error('Error preparing edit preset modal payload:', error);
-      window.Notify.alert('renderer.presets.alerts.open_error');
+    const selectedName = presetsCombobox.getValue();
+    if (!selectedName) {
+      log.warn('Preset edit requested without a selected preset; action skipped.');
+      syncPresetActionButtons();
+      return;
     }
+    const preset = wpmControls.getAllPresets().find(p => p.name === selectedName);
+    if (!preset) {
+      window.Notify.toast('renderer.presets.alerts.not_found', { duration: 'long' });
+      return;
+    }
+    await openPresetModalFromMain({ wpm: wpmControls.getWpm(), mode: 'edit', preset });
   });
 
   btnDeletePreset.addEventListener('click', async () => {
     if (!guardUserAction('preset-delete')) return;
-    try {
-      const name = presetsCombobox.getValue() || null;
-      if (!name) {
-        log.warn('Preset delete requested without a selected preset; action skipped.');
-        syncPresetActionButtons();
-        return;
-      }
-      const requestDeletePreset = getOptionalElectronMethod('requestDeletePreset', {
-        unavailableMessage: 'requestDeletePreset unavailable; preset-delete action skipped.'
-      });
-      if (!requestDeletePreset) {
-        window.Notify.alert('renderer.presets.alerts.delete_error');
-        return;
-      }
-      const res = await requestDeletePreset(name);
-
-      if (res && res.ok) {
-        await enqueuePresetReconciliation(res, 'preset delete');
-        return;
-      } else {
-        if (res && res.code === 'CANCELLED') {
-          return;
-        }
-        log.error('Error deleting preset:', res && res.error ? res.error : res);
-        window.Notify.alert('renderer.presets.alerts.delete_error');
-      }
-    } catch (error) {
-      log.error('Error in deletion request:', error);
-      window.Notify.alert('renderer.presets.alerts.delete_error');
+    const name = presetsCombobox.getValue();
+    if (!name) {
+      log.warn('Preset delete requested without a selected preset; action skipped.');
+      syncPresetActionButtons();
+      return;
     }
+    const result = await requestPresetMutation('requestDeletePreset', 'preset delete', name);
+    if (result?.ok === true) {
+      await reconcilePresetMutation(result, 'preset delete');
+      return;
+    }
+    if (result?.code === 'CANCELLED') return;
+    if (result !== undefined) log.error('Preset delete failed:', result);
+    window.Notify.toast(result?.code === 'DEFAULT_CATALOG_UNAVAILABLE'
+      ? 'renderer.presets.alerts.catalog_operation_unavailable'
+      : 'renderer.presets.alerts.delete_error', { duration: 'long' });
   });
 
   btnResetDefaultPresets.addEventListener('click', async () => {
     if (!guardUserAction('preset-reset-defaults')) return;
-    try {
-      const requestRestoreDefaults = getOptionalElectronMethod('requestRestoreDefaults', {
-        unavailableMessage: 'requestRestoreDefaults unavailable; presets restore action skipped.'
-      });
-      if (!requestRestoreDefaults) {
-        window.Notify.alert('renderer.presets.alerts.restore_error');
-        return;
-      }
-      const res = await requestRestoreDefaults();
-
-      if (res && res.ok) {
-        await enqueuePresetReconciliation(res, 'preset restore');
-        return;
-      } else {
-        if (res && res.code === 'CANCELLED') {
-          return;
-        }
-        log.error('Error restoring presets:', res && res.error ? res.error : res);
-        window.Notify.alert('renderer.presets.alerts.restore_error');
-      }
-    } catch (error) {
-      log.error('Error in restoring request:', error);
+    const result = await requestPresetMutation('requestRestoreDefaults', 'preset restore');
+    if (result?.ok === true) {
+      await reconcilePresetMutation(result, 'preset restore');
+      window.Notify.toast('renderer.presets.alerts.restore_success');
+      return;
+    }
+    if (result?.code === 'CANCELLED') return;
+    if (result !== undefined) log.error('Preset restore failed:', result);
+    if (result?.code === 'DEFAULT_CATALOG_UNAVAILABLE') {
+      window.Notify.toast('renderer.presets.alerts.catalog_operation_unavailable', { duration: 'long' });
+    } else {
       window.Notify.alert('renderer.presets.alerts.restore_error');
     }
   });

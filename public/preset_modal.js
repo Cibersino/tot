@@ -45,14 +45,16 @@
     const headingEl = document.getElementById('presetHeading');
     const formEl = document.getElementById('presetForm');
     const nameEl = document.getElementById('presetName');
+    const nameErrorEl = document.getElementById('presetNameError');
     const wpmEl = document.getElementById('presetWpm');
+    const wpmErrorEl = document.getElementById('presetWpmError');
     const descEl = document.getElementById('presetDesc');
     const btnSave = document.getElementById('btnSave');
     const btnCancel = document.getElementById('btnCancel');
     const charCountEl = document.getElementById('charCount');
     const hintEl = document.querySelector('.hint');
 
-    if (!headingEl || !formEl || !nameEl || !wpmEl || !descEl || !btnSave || !btnCancel || !charCountEl) {
+    if (!headingEl || !formEl || !nameEl || !nameErrorEl || !wpmEl || !wpmErrorEl || !descEl || !btnSave || !btnCancel || !charCountEl) {
       log.error('BOOTSTRAP: required preset modal DOM unavailable; initialization cannot continue.');
       if (typeof window.close === 'function') window.close();
       return;
@@ -154,6 +156,8 @@
       if (hintEl) hintEl.textContent = tr('renderer.presets.preset_modal.hint');
       if (btnSave) btnSave.textContent = tr('renderer.presets.preset_modal.save');
       if (btnCancel) btnCancel.textContent = tr('renderer.presets.preset_modal.cancel');
+      if (!nameErrorEl.hidden) nameErrorEl.textContent = tr('renderer.presets.alerts.name_empty');
+      if (!wpmErrorEl.hidden) wpmErrorEl.textContent = formatWpmValidationMessage();
     }
 
     async function applyPresetLanguagePresentation() {
@@ -255,6 +259,8 @@
     // =============================================================================
 
     function applyIncomingPresetPayload(payload) {
+      setFieldError(nameEl, nameErrorEl, '');
+      setFieldError(wpmEl, wpmErrorEl, '');
       if (payload.mode === 'edit') {
         mode = 'edit';
         originalName = payload.preset.name;
@@ -273,25 +279,24 @@
     }
 
     async function savePreset(preset) {
-      if (mode === 'edit') {
-        const res = await presetApi.editPreset(originalName, preset);
-        if (res && res.ok) {
-          window.close();
-          return;
-        }
-        if (res && res.code === 'CANCELLED') return;
-        window.Notify.alert('renderer.presets.alerts.edit_error');
-        log.error('Preset modal editPreset response failed:', res);
+      const editing = mode === 'edit';
+      let result;
+      try {
+        result = editing ? await presetApi.editPreset(originalName, preset) : await presetApi.createPreset(preset);
+      } catch (error) {
+        log.error('Preset modal save request failed:', error);
+        window.Notify.alert('renderer.presets.alerts.process_error');
         return;
       }
-
-      const res = await presetApi.createPreset(preset);
-      if (res && res.ok) {
+      if (result?.ok === true) {
         window.close();
         return;
       }
-      window.Notify.alert('renderer.presets.alerts.create_error');
-      log.error('Preset modal createPreset response failed:', res);
+      if (result?.code === 'CANCELLED') return;
+      log.error('Preset modal save response failed:', editing ? 'edit' : 'create', result);
+      const failureKey = result?.code === 'PRESET_CONTEXT_CHANGED' ? 'renderer.presets.alerts.save_context_changed'
+        : (editing ? 'renderer.presets.alerts.edit_error' : 'renderer.presets.alerts.create_error');
+      window.Notify.alert(failureKey);
     }
 
     // =============================================================================
@@ -395,21 +400,31 @@
     // =============================================================================
     // Input validation / preset builder
     // =============================================================================
+    function setFieldError(input, messageEl, message) {
+      messageEl.textContent = message;
+      messageEl.hidden = !message;
+      if (message) input.setAttribute('aria-invalid', 'true');
+      else input.removeAttribute('aria-invalid');
+    }
+
+    function isValidWpm(wpm) {
+      return Number.isFinite(wpm) && wpm >= WPM_MIN && wpm <= WPM_MAX;
+    }
+
+    function formatWpmValidationMessage() {
+      return mr('renderer.presets.alerts.wpm_invalid', { min: WPM_MIN, max: WPM_MAX });
+    }
+
     function buildPresetFromInputs() {
       const name = (nameEl.value || '').trim();
       const wpm = Number(wpmEl.value);
       const desc = (descEl.value || '').trim();
 
-      if (!name) {
-        window.Notify.alert('renderer.presets.alerts.name_empty');
-        return null;
-      }
-
-      if (!Number.isFinite(wpm) || wpm < WPM_MIN || wpm > WPM_MAX) {
-        window.Notify.alert('renderer.presets.alerts.wpm_invalid', {
-          min: WPM_MIN,
-          max: WPM_MAX
-        });
+      const validWpm = isValidWpm(wpm);
+      setFieldError(nameEl, nameErrorEl, name ? '' : tr('renderer.presets.alerts.name_empty'));
+      setFieldError(wpmEl, wpmErrorEl, validWpm ? '' : formatWpmValidationMessage());
+      if (!name || !validWpm) {
+        (name ? wpmEl : nameEl).focus();
         return null;
       }
 
@@ -433,6 +448,7 @@
       if (nameEl.value.length >= nameMaxLength) {
         nameEl.value = nameEl.value.substring(0, nameMaxLength);
       }
+      if (!nameErrorEl.hidden && nameEl.value.trim()) setFieldError(nameEl, nameErrorEl, '');
     });
 
     formEl.addEventListener('submit', async (event) => {
@@ -441,12 +457,7 @@
       const preset = buildPresetFromInputs();
       if (!preset) return;
 
-      try {
-        await savePreset(preset);
-      } catch (error) {
-        window.Notify.alert('renderer.presets.alerts.process_error');
-        log.error('Preset modal save action failed:', error);
-      }
+      await savePreset(preset);
     });
 
     btnCancel.addEventListener('click', () => {
@@ -455,10 +466,12 @@
 
     wpmEl.addEventListener('input', () => {
       if (presetI18nTerminal) return;
+      const val = Number(wpmEl.value);
+      if (!wpmErrorEl.hidden && isValidWpm(val)) setFieldError(wpmEl, wpmErrorEl, '');
       if (!nameEl.value.trim()) {
-        const val = Number(wpmEl.value);
         if (Number.isFinite(val) && val > 0) {
           nameEl.value = `${val}wpm`;
+          if (!nameErrorEl.hidden) setFieldError(nameEl, nameErrorEl, '');
         }
       }
     });

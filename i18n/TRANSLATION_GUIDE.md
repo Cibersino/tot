@@ -600,10 +600,20 @@ Estados de revisión recomendados:
         // [CONCEPTO_APP] preset de velocidad de lectura
       },
       "restore_defaults_confirm": {
-        "es": "¿Restaurar presets por defecto (generales y para el idioma \"{lang}\")? Esto revertirá las eliminaciones y los cambios realizados sobre presets por defecto del idioma activo. Los presets personalizados no se verán afectados.",
-        "en": "Restore default presets (general and language \"{lang}\")? This will restore removed default presets and revert changes to default presets for the active language. Custom presets will not be affected."
-        /// [PROPÓSITO] Confirmación para restaurar presets por defecto generales y del idioma activo, recuperando defaults eliminados o revirtiendo cambios hechos sobre esos presets.
+        "es": "¿Restaurar los presets por defecto generales y del idioma \"{lang}\"? Se recuperarán los presets por defecto eliminados y se quitarán los personalizados que los sustituyen. Se conservarán los demás presets personalizados.",
+        "en": "Restore the general and \"{lang}\" default presets? Removed defaults will be restored, and custom presets that replace defaults will be removed. Other custom presets will be kept."
+        // [PROPÓSITO] Confirma la restauración y distingue qué presets personalizados se eliminan y cuáles se conservan.
         // [CONCEPTO_APP] preset de velocidad de lectura
+      },
+      "create_preset_overwrite_confirm": {
+        "es": "Ya existe un preset personalizado llamado \"{name}\". ¿Sobrescribirlo con los valores del formulario?",
+        "en": "A custom preset named \"{name}\" already exists. Overwrite it with the values in the form?"
+        // [PROPÓSITO] Decisión nativa al crear un preset cuyo nombre coincide con otro personalizado.
+      },
+      "edit_preset_overwrite_confirm": {
+        "es": "¿Reemplazar \"{name}\" con los valores del formulario y sobrescribir el preset personalizado \"{target}\"?",
+        "en": "Replace \"{name}\" with the values in the form and overwrite the custom preset \"{target}\"?"
+        // [PROPÓSITO] Una sola decisión nativa autoriza el reemplazo del original y la sobrescritura de otro preset.
       },
       "edit_preset_confirm": {
         "es": "¿Reemplazar \"{name}\" por el preset actual?",
@@ -1304,10 +1314,15 @@ Estados de revisión recomendados:
           // [CONCEPTO_APP] modo de conteo
         },
         "preset_selection_persistence_failed": {
-          "es": "No se pudo guardar el preset seleccionado.",
-          "en": "The selected preset could not be saved."
-          // [PROPÓSITO] Informa que una selección voluntaria de preset fue rechazada al no poder persistirse.
+          "es": "Se mantiene el nuevo preset seleccionado, pero no se pudo confirmar que se guardara la selección.",
+          "en": "The new preset remains selected, but saving the selection could not be confirmed."
+          // [PROPÓSITO] La nueva selección está aplicada y su persistencia no quedó confirmada.
           // [CONCEPTO_APP] preset de velocidad de lectura
+        },
+        "preset_selection_restored": {
+          "es": "Se ha restablecido el preset anterior. No se pudo confirmar que se guardara la nueva selección.",
+          "en": "The previous preset was restored. Saving the new selection could not be confirmed."
+          // [PROPÓSITO] La interfaz ya restituyó la selección anterior.
         },
         "preview_spoiler_persistence_failed": {
           "es": "No se pudo guardar la preferencia de ocultar el segmento final de la vista previa. Se mantiene el valor anterior.",
@@ -4453,6 +4468,21 @@ Estados de revisión recomendados:
           "en": "Could not open the default presets folder."
           // [CONCEPTO_APP] preset de velocidad de lectura
         },
+        "catalog_operation_unavailable": {
+          "es": "No se pudo realizar la operación porque el catálogo de presets por defecto no está disponible.",
+          "en": "The operation could not proceed because the default preset catalog is unavailable."
+          // [PROPÓSITO] Una solicitud concreta de eliminar o restaurar fue rechazada.
+        },
+        "restore_success": {
+          "es": "Se restauraron los presets por defecto.",
+          "en": "Default presets were restored."
+          // [PROPÓSITO] Main confirmó la restauración.
+        },
+        "save_context_changed": {
+          "es": "El preset o su ámbito de idioma cambió durante la confirmación. Revisa el formulario e inténtalo de nuevo.",
+          "en": "The preset or its language scope changed during confirmation. Review the form and try again."
+          // [PROPÓSITO] El formulario se conserva y la autorización anterior no se aplicó.
+        },
         "catalog_load_partial": {
           "es": "No se pudieron cargar uno o más archivos del catálogo de presets por defecto. toT continuará con los presets por defecto disponibles y con cualquier preset personalizado que se haya podido recibir. El preset seleccionado o el WPM pueden diferir de la configuración.",
           "en": "One or more default preset catalog files could not be loaded. toT will continue with the available default presets and any custom presets that were delivered. The selected preset or WPM may differ from the configuration."
@@ -4480,11 +4510,13 @@ Estados de revisión recomendados:
         "name_empty": {
           "es": "El nombre no puede estar vacío.",
           "en": "Name cannot be empty."
+          // [PROPÓSITO] Error integrado junto al campo de nombre en el formulario de preset.
           // [CONCEPTO_APP] preset de velocidad de lectura
         },
         "wpm_invalid": {
           "es": "WPM debe ser un número entre {min} y {max}.",
           "en": "WPM must be a number between {min} and {max}."
+          // [PROPÓSITO] Error integrado junto al campo de WPM en el formulario de preset.
           // [CONCEPTO_APP] preset de velocidad de lectura; velocidad de lectura
           // [PROTEGIDO] `WPM`
         },

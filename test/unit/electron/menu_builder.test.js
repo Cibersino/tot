@@ -162,6 +162,23 @@ test('getDialogTexts provides generic context titles with self-contained update 
   assert.equal(dialogTexts.window_problem_title, 'Window problem');
 });
 
+test('getDialogTexts resolves preset consent copy and falls back for new decisions', (t) => {
+  const menuBuilder = loadFreshMenuBuilder(t);
+  const spanish = menuBuilder.getDialogTexts('es');
+  const english = menuBuilder.getDialogTexts('en');
+  const portuguese = menuBuilder.getDialogTexts('pt');
+  const overlay = menuBuilder.getDialogTexts('es-CL');
+  for (const copy of [spanish, english]) {
+    assert.match(copy.create_preset_overwrite_confirm, /\{name\}/);
+    assert.match(copy.edit_preset_overwrite_confirm, /\{name\}.*\{target\}/);
+    assert.match(copy.restore_defaults_confirm, /\{lang\}/);
+  }
+  assert.match(spanish.restore_defaults_confirm, /se quitarán los personalizados.*Se conservarán los demás/);
+  assert.match(english.restore_defaults_confirm, /will be removed.*Other custom presets will be kept/);
+  assert.equal(portuguese.create_preset_overwrite_confirm, spanish.create_preset_overwrite_confirm);
+  assert.equal(overlay.edit_preset_overwrite_confirm, spanish.edit_preset_overwrite_confirm);
+});
+
 test('getDialogTexts provides Calculator initial-document failure copy', (t) => {
   const menuBuilder = loadFreshMenuBuilder(t);
 

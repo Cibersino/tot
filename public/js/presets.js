@@ -82,11 +82,14 @@
     return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
   }
 
-  function getCatalogFailure(defaults) {
-    const catalogFailure = defaults && defaults.catalogFailure;
-    return catalogFailure === 'partial' || catalogFailure === 'complete'
-      ? catalogFailure
-      : 'none';
+  function getCatalogFailure(resources, scope) {
+    if (resources === null) {
+      return { kind: 'complete', scope, failedResources: ['catalog'] };
+    }
+    const relevant = ['general', `scope:${scope}`].filter((key) => Object.hasOwn(resources, key));
+    const failedResources = relevant.filter((key) => resources[key] === false);
+    if (!failedResources.length) return null;
+    return { kind: failedResources.length === relevant.length ? 'complete' : 'partial', scope, failedResources };
   }
 
   function setPresetOptions(list = [], combobox) {
@@ -127,25 +130,26 @@
   }) {
     const settingsSnapshot = requirePresetSettings(settings);
     let defaults = { general: [], defaultPresetsByScope: {} };
-    let catalogFailure = 'none';
+    const scope = getPreferenceScope(settingsSnapshot.language);
+    const deliveryFailure = { kind: 'complete', scope, failedResources: ['delivery'] };
+    let catalogFailure = deliveryFailure;
     if (!electronAPI || typeof electronAPI.getDefaultPresets !== 'function') {
       log.warn(
         '[presets] electronAPI.getDefaultPresets unavailable; using settings-only presets'
       );
-      catalogFailure = 'complete';
     } else {
       try {
         const catalog = await electronAPI.getDefaultPresets();
-        if (!catalog || typeof catalog !== 'object' || Array.isArray(catalog)) {
+        if (!catalog || typeof catalog !== 'object'
+          || (catalog.catalogResources !== null
+            && (typeof catalog.catalogResources !== 'object' || Array.isArray(catalog.catalogResources)))) {
           log.warn('Default presets delivery returned an invalid catalog; using settings-only presets.');
-          catalogFailure = 'complete';
         } else {
           defaults = catalog;
-          catalogFailure = getCatalogFailure(catalog);
+          catalogFailure = getCatalogFailure(catalog.catalogResources, scope);
         }
       } catch (error) {
         log.warn('Default presets fetch failed; using settings-only presets.', error);
-        catalogFailure = 'complete';
       }
     }
 
@@ -161,8 +165,7 @@
     previousPresetName = null,
     combobox,
     presetDescription,
-    electronAPI,
-    notifyOnPersistenceFailure = false
+    electronAPI
   }) {
     const settingsSnapshot = requirePresetSettings(settings);
     const preferenceScopeId = getPreferenceScope(settingsSnapshot.language);
@@ -189,7 +192,7 @@
           { requested: selectedName, preferenceScopeId }
         );
       }
-      return selected;
+      return { preset: selected, persistenceFailure: null };
     }
 
     applyPresetSelection(selected, { combobox, presetDescription });
@@ -205,19 +208,15 @@
       );
     }
     if (!selected.name || selected.name === persisted) {
-      return selected;
+      return { preset: selected, persistenceFailure: null };
     }
 
     try {
       if (electronAPI && typeof electronAPI.setSelectedPreset === 'function') {
         const persistResult = await electronAPI.setSelectedPreset(selected.name);
-        if (
-          persistResult
-          && typeof persistResult.ok === 'boolean'
-          && persistResult.ok !== true
-        ) {
+        if (persistResult?.ok !== true) {
           throw new Error(
-            persistResult.error
+            persistResult?.error
               ? String(persistResult.error)
               : 'Selection persistence returned non-ok result.'
           );
@@ -227,16 +226,14 @@
       }
     } catch (error) {
       log.warn('Selection persistence failed:', error);
-      if (notifyOnPersistenceFailure) {
-        window.Notify.toast('renderer.main.alerts.preset_selection_persistence_failed', { duration: 'long' });
-      }
       if (rollbackSelection && rollbackSelection.name !== selected.name) {
         applyPresetSelection(rollbackSelection, { combobox, presetDescription });
-        return rollbackSelection;
+        return { preset: rollbackSelection, persistenceFailure: 'restored' };
       }
+      return { preset: selected, persistenceFailure: 'retained' };
     }
 
-    return selected;
+    return { preset: selected, persistenceFailure: null };
   }
 
   // =============================================================================
