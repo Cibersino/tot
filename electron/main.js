@@ -337,7 +337,7 @@ function requestCloseEditorWindow() {
 }
 
 async function ensureFlotanteWindowOpen() {
-  await createFlotanteWindow();
+  const openedWindow = await createFlotanteWindow();
 
   try {
     broadcastCronoState();
@@ -349,7 +349,7 @@ async function ensureFlotanteWindowOpen() {
   }
 
   if (stopwatch.isRunning()) stopwatch.ensureInterval();
-  return flotanteWin;
+  return openedWindow === flotanteWin && isAliveWindow(openedWindow) ? openedWindow : null;
 }
 
 function requestCloseFlotanteWindow() {
@@ -358,12 +358,12 @@ function requestCloseFlotanteWindow() {
   }
 }
 
-function showFlotanteInitialDocumentFailureDisclosure() {
+function showFlotanteInitialDocumentFailureDisclosure(window) {
   showNativeFailureDisclosure({
     log,
     titleKey: 'window_problem_title',
     messageKey: 'floating_stopwatch_initial_document_failure_message',
-    getSourceWindow: () => flotanteWin,
+    sourceWindow: window,
     logContext: 'Floating Stopwatch initial document load',
   });
 }
@@ -1205,13 +1205,17 @@ function createTextTimeCalculatorWindow() {
 
     log.error('Text-time calculator initial document load failed:', error);
 
-    showNativeFailureDisclosure({
-      log,
-      titleKey: 'window_problem_title',
-      messageKey: 'text_time_calculator_initial_document_failure_message',
-      sourceWindow: createdTextTimeCalculatorWin,
-      logContext: 'Text-time calculator initial document load',
-    });
+    try {
+      showNativeFailureDisclosure({
+        log,
+        titleKey: 'window_problem_title',
+        messageKey: 'text_time_calculator_initial_document_failure_message',
+        sourceWindow: createdTextTimeCalculatorWin,
+        logContext: 'Text-time calculator initial document load',
+      });
+    } catch (disclosureError) {
+      log.error('Text-time calculator initial document failure disclosure failed:', disclosureError);
+    }
 
     try {
       if (isAliveWindow(createdTextTimeCalculatorWin)) {
@@ -1935,13 +1939,14 @@ async function createFlotanteWindow() {
   try {
     await win.loadFile(FLOTANTE_HTML);
   } catch (error) {
-    if (!winClosing && !win.isDestroyed()) {
-      log.error('Floating Stopwatch initial document load failed:', error);
-      const initialDocumentLoadError = new Error(FLOTANTE_INITIAL_DOCUMENT_LOAD_FAILED, { cause: error });
-      initialDocumentLoadError.code = FLOTANTE_INITIAL_DOCUMENT_LOAD_FAILED;
-      throw initialDocumentLoadError;
-    }
+    if (winClosing || win.isDestroyed()) return null;
+    log.error('Floating Stopwatch initial document load failed:', error);
+    const initialDocumentLoadError = new Error(FLOTANTE_INITIAL_DOCUMENT_LOAD_FAILED, { cause: error });
+    initialDocumentLoadError.code = FLOTANTE_INITIAL_DOCUMENT_LOAD_FAILED;
+    initialDocumentLoadError.window = win;
+    throw initialDocumentLoadError;
   }
+  if (winClosing || win.isDestroyed()) return null;
 
   // Attempt a final work-area snap after the load attempt.
   try {
@@ -2041,39 +2046,49 @@ ipcMain.handle('crono-set-elapsed', (_ev, ms) => {
   }
 });
 
+function getWindowRequestDenial(actionId) {
+  if (guardMainUserAction(actionId, `${actionId} ignored (pre-READY).`)) return null;
+  return { ok: false, code: 'BLOCKED', reason: getMainInteractionBlockReason() };
+}
+
 // Floating Stopwatch: open/close + commands from the flotante UI
 ipcMain.handle('flotante-open', async () => {
-  if (!guardMainUserAction('flotante-open', 'flotante-open ignored (pre-READY).')) {
-    return { ok: false, error: 'not ready' };
-  }
+  const denial = getWindowRequestDenial('flotante-open');
+  if (denial) return denial;
   try {
-    await ensureFlotanteWindowOpen();
-    return { ok: true };
+    const openedWindow = await ensureFlotanteWindowOpen();
+    return openedWindow ? { ok: true } : { ok: false, code: 'SUPERSEDED' };
   } catch (error) {
     if (error && error.code === FLOTANTE_INITIAL_DOCUMENT_LOAD_FAILED) {
-      showFlotanteInitialDocumentFailureDisclosure();
+      if (error.window !== flotanteWin || !isAliveWindow(error.window)) {
+        return { ok: false, code: 'SUPERSEDED' };
+      }
       try {
-        requestCloseFlotanteWindow();
+        showFlotanteInitialDocumentFailureDisclosure(error.window);
+      } catch (disclosureError) {
+        log.error('Floating Stopwatch initial document failure disclosure failed:', disclosureError);
+      }
+      try {
+        if (isAliveWindow(error.window)) error.window.close();
       } catch (error) {
         log.error('Floating Stopwatch initial document load window close failed:', error);
       }
-      return { ok: false, error: error.code };
+      return { ok: false, code: 'TERMINAL_OWNER', cause: error.code };
     }
     log.error('Error processing flotante-open:', error);
-    return { ok: false, error: String(error) };
+    return { ok: false, code: 'OPEN_FAILED' };
   }
 });
 
 ipcMain.handle('flotante-close', () => {
-  if (!guardMainUserAction('flotante-close', 'flotante-close ignored (pre-READY).')) {
-    return { ok: false, error: 'not ready' };
-  }
+  const denial = getWindowRequestDenial('flotante-close');
+  if (denial) return denial;
   try {
     requestCloseFlotanteWindow();
     return { ok: true };
   } catch (error) {
     log.error('Error processing flotante-close:', error);
-    return { ok: false, error: String(error) };
+    return { ok: false, code: 'CLOSE_FAILED' };
   }
 });
 
@@ -2110,8 +2125,9 @@ ipcMain.on('flotante-command', (_ev, cmd) => {
 // Editor window: delegate opening or reuse; text_state.js owns current-text synchronization.
 ipcMain.handle('open-editor', () => {
   try {
+    const denial = getWindowRequestDenial('open-editor');
+    if (denial) return denial;
     return editorWindowLifecycleController.handleOpenEditor({
-      guardOpenEditor: () => guardMainUserAction('open-editor', 'open-editor ignored (pre-READY).'),
       editorWin,
       mainWin,
       createEditorWindow,
@@ -2120,7 +2136,7 @@ ipcMain.handle('open-editor', () => {
     });
   } catch (error) {
     log.error('Error processing open-editor:', error);
-    return { ok: false, error: String(error) };
+    return { ok: false, code: 'OPEN_FAILED' };
   }
 });
 
@@ -2155,26 +2171,25 @@ ipcMain.on('task-editor-terminal', (event, payload) => {
 });
 
 ipcMain.handle('text-time-calculator-open', (event) => {
-  if (!guardMainUserAction('text-time-calculator-open', 'text-time-calculator-open ignored (pre-READY).')) {
-    return { ok: false, error: 'not ready' };
-  }
+  const denial = getWindowRequestDenial('text-time-calculator-open');
+  if (denial) return denial;
   try {
     if (!mainWin || mainWin.isDestroyed()) {
       log.warn('text-time-calculator-open failed (ignored): main window unavailable.');
-      return { ok: false, error: 'not ready' };
+      return { ok: false, code: 'SUPERSEDED' };
     }
 
     const senderWin = BrowserWindow.fromWebContents(event.sender);
     if (!senderWin || senderWin !== mainWin) {
       log.warn('text-time-calculator-open unauthorized (ignored).');
-      return { ok: false, error: 'unauthorized' };
+      return { ok: false, code: 'OPEN_FAILED' };
     }
 
     createTextTimeCalculatorWindow();
     return { ok: true };
   } catch (error) {
     log.error('Error processing text-time-calculator-open:', error);
-    return { ok: false, error: String(error) };
+    return { ok: false, code: 'OPEN_FAILED' };
   }
 });
 

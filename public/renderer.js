@@ -530,19 +530,20 @@ async function requestPreparedImport({
   }
 }
 
-function maybeNotifyProcessingLock(actionId) {
+function maybeNotifyProcessingLock(actionId, reason) {
   const now = Date.now();
   if ((now - lastProcessingLockNoticeAt) < PROCESSING_LOCK_NOTICE_THROTTLE_MS) return;
   lastProcessingLockNoticeAt = now;
+  const processing = reason ? reason === 'processing_mode' : isProcessingModeActive();
   const noticeKey = isAbortFinalizationActive()
     ? 'renderer.text_extraction.alerts.cancellation_pending_locked'
-    : (isProcessingModeActive()
+    : (processing
       ? 'renderer.text_extraction.alerts.processing_locked'
       : (isStandaloneFullRefreshPendingActive()
         ? 'renderer.main.alerts.current_text_recount_locked'
         : 'renderer.main.alerts.current_text_processing_locked'));
   if (!textExtractionEntry.isTerminationAttempt()
-    || (!isAbortFinalizationActive() && !isProcessingModeActive())) {
+    || (!isAbortFinalizationActive() && !processing)) {
     window.Notify.toast(noticeKey, { duration: 'long' });
   }
   log.warnOnce(
@@ -1602,14 +1603,26 @@ function registerMenuActions() {
     registerMenuActionGuarded('links_interes', () => { openInfoFromMenu('links_interes') });
 
     registerMenuActionGuarded('actualizar_version', async () => {
+      const checkForUpdates = getOptionalElectronMethod('checkForUpdates', {
+        unavailableMessage: 'checkForUpdates unavailable; update check action skipped.'
+      });
+      if (!checkForUpdates) {
+        window.Notify.toast('renderer.main.alerts.update_check_unavailable', { duration: 'long' });
+        return;
+      }
+      let result;
       try {
-        const checkForUpdates = getOptionalElectronMethod('checkForUpdates', {
-          unavailableMessage: 'checkForUpdates unavailable; update check action skipped.'
-        });
-        if (!checkForUpdates) return;
-        await checkForUpdates(true);
+        result = await checkForUpdates(true);
       } catch (error) {
         log.error('Error requesting checkForUpdates:', error);
+      }
+      if (result?.disposition === 'native-owner' || result?.disposition === 'suppressed') return;
+      if (textExtractionEntry.isTerminationAdmitted()) return;
+      if (result?.disposition === 'request-failed') {
+        window.Notify.alert('renderer.main.alerts.update_check_request_failed');
+      } else {
+        log.warn('Update check result could not be confirmed:', result);
+        window.Notify.alert('renderer.main.alerts.update_check_unconfirmed');
       }
     });
 
@@ -2020,57 +2033,70 @@ async function handleClipboardApply(mode) {
   }
 }
 
+async function requestSecondaryWindow(open, actionId) {
+  try {
+    return await open();
+  } catch (error) {
+    log.error('Secondary window request could not be confirmed:', actionId, error);
+    return null;
+  }
+}
+
+function reportWindowRequestBlock(actionId, reason) {
+  if (textExtractionEntry.isTerminationAdmitted()) return true;
+  if (reason === 'processing_mode' || reason === 'current_text_pending') {
+    maybeNotifyProcessingLock(actionId, reason);
+    return true;
+  }
+  return reason === 'pre_ready' || reason === 'termination' || reason === 'reading_test_session';
+}
+
+function reportWindowOpenFailure(result, actionId, failureKey, unconfirmedKey) {
+  if (textExtractionEntry.isTerminationAdmitted()) return;
+  if (result?.ok === false) {
+    if (result.code === 'BLOCKED' && reportWindowRequestBlock(actionId, result.reason)) return;
+    if (result.code === 'TERMINAL_OWNER' || result.code === 'SUPERSEDED') return;
+    if (result.code === 'OPEN_FAILED') {
+      window.Notify.alert(failureKey);
+      return;
+    }
+  }
+  log.warn('Could not confirm secondary window opening:', actionId, result);
+  window.Notify.alert(unconfirmedKey);
+}
+
 async function handleOpenEditor() {
   if (!guardUserAction('open-editor')) return;
-  showEditorLoader();
-  try {
-    const openEditor = getOptionalElectronMethod('openEditor', {
-      unavailableMessage: 'openEditor unavailable; Text Editor launch skipped.'
-    });
-    if (!openEditor) {
-      hideEditorLoader();
-      return;
-    }
-    const result = await openEditor();
-    if (!result || typeof result.ok !== 'boolean') {
-      log.error('open-editor result invalid:', result);
-      hideEditorLoader();
-      return;
-    }
-    if (result.ok !== true) {
-      log.error('open-editor failed:', result);
-      hideEditorLoader();
-      return;
-    }
-    if (result.launchDisposition === 'reused-visible') {
-      hideEditorLoader();
-      return;
-    }
-    if (result.launchDisposition !== 'first-show-pending') {
-      log.error('open-editor returned unsupported launchDisposition:', result);
-      hideEditorLoader();
-    }
-  } catch (error) {
-    log.error('Error opening Text Editor:', error);
-    hideEditorLoader();
+  const openEditor = getOptionalElectronMethod('openEditor', {
+    unavailableMessage: 'openEditor unavailable; Text Editor launch skipped.'
+  });
+  if (!openEditor) {
+    window.Notify.toast('renderer.main.alerts.editor_open_unavailable', { duration: 'long' });
+    return;
   }
+
+  showEditorLoader();
+  const result = await requestSecondaryWindow(openEditor, 'open-editor');
+  if (result?.ok === true && result.launchDisposition === 'first-show-pending') return;
+  hideEditorLoader();
+  if (result?.ok === true && result.launchDisposition === 'reused-visible') return;
+  reportWindowOpenFailure(result, 'open-editor',
+    'renderer.main.alerts.editor_open_failed', 'renderer.main.alerts.editor_open_unconfirmed');
 }
 
 async function handleOpenTextTimeCalculator() {
   if (!guardUserAction('text-time-calculator')) return;
-  try {
-    const openTextTimeCalculator = getOptionalElectronMethod('openTextTimeCalculator', {
-      unavailableMessage: 'openTextTimeCalculator unavailable; calculator launch skipped.',
-    });
-    if (!openTextTimeCalculator) return;
-
-    const result = await openTextTimeCalculator();
-    if (!result || result.ok !== true) {
-      log.error('text-time-calculator open failed:', result);
-    }
-  } catch (error) {
-    log.error('Error opening text-time calculator:', error);
+  const openCalculator = getOptionalElectronMethod('openTextTimeCalculator', {
+    unavailableMessage: 'openTextTimeCalculator unavailable; calculator launch skipped.',
+  });
+  if (!openCalculator) {
+    window.Notify.toast('renderer.main.alerts.calculator_open_unavailable', { duration: 'long' });
+    return;
   }
+  const result = await requestSecondaryWindow(openCalculator, 'text-time-calculator');
+  if (result?.ok === true) return;
+  reportWindowOpenFailure(result, 'text-time-calculator',
+    'renderer.main.alerts.calculator_open_failed', 'renderer.main.alerts.calculator_open_unconfirmed');
 }
 
 async function handleClearText() {
@@ -2375,6 +2401,7 @@ const initCronoController = () => {
       toggleVF,
     },
     electronAPI: window.electronAPI,
+    onWindowRequestBlocked: reportWindowRequestBlock,
     contarTexto,
     obtenerSeparadoresDeNumeros,
     formatearNumero,

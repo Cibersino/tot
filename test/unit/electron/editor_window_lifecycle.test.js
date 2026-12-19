@@ -231,29 +231,29 @@ test('showEditorWindow restores, shows, focuses, and reports editor state for a 
   assert.equal(notifyEditorStateCalls[0].source, 'showEditorWindow');
 });
 
-test('handleOpenEditor preserves the failure envelope when the main action guard rejects the request', () => {
-  const { controller } = createController();
-  let startupStateReads = 0;
-
-  const result = controller.handleOpenEditor({
-    guardOpenEditor: () => false,
+test('ordinary Editor creation failure is disclosed by the startup cycle, while preparation failure escapes', async () => {
+  const disclosures = [];
+  const { controller } = createController({ showStartupFailureDisclosure: (details) => disclosures.push(details) });
+  const { mainWin } = createMainWindowDouble();
+  const options = {
     editorWin: null,
-    mainWin: null,
-    createEditorWindow() {
-      throw new Error('SHOULD_NOT_CREATE');
-    },
-    getStartupState() {
-      startupStateReads += 1;
-      return { maximized: true };
-    },
+    mainWin,
+    createEditorWindow() { throw new Error('create failed'); },
     logContext: 'test.handleOpenEditor',
-  });
+  };
 
-  assert.deepEqual(result, {
+  assert.deepEqual(controller.handleOpenEditor(options), {
     ok: false,
-    error: 'not ready',
+    code: 'TERMINAL_OWNER',
+    cause: 'EDITOR_STARTUP_CREATE_FAILED',
   });
-  assert.equal(startupStateReads, 0);
+  const preparationError = new Error('startup state unavailable');
+  assert.throws(() => controller.handleOpenEditor({
+    ...options,
+    getStartupState() { throw preparationError; },
+  }), preparationError);
+  await new Promise(setImmediate);
+  assert.deepEqual(disclosures.map(({ cause }) => cause), ['EDITOR_STARTUP_CREATE_FAILED']);
 });
 
 test('handleOpenEditor admits startup state only for a fresh Editor creation', () => {
@@ -264,7 +264,6 @@ test('handleOpenEditor admits startup state only for a fresh Editor creation', (
   let receivedCreateOptions = null;
 
   const result = controller.handleOpenEditor({
-    guardOpenEditor: () => true,
     editorWin: null,
     mainWin,
     createEditorWindow(options) {
@@ -295,7 +294,6 @@ test('handleOpenEditor does not reacquire startup state when it reuses a live Ed
   let startupStateReads = 0;
 
   const result = controller.handleOpenEditor({
-    guardOpenEditor: () => true,
     editorWin,
     mainWin: null,
     createEditorWindow() {
@@ -317,7 +315,6 @@ test('handleOpenEditor returns reused-visible when the editor is already open an
   const { editorWin, calls } = createEditorWindowDouble({ visible: true });
 
   const result = controller.handleOpenEditor({
-    guardOpenEditor: () => true,
     editorWin,
     mainWin: null,
     createEditorWindow() {
@@ -398,7 +395,6 @@ test('ordinary open shows an existing hidden editor window immediately when no s
   const { editorWin, calls } = createEditorWindowDouble({ visible: false });
 
   const result = controller.handleOpenEditor({
-    guardOpenEditor: () => true,
     editorWin,
     mainWin: null,
     createEditorWindow() {

@@ -76,9 +76,45 @@
   // Floating Stopwatch bridge
   // =============================================================================
 
+  async function requestFloatingWindow({ electronAPI, toggleVF, onWindowRequestBlocked }, opening) {
+    const method = opening ? 'openFlotanteWindow' : 'closeFlotanteWindow';
+    const action = opening ? 'flotante-open' : 'flotante-close';
+    if (typeof electronAPI?.[method] !== 'function') {
+      log.warn(`${method} unavailable; Floating Stopwatch request skipped.`);
+      setToggleChecked(toggleVF, false);
+      window.Notify.toast('renderer.main.alerts.floating_window_unavailable', { duration: 'long' });
+      return false;
+    }
+
+    let result;
+    try {
+      result = await electronAPI[method]();
+    } catch (error) {
+      log.error('Floating Stopwatch request could not be confirmed:', action, error);
+    }
+
+    setToggleChecked(toggleVF, opening && result?.ok === true);
+    if (result?.ok === true) return true;
+
+    if (result?.ok === false) {
+      if (result.code === 'BLOCKED' && onWindowRequestBlocked?.(action, result.reason)) return false;
+      if (result.code === 'TERMINAL_OWNER' || result.code === 'SUPERSEDED') return false;
+      if (result.code === (opening ? 'OPEN_FAILED' : 'CLOSE_FAILED')) {
+        window.Notify.toast(opening ? 'renderer.main.alerts.floating_open_failed'
+          : 'renderer.main.alerts.floating_close_failed', { duration: 'long' });
+        return false;
+      }
+    }
+    log.warn('Unconfirmed Floating Stopwatch request:', action, result);
+    window.Notify.toast(opening ? 'renderer.main.alerts.floating_open_unconfirmed'
+      : 'renderer.main.alerts.floating_close_unconfirmed', { duration: 'long' });
+    return false;
+  }
+
   async function openFlotante({
     electronAPI,
     toggleVF,
+    onWindowRequestBlocked,
     cronoDisplay,
     cronoEditing,
     tToggle,
@@ -86,71 +122,35 @@
     playIconName = 'play',
     pauseIconName = 'pause'
   }) {
-    if (!electronAPI || typeof electronAPI.openFlotanteWindow !== 'function') {
-      log.warn('openFlotanteWindow unavailable; Floating Stopwatch request ignored');
-      setToggleChecked(toggleVF, false);
+    if (!await requestFloatingWindow({ electronAPI, toggleVF, onWindowRequestBlocked }, true)) return null;
+
+    if (typeof electronAPI.getCronoState !== 'function') {
+      log.warn('getCronoState unavailable; direct stopwatch refresh skipped after Floating Stopwatch open');
       return null;
     }
     try {
-      const openResult = await electronAPI.openFlotanteWindow();
-      if (!openResult || openResult.ok !== true) {
-        const failureCode = openResult && typeof openResult.error === 'string'
-          ? openResult.error
-          : 'UNKNOWN_FAILURE';
-        throw new Error(`[crono] Floating Stopwatch open failed: ${failureCode}`);
-      }
-      setToggleChecked(toggleVF, true);
-
-      if (typeof electronAPI.getCronoState !== 'function') {
-        log.warn('getCronoState unavailable; direct stopwatch refresh skipped after Floating Stopwatch open');
+      const state = await electronAPI.getCronoState();
+      if (!state) {
+        log.warn('getCronoState returned no state; direct stopwatch refresh skipped after Floating Stopwatch open');
         return null;
       }
 
-      try {
-        const state = await electronAPI.getCronoState();
-        if (!state) {
-          log.warn('getCronoState returned no state; direct stopwatch refresh skipped after Floating Stopwatch open');
-          return null;
-        }
-
-        const elapsed = typeof state.elapsed === 'number' ? state.elapsed : 0;
-        const running = !!state.running;
-        if (setElapsedRunning) setElapsedRunning(elapsed, running);
-        if (cronoDisplay && !cronoEditing) {
-          cronoDisplay.value = state.display || formatCrono(elapsed);
-        }
-        applyToggleIcon(tToggle, running ? pauseIconName : playIconName);
-        return { elapsed, running, display: cronoDisplay ? cronoDisplay.value : state.display };
-      } catch (error) {
-        log.warn('Floating Stopwatch post-open state refresh failed (ignored):', error);
-        return null;
+      const elapsed = typeof state.elapsed === 'number' ? state.elapsed : 0;
+      const running = !!state.running;
+      if (setElapsedRunning) setElapsedRunning(elapsed, running);
+      if (cronoDisplay && !cronoEditing) {
+        cronoDisplay.value = state.display || formatCrono(elapsed);
       }
+      applyToggleIcon(tToggle, running ? pauseIconName : playIconName);
+      return { elapsed, running, display: cronoDisplay ? cronoDisplay.value : state.display };
     } catch (error) {
-      log.error('Floating Stopwatch open failed:', error);
-      setToggleChecked(toggleVF, false);
+      log.warn('Floating Stopwatch post-open state refresh failed (ignored):', error);
       return null;
     }
   }
 
-  async function closeFlotante({ electronAPI, toggleVF }) {
-    if (!electronAPI || typeof electronAPI.closeFlotanteWindow !== 'function') {
-      log.warn('closeFlotanteWindow unavailable; Floating Stopwatch close request ignored');
-      setToggleChecked(toggleVF, false);
-      return;
-    }
-    try {
-      const closeResult = await electronAPI.closeFlotanteWindow();
-      if (!closeResult || closeResult.ok !== true) {
-        const failureCode = closeResult && typeof closeResult.error === 'string'
-          ? closeResult.error
-          : 'UNKNOWN_FAILURE';
-        log.warn('Floating Stopwatch close request was not accepted (ignored):', failureCode);
-      }
-    } catch (error) {
-      log.error('Floating Stopwatch close request failed (ignored):', error);
-    } finally {
-      setToggleChecked(toggleVF, false);
-    }
+  async function closeFlotante({ electronAPI, toggleVF, onWindowRequestBlocked }) {
+    await requestFloatingWindow({ electronAPI, toggleVF, onWindowRequestBlocked }, false);
   }
 
   // =============================================================================
@@ -229,6 +229,7 @@
   function createController(options = {}) {
     const elements = options.elements || {};
     const electronAPI = options.electronAPI || null;
+    const { onWindowRequestBlocked } = options;
 
     const deps = {
       contarTexto: options.contarTexto,
@@ -339,6 +340,7 @@
     const openFlotanteWindow = async () => {
       const openResult = await openFlotante({
         electronAPI,
+        onWindowRequestBlocked,
         toggleVF: elements.toggleVF,
         cronoDisplay: elements.cronoDisplay,
         cronoEditing,
@@ -358,7 +360,7 @@
     };
 
     const closeFlotanteWindow = async () => {
-      await closeFlotante({ electronAPI, toggleVF: elements.toggleVF });
+      await closeFlotante({ electronAPI, toggleVF: elements.toggleVF, onWindowRequestBlocked });
     };
 
     const bind = () => {

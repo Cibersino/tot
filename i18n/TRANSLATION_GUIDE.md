@@ -633,8 +633,14 @@ Estados de revisión recomendados:
         "en": "toT is up to date (version {local})."
       },
       "update_failed_message": {
-        "es": "toT no pudo buscar actualizaciones. Comprueba tu conexión e inténtalo de nuevo.",
-        "en": "toT could not check for updates. Check your connection and try again."
+        "es": "toT no pudo buscar actualizaciones. Inténtalo de nuevo.",
+        "en": "toT could not check for updates. Try again."
+        // [PROPÓSITO] Resultado nativo de una búsqueda manual fallida, incluso por versiones inválidas.
+      },
+      "update_download_open_failed_message": {
+        "es": "No se pudo abrir la página de descarga de la actualización.",
+        "en": "The update download page could not be opened."
+        // [PROPÓSITO] La búsqueda ya encontró una actualización y se autorizó la apertura. El fallo es de esa apertura.
       },
       "interface_problem_title": {
         "es": "Problema con la interfaz",
@@ -1329,6 +1335,67 @@ Estados de revisión recomendados:
           "en": "Spellcheck availability could not be determined."
           // [PROPÓSITO] Distingue un error inesperado de determinación de la indisponibilidad ordinaria del corrector.
           // [CONCEPTO_APP] corrector ortográfico
+        },
+        "editor_open_unavailable": {
+          "es": "No está disponible la apertura del Editor de Texto.",
+          "en": "Opening the Text Editor is unavailable."
+        },
+        "editor_open_failed": {
+          "es": "No se pudo abrir el Editor de Texto.",
+          "en": "The Text Editor could not be opened."
+        },
+        "editor_open_unconfirmed": {
+          "es": "No se pudo confirmar la apertura del Editor de Texto.",
+          "en": "Opening the Text Editor could not be confirmed."
+          // [PROPÓSITO] Se desconoce el resultado de la solicitud de apertura.
+        },
+        "calculator_open_unavailable": {
+          "es": "No está disponible la apertura de la calculadora rápida.",
+          "en": "Opening the quick calculator is unavailable."
+        },
+        "calculator_open_failed": {
+          "es": "No se pudo abrir la calculadora rápida.",
+          "en": "The quick calculator could not be opened."
+        },
+        "calculator_open_unconfirmed": {
+          "es": "No se pudo confirmar la apertura de la calculadora rápida.",
+          "en": "Opening the quick calculator could not be confirmed."
+        },
+        "floating_window_unavailable": {
+          "es": "No está disponible el control del Cronómetro Flotante.",
+          "en": "The Floating Stopwatch window control is unavailable."
+        },
+        "floating_open_failed": {
+          "es": "No se pudo abrir el Cronómetro Flotante.",
+          "en": "The Floating Stopwatch could not be opened."
+        },
+        "floating_open_unconfirmed": {
+          "es": "No se pudo confirmar la apertura del Cronómetro Flotante.",
+          "en": "Opening the Floating Stopwatch could not be confirmed."
+        },
+        "floating_close_failed": {
+          "es": "No se pudo solicitar el cierre del Cronómetro Flotante.",
+          "en": "The Floating Stopwatch close request failed."
+          // [PROPÓSITO] Falló la solicitud de cierre. No describe el estado de la ventana.
+        },
+        "floating_close_unconfirmed": {
+          "es": "No se pudo confirmar la solicitud de cierre del Cronómetro Flotante.",
+          "en": "The Floating Stopwatch close request could not be confirmed."
+          // [PROPÓSITO] Se desconoce si se aceptó la solicitud de cierre.
+        },
+        "update_check_unavailable": {
+          "es": "La búsqueda de actualizaciones no está disponible.",
+          "en": "Checking for updates is unavailable."
+        },
+        "update_check_request_failed": {
+          "es": "No se pudo realizar la solicitud de búsqueda de actualizaciones.",
+          "en": "Could not request an update check."
+          // [PROPÓSITO] La solicitud manual falló antes de que el propietario nativo se hiciera cargo de comunicar un resultado.
+        },
+        "update_check_unconfirmed": {
+          "es": "No se pudo confirmar el resultado de la búsqueda de actualizaciones.",
+          "en": "The update check result could not be confirmed."
+          // [PROPÓSITO] Se desconoce el resultado. No atribuirlo a la conexión o a la ausencia de actualizaciones.
         },
         "current_text_recount_locked": {
           "es": "Los resultados del texto actual todavía se están recalculando. Las interacciones de la ventana principal quedan bloqueadas hasta que se asiente el último reconteo.",

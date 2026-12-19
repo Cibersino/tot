@@ -148,116 +148,100 @@ function fetchLatestReleaseTag(url) {
 // =============================================================================
 // Update flow (manual vs auto)
 // =============================================================================
-async function checkForUpdates({ lang, manual = false } = {}) {
+async function readUpdateVersions() {
+  let local = '';
   try {
-    const effectiveLang =
-      (lang && String(lang).trim()) ||
-      (typeof currentLanguageRef === 'function' && currentLanguageRef()) ||
-      DEFAULT_LANG;
-
-    const mainWin = typeof mainWinRef === 'function' ? mainWinRef() : null;
-    const dlg = menuBuilder.getDialogTexts(effectiveLang) || {};
-
-    const shouldShowManualDialog = () =>
-      manual && mainWin && !mainWin.isDestroyed();
-
-    const showUpdateFailureDialog = async () => {
-      const title = resolveDialogText(dlg, 'update_title');
-      const message = resolveDialogText(dlg, 'update_failed_message');
-      await dialog.showMessageBox(mainWin, {
-        type: 'none',
-        buttons: [resolveDialogText(dlg, 'ok')],
-        defaultId: 0,
-        title,
-        message,
-      });
-    };
-
-    let localVer = null;
-    try {
-      localVer = String(app.getVersion() || '').trim();
-    } catch (error) {
-      log.warn('Could not read local app version:', error);
-      localVer = '';
-    }
-
-    const localParsed = parseSemVer(localVer);
-    if (!localParsed) {
-      log.warn('Local version is not valid SemVer:', localVer);
-      if (shouldShowManualDialog()) {
-        await showUpdateFailureDialog();
-      }
-      return;
-    }
-
-    const remoteTag = await fetchLatestReleaseTag(RELEASES_API_URL);
-    if (!remoteTag) {
-      if (shouldShowManualDialog()) {
-        await showUpdateFailureDialog();
-      }
-      return;
-    }
-
-    if (!remoteTag.startsWith('v')) {
-      log.warn('Latest release tag is missing required "v" prefix:', remoteTag);
-      if (shouldShowManualDialog()) {
-        await showUpdateFailureDialog();
-      }
-      return;
-    }
-
-    const remoteVer = remoteTag.slice(1).trim();
-    const remoteParsed = parseSemVer(remoteVer);
-    if (!remoteParsed) {
-      log.warn('Remote version is not valid SemVer:', remoteVer);
-      if (shouldShowManualDialog()) {
-        await showUpdateFailureDialog();
-      }
-      return;
-    }
-
-    if (compareSemVer(remoteParsed, localParsed) <= 0) {
-      if (manual && mainWin && !mainWin.isDestroyed()) {
-        const title = resolveDialogText(dlg, 'update_title');
-        const message = resolveDialogText(dlg, 'update_up_to_date_message')
-          .replace('{local}', localVer);
-        await dialog.showMessageBox(mainWin, {
-          type: 'none',
-          buttons: [resolveDialogText(dlg, 'ok')],
-          defaultId: 0,
-          title,
-          message,
-        });
-      }
-      return;
-    }
-
-    if (!mainWin || mainWin.isDestroyed()) {
-      // No main window visible: no sense in showing dialogs
-      return;
-    }
-
-    const title = resolveDialogText(dlg, 'update_title');
-    const message = resolveDialogText(dlg, 'update_message')
-      .replace('{remote}', remoteVer)
-      .replace('{local}', localVer);
-    const btnDownload = resolveDialogText(dlg, 'update_download');
-    const btnLater = resolveDialogText(dlg, 'update_later');
-
-    const res = await dialog.showMessageBox(mainWin, {
-      type: 'none',
-      buttons: [btnDownload, btnLater],
-      defaultId: 0,
-      cancelId: 1,
-      title,
-      message,
-    });
-    if (res.response === 0) {
-      shell.openExternal(DOWNLOAD_URL);
-    }
+    local = String(app.getVersion() || '').trim();
   } catch (error) {
-    log.warn('checkForUpdates failed:', error);
+    log.warn('Could not read local app version:', error);
   }
+  const localParsed = parseSemVer(local);
+  if (!localParsed) {
+    log.warn('Local version is not valid SemVer:', local);
+    return null;
+  }
+
+  const remoteTag = await fetchLatestReleaseTag(RELEASES_API_URL);
+  if (!remoteTag) return null;
+  if (!remoteTag.startsWith('v')) {
+    log.warn('Latest release tag is missing required "v" prefix:', remoteTag);
+    return null;
+  }
+  const remote = remoteTag.slice(1).trim();
+  const remoteParsed = parseSemVer(remote);
+  if (!remoteParsed) {
+    log.warn('Remote version is not valid SemVer:', remote);
+    return null;
+  }
+  return { local, remote, newer: compareSemVer(remoteParsed, localParsed) > 0 };
+}
+
+function isCurrentMainWindow(mainWin) {
+  return mainWin && !mainWin.isDestroyed() && mainWin === mainWinRef();
+}
+
+async function showUpdateDialog(mainWin, texts, messageKey, versions) {
+  try {
+    let message = resolveDialogText(texts, messageKey);
+    if (versions) message = message.replace('{remote}', versions.remote).replace('{local}', versions.local);
+    const options = {
+      type: 'none',
+      title: resolveDialogText(texts, 'update_title'),
+      message,
+      defaultId: 0,
+    };
+    if (messageKey === 'update_message') {
+      options.buttons = [resolveDialogText(texts, 'update_download'), resolveDialogText(texts, 'update_later')];
+      options.cancelId = 1;
+    } else {
+      options.buttons = [resolveDialogText(texts, 'ok')];
+    }
+    return await dialog.showMessageBox(mainWin, options);
+  } catch (error) {
+    log.error('Update dialog presentation failed:', messageKey, error);
+    return null;
+  }
+}
+
+async function openDownloadPage(mainWin, texts) {
+  try {
+    await shell.openExternal(DOWNLOAD_URL);
+  } catch (error) {
+    log.error('Update download page open request failed:', error);
+    if (isCurrentMainWindow(mainWin)) {
+      await showUpdateDialog(mainWin, texts, 'update_download_open_failed_message');
+    }
+  }
+}
+
+async function checkForUpdates({ manual = false } = {}) {
+  let mainWin;
+  let texts;
+  let versions;
+  try {
+    mainWin = mainWinRef();
+    if (!isCurrentMainWindow(mainWin)) return { disposition: 'suppressed' };
+    const language = currentLanguageRef() || DEFAULT_LANG;
+    texts = menuBuilder.getDialogTexts(language);
+    versions = await readUpdateVersions();
+  } catch (error) {
+    log.error('Update check failed before a native result could be requested:', error);
+    return { disposition: 'request-failed' };
+  }
+
+  if (!isCurrentMainWindow(mainWin) || (!manual && !versions?.newer)) {
+    return { disposition: 'suppressed' };
+  }
+
+  if (versions?.newer) {
+    const result = await showUpdateDialog(mainWin, texts, 'update_message', versions);
+    if (result?.response === 0) await openDownloadPage(mainWin, texts);
+  } else {
+    const messageKey = versions ? 'update_up_to_date_message' : 'update_failed_message';
+    await showUpdateDialog(mainWin, texts, messageKey, versions);
+  }
+  // Native presentation is owned here even if the dialog could not be shown.
+  return { disposition: 'native-owner' };
 }
 
 // =============================================================================
@@ -287,19 +271,8 @@ function registerIpc(ipcMain, { mainWinRef: mainRef, currentLanguageRef: langRef
     currentLanguageRef = langRef;
   }
 
-  ipcMain.handle('check-for-updates', async (_event, payload = {}) => {
-    try {
-      const manual =
-        payload && typeof payload.manual === 'boolean' ? payload.manual : false;
-      await checkForUpdates({
-        lang: typeof currentLanguageRef === 'function' ? currentLanguageRef() : DEFAULT_LANG,
-        manual,
-      });
-      return { ok: true };
-    } catch (error) {
-      return { ok: false, error: String(error) };
-    }
-  });
+  ipcMain.handle('check-for-updates', (_event, payload = {}) =>
+    checkForUpdates({ manual: payload?.manual === true }));
 }
 
 // =============================================================================

@@ -148,7 +148,11 @@ test('getDialogTexts provides generic context titles with self-contained update 
   assert.equal(dialogTexts.update_title, 'Update');
   assert.equal(
     dialogTexts.update_failed_message,
-    'toT could not check for updates. Check your connection and try again.'
+    'toT could not check for updates. Try again.'
+  );
+  assert.equal(
+    dialogTexts.update_download_open_failed_message,
+    'The update download page could not be opened.'
   );
   assert.equal(dialogTexts.text_editor_problem_title, 'Text Editor problem');
   assert.equal(

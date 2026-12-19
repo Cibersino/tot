@@ -169,6 +169,7 @@ async function createRendererHarness({
   };
   const textApplyCalls = [];
   let selectorActions = null;
+  let calculatorActions = null;
   const activeCustomPromptTranslationRefreshCounts = new Map([
     'SnapshotSaveTagsModal',
     'TextExtractionApplyModal',
@@ -527,7 +528,9 @@ async function createRendererHarness({
       applyTranslations() { recordActiveCustomPromptTranslationRefresh('TextExtractionSingleFileHeavyPdfModal'); },
     },
     TextExtractionStatusUi: statusUi,
-    TextTimeCalculatorLauncher: createNoopSurface(),
+    TextTimeCalculatorLauncher: createNoopSurface({
+      bindActions(actions) { calculatorActions = actions; },
+    }),
     StopwatchTimeCore: require('../../../public/js/lib/stopwatch_time_core'),
     WpmControls: { createController() { return wpmControls; } },
     addEventListener() {},
@@ -704,6 +707,7 @@ async function createRendererHarness({
     preciseLabel,
     preciseWrapper,
     selectorActions,
+    calculatorActions,
     setInfoContentFocus() {
       document.activeElement = infoContentFocusTarget;
     },
@@ -1370,6 +1374,69 @@ test('Main stays usable when reading-test registration fails and the session is 
     assert.ok(harness.notifications.some((key) => /^renderer\.tips\.tip\d+$/.test(key)));
     assert.equal(startCalls, 0);
     assert.deepEqual(harness.errors, []);
+  }
+});
+
+test('Main gives window-request feedback only for failures without a lifecycle or guard owner', async () => {
+  for (const [method, getAction, prefix] of [
+    ['openEditor', (harness) => harness.selectorActions.onOpenEditor, 'editor_open'],
+    ['openTextTimeCalculator', (harness) => harness.calculatorActions.onOpenCalculator, 'calculator_open'],
+  ]) {
+    for (const [invoke, expected] of [
+      [null, ['toast', `${prefix}_unavailable`]],
+      [() => ({ ok: true, launchDisposition: 'reused-visible' }), null],
+      [() => ({ ok: false, code: 'TERMINAL_OWNER' }), null],
+      [() => ({ ok: false, code: 'SUPERSEDED' }), null],
+      [() => ({ ok: false, code: 'BLOCKED', reason: 'termination' }), null],
+      [() => ({ ok: false, code: 'BLOCKED', reason: 'processing_mode' }), ['toast', 'renderer.text_extraction.alerts.processing_locked']],
+      [() => ({ ok: false, code: 'OPEN_FAILED' }), ['alert', `${prefix}_failed`]],
+      [() => ({ ok: false }), ['alert', `${prefix}_unconfirmed`]],
+      [() => { throw new Error('lost IPC'); }, ['alert', `${prefix}_unconfirmed`]],
+    ]) {
+      const notices = [];
+      const record = (type, key, options) => {
+        assert.equal(harness.getElement('editorLoader').classList.contains('visible'), false);
+        notices.push([type, key, options?.duration]);
+      };
+      const harness = await createRendererHarness({
+        absentElectronMethods: invoke ? [] : [method],
+        electronMethodOverrides: { [method]: invoke },
+        notifyOverrides: {
+          alert: (key) => record('alert', key),
+          toast: (key, options) => record('toast', key, options),
+        },
+      });
+      await getAction(harness)();
+      assert.equal(harness.getElement('editorLoader').classList.contains('visible'), false);
+      assert.deepEqual(notices, expected
+        ? [[expected[0], expected[1].startsWith('renderer.') ? expected[1] : `renderer.main.alerts.${expected[1]}`,
+          expected[0] === 'toast' ? 'long' : undefined]]
+        : []);
+    }
+  }
+});
+
+test('Main discloses update check request failures without repeating native results', async () => {
+  for (const [invoke, expected] of [
+    [null, { method: 'toast', key: 'renderer.main.alerts.update_check_unavailable' }],
+    [() => ({ disposition: 'native-owner' }), null],
+    [() => ({ disposition: 'suppressed' }), null],
+    [() => ({ disposition: 'request-failed' }), { method: 'alert', key: 'renderer.main.alerts.update_check_request_failed' }],
+    [() => ({ ok: true }), { method: 'alert', key: 'renderer.main.alerts.update_check_unconfirmed' }],
+    [() => { throw new Error('lost IPC'); }, { method: 'alert', key: 'renderer.main.alerts.update_check_unconfirmed' }],
+  ]) {
+    const harness = await createRendererHarness({
+      absentElectronMethods: invoke ? [] : ['checkForUpdates'],
+      electronMethodOverrides: {
+        checkForUpdates(manual) {
+          assert.equal(manual, true);
+          return invoke();
+        },
+      },
+    });
+    harness.invokeMenuAction('actualizar_version');
+    await flushAsyncWork();
+    assert.deepEqual(harness.notificationCalls, expected ? [expected] : []);
   }
 });
 

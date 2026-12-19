@@ -477,6 +477,20 @@ test('ordinary floating open uses default placement and reuses the existing wind
   }
 });
 
+test('secondary-window IPC identifies the startup guard without attempting a window action', async () => {
+  const harness = createMainDecoratorHarness({
+    decorateSpellcheck: (settings) => settings,
+    getSnapshotTagPreferences: () => ({}),
+  });
+  for (const channel of ['open-editor', 'text-time-calculator-open', 'flotante-open', 'flotante-close']) {
+    const result = await harness.handlers.get(channel)();
+    assert.equal(result.ok, false, channel);
+    assert.equal(result.code, 'BLOCKED', channel);
+    assert.equal(result.reason, 'pre_ready', channel);
+  }
+  assert.deepEqual(harness.errors, []);
+});
+
 test('available-language IPC projects selectable graph search metadata', async () => {
   const graphApi = require('../../../public/js/lib/language_resource_graph');
   const catalog = require('../../../i18n/languages.json');
