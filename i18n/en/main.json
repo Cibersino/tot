@@ -54,7 +54,7 @@
       "snapshot_overwrite_load": "Replace current text with the selected text snapshot \"{name}\"?",
       "snapshot_invalid_filename": "Use a filename ending in .json, with text before the extension.",
       "task_list_invalid_filename": "Use a filename ending in .json, with text before the extension.",
-      "task_delete_confirm": "Delete the task \"{name}\"?",
+      "task_delete_confirm": "Delete the task \"{name}\"? This will clear the open task and discard any unsaved changes.",
       "task_discard_changes_confirm": "There is an open task with unsaved changes. Discard changes?",
       "task_discard_changes_title": "Discard task changes",
       "task_terminal_title": "The Task Editor is unavailable",

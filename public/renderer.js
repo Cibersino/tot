@@ -2134,15 +2134,22 @@ async function handleSaveSnapshot() {
 // Task Editor entrypoints
 // =============================================================================
 function handleTaskOpenResult(res, { mode } = {}) {
-  if (!res || res.ok === false) {
-    const code = res && res.code ? res.code : 'READ_FAILED';
+  if (res?.ok !== true) {
+    const code = res?.ok === false && typeof res.code === 'string' ? res.code : 'READ_FAILED';
     if (code === 'CANCELLED' || code === 'CONFIRM_DENIED') return;
     if (code === 'PATH_OUTSIDE_TASKS') {
-      window.Notify.alert('renderer.tasks.alerts.task_path_outside');
+      window.Notify.toast('renderer.tasks.alerts.task_path_outside', { duration: 'long' });
       return;
     }
     if (code === 'INVALID_JSON' || code === 'INVALID_SCHEMA') {
-      window.Notify.alert('renderer.tasks.alerts.task_invalid_file');
+      window.Notify.toast('renderer.tasks.alerts.task_invalid_file', { duration: 'long' });
+      return;
+    }
+    if (code === 'ROWS_TOO_MANY') {
+      window.Notify.toast('renderer.tasks.alerts.task_file_row_limit', {
+        duration: 'long',
+        params: { limit: AppConstants.TASK_LIST_MAX_ROWS },
+      });
       return;
     }
     window.Notify.alert(mode === 'load'
@@ -2157,35 +2164,30 @@ async function openTaskEditorForMode(mode, { unavailableMessage } = {}) {
     unavailableMessage,
   });
   if (!openTaskEditor) {
-    window.Notify.alert('renderer.tasks.alerts.task_unavailable');
+    window.Notify.toast('renderer.tasks.alerts.task_unavailable', { duration: 'long' });
     return;
   }
-  const res = await openTaskEditor(mode);
+  let res;
+  try {
+    res = await openTaskEditor(mode);
+  } catch (error) {
+    log.error('Task Editor open request could not be confirmed:', mode, error);
+  }
   handleTaskOpenResult(res, { mode });
 }
 
 async function handleNewTask() {
   if (!guardUserAction('task-new')) return;
-  try {
-    await openTaskEditorForMode('new', {
-      unavailableMessage: 'openTaskEditor unavailable; new-task action skipped.'
-    });
-  } catch (error) {
-    log.error('Error opening Task Editor (new):', error);
-    window.Notify.alert('renderer.tasks.alerts.task_open_error');
-  }
+  await openTaskEditorForMode('new', {
+    unavailableMessage: 'openTaskEditor unavailable; new-task action skipped.'
+  });
 }
 
 async function handleLoadTask() {
   if (!guardUserAction('task-load')) return;
-  try {
-    await openTaskEditorForMode('load', {
-      unavailableMessage: 'openTaskEditor unavailable; load-task action skipped.'
-    });
-  } catch (error) {
-    log.error('Error opening Task Editor (load):', error);
-    window.Notify.alert('renderer.tasks.alerts.task_load_error');
-  }
+  await openTaskEditorForMode('load', {
+    unavailableMessage: 'openTaskEditor unavailable; load-task action skipped.'
+  });
 }
 
 // =============================================================================

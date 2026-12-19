@@ -66,6 +66,7 @@ const {
   SNAPSHOT_NAME_MAX_CHARS,
   SNAPSHOT_SOURCE_COMMENT_MAX_CHARS,
   TASK_NAME_MAX_CHARS,
+  TASK_LIST_MAX_ROWS,
   TASK_ROW_TEXT_MAX_CHARS,
   TASK_ROW_COMMENT_MAX_CHARS,
   TASK_ROW_LINK_MAX_CHARS,
@@ -218,6 +219,7 @@ const libraryBackdrop = document.getElementById('libraryBackdrop');
 const libraryClose = document.getElementById('libraryClose');
 const libraryList = document.getElementById('libraryList');
 const libraryEmpty = document.getElementById('libraryEmpty');
+const libraryStatus = document.getElementById('libraryStatus');
 const libraryTitle = document.getElementById('libraryTitle');
 const librarySearchLabel = document.getElementById('librarySearchLabel');
 const librarySearchInput = document.getElementById('librarySearchInput');
@@ -247,7 +249,7 @@ let pendingSnapshotDetailsConfirmation = null;
 let pendingSnapshotSourceReminderFileSelection = null;
 let commentSaveInFlight = false;
 let pendingLibraryRowId = null;
-let libraryItemsCache = [];
+let libraryView = null;
 let renderedRowFields = new Map();
 
 // =============================================================================
@@ -468,7 +470,7 @@ function handleTaskEditorModalEscape(event) {
 
   const closeEntries = [
     { modal: commentModal, close: dismissCommentModal },
-    { modal: libraryModal, close: () => closeModal(libraryModal) },
+    { modal: libraryModal, close: closeLibraryModal },
     { modal: includeCommentModal, close: () => closeModal(includeCommentModal) },
     { modal: snapshotSourceReminderModal, close: () => resolveSnapshotSourceReminder(false) },
     { modal: snapshotDetailsConfirmModal, close: () => resolveSnapshotDetailsConfirmation(false) },
@@ -480,15 +482,23 @@ function handleTaskEditorModalEscape(event) {
   entry.close();
 }
 
-// Shared guard for taskEditorAPI methods; emits a user notice and warning on missing APIs.
-function getTaskEditorApi(methodName, missingNoticeKey = 'renderer.tasks.alerts.task_unavailable') {
+function getTaskEditorApi(methodName, missingNoticeKey) {
   const api = window.taskEditorAPI;
   if (!api || typeof api[methodName] !== 'function') {
     log.warn('taskEditorAPI missing method (ignored):', methodName);
-    if (missingNoticeKey) window.Notify.toast(missingNoticeKey);
+    if (missingNoticeKey) window.Notify.toast(missingNoticeKey, { duration: 'long' });
     return null;
   }
   return api;
+}
+
+async function requestTaskEditor(api, method, ...args) {
+  try {
+    return await api[method](...args);
+  } catch (error) {
+    log.error('Task Editor request could not be confirmed:', method, error);
+    return null;
+  }
 }
 
 function isFailedTaskEditorResult(result) {
@@ -723,17 +733,17 @@ function commitCommentChangesAndDismiss({ texto = null, estimatedSeconds = null,
 
 function notifySnapshotInspectionFailure(code) {
   if (code === 'NOT_FOUND') {
-    window.Notify.toast('renderer.tasks.alerts.snapshot_missing');
+    window.Notify.toast('renderer.tasks.alerts.snapshot_missing', { duration: 'long' });
     return;
   }
   if (code === 'INVALID_JSON'
     || code === 'INVALID_SCHEMA'
     || code === 'INVALID_SNAPSHOT_PATH'
     || code === 'PATH_OUTSIDE_SNAPSHOTS') {
-    window.Notify.toast('renderer.tasks.alerts.snapshot_invalid');
+    window.Notify.toast('renderer.tasks.alerts.snapshot_invalid', { duration: 'long' });
     return;
   }
-  window.Notify.toast('renderer.tasks.alerts.snapshot_read_error');
+  window.Notify.toast('renderer.tasks.alerts.snapshot_read_error', { duration: 'long' });
 }
 
 function getSnapshotInspectionReading(result) {
@@ -812,7 +822,7 @@ async function getSnapshotSourceReminderComment(row) {
   const snapshotRelPath = row.snapshotRelPath;
   if (!snapshotRelPath) return '';
 
-  const api = getTaskEditorApi('inspectTaskRowSnapshot', null);
+  const api = getTaskEditorApi('inspectTaskRowSnapshot');
   if (!api) return '';
 
   let result = null;
@@ -886,17 +896,13 @@ async function applyCommentChangesAndDismiss() {
     return;
   }
 
-  const api = getTaskEditorApi('inspectTaskRowSnapshot');
+  const api = getTaskEditorApi('inspectTaskRowSnapshot', 'renderer.snapshots.alerts.unavailable');
   if (!api) return;
 
   setCommentSaveInFlight(true);
-  let result = null;
+  let result;
   try {
-    result = await api.inspectTaskRowSnapshot(nextSnapshotRelPath);
-  } catch (error) {
-    log.warn('inspectTaskRowSnapshot failed:', error);
-    window.Notify.toast('renderer.tasks.alerts.snapshot_read_error');
-    return;
+    result = await requestTaskEditor(api, 'inspectTaskRowSnapshot', nextSnapshotRelPath);
   } finally {
     setCommentSaveInFlight(false);
   }
@@ -911,7 +917,7 @@ async function applyCommentChangesAndDismiss() {
   const details = getSnapshotInspectionDetails(result);
   if (!details.ok) {
     log.warn('inspectTaskRowSnapshot returned invalid snapshot details:', result || null);
-    window.Notify.toast('renderer.tasks.alerts.snapshot_read_error');
+    window.Notify.toast('renderer.tasks.alerts.snapshot_read_error', { duration: 'long' });
     return;
   }
   const changes = getSnapshotDetailsChanges(row, details);
@@ -921,30 +927,30 @@ async function applyCommentChangesAndDismiss() {
   }
   if (!openSnapshotDetailsConfirmation(row, changes)) {
     log.error('Snapshot details confirmation could not be opened.');
-    window.Notify.toast('renderer.tasks.alerts.snapshot_read_error');
+    window.Notify.toast('renderer.tasks.alerts.snapshot_read_error', { duration: 'long' });
   }
 }
 
 async function selectSnapshotForPendingCommentRow() {
   if (!pendingCommentRowId) return;
-  const api = getTaskEditorApi('selectTaskRowSnapshot');
+  const api = getTaskEditorApi('selectTaskRowSnapshot', 'renderer.snapshots.alerts.unavailable');
   if (!api) return;
-  const res = await api.selectTaskRowSnapshot();
+  const res = await requestTaskEditor(api, 'selectTaskRowSnapshot');
   if (isFailedTaskEditorResult(res)) {
     const code = getTaskEditorResultCode(res, 'READ_FAILED');
     if (code === 'CANCELLED') return;
     log.warn('selectTaskRowSnapshot failed:', { code, response: res || null });
     if (code === 'PATH_OUTSIDE_SNAPSHOTS') {
-      window.Notify.toast('renderer.tasks.alerts.link_blocked');
+      window.Notify.toast('renderer.snapshots.alerts.outside', { duration: 'long' });
       return;
     }
-    window.Notify.toast('renderer.tasks.alerts.library_load_error');
+    window.Notify.toast('renderer.tasks.alerts.snapshot_select_error', { duration: 'long' });
     return;
   }
   const safeRel = res.snapshotRelPath;
   if (!safeRel || !isCanonicalSnapshotRelPath(safeRel)) {
     log.warn('selectTaskRowSnapshot returned invalid snapshotRelPath:', { snapshotRelPath: res.snapshotRelPath });
-    window.Notify.toast('renderer.tasks.alerts.library_load_error');
+    window.Notify.toast('renderer.tasks.alerts.snapshot_select_error', { duration: 'long' });
     return;
   }
   pendingCommentSnapshotRelPath = safeRel;
@@ -961,26 +967,34 @@ async function loadSnapshotForRow(row) {
   if (!row) return;
   const snapshotRelPath = row.snapshotRelPath;
   if (!snapshotRelPath) return;
-  const api = getTaskEditorApi('loadTaskRowSnapshot');
+  const api = getTaskEditorApi('loadTaskRowSnapshot', 'renderer.snapshots.alerts.unavailable');
   if (!api) return;
-  const res = await api.loadTaskRowSnapshot(snapshotRelPath);
+  const res = await requestTaskEditor(api, 'loadTaskRowSnapshot', snapshotRelPath);
+  if (!res || typeof res.ok !== 'boolean'
+    || (res.ok ? typeof res.truncated !== 'boolean' : !getTaskEditorResultCode(res, ''))) {
+    log.warn('Could not confirm the row snapshot load result:', res);
+    window.Notify.alert('renderer.tasks.alerts.snapshot_load_unconfirmed');
+    return;
+  }
   if (isFailedTaskEditorResult(res)) {
     const code = getTaskEditorResultCode(res, 'READ_FAILED');
     if (code === 'CONFIRM_DENIED') return;
     log.warn('loadTaskRowSnapshot failed:', { code, snapshotRelPath, response: res || null });
     if (code === 'NOT_FOUND') {
-      window.Notify.toast('renderer.tasks.alerts.link_missing');
+      window.Notify.toast('renderer.tasks.alerts.snapshot_missing', { duration: 'long' });
       return;
     }
     if (code === 'PATH_OUTSIDE_SNAPSHOTS') {
-      window.Notify.toast('renderer.tasks.alerts.link_blocked');
+      window.Notify.toast('renderer.snapshots.alerts.outside', { duration: 'long' });
       return;
     }
-    window.Notify.toast('renderer.tasks.alerts.link_error');
+    window.Notify.alert('renderer.snapshots.alerts.load_error');
     return;
   }
   if (res.truncated) {
-    window.Notify.toast('renderer.main.alerts.apply_truncated', { duration: 'short' });
+    window.Notify.toast('renderer.main.alerts.apply_truncated', { duration: 'long' });
+  } else {
+    window.Notify.toast('renderer.snapshots.alerts.load_success');
   }
 }
 
@@ -997,20 +1011,20 @@ async function selectFileForRow(row, fields = {}) {
 }
 
 async function selectTaskFileForRow(row, { textoInput, enlaceInput } = {}) {
-  const api = getTaskEditorApi('selectTaskFile');
+  const api = getTaskEditorApi('selectTaskFile', 'renderer.tasks.alerts.task_unavailable');
   if (!api) return;
-  const res = await api.selectTaskFile();
+  const res = await requestTaskEditor(api, 'selectTaskFile');
   if (isFailedTaskEditorResult(res)) {
     const code = getTaskEditorResultCode(res, 'READ_FAILED');
     if (code === 'CANCELLED') return;
     log.warn('selectTaskFile failed:', { code, response: res || null });
-    window.Notify.toast('renderer.tasks.alerts.file_select_error');
+    window.Notify.toast('renderer.tasks.alerts.file_select_error', { duration: 'long' });
     return;
   }
   const filePath = res.filePath;
   if (typeof filePath !== 'string' || !filePath.trim()) {
     log.warn('selectTaskFile returned invalid filePath:', res || null);
-    window.Notify.toast('renderer.tasks.alerts.file_select_error');
+    window.Notify.toast('renderer.tasks.alerts.file_select_error', { duration: 'long' });
     return;
   }
   let changed = false;
@@ -1033,6 +1047,37 @@ async function selectTaskFileForRow(row, { textoInput, enlaceInput } = {}) {
 // =============================================================================
 // Rendering / table
 // =============================================================================
+async function openRowLink(input) {
+  const raw = input.value;
+  const api = getTaskEditorApi('openTaskLink', 'renderer.tasks.alerts.link_unavailable');
+  if (!api) return;
+  const result = await requestTaskEditor(api, 'openTaskLink', raw);
+  if (result?.trustPersisted === false) {
+    try {
+      window.Notify.toast('renderer.tasks.alerts.link_trust_unconfirmed', { duration: 'long' });
+    } catch (error) {
+      log.error('Task link trust notice failed:', error);
+    }
+  }
+  if (result?.ok === true) return;
+  const code = getTaskEditorResultCode(result, 'UNCONFIRMED');
+  if (code === 'CONFIRM_DENIED') return;
+  log.warn('openTaskLink did not confirm an opening:', { code, result });
+  if (code === 'LINK_MISSING' || code === 'LINK_BLOCKED') {
+    if (input.value === raw && input.isConnected) {
+      setTaskFieldInvalidState(input, true);
+      input.focus();
+    }
+    window.Notify.toast(code === 'LINK_MISSING'
+      ? 'renderer.tasks.alerts.link_missing'
+      : 'renderer.tasks.alerts.link_blocked');
+    return;
+  }
+  window.Notify.toast(code === 'UNCONFIRMED'
+    ? 'renderer.tasks.alerts.link_open_unconfirmed'
+    : 'renderer.tasks.alerts.link_error', { duration: 'long' });
+}
+
 function hasOwn(value, key) {
   return Object.prototype.hasOwnProperty.call(value, key);
 }
@@ -1369,29 +1414,7 @@ function renderRow(row) {
   });
   enlaceBtn.setAttribute('data-tot-tooltip', linkName);
   enlaceBtn.addEventListener('click', () => {
-    void (async () => {
-      const raw = enlaceInput.value;
-      const api = getTaskEditorApi('openTaskLink');
-      if (!api) return;
-      const res = await api.openTaskLink(raw);
-      if (isFailedTaskEditorResult(res)) {
-        const code = getTaskEditorResultCode(res, 'ERROR');
-        if (code === 'CONFIRM_DENIED') return;
-        log.warn('openTaskLink failed:', { code, response: res || null });
-        if (code === 'LINK_MISSING' || code === 'LINK_BLOCKED') {
-          setTaskFieldInvalidState(enlaceInput, true);
-          enlaceInput.focus();
-          window.Notify.toast(
-            code === 'LINK_MISSING'
-              ? 'renderer.tasks.alerts.link_missing'
-              : 'renderer.tasks.alerts.link_blocked'
-          );
-          return;
-        }
-        window.Notify.toast('renderer.tasks.alerts.link_error');
-        return;
-      }
-    })().catch((error) => log.error('openTaskLink failed:', error));
+    openRowLink(enlaceInput).catch((error) => log.error('Task link feedback failed:', error));
   });
   enlaceWrap.appendChild(enlaceInput);
   enlaceWrap.appendChild(enlaceSelectBtn);
@@ -1505,6 +1528,13 @@ function addRow(data = EMPTY_TASK_ROW) {
 
 function addRows(items) {
   if (!Array.isArray(items) || !items.length) return false;
+  if (rows.length + items.length > TASK_LIST_MAX_ROWS) {
+    window.Notify.toast('renderer.tasks.alerts.task_add_row_limit', {
+      duration: 'long',
+      params: { limit: TASK_LIST_MAX_ROWS },
+    });
+    return false;
+  }
   const addedRowData = items.map((item) => copyTaskRowData(item));
   const summaryResult = validateCandidateTaskRows([...rows, ...addedRowData]);
   if (!summaryResult.ok) return false;
@@ -1518,14 +1548,14 @@ function addRows(items) {
 }
 
 async function addRowsFromSelectedFiles() {
-  const api = getTaskEditorApi('selectTaskFiles');
+  const api = getTaskEditorApi('selectTaskFiles', 'renderer.tasks.alerts.task_unavailable');
   if (!api) return;
-  const res = await api.selectTaskFiles();
+  const res = await requestTaskEditor(api, 'selectTaskFiles');
   if (isFailedTaskEditorResult(res)) {
     const code = getTaskEditorResultCode(res, 'READ_FAILED');
     if (code === 'CANCELLED') return;
     log.warn('selectTaskFiles failed:', { code, response: res || null });
-    window.Notify.toast('renderer.tasks.alerts.file_select_error');
+    window.Notify.toast('renderer.tasks.alerts.file_select_error', { duration: 'long' });
     return;
   }
   const filePaths = Array.isArray(res.filePaths)
@@ -1534,7 +1564,7 @@ async function addRowsFromSelectedFiles() {
   if (!filePaths || !filePaths.length
     || filePaths.some((filePath) => typeof filePath !== 'string' || !filePath.trim())) {
     log.warn('selectTaskFiles returned invalid filePaths:', res || null);
-    window.Notify.toast('renderer.tasks.alerts.file_select_error');
+    window.Notify.toast('renderer.tasks.alerts.file_select_error', { duration: 'long' });
     return;
   }
   addRows(filePaths.map((filePath) => ({
@@ -1634,7 +1664,7 @@ function validateBeforeSave() {
 }
 
 async function saveTask() {
-  const api = getTaskEditorApi('saveTaskList');
+  const api = getTaskEditorApi('saveTaskList', 'renderer.tasks.alerts.task_unavailable');
   if (!api) return;
   const name = validateBeforeSave();
   if (name === null) return;
@@ -1653,7 +1683,7 @@ async function saveTask() {
     sourcePath,
   };
 
-  const res = await api.saveTaskList(payload);
+  const res = await requestTaskEditor(api, 'saveTaskList', payload);
   if (isFailedTaskEditorResult(res)) {
     const code = getTaskEditorResultCode(res, 'WRITE_FAILED');
     if (code === 'CANCELLED') return;
@@ -1663,18 +1693,29 @@ async function saveTask() {
       return;
     }
     if (code === 'PATH_OUTSIDE_TASKS') {
-      window.Notify.toast('renderer.tasks.alerts.task_path_outside');
+      window.Notify.toast('renderer.tasks.alerts.task_path_outside', { duration: 'long' });
       return;
     }
     if (code === 'INVALID_SCHEMA') {
-      window.Notify.toast('renderer.tasks.alerts.task_invalid_rows');
+      window.Notify.alert('renderer.tasks.alerts.task_invalid_rows');
       return;
     }
-    window.Notify.toast('renderer.tasks.alerts.task_save_error');
+    if (code === 'ROWS_TOO_MANY') {
+      window.Notify.alert('renderer.tasks.alerts.task_save_row_limit', { limit: TASK_LIST_MAX_ROWS });
+      return;
+    }
+    window.Notify.alert('renderer.tasks.alerts.task_save_error');
     return;
   }
 
-  const savedTask = copySavedTaskResult(res);
+  let savedTask;
+  try {
+    savedTask = copySavedTaskResult(res);
+  } catch (error) {
+    log.error('Could not confirm the saved task result:', error);
+    window.Notify.alert('renderer.tasks.alerts.task_save_error');
+    return;
+  }
   meta = savedTask.meta;
   sourcePath = savedTask.path;
   resetDirty();
@@ -1686,14 +1727,14 @@ async function deleteTask() {
     window.Notify.toast('renderer.tasks.alerts.task_delete_unavailable');
     return;
   }
-  const api = getTaskEditorApi('deleteTaskList');
+  const api = getTaskEditorApi('deleteTaskList', 'renderer.tasks.alerts.task_unavailable');
   if (!api) return;
-  const res = await api.deleteTaskList(sourcePath);
+  const res = await requestTaskEditor(api, 'deleteTaskList', sourcePath);
   if (isFailedTaskEditorResult(res)) {
     const code = getTaskEditorResultCode(res, 'WRITE_FAILED');
     if (code === 'CONFIRM_DENIED') return;
     log.warn('deleteTaskList failed:', { code, response: res || null });
-    window.Notify.toast('renderer.tasks.alerts.task_delete_error');
+    window.Notify.toast('renderer.tasks.alerts.task_delete_error', { duration: 'long' });
     return;
   }
 
@@ -1716,10 +1757,17 @@ async function deleteTask() {
 // =============================================================================
 // Library flow (load/save/delete)
 // =============================================================================
+function closeLibraryModal() {
+  libraryView = null;
+  closeModal(libraryModal);
+}
+
 function renderLibraryItems(items) {
   if (!libraryList) return;
+  if (libraryList.contains(document.activeElement)) librarySearchInput?.focus();
   libraryList.innerHTML = '';
   libraryEmpty.hidden = true;
+  if (!items) return;
 
   if (!items.length) {
     libraryEmpty.hidden = false;
@@ -1747,25 +1795,12 @@ function renderLibraryItems(items) {
     actions.className = 'cell-actions';
 
     const btnLoad = buildActionButton('task-row-load', 'renderer.tasks.biblioteca.library_row_load', () => {
+      if (!libraryView?.items?.includes(entry)) return;
       const didAdd = addRow(copyLibraryEntryAsTaskRow(entry));
-      if (didAdd) closeModal(libraryModal);
+      if (didAdd) closeLibraryModal();
     });
-    const btnDelete = buildActionButton('trash', 'renderer.tasks.biblioteca.library_row_delete', async () => {
-      try {
-        const api = getTaskEditorApi('deleteLibraryEntry');
-        if (!api) return;
-        const delRes = await api.deleteLibraryEntry(entry.texto);
-        if (isFailedTaskEditorResult(delRes)) {
-          const code = getTaskEditorResultCode(delRes, 'WRITE_FAILED');
-          if (code === 'CONFIRM_DENIED') return;
-          log.warn('deleteLibraryEntry failed:', { code, response: delRes || null });
-          window.Notify.toast('renderer.tasks.alerts.library_delete_error');
-          return;
-        }
-        await refreshLibraryList();
-      } catch (error) {
-        log.error('Task library delete action failed:', error);
-      }
+    const btnDelete = buildActionButton('trash', 'renderer.tasks.biblioteca.library_row_delete', () => {
+      deleteLibraryEntry(entry).catch((error) => log.error('Task library delete action failed:', error));
     });
 
     actions.appendChild(btnLoad);
@@ -1778,48 +1813,62 @@ function renderLibraryItems(items) {
   });
 }
 
-function filterLibraryItems() {
-  const term = librarySearchInput ? librarySearchInput.value.trim().toLowerCase() : '';
-  if (!term) {
-    renderLibraryItems(libraryItemsCache);
+async function deleteLibraryEntry(entry) {
+  if (!libraryView?.items?.includes(entry)) return;
+  const api = getTaskEditorApi('deleteLibraryEntry', 'renderer.tasks.alerts.task_unavailable');
+  if (!api) return;
+  const result = await requestTaskEditor(api, 'deleteLibraryEntry', entry.texto);
+  if (result?.ok === true) {
+    if (libraryView) await refreshLibraryList('renderer.tasks.biblioteca.deleted_refresh_error');
     return;
   }
-  const filtered = libraryItemsCache.filter((entry) => {
-    return entry.texto.toLowerCase().includes(term);
-  });
-  renderLibraryItems(filtered);
+
+  const code = getTaskEditorResultCode(result, 'UNCONFIRMED');
+  if (code === 'CONFIRM_DENIED') return;
+  // A rejected or unconfirmed deletion may leave the displayed list out of date.
+  if (libraryView) {
+    refreshLibraryList().catch((error) => log.error('Task library refresh after deletion request failed:', error));
+  }
+  log.warn('deleteLibraryEntry did not confirm a deletion:', { code, result });
+  window.Notify.toast(code === 'NOT_FOUND'
+    ? 'renderer.tasks.alerts.library_entry_missing'
+    : 'renderer.tasks.alerts.library_delete_error', { duration: 'long' });
 }
 
-async function refreshLibraryList() {
+function renderLibraryView() {
+  if (!libraryView) return;
+  const { items, statusKey } = libraryView;
+  if (libraryStatus) {
+    const status = statusKey ? tr(statusKey) : '';
+    if (libraryStatus.textContent !== status) libraryStatus.textContent = status;
+  }
+  if (!items) {
+    renderLibraryItems(null);
+    return;
+  }
+  const term = librarySearchInput ? librarySearchInput.value.trim().toLowerCase() : '';
+  renderLibraryItems(term ? items.filter((entry) => entry.texto.toLowerCase().includes(term)) : items);
+}
+
+async function refreshLibraryList(failureKey = 'renderer.tasks.biblioteca.unavailable') {
   if (!libraryList) return;
-
+  const view = { items: null, statusKey: 'renderer.tasks.biblioteca.loading' };
+  libraryView = view;
+  renderLibraryView();
   const api = getTaskEditorApi('listLibrary');
-  if (!api) return;
-  const res = await api.listLibrary();
-  if (isFailedTaskEditorResult(res)) {
-    const code = getTaskEditorResultCode(res, 'READ_FAILED');
-    log.warn('listLibrary failed:', { code, response: res || null });
-    window.Notify.toast('renderer.tasks.alerts.library_load_error');
-    return;
+  const result = api ? await requestTaskEditor(api, 'listLibrary') : null;
+  if (libraryView !== view) return;
+  if (result?.ok === true && Array.isArray(result.items)) {
+    try {
+      view.items = result.items.map((entry) => copyLibraryEntryData(entry));
+    } catch (error) {
+      log.warn('listLibrary returned invalid library entries:', error);
+    }
+  } else if (api) {
+    log.warn('listLibrary did not return an available list:', result);
   }
-
-  if (!Array.isArray(res.items)) {
-    log.warn('listLibrary returned invalid items:', { response: res || null });
-    window.Notify.toast('renderer.tasks.alerts.library_load_error');
-    return;
-  }
-
-  let nextLibraryItems = null;
-  try {
-    nextLibraryItems = res.items.map((entry) => copyLibraryEntryData(entry));
-  } catch (error) {
-    log.warn('listLibrary returned invalid library entries:', error);
-    window.Notify.toast('renderer.tasks.alerts.library_load_error');
-    return;
-  }
-
-  libraryItemsCache = nextLibraryItems;
-  filterLibraryItems();
+  view.statusKey = view.items ? '' : failureKey;
+  renderLibraryView();
 }
 
 function createLibraryEntryFromRow(row, includeComment) {
@@ -1848,13 +1897,18 @@ async function saveRowToLibrary(includeComment) {
     return;
   }
   const api = getTaskEditorApi('saveLibraryEntry');
-  if (!api) return;
-  const res = await api.saveLibraryEntry(createLibraryEntryFromRow(row, includeComment));
+  if (!api) {
+    window.Notify.alert('renderer.tasks.alerts.library_save_error');
+    return;
+  }
+  const res = await requestTaskEditor(api, 'saveLibraryEntry', createLibraryEntryFromRow(row, includeComment));
   if (isFailedTaskEditorResult(res)) {
     const code = getTaskEditorResultCode(res, 'WRITE_FAILED');
     if (code === 'CONFIRM_DENIED') return;
     log.warn('saveLibraryEntry failed:', { code, response: res || null, rowId: row.id });
-    window.Notify.toast('renderer.tasks.alerts.library_save_error');
+    window.Notify.alert(code === 'LIBRARY_TOO_LARGE'
+      ? 'renderer.tasks.alerts.library_capacity'
+      : 'renderer.tasks.alerts.library_save_error');
     return;
   }
   window.Notify.toast('renderer.tasks.alerts.library_save_success');
@@ -2006,6 +2060,7 @@ async function applyTaskEditorTranslations() {
   if (includeCommentCancel) includeCommentCancel.textContent = tr('renderer.tasks.guardar_lectura_modal.cancel');
 
   if (libraryEmpty) libraryEmpty.textContent = tr('renderer.tasks.biblioteca.empty');
+  renderLibraryView();
 
   renderTable();
 }
@@ -2174,9 +2229,10 @@ function wireSnapshotSourceReminderModalEvents() {
 }
 
 function wireLibraryModalEvents() {
-  wireModalClose(libraryModal, libraryClose, libraryBackdrop);
+  if (libraryClose) libraryClose.addEventListener('click', closeLibraryModal);
+  if (libraryBackdrop) libraryBackdrop.addEventListener('click', closeLibraryModal);
   if (librarySearchInput) {
-    librarySearchInput.addEventListener('input', () => filterLibraryItems());
+    librarySearchInput.addEventListener('input', renderLibraryView);
   }
 
   wireModalClose(includeCommentModal, includeCommentClose, includeCommentBackdrop, includeCommentCancel);
@@ -2202,7 +2258,7 @@ function wireTaskEditorEvents() {
 }
 
 const taskEditorNotifyAvailable = !!window.Notify
-  && ['toast', 'confirm', 'activateModalFocus', 'deactivateModalFocus', 'isTopModal']
+  && ['alert', 'toast', 'confirm', 'activateModalFocus', 'deactivateModalFocus', 'isTopModal']
     .every((name) => typeof window.Notify[name] === 'function');
 
 function validateTaskEditorBootstrapContracts() {

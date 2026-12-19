@@ -525,7 +525,7 @@ function loadAllowedHosts() {
 function saveAllowedHosts(set) {
   const file = getTasksAllowedHostsFile();
   const arr = Array.from(set);
-  saveJson(file, arr);
+  saveJsonStrict(file, arr);
 }
 
 function isAuthorizedSender(event, expectedWin, logMessage) {
@@ -620,12 +620,8 @@ async function promptForTaskFileSelection(ownerWin, { allowMultiple } = {}) {
   const stateInfo = readTaskFilePickerState();
   const defaultPath = resolveTaskFilePickerDefaultPath(stateInfo.state);
   const dialogRes = await dialog.showOpenDialog(ownerWin || null, { defaultPath, properties });
-  if (!dialogRes) {
-    log.error('Task file picker returned no result; treating as cancelled.');
-    return { ok: false, code: 'CANCELLED' };
-  }
-  if (typeof dialogRes.canceled !== 'boolean') {
-    log.error('Task file picker returned an invalid canceled flag:', dialogRes);
+  if (typeof dialogRes?.canceled !== 'boolean') {
+    return { ok: false, code: 'READ_FAILED', message: 'file picker returned an invalid canceled flag' };
   }
   if (dialogRes.canceled) {
     return { ok: false, code: 'CANCELLED' };
@@ -763,19 +759,16 @@ function registerIpc(ipcMain, { getWindows, ensureTaskEditorWindow, taskEditorLi
         properties: ['openFile'],
       });
 
-      if (!dialogRes) {
-        log.error('open-task-editor file picker returned no result; treating as cancelled.');
-        return { ok: false, code: 'CANCELLED' };
-      }
-      if (typeof dialogRes.canceled !== 'boolean') {
+      if (typeof dialogRes?.canceled !== 'boolean') {
         log.error('open-task-editor file picker returned an invalid canceled flag:', dialogRes);
+        return { ok: false, code: 'READ_FAILED' };
       }
       if (dialogRes.canceled) {
         return { ok: false, code: 'CANCELLED' };
       }
       if (!Array.isArray(dialogRes.filePaths) || !dialogRes.filePaths.length) {
-        log.error('open-task-editor file picker returned invalid filePaths; treating as cancelled.', dialogRes);
-        return { ok: false, code: 'CANCELLED' };
+        log.error('open-task-editor file picker returned invalid filePaths:', dialogRes);
+        return { ok: false, code: 'READ_FAILED' };
       }
 
       const selectedPath = dialogRes.filePaths[0];
@@ -898,12 +891,9 @@ function registerIpc(ipcMain, { getWindows, ensureTaskEditorWindow, taskEditorLi
       while (!selectedPath) {
         const dialogRes = await dialog.showSaveDialog(taskEditorWin || null, dialogOptions);
 
-        if (!dialogRes) {
-          log.error('task-list-save file picker returned no result; treating as cancelled.');
-          return { ok: false, code: 'CANCELLED' };
-        }
-        if (typeof dialogRes.canceled !== 'boolean') {
+        if (typeof dialogRes?.canceled !== 'boolean') {
           log.error('task-list-save file picker returned an invalid canceled flag:', dialogRes);
+          return { ok: false, code: 'WRITE_FAILED' };
         }
         if (dialogRes.canceled) {
           return { ok: false, code: 'CANCELLED' };
@@ -1228,7 +1218,7 @@ function registerIpc(ipcMain, { getWindows, ensureTaskEditorWindow, taskEditorLi
       const res = await promptForTaskFileSelection(taskEditorWin, { allowMultiple: false });
       if (!res.ok) {
         if (res.code === 'READ_FAILED') {
-          log.error('task-file-select returned invalid filePaths.');
+          log.error('task-file-select returned an invalid picker result:', res.message);
         }
         return res;
       }
@@ -1250,7 +1240,7 @@ function registerIpc(ipcMain, { getWindows, ensureTaskEditorWindow, taskEditorLi
       const res = await promptForTaskFileSelection(taskEditorWin, { allowMultiple: true });
       if (!res.ok) {
         if (res.code === 'READ_FAILED') {
-          log.error('task-files-select returned invalid filePaths.');
+          log.error('task-files-select returned an invalid picker result:', res.message);
         }
         return res;
       }
@@ -1299,6 +1289,10 @@ function registerIpc(ipcMain, { getWindows, ensureTaskEditorWindow, taskEditorLi
         if (dialogRes.response !== 0) {
           return { ok: false, code: 'CONFIRM_DENIED' };
         }
+        if (resolveTaskEditorWin() !== taskEditorWin || taskEditorWin.isDestroyed()) {
+          log.warn('task-open-link discarded local path approval after its Task Editor closed.');
+          return { ok: false, code: 'CONFIRM_DENIED' };
+        }
 
         const openRes = await shell.openPath(raw);
         if (openRes) {
@@ -1322,6 +1316,7 @@ function registerIpc(ipcMain, { getWindows, ensureTaskEditorWindow, taskEditorLi
 
       const host = parsed.hostname.toLowerCase();
       const allowlist = loadAllowedHosts();
+      const outcome = {};
 
       if (!allowlist.has(host)) {
         const parsedUrl = parsed.toString();
@@ -1349,17 +1344,32 @@ function registerIpc(ipcMain, { getWindows, ensureTaskEditorWindow, taskEditorLi
         if (dialogRes.response !== 0) {
           return { ok: false, code: 'CONFIRM_DENIED' };
         }
+        if (resolveTaskEditorWin() !== taskEditorWin || taskEditorWin.isDestroyed()) {
+          log.warn('task-open-link discarded host approval after its Task Editor closed.');
+          return { ok: false, code: 'CONFIRM_DENIED' };
+        }
         if (typeof dialogRes.checkboxChecked !== 'boolean') {
           log.error('task-open-link trust dialog returned invalid checkboxChecked value:', dialogRes);
         }
-        if (dialogRes.checkboxChecked) {
+        if (dialogRes.checkboxChecked === true) {
           allowlist.add(host);
-          saveAllowedHosts(allowlist);
+          try {
+            saveAllowedHosts(allowlist);
+            outcome.trustPersisted = true;
+          } catch (error) {
+            log.error('task-open-link could not confirm host trust persistence:', host, error);
+            outcome.trustPersisted = false;
+          }
         }
       }
 
-      await shell.openExternal(parsed.toString());
-      return { ok: true };
+      try {
+        await shell.openExternal(parsed.toString());
+        return { ok: true, ...outcome };
+      } catch (error) {
+        log.error('task-open-link openExternal failed:', error);
+        return { ok: false, code: 'OPEN_FAILED', ...outcome };
+      }
     } catch (error) {
       log.error('task-open-link failed:', error);
       return { ok: false, code: 'ERROR', message: String(error) };

@@ -439,6 +439,7 @@ async function createRendererHarness({
     AppConstants: {
       DEFAULT_LANG: 'en',
       MAX_CLIPBOARD_REPEAT: 9999,
+      TASK_LIST_MAX_ROWS: require('../../../electron/constants_main').TASK_LIST_MAX_ROWS,
       MAX_TEXT_CHARS: 100000,
       applyConfig() { return 100000; },
     },
@@ -3143,5 +3144,28 @@ test('extraction abort presents acceptance after the pending state and preserves
     assert.equal(pending, result.ok);
     assert.deepEqual(notices, expected);
     assert.deepEqual(importedState, result.state ? [result.state] : []);
+  }
+});
+
+test('Main distinguishes task selection limits and failures from cancelled or successful opening', async () => {
+  for (const [method, key, modality] of [
+    [null, 'task_unavailable', 'long'],
+    [async () => ({ ok: false, code: 'ROWS_TOO_MANY' }), 'task_file_row_limit', 'long'],
+    [async () => ({ ok: false, code: 'PATH_OUTSIDE_TASKS' }), 'task_path_outside', 'long'],
+    [async () => ({ ok: false, code: 'INVALID_SCHEMA' }), 'task_invalid_file', 'long'],
+    [async () => ({ ok: false, code: 'CANCELLED' }), null, null],
+    [async () => ({ ok: true }), null, null],
+    [async () => { throw new Error('reply lost'); }, 'task_load_error', 'alert'],
+  ]) {
+    const notices = [];
+    const harness = await createRendererHarness({
+      electronMethodOverrides: { openTaskEditor: method },
+      notifyOverrides: {
+        toast(notice, { duration }) { notices.push([notice, duration]); },
+        alert(notice) { notices.push([notice, 'alert']); },
+      },
+    });
+    await harness.selectorActions.onLoadTask();
+    assert.deepEqual(notices, key ? [[`renderer.tasks.alerts.${key}`, modality]] : []);
   }
 });

@@ -503,8 +503,8 @@ Estados de revisión recomendados:
         // [PROTEGIDO] `.json`
       },
       "task_delete_confirm": {
-        "es": "¿Eliminar la tarea \"{name}\"?",
-        "en": "Delete the task \"{name}\"?"
+        "es": "¿Eliminar la tarea \"{name}\"? Se vaciará la tarea abierta y se descartarán sus cambios sin guardar.",
+        "en": "Delete the task \"{name}\"? This will clear the open task and discard any unsaved changes."
         // [CONCEPTO_APP] tarea
       },
       "task_discard_changes_confirm": {
@@ -3658,6 +3658,21 @@ Estados de revisión recomendados:
           // [PROPÓSITO] Biblioteca de lecturas no tiene filas que mostrar, ya sea porque no hay filas guardadas o porque no hay coincidencias de búsqueda.
           // [CONCEPTO_APP] biblioteca de lecturas
         },
+        "loading": {
+          "es": "Cargando la biblioteca de lecturas…",
+          "en": "Loading the reading library…"
+          // [PROPÓSITO] Estado integrado mientras se consulta la lista.
+        },
+        "unavailable": {
+          "es": "No se pudo actualizar la biblioteca de lecturas. Vuelve a abrirla para intentarlo de nuevo.",
+          "en": "Could not refresh the reading library. Reopen it to try again."
+          // [PROPÓSITO] La lista no está disponible y no puede usarse como vigente.
+        },
+        "deleted_refresh_error": {
+          "es": "Se eliminó la lectura, pero no se pudo actualizar la biblioteca. Vuelve a abrirla para intentarlo de nuevo.",
+          "en": "The reading was deleted, but the library could not be refreshed. Reopen it to try again."
+          // [PROPÓSITO] Se confirmó el borrado antes de que fallara la consulta.
+        },
         "library_row_load": {
           "es": "Cargar lectura en la tarea",
           "en": "Load reading to the task"
@@ -3719,8 +3734,8 @@ Estados de revisión recomendados:
           // [CONCEPTO_APP] tarea
         },
         "task_save_error": {
-          "es": "No se pudo guardar la tarea.",
-          "en": "Could not save the task."
+          "es": "No se pudo confirmar que se haya guardado la tarea.",
+          "en": "Could not confirm that the task was saved."
           // [CONCEPTO_APP] tarea
         },
         "task_save_success": {
@@ -3729,14 +3744,32 @@ Estados de revisión recomendados:
           // [CONCEPTO_APP] tarea
         },
         "task_delete_error": {
-          "es": "No se pudo eliminar la tarea.",
-          "en": "Could not delete the task."
+          "es": "No se pudo confirmar que se haya eliminado la tarea.",
+          "en": "Could not confirm that the task was deleted."
           // [CONCEPTO_APP] tarea
         },
         "task_delete_unavailable": {
           "es": "No hay una tarea guardada para eliminar.",
           "en": "No saved task to delete."
           // [CONCEPTO_APP] tarea
+        },
+        "task_add_row_limit": {
+          "es": "La tarea admite hasta {limit} filas. No se añadió ninguna de las filas solicitadas.",
+          "en": "A task can contain up to {limit} rows. None of the requested rows were added."
+          // [PROPÓSITO] Rechazo íntegro antes de añadir filas a la tarea.
+          // [PROTEGIDO] `{limit}`
+        },
+        "task_save_row_limit": {
+          "es": "No se guardó la tarea porque contiene más de {limit} filas.",
+          "en": "The task was not saved because it contains more than {limit} rows."
+          // [PROPÓSITO] Rechazo del guardado por el límite canónico de filas.
+          // [PROTEGIDO] `{limit}`
+        },
+        "task_file_row_limit": {
+          "es": "No se cargó la tarea porque el archivo contiene más de {limit} filas.",
+          "en": "The task was not loaded because the file contains more than {limit} rows."
+          // [PROPÓSITO] Rechazo de un archivo de tarea que supera el límite canónico de filas.
+          // [PROTEGIDO] `{limit}`
         },
         "task_invalid_file": {
           "es": "Archivo de tarea inválido.",
@@ -3776,14 +3809,19 @@ Estados de revisión recomendados:
           // [PROPÓSITO] Error del flujo de picker local de archivos para tareas, ya sea desde la toolbar batch o desde la selección por fila.
           // [CONCEPTO_APP] fila de lectura
         },
-        "library_load_error": {
-          "es": "No se pudo cargar la lectura en la tarea.",
-          "en": "Could not load the reading to the task."
-          // [CONCEPTO_APP] biblioteca de lecturas
+        "library_capacity": {
+          "es": "No se pudo guardar la lectura. La biblioteca alcanzó o supera su capacidad máxima.",
+          "en": "Could not save the reading. The library is at or over its capacity limit."
+          // [PROPÓSITO] Tanto el rechazo de una adición como la indisponibilidad de un archivo que supera el límite.
+        },
+        "library_entry_missing": {
+          "es": "La lectura ya no está en la biblioteca.",
+          "en": "The reading is already absent from the library."
+          // [PROPÓSITO] El borrado no operó porque Main constató que la lectura ya no existía.
         },
         "library_save_error": {
-          "es": "No se pudo guardar la lectura en la biblioteca.",
-          "en": "Could not save the reading to the library."
+          "es": "No se pudo confirmar que la lectura se haya guardado en la biblioteca.",
+          "en": "Could not confirm that the reading was saved to the library."
           // [CONCEPTO_APP] biblioteca de lecturas; fila de lectura
         },
         "library_save_success": {
@@ -3792,8 +3830,8 @@ Estados de revisión recomendados:
           // [CONCEPTO_APP] biblioteca de lecturas; fila de lectura
         },
         "library_delete_error": {
-          "es": "No se pudo eliminar la lectura de la biblioteca.",
-          "en": "Could not delete the reading from the library."
+          "es": "No se pudo confirmar que la lectura se haya eliminado de la biblioteca.",
+          "en": "Could not confirm that the reading was deleted from the library."
           // [CONCEPTO_APP] biblioteca de lecturas; fila de lectura
         },
         "column_layout_save_error": {
@@ -3811,6 +3849,16 @@ Estados de revisión recomendados:
           "en": "The selected text snapshot is invalid."
           // [CONCEPTO_APP] snapshot de texto; fila de lectura
         },
+        "snapshot_select_error": {
+          "es": "No se pudo seleccionar el snapshot de texto.",
+          "en": "Could not select the text snapshot."
+          // [PROPÓSITO] Fallo del selector de snapshots para asociar a una fila.
+        },
+        "snapshot_load_unconfirmed": {
+          "es": "No se pudo confirmar que el snapshot se haya cargado como texto actual.",
+          "en": "Could not confirm that the snapshot was loaded as the current text."
+          // [PROPÓSITO] Respuesta perdida o no interpretable al cargar el snapshot asociado a una fila.
+        },
         "snapshot_read_error": {
           "es": "No se pudo leer el snapshot de texto seleccionado.",
           "en": "Could not read the selected text snapshot."
@@ -3823,6 +3871,21 @@ Estados de revisión recomendados:
         "link_missing": {
           "es": "Archivo no encontrado.",
           "en": "File not found."
+        },
+        "link_unavailable": {
+          "es": "No está disponible la apertura de enlaces o archivos desde las filas.",
+          "en": "Opening links or files from task rows is unavailable."
+          // [PROPÓSITO] Indisponibilidad del método de apertura para una fila.
+        },
+        "link_open_unconfirmed": {
+          "es": "No se pudo confirmar la apertura del enlace o archivo.",
+          "en": "Could not confirm that the link or file opened."
+          // [PROPÓSITO] Resultado no confirmado tras entregar la solicitud al bridge.
+        },
+        "link_trust_unconfirmed": {
+          "es": "No se pudo confirmar que se guardara la confianza en este host.",
+          "en": "Could not confirm that trust for this host was saved."
+          // [PROPÓSITO] Fallo de persistencia de una preferencia de confianza explícita, independiente de la apertura.
         },
         "link_error": {
           "es": "Error al abrir enlace o ruta local.",
