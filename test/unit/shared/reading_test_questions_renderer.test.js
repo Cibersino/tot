@@ -229,6 +229,7 @@ function createRendererHarness({
   focusError = null,
   feedbackOpener = null,
   missingResourceOpeners = false,
+  beforeNumberFormatting = null,
 } = {}) {
   const dom = createDocumentHarness({ focusError });
   if (missingRequiredElement) dom.removeElement(missingRequiredElement);
@@ -292,6 +293,7 @@ function createRendererHarness({
     Notify: { alert(key) { notifications.push(key); } },
     FormatUtils: {
       async obtenerSeparadoresDeNumeros(language, settings) {
+        if (beforeNumberFormatting) await beforeNumberFormatting();
         const languageBase = String(language || 'en').split(/[-_]/u)[0];
         const numberFormattingByScope = settings && settings.numberFormattingByScope
           ? settings.numberFormattingByScope
@@ -901,6 +903,65 @@ test('Questions retains a rendered questionnaire when initial focus fails', asyn
 
   harness.elements.btnContinue.dispatch('click');
   assert.equal(harness.getCloseCalls(), 1);
+});
+
+test('Questions clears corrected warnings and invalidates displayed and in-flight evaluations on answer edits', async () => {
+  let holdFormatting;
+  const harness = createRendererHarness({
+    beforeNumberFormatting() {
+      if (!holdFormatting) return;
+      const pending = holdFormatting;
+      holdFormatting = null;
+      return pending.promise;
+    },
+  });
+  await flushRendererWork();
+  harness.callbacks.initData({
+    questions: [{
+      id: 'q1',
+      prompt: 'Question one?',
+      options: [{ id: 'a', text: 'Answer A' }, { id: 'b', text: 'Answer B' }],
+    }],
+  });
+  await flushRendererWork();
+
+  const { btnCheck, incompleteMessage, resultMessage, chanceMessage, randomValue } = harness.elements;
+  const [first, second] = harness.getInputs();
+  function choose(answer, other) {
+    other.checked = false;
+    answer.checked = true;
+    answer.dispatch('change');
+  }
+  btnCheck.dispatch('click');
+  await flushRendererWork();
+  assert.equal(incompleteMessage.dataset.visible, 'true');
+  choose(first, second);
+  assert.equal(incompleteMessage.dataset.visible, 'false');
+  assert.equal(resultMessage.dataset.visible, 'false');
+
+  btnCheck.dispatch('click');
+  await flushRendererWork();
+  assert.equal(resultMessage.dataset.visible, 'true');
+  assert.equal(chanceMessage.dataset.visible, 'true');
+  choose(second, first);
+  assert.equal(resultMessage.dataset.visible, 'false');
+  assert.equal(chanceMessage.dataset.visible, 'false');
+  assert.match(randomValue.textContent, /25.00/);
+
+  const formatting = createDeferred();
+  holdFormatting = formatting;
+  btnCheck.dispatch('click');
+  await flushRendererWork();
+  choose(first, second);
+  formatting.resolve();
+  await flushRendererWork();
+  assert.equal(resultMessage.dataset.visible, 'false');
+  assert.equal(chanceMessage.dataset.visible, 'false');
+
+  btnCheck.dispatch('click');
+  await flushRendererWork();
+  assert.equal(resultMessage.dataset.visible, 'true');
+  assert.equal(chanceMessage.dataset.visible, 'true');
 });
 
 test('Questions continues percentage processing when a translation omits its placeholder', async () => {

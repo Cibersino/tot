@@ -512,6 +512,7 @@ test('pool mutation results stay confirmed when the entry data cannot be read', 
     });
     const random = await harness.ipcMain.invoke('reading-test-start', harness.senderEvent, { sourceMode: 'pool' });
     assert.equal(random.code, 'POOL_STATE_UNAVAILABLE');
+    assert.equal(random.poolUnavailable, true);
     const current = await harness.ipcMain.invoke('reading-test-start', harness.senderEvent, { sourceMode: 'current_text' });
     assert.deepEqual(current, { ok: true });
     assert.equal(reads, 2);
@@ -752,9 +753,10 @@ for (const { hasQuestions, presetUnavailable } of [
     presetWin.isDestroyed = () => false;
     const stages = [];
     let presetPayload;
+    let resultPayload;
     const sessionWindowsMock = {
       async openReadingSessionWindows() { return { editorWin, flotanteWin }; },
-      async openResultWindow() { stages.push('result'); return { ok: true }; },
+      async openResultWindow(payload) { stages.push('result'); resultPayload = payload; return { ok: true }; },
       async openQuestionsWindow() { stages.push('questions'); return { ok: true }; },
       setEditorPrestartVisible() {},
       async waitForWindowVisible() {},
@@ -813,7 +815,9 @@ for (const { hasQuestions, presetUnavailable } of [
     await flushAsyncWork();
 
     assert.deepEqual(stages, hasQuestions ? ['result', 'questions', 'preset'] : ['result', 'preset']);
+    assert.deepEqual(resultPayload, { measuredWpm: 800, elapsedMs: 60000, wordCount: 800, adjustedPresetWpm: 700 });
     assert.equal(presetPayload.wpm, 700);
+    assert.equal(presetPayload.readingTestMeasuredWpm, 800);
     assert.deepEqual(mainState, { wpm: 200, preset: 'default' });
     assert.equal(messages.some(({ channel }) => channel === 'reading-test-apply-wpm'), false);
     if (presetUnavailable) {

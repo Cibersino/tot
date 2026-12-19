@@ -168,7 +168,8 @@ input[type="number"] {
   margin: 0;
 }
 
-.hint {
+.hint,
+.preset-wpm-adjustment {
   font-size: var(--font-size-3);
   color: var(--text-soft);
   margin: 6px 0 0;

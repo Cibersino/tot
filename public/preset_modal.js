@@ -48,13 +48,15 @@
     const nameErrorEl = document.getElementById('presetNameError');
     const wpmEl = document.getElementById('presetWpm');
     const wpmErrorEl = document.getElementById('presetWpmError');
+    const wpmAdjustmentEl = document.getElementById('presetWpmAdjustment');
     const descEl = document.getElementById('presetDesc');
     const btnSave = document.getElementById('btnSave');
     const btnCancel = document.getElementById('btnCancel');
     const charCountEl = document.getElementById('charCount');
     const hintEl = document.querySelector('.hint');
 
-    if (!headingEl || !formEl || !nameEl || !nameErrorEl || !wpmEl || !wpmErrorEl || !descEl || !btnSave || !btnCancel || !charCountEl) {
+    if (!headingEl || !formEl || !nameEl || !nameErrorEl || !wpmEl || !wpmErrorEl || !wpmAdjustmentEl
+      || !descEl || !btnSave || !btnCancel || !charCountEl) {
       log.error('BOOTSTRAP: required preset modal DOM unavailable; initialization cannot continue.');
       if (typeof window.close === 'function') window.close();
       return;
@@ -91,6 +93,7 @@
     // =============================================================================
     let mode = 'new';
     let originalName = null;
+    let readingTestMeasuredWpm = null;
     let idiomaActual = DEFAULT_LANG;
     let presetTranslationsEstablished = false;
     let presetInitialPayloadPresentationEstablished = false;
@@ -158,6 +161,7 @@
       if (btnCancel) btnCancel.textContent = tr('renderer.presets.preset_modal.cancel');
       if (!nameErrorEl.hidden) nameErrorEl.textContent = tr('renderer.presets.alerts.name_empty');
       if (!wpmErrorEl.hidden) wpmErrorEl.textContent = formatWpmValidationMessage();
+      renderWpmAdjustment();
     }
 
     async function applyPresetLanguagePresentation() {
@@ -261,6 +265,7 @@
     function applyIncomingPresetPayload(payload) {
       setFieldError(nameEl, nameErrorEl, '');
       setFieldError(wpmEl, wpmErrorEl, '');
+      readingTestMeasuredWpm = null;
       if (payload.mode === 'edit') {
         mode = 'edit';
         originalName = payload.preset.name;
@@ -275,7 +280,22 @@
       if (typeof payload.wpm === 'number') {
         wpmEl.value = Math.round(payload.wpm);
         if (!nameEl.value.trim()) nameEl.value = `${Math.round(payload.wpm)}wpm`;
+        if (isValidWpm(payload.wpm) && Number.isInteger(payload.readingTestMeasuredWpm)
+          && payload.readingTestMeasuredWpm >= 0 && payload.readingTestMeasuredWpm !== Math.round(payload.wpm)) {
+          readingTestMeasuredWpm = payload.readingTestMeasuredWpm;
+        }
       }
+    }
+
+    function renderWpmAdjustment() {
+      const adjusted = readingTestMeasuredWpm !== null;
+      wpmAdjustmentEl.textContent = adjusted
+        ? mr('renderer.presets.preset_modal.reading_test_adjustment', {
+          measuredWpm: readingTestMeasuredWpm,
+          presetWpm: wpmEl.value,
+        })
+        : '';
+      wpmAdjustmentEl.hidden = !adjusted;
     }
 
     async function savePreset(preset) {
@@ -466,6 +486,10 @@
 
     wpmEl.addEventListener('input', () => {
       if (presetI18nTerminal) return;
+      if (readingTestMeasuredWpm !== null) {
+        readingTestMeasuredWpm = null;
+        renderWpmAdjustment();
+      }
       const val = Number(wpmEl.value);
       if (!wpmErrorEl.hidden && isValidWpm(val)) setFieldError(wpmEl, wpmErrorEl, '');
       if (!nameEl.value.trim()) {

@@ -4281,6 +4281,21 @@ Estados de revisión recomendados:
           "en": "Reading speed result"
           // [CONCEPTO_APP] Test de velocidad de lectura
         },
+        "pending": {
+          "es": "Esperando el resultado…",
+          "en": "Waiting for the result…"
+          // [PROPÓSITO] La ventana está abierta y todavía no ha recibido los datos de la medición.
+        },
+        "invalid": {
+          "es": "No se pudo mostrar un resultado válido del test.",
+          "en": "A valid test result is unavailable."
+          // [PROPÓSITO] Los datos recibidos no permiten presentar una medición válida.
+        },
+        "preset_adjustment": {
+          "es": "Para crear un preset se usará inicialmente {presetWpm} WPM, dentro del intervalo permitido.",
+          "en": "The preset will start at {presetWpm} WPM, within the allowed range."
+          // [PROPÓSITO] Acompaña al resultado medido cuando se ha ajustado el valor inicial del preset.
+        },
         "measured_wpm": {
           "es": "WPM medidos",
           "en": "Measured WPM"
@@ -4383,6 +4398,21 @@ Estados de revisión recomendados:
           // [PROPÓSITO] Alerta específica de inicio del test con texto actual vacío.
           // [CONCEPTO_APP] Test de velocidad de lectura; texto actual
         },
+        "finish_failed_before_measurement": {
+          "es": "No se pudo finalizar el test ni calcular la velocidad de lectura.",
+          "en": "The test could not finish, and the reading speed could not be calculated."
+          // [PROPÓSITO] Excepción de finalización antes de obtener una medición.
+        },
+        "finish_failed_after_measurement": {
+          "es": "Se calculó la velocidad de lectura, pero el test no pudo completar los pasos restantes.",
+          "en": "The reading speed was calculated, but the test could not complete its remaining steps."
+          // [PROPÓSITO] Excepción de finalización después de obtener una medición.
+        },
+        "cancelled_pool_used": {
+          "es": "Se canceló el test. El archivo del pool ya se había marcado como usado y seguirá así.",
+          "en": "The test was cancelled. The pool file was already marked as used and will remain used."
+          // [PROPÓSITO] Cancelación voluntaria durante la medición de un texto del pool.
+        },
         "result_invalid": {
           "es": "El resultado del test no pudo convertirse en un WPM válido. El flujo terminó sin abrir la ventana de preset.",
           "en": "The test result could not be converted into a valid WPM. The flow ended without opening the preset window."
@@ -4396,8 +4426,8 @@ Estados de revisión recomendados:
           // [CONCEPTO_APP] Test de velocidad de lectura
         },
         "preset_unavailable": {
-          "es": "No se pudo abrir la ventana de preset después del test.",
-          "en": "The preset window could not be opened after the test."
+          "es": "Se calculó la velocidad de lectura, pero no se pudo abrir la ventana de preset. Si anotaste el resultado, puedes crear un preset desde la ventana principal.",
+          "en": "The reading speed was calculated, but the preset window could not open. If you noted the result, you can create a preset from the main window."
           // [CONCEPTO_APP] Test de velocidad de lectura; preset de velocidad de lectura
         },
         "questions_unavailable": {
@@ -4446,6 +4476,11 @@ Estados de revisión recomendados:
           "es": "Editar preset",
           "en": "Edit preset"
           // [CONCEPTO_APP] preset de velocidad de lectura
+        },
+        "reading_test_adjustment": {
+          "es": "El test midió {measuredWpm} WPM. El valor inicial del preset se ajustó a {presetWpm} WPM para respetar el intervalo permitido.",
+          "en": "The test measured {measuredWpm} WPM. The starting preset value was adjusted to {presetWpm} WPM to fit the allowed range."
+          // [PROPÓSITO] Explica el ajuste junto al WPM inicial de un preset originado en Reading Test.
         },
         "heading_new": {
           "es": "Crear nuevo preset",

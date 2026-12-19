@@ -62,6 +62,114 @@ test('computeCurrentWpm retries only the final count after canonical Precise fal
   ]);
 });
 
+test('preset limit adjustment follows rounded WPM at both limits', () => {
+  for (const [raw, adjusted, clamped] of [
+    [9.4, 10, true], [9.6, 10, false], [10, 10, false],
+    [700, 700, false], [700.4, 700, false], [700.6, 700, true],
+  ]) {
+    const result = readingTestSessionFlow.computeCurrentWpm({
+      getCronoState: () => ({ elapsed: 60000 / raw }),
+      getCurrentText: () => 'word',
+      getSettingsSnapshot: () => ({ modeConteo: 'simple' }),
+      countUtils: { contarTexto: () => ({ palabras: 1 }) },
+      PRESET_WPM_MIN: 10,
+      PRESET_WPM_MAX: 700,
+      log: createLoggerDouble(),
+    });
+    assert.equal(result.ok, true);
+    assert.ok(Math.abs(result.rawWpm - raw) < 1e-9);
+    assert.equal(result.wpm, adjusted);
+    assert.equal(result.clamped, clamped);
+  }
+});
+
+function createFinishingSession(overrides = {}) {
+  const calls = [];
+  const entry = { sourceMode: 'pool', hasValidQuestions: true, questions: [{ id: 'q' }] };
+  const state = { active: true, stage: 'running', selectedEntry: entry };
+  const options = {
+    state,
+    stopCrono() { calls.push('stop'); },
+    closeReadingWindows() { calls.push('close'); },
+    computeCurrentWpm() { return { ok: true, wpm: 10, clamped: true, rawWpm: 9.4, elapsed: 60000, wordCount: 9 }; },
+    clearSession() { state.active = false; calls.push('clear'); },
+    resetAndCloseActiveSession(selected) { assert.equal(selected, entry); state.active = false; calls.push('cleanup'); },
+    setStage(stage) { state.stage = stage; calls.push(stage); },
+    async openResultWindow(payload) { calls.push(payload); return { ok: false }; },
+    async openQuestionsWindow() { return { ok: false }; },
+    beginPresetStep(wpm, measuredWpm) { calls.push([wpm, measuredWpm]); },
+    emitNotice(key, { type }) { calls.push([key, type]); },
+    log: createLoggerDouble(),
+    ...overrides,
+  };
+  return { calls, state, options };
+}
+
+test('Reading Test keeps optional window notices in order and hands off the measured and adjusted values', async () => {
+  const { calls, options } = createFinishingSession();
+  await readingTestSessionFlow.finishRunningSession(options);
+  assert.deepEqual(calls, [
+    'stop', 'close', 'result',
+    { measuredWpm: 9.4, elapsedMs: 60000, wordCount: 9, adjustedPresetWpm: 10 },
+    ['renderer.reading_test.alerts.result_unavailable', 'warn'],
+    'questions',
+    ['renderer.reading_test.alerts.questions_unavailable', 'warn'],
+    [10, 9],
+  ]);
+});
+
+test('invalid WPM keeps its generic alert and finishing exceptions identify whether measurement completed', async () => {
+  const invalid = createFinishingSession({
+    computeCurrentWpm: () => ({ ok: false, code: 'ELAPSED_INVALID', guidanceKey: 'renderer.reading_test.alerts.result_invalid' }),
+  });
+  await readingTestSessionFlow.finishRunningSession(invalid.options);
+  assert.deepEqual(invalid.calls, ['stop', 'close', 'clear', ['renderer.reading_test.alerts.result_invalid', 'error']]);
+
+  const fail = () => { throw new Error('finishing failed'); };
+  const early = createFinishingSession({ computeCurrentWpm: fail });
+  await readingTestSessionFlow.finishRunningSession(early.options);
+  assert.deepEqual(early.calls, ['stop', 'close', 'cleanup', ['renderer.reading_test.alerts.finish_failed_before_measurement', 'error']]);
+
+  const late = createFinishingSession({ openResultWindow: fail });
+  await readingTestSessionFlow.finishRunningSession(late.options);
+  assert.deepEqual(late.calls, ['stop', 'close', 'result', 'cleanup', ['renderer.reading_test.alerts.finish_failed_after_measurement', 'error']]);
+});
+
+test('a late result-window rejection cannot report or clean up a superseded session', async () => {
+  let rejectResult;
+  const { calls, state, options } = createFinishingSession({
+    openResultWindow: () => new Promise((_, reject) => { rejectResult = reject; }),
+  });
+  const finish = readingTestSessionFlow.finishRunningSession(options);
+  state.selectedEntry = { sourceMode: 'current_text' };
+  rejectResult(new Error('window request rejected after supersession'));
+  await finish;
+  assert.deepEqual(calls, ['stop', 'close', 'result']);
+  assert.equal(state.active, true);
+});
+
+test('voluntary cancellation discloses retained pool usage only after running and after cleanup', () => {
+  for (const [stage, sourceMode, key, duration] of [
+    ['arming', 'pool', 'cancelled', 'short'],
+    ['running', 'current_text', 'cancelled', 'short'],
+    ['running', 'pool', 'cancelled_pool_used', 'long'],
+  ]) {
+    const calls = [];
+    const state = { active: true, stage, selectedEntry: { sourceMode } };
+    const cancelled = readingTestSessionFlow.handleFlotanteCommand({ cmd: 'reset' }, {
+      state,
+      cancelActiveSession: (notice, opts) => readingTestSessionFlow.cancelActiveSession(notice, opts, {
+        state,
+        resetAndCloseActiveSession() { calls.push('cleanup'); state.active = false; },
+        emitNotice(...args) { calls.push(args); },
+      }),
+      log: createLoggerDouble(),
+    });
+    assert.equal(cancelled, true);
+    assert.deepEqual(calls, ['cleanup', [`renderer.reading_test.alerts.${key}`, { type: 'info', duration }]]);
+  }
+});
+
 test('computeCurrentWpm retries Simple counting when the global fallback persistence fails', () => {
   const preciseFailure = Object.assign(new Error('Segmenter unavailable'), {
     name: 'PreciseCountError',

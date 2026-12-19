@@ -164,8 +164,8 @@ function createController(options = {}) {
     safeSendToMain('reading-test-state-changed', getState());
   }
 
-  function emitNotice(key, { params = {}, type = 'info' } = {}) {
-    safeSendToMain('reading-test-notice', { key, params, type });
+  function emitNotice(key, { params = {}, type = 'info', duration } = {}) {
+    safeSendToMain('reading-test-notice', { key, params, type, ...(duration ? { duration } : {}) });
   }
 
   function setStage(stage, { selectedEntry = state.selectedEntry } = {}) {
@@ -361,7 +361,12 @@ function createController(options = {}) {
   function ensureEligibleSelection(selection) {
     const poolInfo = readingTestPool.listPoolEntries();
     if (!poolInfo.ok) {
-      return { ok: false, guidanceKey: 'renderer.reading_test.alerts.pool_error', code: poolInfo.code };
+      return {
+        ok: false,
+        guidanceKey: 'renderer.reading_test.alerts.pool_error',
+        code: poolInfo.code,
+        poolUnavailable: true,
+      };
     }
 
     const { showBundledEntries } = poolInfo;
@@ -471,12 +476,13 @@ function createController(options = {}) {
     });
   }
 
-  function beginPresetStep(wpm) {
+  function beginPresetStep(wpm, measuredWpm) {
     return readingTestSessionFlow.beginPresetStep(wpm, {
       state,
       setStage,
       openPresetWindow,
       buildPrefilledPresetPayload,
+      measuredWpm,
       emitNotice,
       clearSession,
       log,

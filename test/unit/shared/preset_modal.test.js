@@ -110,6 +110,7 @@ function createHarness({
     presetNameError: { ...createElement('presetNameError', 'p'), hidden: true },
     presetWpm: createElement('presetWpm', 'input'),
     presetWpmError: { ...createElement('presetWpmError', 'p'), hidden: true },
+    presetWpmAdjustment: { ...createElement('presetWpmAdjustment', 'p'), hidden: true },
     presetDesc: createElement('presetDesc', 'textarea'),
     btnSave: createElement('btnSave', 'button'),
     btnCancel: createElement('btnCancel', 'button'),
@@ -205,6 +206,7 @@ function createHarness({
             return `${params.remaining} remaining`;
           }
           if (path === 'renderer.presets.alerts.wpm_invalid') return `${copyLanguage}:wpm_invalid ${params.min}–${params.max}`;
+          if (path === 'renderer.presets.preset_modal.reading_test_adjustment') return `${copyLanguage}:${params.measuredWpm} → ${params.presetWpm}`;
           return path;
         },
         resolveUserTextDirection(text) {
@@ -470,6 +472,35 @@ test('Reading Test preset payload remains a creation request', async () => {
   await harness.settleSemanticWork();
   assert.equal(created.length, 1);
   assert.equal(created[0].wpm, 300);
+});
+
+test('the Reading Test preset adjustment tracks the unedited prefill and clears on input or an ordinary payload', async () => {
+  const harness = createHarness();
+  const { presetWpm, presetWpmAdjustment } = harness.elements;
+  harness.subscriptions.onInit({ wpm: 700, readingTestMeasuredWpm: 801 });
+  await harness.waitForTransitionCount(1);
+  await harness.settleSemanticWork();
+  assert.equal(presetWpm.value, 700);
+  assert.equal(presetWpmAdjustment.hidden, false);
+  assert.equal(presetWpmAdjustment.textContent, 'en:801 → 700');
+
+  harness.subscriptions.onSettingsChanged({ language: 'es' });
+  await harness.waitForTransitionCount(2);
+  await harness.settleSemanticWork();
+  assert.equal(presetWpmAdjustment.textContent, 'es:801 → 700');
+  presetWpm.value = '600';
+  presetWpm.dispatch('input');
+  assert.equal(presetWpmAdjustment.hidden, true);
+  assert.equal(presetWpmAdjustment.textContent, '');
+
+  harness.subscriptions.onInit({ wpm: 10, readingTestMeasuredWpm: 9 });
+  await harness.settleSemanticWork();
+  assert.equal(presetWpmAdjustment.textContent, 'es:9 → 10');
+  harness.subscriptions.onInit({ wpm: 250 });
+  await harness.settleSemanticWork();
+  assert.equal(presetWpm.value, 250);
+  assert.equal(presetWpmAdjustment.hidden, true);
+  assert.equal(presetWpmAdjustment.textContent, '');
 });
 
 test('a rejected preset creation leaves the proposal open', async () => {
@@ -1068,7 +1099,7 @@ test('preset name HTML fallback matches the shared character limit and validatio
   assert.match(markup, /<label id="presetWpmLabel">/);
   assert.match(markup, /<label id="presetDescriptionLabel">/);
   assert.match(markup, /id="presetName"[^>]*aria-describedby="presetNameError"/);
-  assert.match(markup, /id="presetWpm"[^>]*aria-describedby="presetWpmError"/);
+  assert.match(markup, /id="presetWpm"[^>]*aria-describedby="presetWpmError presetWpmAdjustment"/);
   assert.match(markup, /id="presetNameError"[^>]*\bhidden\b/);
   assert.match(markup, /id="presetWpmError"[^>]*\bhidden\b/);
 });

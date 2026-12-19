@@ -655,14 +655,20 @@
   async function runStartReadingTest(startReadingTest, payload) {
     setStabilizing(true);
     let result;
+    let poolFailureShown = false;
     try {
       result = await requestResult(() => startReadingTest(payload), 'start test');
+      if (payload.sourceMode === 'pool' && result?.ok === false && result.poolUnavailable === true && isModalOpen()) {
+        poolAvailability = 'unavailable';
+        showBundledEntries = null;
+        poolFailureShown = true;
+      }
     } finally {
       setStabilizing(false);
     }
     if (result?.ok === true) {
       closeModal();
-    } else {
+    } else if (!poolFailureShown) {
       reportEntryFailure(result, 'renderer.reading_test.alerts.start_failed');
     }
   }
@@ -739,7 +745,7 @@
     const type = typeof notice.type === 'string' ? notice.type : 'info';
     const params = isPayloadObject(notice.params) ? notice.params : {};
     if (type === 'info') {
-      window.Notify.toast(notice.key, { duration: 'long', params });
+      window.Notify.toast(notice.key, { duration: notice.duration === 'short' ? 'short' : 'long', params });
       return;
     }
     window.Notify.alert(notice.key, params);

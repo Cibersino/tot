@@ -1553,6 +1553,42 @@ test('reading-test admission distinguishes a missing bridge, known refusal and f
   }
 });
 
+test('a random-start pool read failure invalidates the entry view, while unrelated failure preserves it', async () => {
+  const starts = [];
+  const harness = await createReadingTestEntryHarness({
+    methods: {
+      async startReadingTest({ sourceMode }) {
+        starts.push(sourceMode);
+        if (sourceMode === 'current_text') return { ok: true };
+        if (starts.length === 1) return { ok: false, code: 'TEXT_APPLY_FAILED' };
+        return { ok: false, code: 'POOL_STATE_UNAVAILABLE', poolUnavailable: true };
+      },
+    },
+    notifyOverrides: { confirm: () => true },
+  });
+  const get = (suffix) => harness.getElement(`readingTestEntryModal${suffix}`);
+  await harness.selectorActions.onReadingSpeedTest();
+  get('Start').dispatch('click');
+  await flushAsyncWork();
+  assert.equal(get('EligibleCountNumber').textContent, '1');
+  assert.equal(get('Start').disabled, false);
+  assert.deepEqual(harness.notificationCalls.splice(0), [{ method: 'alert', key: 'renderer.reading_test.alerts.start_failed' }]);
+
+  get('Start').dispatch('click');
+  await flushAsyncWork();
+  assert.equal(get('EligibleCount').hidden, true);
+  assert.equal(harness.getElement('readingTestEntryLanguageSection').hidden, true);
+  assert.equal(get('ShowBundled').indeterminate, true);
+  assert.equal(get('Start').disabled, true);
+  assert.equal(get('StartCurrentText').disabled, false);
+  assert.equal(get('Warning').textContent, readRendererValue('en', 'renderer.reading_test.entry.pool_unavailable'));
+  assert.deepEqual(harness.notificationCalls, []);
+  get('Start').dispatch('click');
+  get('StartCurrentText').dispatch('click');
+  await flushAsyncWork();
+  assert.deepEqual(starts, ['pool', 'pool', 'current_text']);
+});
+
 test('confirmed reset survives an unavailable refresh and hides stale pool data while allowing current text', async () => {
   const refresh = createDeferred();
   let reads = 0;

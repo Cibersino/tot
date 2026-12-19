@@ -641,9 +641,11 @@ test('reading-test notice type retains feature-owned toast and alert routing', (
   env.window.Notify.alert = (key, params) => calls.push({ method: 'alert', key, params });
   env.window.ReadingSpeedTestUi.configure({ canOpenEntry: () => true });
   env.emitNotice({ key: 'info.key', type: 'info', params: { count: 2 } });
+  env.emitNotice({ key: 'short.key', type: 'info', duration: 'short' });
   env.emitNotice({ key: 'warning.key', type: 'warn', params: { count: 3 } });
   assert.deepEqual(JSON.parse(JSON.stringify(calls)), [
     { method: 'toast', key: 'info.key', options: { duration: 'long', params: { count: 2 } } },
+    { method: 'toast', key: 'short.key', options: { duration: 'short', params: {} } },
     { method: 'alert', key: 'warning.key', params: { count: 3 } },
   ]);
 });

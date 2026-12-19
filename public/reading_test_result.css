@@ -91,6 +91,15 @@ body {
   margin: 0;
 }
 
+.reading-test-result__status {
+  margin: 0;
+}
+
+.reading-test-result__adjustment {
+  margin: 10px 0 0;
+  font-size: var(--font-size-7);
+}
+
 .reading-test-result__hero-label {
   margin: 0;
   font-size: var(--font-size-9);

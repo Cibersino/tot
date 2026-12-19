@@ -356,6 +356,7 @@ function beginPresetStep(wpm, options = {}) {
     setStage,
     openPresetWindow,
     buildPrefilledPresetPayload,
+    measuredWpm,
     emitNotice,
     clearSession,
     log,
@@ -366,17 +367,19 @@ function beginPresetStep(wpm, options = {}) {
 
   let presetWin = null;
   try {
-    presetWin = openPresetWindow(buildPrefilledPresetPayload(wpm));
+    const payload = buildPrefilledPresetPayload(wpm);
+    if (measuredWpm !== undefined) payload.readingTestMeasuredWpm = measuredWpm;
+    presetWin = openPresetWindow(payload);
   } catch (error) {
     log.warn('Reading-test preset window open failed (ignored):', error);
-    emitNotice('renderer.reading_test.alerts.preset_unavailable', { type: 'error' });
     clearSession();
+    emitNotice('renderer.reading_test.alerts.preset_unavailable', { type: 'error' });
     return;
   }
   if (!presetWin || presetWin.isDestroyed()) {
     log.warn('Reading-test preset window unavailable (ignored): openPresetWindow returned no live window.');
-    emitNotice('renderer.reading_test.alerts.preset_unavailable', { type: 'error' });
     clearSession();
+    emitNotice('renderer.reading_test.alerts.preset_unavailable', { type: 'error' });
     return;
   }
 
@@ -414,6 +417,7 @@ async function finishRunningSession(options = {}) {
   if (!state.active || state.stage !== 'running' || !state.selectedEntry) return;
 
   const selectedEntry = state.selectedEntry;
+  let measurementAvailable = false;
 
   try {
     stopCrono();
@@ -421,16 +425,18 @@ async function finishRunningSession(options = {}) {
 
     const wpmInfo = computeCurrentWpm();
     if (!wpmInfo.ok) {
-      emitNotice(wpmInfo.guidanceKey, { type: 'error' });
       clearSession();
+      emitNotice(wpmInfo.guidanceKey, { type: 'error' });
       return;
     }
+    measurementAvailable = true;
 
     setStage('result');
     const resultWindowInfo = await openResultWindow({
       measuredWpm: wpmInfo.rawWpm,
       elapsedMs: wpmInfo.elapsed,
       wordCount: wpmInfo.wordCount,
+      ...(wpmInfo.clamped ? { adjustedPresetWpm: wpmInfo.wpm } : {}),
     });
     if (!state.active || state.selectedEntry !== selectedEntry) return;
     if (!resultWindowInfo.ok) {
@@ -446,7 +452,7 @@ async function finishRunningSession(options = {}) {
       }
     }
 
-    beginPresetStep(wpmInfo.wpm);
+    beginPresetStep(wpmInfo.wpm, wpmInfo.clamped ? Math.round(wpmInfo.rawWpm) : undefined);
   } catch (error) {
     if (!state.active || state.selectedEntry !== selectedEntry) return;
     log.error('Reading-test session finish failed:', error);
@@ -454,6 +460,9 @@ async function finishRunningSession(options = {}) {
       selectedEntry,
       'Reading-test finish failure crono reset failed (ignored):'
     );
+    emitNotice(measurementAvailable
+      ? 'renderer.reading_test.alerts.finish_failed_after_measurement'
+      : 'renderer.reading_test.alerts.finish_failed_before_measurement', { type: 'error' });
   }
 }
 
@@ -531,7 +540,7 @@ function handleFlotanteCommand(cmd, options = {}) {
       return true;
     }
     if (cmd.cmd === 'reset') {
-      cancelActiveSession('renderer.reading_test.alerts.cancelled', { type: 'warn' });
+      cancelActiveSession('renderer.reading_test.alerts.cancelled', { type: 'info', duration: 'short' });
       return true;
     }
     log.warn(
@@ -547,7 +556,11 @@ function handleFlotanteCommand(cmd, options = {}) {
   }
 
   if (cmd.cmd === 'reset') {
-    cancelActiveSession('renderer.reading_test.alerts.cancelled', { type: 'warn' });
+    if (state.selectedEntry?.sourceMode === 'pool') {
+      cancelActiveSession('renderer.reading_test.alerts.cancelled_pool_used', { type: 'info', duration: 'long' });
+    } else {
+      cancelActiveSession('renderer.reading_test.alerts.cancelled', { type: 'info', duration: 'short' });
+    }
     return true;
   }
 

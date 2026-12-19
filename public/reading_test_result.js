@@ -52,13 +52,15 @@
   const i18nApi = window.RendererI18n || null;
   if (!i18nApi
     || typeof i18nApi.transitionRendererTranslations !== 'function'
-    || typeof i18nApi.tRenderer !== 'function') {
+    || typeof i18nApi.tRenderer !== 'function'
+    || typeof i18nApi.msgRenderer !== 'function') {
     reportTerminalResultFailure('startup-api');
     throw new Error('[reading-test-result] RendererI18n unavailable; cannot continue');
   }
   const {
     transitionRendererTranslations,
     tRenderer,
+    msgRenderer,
   } = i18nApi;
 
   const appConstants = window.AppConstants || null;
@@ -110,6 +112,9 @@
   function getRequiredElements() {
     const requiredElements = {
       title: document.getElementById('readingTestResultTitle'),
+      status: document.getElementById('readingTestResultStatus'),
+      wpmMetric: document.getElementById('readingTestResultWpmMetric'),
+      presetAdjustment: document.getElementById('readingTestResultPresetAdjustment'),
       wpmLabel: document.getElementById('readingTestResultWpmLabel'),
       wpmValue: document.getElementById('readingTestResultWpmValue'),
       summary: document.getElementById('readingTestResultSummary'),
@@ -145,9 +150,7 @@
       currentLanguage: DEFAULT_LANG,
       translationsLoadedFor: '',
       settingsCache: {},
-      measuredWpm: 0,
-      elapsedMs: 0,
-      wordCount: 0,
+      result: undefined,
     };
     // Chain UI updates so result data and bootstrap settings are applied in order.
     let uiSyncChain = Promise.resolve();
@@ -195,26 +198,16 @@
       reportTerminalResultFailure(startup ? 'startup' : 'transition-restoration');
     }
 
-    async function formatInteger(value) {
-      const numeric = Number(value);
-      const safe = Number.isFinite(numeric) ? Math.round(numeric) : 0;
-      const { separadorMiles, separadorDecimal } = await obtenerSeparadoresDeNumeros(
-        state.currentLanguage || DEFAULT_LANG,
-        state.settingsCache
-      );
-      return formatearNumero(safe, separadorMiles, separadorDecimal);
-    }
-
-    function getRoundedFiniteValue(value, { minimum = null } = {}) {
-      if (!Number.isFinite(value)) return 0;
-      const rounded = Math.round(value);
-      return minimum === null ? rounded : Math.max(minimum, rounded);
-    }
-
     function applyPayloadState(payload) {
-      state.measuredWpm = getRoundedFiniteValue(payload && payload.measuredWpm);
-      state.elapsedMs = getRoundedFiniteValue(payload && payload.elapsedMs, { minimum: 0 });
-      state.wordCount = getRoundedFiniteValue(payload && payload.wordCount, { minimum: 0 });
+      const { measuredWpm, elapsedMs, wordCount, adjustedPresetWpm } = payload || {};
+      if (!Number.isFinite(measuredWpm) || measuredWpm <= 0
+        || !Number.isFinite(elapsedMs) || elapsedMs <= 0
+        || !Number.isInteger(wordCount) || wordCount <= 0) {
+        state.result = null;
+        log.warn('Reading-test result payload has invalid metrics.');
+        return;
+      }
+      state.result = { measuredWpm, elapsedMs, wordCount, adjustedPresetWpm };
     }
 
     function formatElapsedTime(ms) {
@@ -235,16 +228,46 @@
       elements.wpmLabel.textContent = tRenderer('renderer.reading_test.result.measured_wpm');
       elements.summaryRegion.setAttribute('aria-label', tRenderer('renderer.reading_test.result.summary_aria'));
       elements.btnContinue.textContent = tRenderer('renderer.reading_test.result.continue_button');
-      const measuredWpmText = await formatInteger(state.measuredWpm);
-      const wordCountText = await formatInteger(state.wordCount);
+      const result = state.result;
+      if (!result) {
+        elements.wpmMetric.hidden = true;
+        elements.summaryRegion.hidden = true;
+        elements.status.hidden = false;
+        elements.status.textContent = tRenderer(result === undefined
+          ? 'renderer.reading_test.result.pending'
+          : 'renderer.reading_test.result.invalid');
+        elements.wpmValue.textContent = '';
+        elements.elapsedValue.textContent = '';
+        elements.wordsValue.textContent = '';
+        elements.presetAdjustment.textContent = '';
+        elements.presetAdjustment.hidden = true;
+        return;
+      }
+
+      const { separadorMiles, separadorDecimal } = await obtenerSeparadoresDeNumeros(
+        state.currentLanguage || DEFAULT_LANG,
+        state.settingsCache
+      );
+      if (resultTerminal) return;
+      const formatInteger = (value) => formatearNumero(Math.round(value), separadorMiles, separadorDecimal);
       const metricDirection = currentWindowLanguageDirection === 'rtl' ? 'rtl' : 'ltr';
-      elements.wpmValue.textContent = measuredWpmText;
+      elements.wpmValue.textContent = formatInteger(result.measuredWpm);
       elements.elapsedMetric.dir = metricDirection;
       elements.wordsMetric.dir = metricDirection;
       elements.elapsedLabel.textContent = `${tRenderer('renderer.reading_test.result.elapsed_time')}: `;
       elements.wordsLabel.textContent = `${tRenderer('renderer.reading_test.result.word_count')}: `;
-      elements.elapsedValue.textContent = formatElapsedTime(state.elapsedMs);
-      elements.wordsValue.textContent = wordCountText;
+      elements.elapsedValue.textContent = formatElapsedTime(result.elapsedMs);
+      elements.wordsValue.textContent = formatInteger(result.wordCount);
+      const adjusted = Number.isInteger(result.adjustedPresetWpm) && result.adjustedPresetWpm > 0
+        && result.adjustedPresetWpm !== Math.round(result.measuredWpm);
+      elements.presetAdjustment.textContent = adjusted
+        ? msgRenderer('renderer.reading_test.result.preset_adjustment', { presetWpm: formatInteger(result.adjustedPresetWpm) })
+        : '';
+      elements.presetAdjustment.hidden = !adjusted;
+      elements.status.textContent = '';
+      elements.status.hidden = true;
+      elements.wpmMetric.hidden = false;
+      elements.summaryRegion.hidden = false;
     }
 
     // Every state-changing entrypoint funnels through this queue so translation readiness and DOM rendering observe the same ordering.

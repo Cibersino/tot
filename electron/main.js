@@ -1262,7 +1262,7 @@ function createPresetWindow(initialData) {
 
   presetWin = navigationProtection.createWindow(BrowserWindow, {
     width: 460,
-    height: 405,
+    height: 445,
     useContentSize: true,
     resizable: false,
     minimizable: false,
