@@ -407,6 +407,62 @@ test('a proposed WPM is editable and the edited value is submitted when creating
   assert.equal(harness.getCloseCalls(), 1);
 });
 
+test('a WPM change fills the empty name before implicit form submission', async () => {
+  const created = [];
+  const harness = createHarness({ createPresetImpl(preset) { created.push({ ...preset }); return { ok: true }; } });
+  harness.subscriptions.onInit({ wpm: 250 });
+  await harness.waitForTransitionCount(1);
+  await harness.settleSemanticWork();
+
+  const { presetName, presetNameError, presetWpm, presetForm } = harness.elements;
+  assert.equal(presetName.value, '250wpm');
+  presetName.value = '';
+  const submit = () => presetForm.dispatch('submit', { preventDefault() {} });
+  submit();
+  assert.equal(presetName.getAttribute('aria-invalid'), 'true');
+  assert.deepEqual(created, []);
+
+  for (const value of ['1', '10', '100']) {
+    presetWpm.value = value;
+    presetWpm.dispatch('input');
+    assert.equal(presetName.value, '');
+    assert.equal(presetNameError.hidden, false);
+  }
+
+  // Chromium dispatches the WPM change before submitting the form on Enter.
+  presetWpm.dispatch('change');
+  assert.equal(presetName.value, '100wpm');
+  assert.equal(presetNameError.hidden, true);
+  assert.equal(presetName.getAttribute('aria-invalid'), null);
+  submit();
+  await harness.settleSemanticWork();
+  assert.deepEqual(created, [{ name: '100wpm', wpm: 100, description: '' }]);
+});
+
+test('committing WPM generates a rounded name only for a valid value and an empty name', async () => {
+  const harness = createHarness();
+  harness.subscriptions.onInit({ wpm: 250 });
+  await harness.waitForTransitionCount(1);
+  await harness.settleSemanticWork();
+
+  const { presetName, presetWpm } = harness.elements;
+  const commitWpm = (value) => {
+    presetWpm.value = value;
+    presetWpm.dispatch('input');
+    presetWpm.dispatch('change');
+  };
+  presetName.value = '';
+  for (const value of ['', '9', '701']) {
+    commitWpm(value);
+    assert.equal(presetName.value, '');
+  }
+  commitWpm('100.6');
+  assert.equal(presetName.value, '101wpm');
+  presetName.value = 'My preset';
+  commitWpm('120');
+  assert.equal(presetName.value, 'My preset');
+});
+
 test('form submission shows field errors, focuses the first invalid field and clears each error on correction', async () => {
   let createCalls = 0;
   const harness = createHarness({ createPresetImpl() { createCalls += 1; return { ok: true }; } });

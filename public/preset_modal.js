@@ -490,14 +490,15 @@
         readingTestMeasuredWpm = null;
         renderWpmAdjustment();
       }
-      const val = Number(wpmEl.value);
-      if (!wpmErrorEl.hidden && isValidWpm(val)) setFieldError(wpmEl, wpmErrorEl, '');
-      if (!nameEl.value.trim()) {
-        if (Number.isFinite(val) && val > 0) {
-          nameEl.value = `${val}wpm`;
-          if (!nameErrorEl.hidden) setFieldError(nameEl, nameErrorEl, '');
-        }
-      }
+      if (!wpmErrorEl.hidden && isValidWpm(Number(wpmEl.value))) setFieldError(wpmEl, wpmErrorEl, '');
+    });
+
+    wpmEl.addEventListener('change', () => {
+      if (presetI18nTerminal || nameEl.value.trim()) return;
+      const wpm = Number(wpmEl.value);
+      if (!isValidWpm(wpm)) return;
+      nameEl.value = `${Math.round(wpm)}wpm`;
+      if (!nameErrorEl.hidden) setFieldError(nameEl, nameErrorEl, '');
     });
 
   });
