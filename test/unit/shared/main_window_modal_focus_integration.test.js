@@ -574,6 +574,7 @@ function createReadingTestEnvironment({ registration = 'success', noticeRegistra
   const env = createEnvironment(READING_TEST_ENTRY_ELEMENT_IDS);
   const starts = [];
   const notices = [];
+  const toasts = [];
   const warnings = [];
   let stateChanged;
   let noticeReceived;
@@ -581,6 +582,7 @@ function createReadingTestEnvironment({ registration = 'success', noticeRegistra
   env.window.ReadingTestFiltersCore = require('../../../public/js/lib/reading_test_filters_core');
   env.window.SnapshotTagCatalog = require('../../../public/js/lib/snapshot_tag_catalog');
   env.window.Notify.alert = (key) => notices.push(key);
+  env.window.Notify.toast = (key, { duration } = {}) => toasts.push({ key, duration });
   env.window.getLogger = () => ({
     debug() {},
     warn(...args) { warnings.push(args); },
@@ -617,7 +619,7 @@ function createReadingTestEnvironment({ registration = 'success', noticeRegistra
   }
   env.run('../../../public/js/reading_speed_test.js');
   return {
-    ...env, starts, notices, warnings,
+    ...env, starts, notices, toasts, warnings,
     emitState: (state) => stateChanged(state),
     emitNotice: (notice) => noticeReceived(notice),
   };
@@ -625,6 +627,11 @@ function createReadingTestEnvironment({ registration = 'success', noticeRegistra
 
 async function flushReadingTestWork() {
   await new Promise((resolve) => setImmediate(resolve));
+}
+
+function assertReadingTestUnavailable(env) {
+  assert.deepEqual(env.notices, []);
+  assert.deepEqual(env.toasts, [{ key: 'renderer.reading_test.alerts.unavailable', duration: 'long' }]);
 }
 
 test('reading-test notice type retains feature-owned toast and alert routing', () => {
@@ -770,7 +777,7 @@ for (const registration of ['missing', 'throws']) {
     env.elements.readingTestEntryModalStartCurrentText.dispatch('click');
     await flushReadingTestWork();
     assert.deepEqual(env.starts, []);
-    assert.deepEqual(env.notices, ['renderer.reading_test.alerts.unavailable']);
+    assertReadingTestUnavailable(env);
     assert.ok(env.warnings.some((args) => args.some((arg) => String(arg).includes('onReadingTestStateChanged'))));
   });
 }
@@ -788,7 +795,7 @@ for (const noticeRegistration of ['missing', 'throws']) {
     await flushReadingTestWork();
     assert.equal(env.elements.readingTestEntryModal.getAttribute('aria-hidden'), 'true');
     assert.deepEqual(env.starts, []);
-    assert.deepEqual(env.notices, ['renderer.reading_test.alerts.unavailable']);
+    assertReadingTestUnavailable(env);
     assert.ok(env.warnings.some((args) => args.some((arg) => String(arg).includes('onReadingTestNotice'))));
   });
 
@@ -801,7 +808,7 @@ for (const noticeRegistration of ['missing', 'throws']) {
     env.emitState({ active: false });
     assert.equal(ui.isInteractionLocked(), false);
     await ui.openEntryFlow();
-    assert.deepEqual(env.notices, ['renderer.reading_test.alerts.unavailable']);
+    assertReadingTestUnavailable(env);
     env.emitState({ active: true });
     assert.equal(ui.isInteractionLocked(), true);
     env.emitState({ active: false });
@@ -825,7 +832,7 @@ test('failed subscription leaves Main unlocked when the initial session state is
     ui.applyTranslations();
     assert.deepEqual(env.notices, []);
     await ui.openEntryFlow();
-    assert.deepEqual(env.notices, ['renderer.reading_test.alerts.unavailable']);
+    assertReadingTestUnavailable(env);
     assert.deepEqual(env.starts, []);
   }
   const missingQuery = createReadingTestEnvironment({ registration: 'missing' });

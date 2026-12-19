@@ -302,46 +302,50 @@ function createController(options = {}) {
   }
 
   // Availability / selection helpers
+  function checkEntryPreconditions() {
+    const blockedKey = 'renderer.reading_test.alerts.precondition_blocked';
+    if (isTerminationAdmitted()) return buildBlockedResult(blockedKey, 'TERMINATION_ACTIVE');
+    if (state.active) return buildBlockedResult(blockedKey, 'SESSION_ACTIVE');
+    if (isProcessingModeActive()) return buildBlockedResult(blockedKey, 'PROCESSING_ACTIVE');
+
+    const context = getPreconditionContext();
+    const hasOpenWindow = Array.isArray(context?.openSecondaryWindows)
+      && context.openSecondaryWindows.some((item) => item?.isOpen);
+    if (hasOpenWindow) {
+      return buildBlockedResult('renderer.reading_test.alerts.secondary_windows_open', 'PRECONDITION_BLOCKED');
+    }
+    const cronoState = getCronoState();
+    const elapsed = typeof cronoState?.elapsed === 'number' ? cronoState.elapsed : 0;
+    if (context?.stopwatchRunning || elapsed !== 0) {
+      return buildBlockedResult('renderer.reading_test.alerts.stopwatch_not_reset', 'STOPWATCH_NOT_READY');
+    }
+    return null;
+  }
+
   function checkEntryAvailability() {
     try {
-      if (isTerminationAdmitted()) {
-        return buildBlockedResult('renderer.reading_test.alerts.precondition_blocked', 'TERMINATION_ACTIVE');
-      }
-      if (state.active) {
-        return buildBlockedResult('renderer.reading_test.alerts.precondition_blocked', 'SESSION_ACTIVE');
-      }
-      if (isProcessingModeActive()) {
-        return buildBlockedResult('renderer.reading_test.alerts.precondition_blocked', 'PROCESSING_ACTIVE');
-      }
-
-      const context = getPreconditionContext();
-      const openSecondaryWindows = Array.isArray(context && context.openSecondaryWindows)
-        ? context.openSecondaryWindows.filter((item) => item && item.isOpen)
-        : [];
-      const cronoState = getCronoState();
-      const stopwatchRunning = !!(context && context.stopwatchRunning);
-      const stopwatchElapsed = cronoState && typeof cronoState.elapsed === 'number'
-        ? cronoState.elapsed
-        : 0;
-      const stopwatchAtZero = stopwatchElapsed === 0;
-      if (openSecondaryWindows.length > 0 || stopwatchRunning || !stopwatchAtZero) {
-        return buildBlockedResult('renderer.reading_test.alerts.precondition_blocked', 'PRECONDITION_BLOCKED');
-      }
+      const blocked = checkEntryPreconditions();
+      if (blocked) return blocked;
 
       const poolInfo = readingTestPool.listPoolEntries();
+      const currentTextAvailable = hasCurrentText();
       if (!poolInfo.ok) {
-        return buildBlockedResult('renderer.reading_test.alerts.pool_error', poolInfo.code || 'POOL_SCAN_FAILED');
+        return {
+          ok: false,
+          code: poolInfo.code || 'POOL_SCAN_FAILED',
+          guidanceKey: 'renderer.reading_test.alerts.pool_error',
+          currentTextAvailable,
+        };
       }
 
-      const entries = poolInfo.entries;
-      const showBundledEntries = readingTestPool.getShowBundledEntries();
+      const { entries, showBundledEntries } = poolInfo;
       const visibleEntries = readingTestPool.getVisiblePoolEntries(entries, showBundledEntries);
       const hasUnusedEntries = entries.some((entry) => entry.used === false);
 
       return {
         ok: true,
         canOpen: true,
-        currentTextAvailable: hasCurrentText(),
+        currentTextAvailable,
         showBundledEntries,
         poolExhausted: !hasUnusedEntries,
         entryEmptyState: classifyEntryEmptyState(entries, visibleEntries, showBundledEntries),
@@ -360,7 +364,7 @@ function createController(options = {}) {
       return { ok: false, guidanceKey: 'renderer.reading_test.alerts.pool_error', code: poolInfo.code };
     }
 
-    const showBundledEntries = readingTestPool.getShowBundledEntries();
+    const { showBundledEntries } = poolInfo;
     const visibleEntries = readingTestPool.getVisiblePoolEntries(poolInfo.entries, showBundledEntries);
     const visibleHasUnusedEntries = visibleEntries.some((entry) => entry.used === false);
     if (!visibleHasUnusedEntries
@@ -672,7 +676,7 @@ function createController(options = {}) {
         return { ok: false, code: resetInfo.code || 'POOL_RESET_FAILED', guidanceKey: 'renderer.reading_test.alerts.pool_error' };
       }
 
-      return checkEntryAvailability();
+      return resetInfo;
     });
 
     ipcMain.handle('reading-test-set-show-bundled-entries', async (event, nextValue) => {
@@ -693,16 +697,16 @@ function createController(options = {}) {
         };
       }
 
-      return checkEntryAvailability();
+      return { ok: true, showBundledEntries: setInfo.showBundledEntries };
     });
 
     ipcMain.handle('reading-test-start', async (event, payload) => {
       if (!isAuthorizedMainSender(event)) {
         return { ok: false, code: 'UNAUTHORIZED' };
       }
-      const entryInfo = checkEntryAvailability();
-      if (!entryInfo.ok || !entryInfo.canOpen) {
-        return { ok: false, code: entryInfo.code || 'PRECONDITION_BLOCKED', guidanceKey: entryInfo.guidanceKey };
+      const blocked = checkEntryPreconditions();
+      if (blocked) {
+        return { ok: false, code: blocked.code, guidanceKey: blocked.guidanceKey };
       }
       if (payload && payload.sourceMode === 'current_text') {
         return startCurrentTextSession();

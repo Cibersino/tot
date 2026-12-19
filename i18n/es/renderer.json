@@ -706,6 +706,8 @@
         "show_instructions": "Mostrar instrucciones",
         "hide_instructions": "Ocultar instrucciones",
         "intro": "Este test sirve para estimar tu velocidad real de lectura con una sesión guiada. La app abrirá el texto y esperará a que pulses Play (▶) en el Cronómetro Flotante cuando estés listo para empezar. Una vez que el test haya empezado, no pulses Pausa (⏸) hasta terminar de leer: Pausa termina el test; no pone el cronómetro en pausa. Usa Detener/Restablecer (⏹) solo si quieres cancelar el test. Después podrás revisar preguntas de comprensión si el texto las incluye y, al final, crear un preset con el resultado.\nAntes de empezar, ten en cuenta que estos textos de prueba suelen requerir entre 5 y 15 minutos de concentración continua, sin interrupciones.\nEste pool usa textos breves, así que interpreta el resultado con cautela. No debería extrapolarse directamente a textos largos, donde suelen entrar en juego factores positivos, como la adquisición de fluidez y de contexto, y factores negativos, como la recapitulación mental y la fatiga.",
+        "pool_refreshing": "Actualizando los archivos del pool…",
+        "pool_unavailable": "No se pudo actualizar el pool. Cierra y vuelve a abrir este diálogo para volver a consultar los archivos.",
         "eligible_count": "Archivos elegibles:",
         "show_bundled_entries": "Tests incorporados",
         "get_more_files": "Obtener más archivos",
@@ -728,6 +730,8 @@
           "reset_pool": "Restablecer pool del test"
         },
         "import": {
+          "summary_with_details": "{summary}\n\n{details}",
+          "pool_refresh_failed": "Tampoco se pudo actualizar la lista de archivos del pool en pantalla.",
           "import_summary": "Importación finalizada.\nImportados: {imported}.\nDuplicados omitidos: {skippedDuplicates}.\nValidaciones fallidas: {failedValidation}.\nEntradas de archivo comprimido fallidas: {failedArchiveEntries}.\nEscrituras fallidas: {failedWrites}."
         }
       },
@@ -760,7 +764,15 @@
       },
       "alerts": {
         "unavailable": "La funcionalidad del test de velocidad de lectura no está disponible.",
-        "precondition_blocked": "El test de velocidad de lectura solo puede iniciarse desde un estado estable de la app. Cierra las ventanas secundarias y asegúrate de que el cronómetro esté detenido.",
+        "precondition_blocked": "El test de velocidad de lectura no está disponible mientras haya otra operación en curso.",
+        "secondary_windows_open": "Cierra las ventanas secundarias para iniciar el test de velocidad de lectura.",
+        "stopwatch_not_reset": "Para iniciar el test, el cronómetro debe estar detenido y en cero.",
+        "pool_reset_success": "Se restableció el pool del test.",
+        "pool_reset_failed": "El restablecimiento del pool del test no se completó correctamente.",
+        "pool_reset_unconfirmed": "No se pudo confirmar si se restableció el pool del test.",
+        "pool_import_unconfirmed": "No se pudo confirmar el resultado de la importación de archivos de test.",
+        "bundled_visibility_restored": "No se pudo guardar el cambio. Se restableció el valor anterior de visibilidad de los tests incorporados.",
+        "bundled_visibility_unconfirmed": "No se pudo confirmar que se guardara el cambio de visibilidad de los tests incorporados.",
         "pool_error": "Ocurrió un error al revisar el pool del test de velocidad de lectura.",
         "no_matching_files": "No quedan archivos de test sin usar que coincidan con la selección actual.",
         "visible_empty_bundled_hidden": "Los archivos de test incorporados están desactivados y no hay archivos disponibles sin usar. Vuelve a activarlos o importa más archivos para continuar.",

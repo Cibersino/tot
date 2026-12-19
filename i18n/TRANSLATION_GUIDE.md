@@ -4065,6 +4065,16 @@ Estados de revisión recomendados:
           // [CONCEPTO_APP] Test de velocidad de lectura; Cronómetro Flotante; pool del test; preset de velocidad de lectura; Editor de Texto
           // [PROTEGIDO] `▶`; `⏸`; `⏹`
         },
+        "pool_refreshing": {
+          "es": "Actualizando los archivos del pool…",
+          "en": "Refreshing the test pool…"
+          // [PROPÓSITO] Estado integrado durante una operación o una nueva consulta del pool.
+        },
+        "pool_unavailable": {
+          "es": "No se pudo actualizar el pool. Cierra y vuelve a abrir este diálogo para volver a consultar los archivos.",
+          "en": "The test pool could not be refreshed. Close and reopen this dialog to check the files again."
+          // [PROPÓSITO] Estado integrado que sustituye datos cuya vigencia no pudo establecerse.
+        },
         "eligible_count": {
           "es": "Archivos elegibles:",
           "en": "Eligible files:"
@@ -4168,6 +4178,16 @@ Estados de revisión recomendados:
           }
         },
         "import": {
+          "summary_with_details": {
+            "es": "{summary}\n\n{details}",
+            "en": "{summary}\n\n{details}"
+            // [PROPÓSITO] Compone un solo aviso con el resumen localizado y los detalles localizados de los fallos posteriores.
+          },
+          "pool_refresh_failed": {
+            "es": "Tampoco se pudo actualizar la lista de archivos del pool en pantalla.",
+            "en": "The on-screen list of test files could not be refreshed."
+            // [PROPÓSITO] La consulta posterior de la vista falló. El resultado de importación sigue aplicándose.
+          },
           "import_summary": {
             "es": "Importación finalizada.\nImportados: {imported}.\nDuplicados omitidos: {skippedDuplicates}.\nValidaciones fallidas: {failedValidation}.\nEntradas de archivo comprimido fallidas: {failedArchiveEntries}.\nEscrituras fallidas: {failedWrites}.",
             "en": "Import finished.\nImported: {imported}.\nSkipped duplicates: {skippedDuplicates}.\nFailed validation: {failedValidation}.\nFailed archive entries: {failedArchiveEntries}.\nFailed writes: {failedWrites}."
@@ -4297,10 +4317,49 @@ Estados de revisión recomendados:
           // [CONCEPTO_APP] Test de velocidad de lectura
         },
         "precondition_blocked": {
-          "es": "El test de velocidad de lectura solo puede iniciarse desde un estado estable de la app. Cierra las ventanas secundarias y asegúrate de que el cronómetro esté detenido.",
-          "en": "The reading speed test can only start from a steady app state. Close secondary windows and make sure the stopwatch is stopped."
-          // [PROPÓSITO] Alerta de bloqueo preventivo del test por estado no estable de la app.
-          // [CONCEPTO_APP] Test de velocidad de lectura; Cronómetro; ventanas secundarias
+          "es": "El test de velocidad de lectura no está disponible mientras haya otra operación en curso.",
+          "en": "The reading speed test is unavailable while another operation is in progress."
+          // [PROPÓSITO] Rechazo de admisión por otra operación activa, incluida la terminación.
+        },
+        "secondary_windows_open": {
+          "es": "Cierra las ventanas secundarias para iniciar el test de velocidad de lectura.",
+          "en": "Close the secondary windows to start the reading speed test."
+          // [PROPÓSITO] Condición de admisión específica por ventanas abiertas.
+        },
+        "stopwatch_not_reset": {
+          "es": "Para iniciar el test, el cronómetro debe estar detenido y en cero.",
+          "en": "To start the test, the stopwatch must be stopped and at zero."
+          // [PROPÓSITO] Condición de admisión específica del cronómetro.
+        },
+        "pool_reset_success": {
+          "es": "Se restableció el pool del test.",
+          "en": "The test pool was reset."
+          // [PROPÓSITO] El restablecimiento se confirmó aunque pueda fallar la consulta posterior.
+        },
+        "pool_reset_failed": {
+          "es": "El restablecimiento del pool del test no se completó correctamente.",
+          "en": "The test pool reset did not complete successfully."
+          // [PROPÓSITO] Fallo informado por Main. No certifica el estado previo del archivo.
+        },
+        "pool_reset_unconfirmed": {
+          "es": "No se pudo confirmar si se restableció el pool del test.",
+          "en": "The test pool reset could not be confirmed."
+          // [PROPÓSITO] No se recibió un resultado válido del restablecimiento.
+        },
+        "pool_import_unconfirmed": {
+          "es": "No se pudo confirmar el resultado de la importación de archivos de test.",
+          "en": "The test file import result could not be confirmed."
+          // [PROPÓSITO] No se recibió un resultado válido de la importación.
+        },
+        "bundled_visibility_restored": {
+          "es": "No se pudo guardar el cambio. Se restableció el valor anterior de visibilidad de los tests incorporados.",
+          "en": "The change could not be saved. The previous visibility setting for built-in tests was restored."
+          // [PROPÓSITO] La consulta posterior confirmó el valor anterior tras el fallo.
+        },
+        "bundled_visibility_unconfirmed": {
+          "es": "No se pudo confirmar que se guardara el cambio de visibilidad de los tests incorporados.",
+          "en": "Saving the visibility setting for built-in tests could not be confirmed."
+          // [PROPÓSITO] Falló o se perdió la escritura y no se afirma la restitución del valor anterior.
         },
         "pool_error": {
           "es": "Ocurrió un error al revisar el pool del test de velocidad de lectura.",

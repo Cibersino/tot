@@ -1508,6 +1508,184 @@ test('Main stays usable when reading-test notice registration is missing or thro
   }
 });
 
+function readingTestEntryData(overrides = {}) {
+  return {
+    ok: true,
+    canOpen: true,
+    currentTextAvailable: true,
+    showBundledEntries: true,
+    poolExhausted: false,
+    entryEmptyState: 'none',
+    entries: [{ snapshotRelPath: '/reading_speed_test_pool/test.json', tags: { language: ['en'] }, used: false }],
+    ...overrides,
+  };
+}
+
+function createReadingTestEntryHarness({ methods = {}, absentElectronMethods, notifyOverrides } = {}) {
+  return createRendererHarness({
+    useReadingSpeedTestUi: true,
+    absentElectronMethods,
+    notifyOverrides,
+    electronMethodOverrides: {
+      getReadingTestState: async () => ({ active: false }),
+      onReadingTestStateChanged() {},
+      onReadingTestNotice() {},
+      getReadingTestEntryData: async () => readingTestEntryData(),
+      ...methods,
+    },
+  });
+}
+
+test('reading-test admission distinguishes a missing bridge, known refusal and failed initial scan', async () => {
+  for (const [options, method, key] of [
+    [{ absentElectronMethods: ['getReadingTestEntryData'] }, 'toast', 'unavailable'],
+    [{ methods: { getReadingTestEntryData: async () => ({
+      ok: true, canOpen: false, code: 'STOPWATCH_NOT_READY', guidanceKey: 'renderer.reading_test.alerts.stopwatch_not_reset',
+    }) } }, 'toast', 'stopwatch_not_reset'],
+    [{ methods: { getReadingTestEntryData: async () => ({
+      ok: false, code: 'POOL_SCAN_FAILED', guidanceKey: 'renderer.reading_test.alerts.pool_error',
+    }) } }, 'alert', 'pool_error'],
+  ]) {
+    const harness = await createReadingTestEntryHarness(options);
+    await harness.selectorActions.onReadingSpeedTest();
+    assert.equal(harness.getElement('readingTestEntryModal').getAttribute('aria-hidden'), 'true');
+    assert.deepEqual(harness.notificationCalls, [{ method, key: `renderer.reading_test.alerts.${key}` }]);
+  }
+});
+
+test('confirmed reset survives an unavailable refresh and hides stale pool data while allowing current text', async () => {
+  const refresh = createDeferred();
+  let reads = 0;
+  const starts = [];
+  const harness = await createReadingTestEntryHarness({
+    methods: {
+      getReadingTestEntryData: async () => ++reads === 2 ? refresh.promise : readingTestEntryData(),
+      resetReadingTestPool: async () => ({ ok: true, updated: 2 }),
+      startReadingTest: async ({ sourceMode }) => { starts.push(sourceMode); return { ok: true }; },
+    },
+    notifyOverrides: { confirm: () => true },
+  });
+  const get = (suffix) => harness.getElement(`readingTestEntryModal${suffix}`);
+  await harness.selectorActions.onReadingSpeedTest();
+  assert.equal(get('EligibleCountNumber').textContent, '1');
+  get('Reset').dispatch('click');
+  await flushAsyncWork();
+  assert.equal(get('EligibleCount').hidden, true);
+  assert.equal(get('EligibleCountNumber').textContent, '');
+  assert.equal(get('Warning').textContent, readRendererValue('en', 'renderer.reading_test.entry.pool_refreshing'));
+  assert.equal(get('Start').disabled, true);
+  get('Start').dispatch('click');
+  refresh.resolve({ ok: true, canOpen: false, code: 'PROCESSING_ACTIVE' });
+  await flushAsyncWork();
+  assert.deepEqual(starts, []);
+  assert.equal(get('StartCurrentText').disabled, false);
+  assert.equal(get('Import').disabled, false);
+  assert.equal(get('ShowBundled').indeterminate, true);
+  assert.equal(get('Warning').textContent, readRendererValue('en', 'renderer.reading_test.entry.pool_unavailable'));
+  assert.deepEqual(harness.notificationCalls, [{ method: 'toast', key: 'renderer.reading_test.alerts.pool_reset_success' }]);
+
+  get('StartCurrentText').dispatch('click');
+  await flushAsyncWork();
+  assert.deepEqual(starts, ['current_text']);
+  await harness.selectorActions.onReadingSpeedTest();
+  assert.equal(get('EligibleCount').hidden, false);
+  assert.equal(get('Start').disabled, false);
+});
+
+test('closing during pool refresh discards the late view and reopening fetches a fresh list', async () => {
+  const refresh = createDeferred();
+  let reads = 0;
+  const harness = await createReadingTestEntryHarness({
+    methods: {
+      getReadingTestEntryData: async () => ++reads === 2 ? refresh.promise : readingTestEntryData(),
+      resetReadingTestPool: async () => ({ ok: true, updated: 1 }),
+    },
+    notifyOverrides: { confirm: () => true },
+  });
+  const get = (suffix) => harness.getElement(`readingTestEntryModal${suffix}`);
+  await harness.selectorActions.onReadingSpeedTest();
+  get('Reset').dispatch('click');
+  await flushAsyncWork();
+  assert.equal(reads, 2);
+  get('Close').dispatch('click');
+  await harness.selectorActions.onReadingSpeedTest();
+  assert.equal(reads, 2);
+  refresh.resolve(readingTestEntryData({ entries: [] }));
+  await flushAsyncWork();
+  assert.equal(get('').getAttribute('aria-hidden'), 'true');
+  assert.deepEqual(harness.notificationCalls, [{ method: 'toast', key: 'renderer.reading_test.alerts.pool_reset_success' }]);
+
+  await harness.selectorActions.onReadingSpeedTest();
+  assert.equal(reads, 3);
+  assert.equal(get('EligibleCountNumber').textContent, '1');
+});
+
+test('reading-test visibility distinguishes a confirmed change, verified restitution and a lost reply', async () => {
+  for (const [mutate, reread, expected] of [
+    [async () => ({ ok: true, showBundledEntries: false }), async () => { throw new Error('read failed'); },
+      { checked: false, unknown: false, notice: null }],
+    [async () => ({ ok: false, code: 'WRITE_FAILED' }), async () => readingTestEntryData(),
+      { checked: true, unknown: false, notice: 'bundled_visibility_restored' }],
+    [async () => { throw new Error('lost reply'); }, async () => { throw new Error('read failed'); },
+      { checked: false, unknown: true, notice: 'bundled_visibility_unconfirmed' }],
+  ]) {
+    let reads = 0;
+    const harness = await createReadingTestEntryHarness({
+      methods: {
+        getReadingTestEntryData: async () => ++reads === 1 ? readingTestEntryData() : reread(),
+        setReadingTestShowBundledEntries: mutate,
+      },
+    });
+    await harness.selectorActions.onReadingSpeedTest();
+    const toggle = harness.getElement('readingTestEntryModalShowBundled');
+    toggle.checked = false;
+    toggle.dispatch('change');
+    await flushAsyncWork();
+    assert.equal(toggle.checked, expected.checked);
+    assert.equal(toggle.indeterminate, expected.unknown);
+    assert.equal(toggle.disabled, expected.unknown);
+    assert.deepEqual(harness.notificationCalls, expected.notice
+      ? [{ method: 'toast', key: `renderer.reading_test.alerts.${expected.notice}` }] : []);
+  }
+});
+
+test('reading-test import reports one summary and keeps cancellation silent and the pool view current', async () => {
+  const goodImport = { ok: true, canceled: false, imported: 2, skippedDuplicates: 1, failedValidation: 0, failedArchiveEntries: 0, failedWrites: 0 };
+  for (const [result, recheck, expected] of [
+    [{ ok: true, canceled: true }, null, null],
+    [goodImport, readingTestEntryData(), { method: 'toast', key: 'renderer.reading_test.entry.import.import_summary' }],
+    [{ ...goodImport, failedWrites: 1 }, readingTestEntryData(), { method: 'alert', key: 'renderer.reading_test.entry.import.import_summary' }],
+    [{ ...goodImport, failedValidation: 1, stateCleanupFailed: true }, { ok: false, code: 'POOL_STATE_UNAVAILABLE' },
+      { method: 'alert', key: 'renderer.reading_test.entry.import.summary_with_details' }],
+    [undefined, { ok: false, code: 'POOL_SCAN_FAILED' }, { method: 'alert', key: 'renderer.reading_test.alerts.pool_import_unconfirmed' }],
+  ]) {
+    let reads = 0;
+    const notices = [];
+    const harness = await createReadingTestEntryHarness({
+      methods: {
+        getReadingTestEntryData: async () => ++reads === 1 ? readingTestEntryData() : recheck,
+        importReadingTestPoolFiles: async () => result,
+      },
+      notifyOverrides: {
+        alert(key, params) { notices.push({ method: 'alert', key, params }); },
+        toast(key, options) { notices.push({ method: 'toast', key, params: options?.params }); },
+      },
+    });
+    await harness.selectorActions.onReadingSpeedTest();
+    harness.getElement('readingTestEntryModalImport').dispatch('click');
+    await flushAsyncWork();
+    assert.equal(reads, recheck ? 2 : 1);
+    assert.deepEqual(notices.map(({ method, key }) => ({ method, key })), expected ? [expected] : []);
+    if (result?.stateCleanupFailed) {
+      const { summary, details } = notices[0].params;
+      assert.match(summary, /Imported: 2/);
+      assert.match(summary, /Failed validation: 1/);
+      assert.match(details, /pool state could not be fully updated/);
+      assert.match(details, /on-screen list .* could not be refreshed/);
+    }
+  }
+});
+
 test('main renderer logs Help-tip toast failures without a feature-local dialog fallback', async () => {
   const toastFailure = new Error('toast unavailable');
   const toastKeys = [];

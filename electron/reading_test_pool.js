@@ -23,7 +23,7 @@ const {
   getCurrentTextSnapshotsDir,
   getReadingTestPoolStateFile,
   loadJson,
-  saveJson,
+  loadJsonWithStatus,
   saveJsonStrict,
 } = require('./fs_storage');
 const snapshotTagCatalog = require('../public/js/lib/snapshot_tag_catalog');
@@ -322,9 +322,15 @@ function loadPoolState({ stateFilePath } = {}) {
   return normalizePoolState(rawState);
 }
 
-function savePoolState(state, { stateFilePath } = {}) {
+function readPoolStateForOperation({ stateFilePath } = {}) {
   const targetStateFile = resolvePoolStateFilePath(stateFilePath);
-  saveJson(targetStateFile, normalizePoolState(state));
+  const { status, value } = loadJsonWithStatus(targetStateFile, POOL_STATE_DEFAULTS);
+  // An absent state has the established first-use defaults. An unreadable record
+  // cannot verify a preference or establish which test files have been used.
+  if ((status !== 'loaded' && status !== 'missing') || !value || typeof value !== 'object' || Array.isArray(value)) {
+    return { ok: false, code: 'POOL_STATE_UNAVAILABLE' };
+  }
+  return { ok: true, state: normalizePoolState(value) };
 }
 
 function savePoolStateStrict(state, { stateFilePath } = {}) {
@@ -341,18 +347,17 @@ function savePoolStateStrict(state, { stateFilePath } = {}) {
   }
 }
 
-function getShowBundledEntries(options = {}) {
-  return loadPoolState(options).showBundledEntries;
-}
-
 function setShowBundledEntries(nextValue, options = {}) {
   if (typeof nextValue !== 'boolean') {
     return { ok: false, code: 'INVALID_SHOW_BUNDLED_ENTRIES' };
   }
 
-  const state = loadPoolState(options);
+  const read = readPoolStateForOperation(options);
+  if (!read.ok) return read;
+  const { state } = read;
   state.showBundledEntries = nextValue;
-  savePoolState(state, options);
+  const saved = savePoolStateStrict(state, options);
+  if (!saved.ok) return saved;
   return {
     ok: true,
     showBundledEntries: state.showBundledEntries,
@@ -393,7 +398,9 @@ function markPoolEntryUsed(snapshotRelPath, nextValue, options = {}) {
 }
 
 function resetPoolUsageState(options = {}) {
-  const state = loadPoolState(options);
+  const read = readPoolStateForOperation(options);
+  if (!read.ok) return read;
+  const { state } = read;
   let updated = 0;
   for (const snapshotRelPath of Object.keys(state.entries)) {
     if (state.entries[snapshotRelPath].used === true) {
@@ -666,7 +673,9 @@ function clearImportedPoolEntriesState(destinationNames, options = {}) {
   }
 
   const stateFilePath = context.stateFilePath || resolvePoolStateFilePath(options.stateFilePath);
-  const state = loadPoolState({ stateFilePath });
+  const read = readPoolStateForOperation({ stateFilePath });
+  if (!read.ok) return read;
+  const { state } = read;
   for (const snapshotRelPath of Object.keys(state.entries)) {
     if (!isPoolSnapshotRelPath(snapshotRelPath)) continue;
 
@@ -1156,7 +1165,9 @@ function listPoolEntries(options = {}) {
   } = context;
   const stateFilePath = suppliedStateFilePath || resolvePoolStateFilePath();
 
-  const state = loadPoolState({ stateFilePath });
+  const read = readPoolStateForOperation({ stateFilePath });
+  if (!read.ok) return read;
+  const { state } = read;
   const entries = [];
   const stateEntriesByPhysicalIdentity = new Map();
   let stateChanged = false;
@@ -1301,7 +1312,7 @@ function listPoolEntries(options = {}) {
     return { ok: false, code: 'POOL_SCAN_FAILED' };
   }
 
-  return { ok: true, entries };
+  return { ok: true, entries, showBundledEntries: state.showBundledEntries };
 }
 
 // =============================================================================
@@ -1350,8 +1361,6 @@ module.exports = {
   normalizeSnapshotRelPath,
   buildPoolSnapshotRelPath,
   loadPoolState,
-  savePoolState,
-  getShowBundledEntries,
   setShowBundledEntries,
   synchronizeBundledPoolContent,
   listPoolEntries,

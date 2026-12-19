@@ -374,7 +374,8 @@ body {
 .text-extraction-apply-modal-saved-pdf[hidden],
 .text-extraction-batch-plan-page-scope-range-grid[hidden],
 .text-extraction-single-file-heavy-modal-details-actions[hidden],
-.reading-test-entry-modal-group[hidden] {
+.reading-test-entry-modal-group[hidden],
+.reading-test-entry-modal-count[hidden] {
   display: none;
 }
 

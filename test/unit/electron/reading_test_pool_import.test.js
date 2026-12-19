@@ -643,11 +643,7 @@ test('registerIpc returns partial success when imported files are written but po
   assert.equal(result.ok, true);
   assert.equal(result.imported, 1);
   assert.deepEqual(cleanupDestinationNames, ['sample.json']);
-  assert.equal(result.partialSuccess, true);
-  assert.equal(
-    result.warningGuidanceKey,
-    'renderer.reading_test.alerts.pool_import_state_cleanup_failed'
-  );
+  assert.equal(result.stateCleanupFailed, true);
   assert.equal(fs.existsSync(path.join(poolDir, 'sample.json')), true);
 });
 
