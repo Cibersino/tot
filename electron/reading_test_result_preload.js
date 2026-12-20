@@ -28,7 +28,7 @@ function subscribe(channel, cb, invalidMessage, callbackErrorMessage, unsubscrib
 
 contextBridge.exposeInMainWorld('readingTestResultAPI', {
   getSettings: () => ipcRenderer.invoke('get-settings'),
-  reportRendererI18nFailure: (payload) => ipcRenderer.send('renderer-i18n-failed', payload),
+  reportRendererTerminalFailure: (payload) => ipcRenderer.send('renderer-terminal-failed', payload),
   onSettingsChanged: (cb) => subscribe(
     'settings-updated', cb,
     'readingTestResultAPI.onSettingsChanged called with non-function callback:',

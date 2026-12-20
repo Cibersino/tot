@@ -121,6 +121,7 @@
         "update_check_request_failed": "Could not request an update check.",
         "update_check_unconfirmed": "The update check result could not be confirmed.",
         "current_text_recount_locked": "Current text results are still being recalculated. Main-window interactions are locked until the latest recount settles.",
+        "current_text_results_terminal": "The current text results could not be displayed. toT will try to close.",
         "wip": {
           "design_skins": "The skins selector is unavailable in this version.",
           "floating_stopwatch": "Floating Stopwatch settings are unavailable in this version.",

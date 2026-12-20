@@ -67,7 +67,7 @@ function createBootstrapHarness() {
         getSettings() { return Promise.resolve({ language: 'en' }); },
         onSettingsChanged() {},
         onState() {},
-        reportRendererI18nFailure() {},
+        reportRendererTerminalFailure() {},
         sendCommand() {},
       },
       getLogger() {
@@ -241,7 +241,7 @@ test('Floating Stopwatch startup has no programmatic initial DOM focus', async (
         },
         onSettingsChanged() {},
         onState() {},
-        reportRendererI18nFailure() {},
+        reportRendererTerminalFailure() {},
         sendCommand() {},
       },
       getLogger() {
@@ -313,7 +313,7 @@ test('Floating Stopwatch closes before normal interaction when live settings reg
       flotanteAPI: {
         getSettings() { return Promise.resolve({ language: 'en' }); },
         onState() {},
-        reportRendererI18nFailure() { reporterCalls += 1; },
+        reportRendererTerminalFailure() { reporterCalls += 1; },
         sendCommand() {},
       },
       getLogger() {
@@ -363,7 +363,7 @@ test('Floating Stopwatch closes before normal interaction when live settings reg
           throw new Error('settings listener registration failed');
         },
         onState() {},
-        reportRendererI18nFailure() { reporterCalls += 1; },
+        reportRendererTerminalFailure() { reporterCalls += 1; },
         sendCommand() {},
       },
       getLogger() {
@@ -443,7 +443,7 @@ test('Floating Stopwatch admits live language settings after its initial setting
         onState(callback) {
           subscriptions.stateChanged = callback;
         },
-        reportRendererI18nFailure() {},
+        reportRendererTerminalFailure() {},
         sendCommand(command) {
           commandCalls.push(command);
         },
@@ -579,7 +579,7 @@ test('Floating Stopwatch stops state, settings, and commands after terminal i18n
         onState(callback) {
           subscriptions.stateChanged = callback;
         },
-        reportRendererI18nFailure() {
+        reportRendererTerminalFailure() {
           reporterCalls += 1;
         },
         sendCommand() {
@@ -745,7 +745,7 @@ test('Floating Stopwatch reports terminal i18n failure despite a terminal contro
   harness.sandbox.window.flotanteAPI.onSettingsChanged = (callback) => {
     settingsChanged = callback;
   };
-  harness.sandbox.window.flotanteAPI.reportRendererI18nFailure = () => {
+  harness.sandbox.window.flotanteAPI.reportRendererTerminalFailure = () => {
     reporterCalls += 1;
   };
   Object.defineProperty(harness.elements.toggle, 'disabled', {

@@ -57,7 +57,7 @@
     || typeof rendererI18n.getPreferenceScope !== 'function'
     || typeof rendererI18n.transitionRendererTranslations !== 'function'
     || typeof rendererI18n.tRenderer !== 'function') {
-    reportTerminalCalculatorI18nFailure('startup-api');
+    reportTerminalCalculatorFailure('startup-api');
     throw new Error('[text_time_calculator] RendererI18n unavailable; cannot continue');
   }
 
@@ -370,7 +370,7 @@
       return;
     }
     log.error('Text-time calculator i18n failure requires window closure:', error);
-    reportTerminalCalculatorI18nFailure(startup ? 'startup' : 'transition-restoration');
+    reportTerminalCalculatorFailure(startup ? 'startup' : 'transition-restoration');
   }
 
   function closeCalculatorAfterTerminalFailure() {
@@ -404,18 +404,18 @@
     closeCalculatorAfterTerminalFailure();
   }
 
-  function reportTerminalCalculatorI18nFailure(kind) {
+  function reportTerminalCalculatorFailure(kind) {
     if (!enterCalculatorTerminalState()) return;
-    if (textTimeCalculatorApi && typeof textTimeCalculatorApi.reportRendererI18nFailure === 'function') {
+    if (textTimeCalculatorApi && typeof textTimeCalculatorApi.reportRendererTerminalFailure === 'function') {
       try {
-        textTimeCalculatorApi.reportRendererI18nFailure({ kind });
+        textTimeCalculatorApi.reportRendererTerminalFailure({ kind });
       } catch (error) {
-        log.warn('textTimeCalculatorAPI.reportRendererI18nFailure failed (ignored); closing failed renderer locally:', error);
+        log.warn('textTimeCalculatorAPI.reportRendererTerminalFailure failed (ignored); closing failed renderer locally:', error);
         closeCalculatorAfterTerminalFailure();
       }
       return;
     }
-    log.warn('textTimeCalculatorAPI.reportRendererI18nFailure unavailable (ignored); closing failed renderer locally.');
+    log.warn('textTimeCalculatorAPI.reportRendererTerminalFailure unavailable (ignored); closing failed renderer locally.');
     closeCalculatorAfterTerminalFailure();
   }
 
@@ -430,21 +430,21 @@
 
     if (!textTimeCalculatorApi || !canWatchSettings) {
       log.error('BOOTSTRAP: textTimeCalculatorAPI.onSettingsChanged unavailable; closing calculator before normal interaction.');
-      reportTerminalCalculatorI18nFailure('settings-listener');
+      reportTerminalCalculatorFailure('settings-listener');
       return;
     }
     try {
       textTimeCalculatorApi.onSettingsChanged((settings) => enqueueSettingsApplication(settings));
     } catch (error) {
       log.error('BOOTSTRAP: textTimeCalculatorAPI.onSettingsChanged registration failed; closing calculator before normal interaction:', error);
-      reportTerminalCalculatorI18nFailure('settings-listener');
+      reportTerminalCalculatorFailure('settings-listener');
       return;
     }
 
     await enqueueCalculatorSemanticWork(async () => {
       if (!canGetSettings) {
         log.error('BOOTSTRAP: textTimeCalculatorAPI.getSettings unavailable; required settings aggregate cannot be established.');
-        reportTerminalCalculatorI18nFailure('settings-bootstrap');
+        reportTerminalCalculatorFailure('settings-bootstrap');
         return;
       }
 
@@ -456,7 +456,7 @@
         }
       } catch (error) {
         log.error('BOOTSTRAP: text-time calculator required settings aggregate unavailable:', error);
-        reportTerminalCalculatorI18nFailure('settings-bootstrap');
+        reportTerminalCalculatorFailure('settings-bootstrap');
         return;
       }
 

@@ -108,15 +108,15 @@
     if (questionsTerminal) return;
     questionsTerminal = true;
     setQuestionsTerminalUnavailable();
-    if (typeof questionsApi.reportRendererI18nFailure !== 'function') {
-      log.warn('readingTestQuestionsAPI.reportRendererI18nFailure unavailable (ignored); closing failed renderer locally.');
+    if (typeof questionsApi.reportRendererTerminalFailure !== 'function') {
+      log.warn('readingTestQuestionsAPI.reportRendererTerminalFailure unavailable (ignored); closing failed renderer locally.');
       if (typeof window.close === 'function') window.close();
       return;
     }
     try {
-      questionsApi.reportRendererI18nFailure({ kind });
+      questionsApi.reportRendererTerminalFailure({ kind });
     } catch (error) {
-      log.warn('readingTestQuestionsAPI.reportRendererI18nFailure failed (ignored); closing failed renderer locally:', error);
+      log.warn('readingTestQuestionsAPI.reportRendererTerminalFailure failed (ignored); closing failed renderer locally:', error);
       if (typeof window.close === 'function') window.close();
     }
   }

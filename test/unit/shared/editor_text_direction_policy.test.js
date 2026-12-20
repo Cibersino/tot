@@ -643,7 +643,7 @@ function createEditorScriptHarness({
       startupEvents.push(`base-presentation:${payload.status}`);
       if (basePresentationReportError) throw basePresentationReportError;
     },
-    reportRendererI18nFailure(payload) {
+    reportRendererTerminalFailure(payload) {
       rendererFailureReports.push(payload);
     },
     onSettingsChanged(cb) {

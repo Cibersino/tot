@@ -29,7 +29,7 @@ function subscribe(channel, cb, invalidMessage, callbackErrorMessage, unsubscrib
 contextBridge.exposeInMainWorld('readingTestQuestionsAPI', {
   getSettings: () => ipcRenderer.invoke('get-settings'),
   openExternalUrl: (url) => ipcRenderer.invoke('open-external-url', url),
-  reportRendererI18nFailure: (payload) => ipcRenderer.send('renderer-i18n-failed', payload),
+  reportRendererTerminalFailure: (payload) => ipcRenderer.send('renderer-terminal-failed', payload),
   onSettingsChanged: (cb) => subscribe(
     'settings-updated', cb,
     'readingTestQuestionsAPI.onSettingsChanged called with non-function callback:',

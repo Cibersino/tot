@@ -111,7 +111,7 @@
       resolveUserTextDirection,
     } = window.RendererI18n || {};
     if (!transitionRendererTranslations || !tRenderer || !msgRenderer || !resolveUserTextDirection) {
-      reportTerminalPresetI18nFailure('startup-api');
+      reportTerminalPresetFailure('startup-api');
       throw new Error('[preset_modal] RendererI18n unavailable; cannot continue');
     }
     const tr = (path) => tRenderer(path);
@@ -238,22 +238,22 @@
         return;
       }
       log.error('Preset modal i18n failure requires window closure:', error);
-      reportTerminalPresetI18nFailure(startup ? 'startup' : 'transition-restoration');
+      reportTerminalPresetFailure(startup ? 'startup' : 'transition-restoration');
     }
 
-    function reportTerminalPresetI18nFailure(kind) {
+    function reportTerminalPresetFailure(kind) {
       if (presetI18nTerminal) return;
       presetI18nTerminal = true;
       setPresetFormInteractionLocked(true);
-      if (typeof presetApi.reportRendererI18nFailure !== 'function') {
-        log.warn('presetAPI.reportRendererI18nFailure unavailable (ignored); closing failed renderer locally.');
+      if (typeof presetApi.reportRendererTerminalFailure !== 'function') {
+        log.warn('presetAPI.reportRendererTerminalFailure unavailable (ignored); closing failed renderer locally.');
         if (typeof window.close === 'function') window.close();
         return;
       }
       try {
-        presetApi.reportRendererI18nFailure({ kind });
+        presetApi.reportRendererTerminalFailure({ kind });
       } catch (error) {
-        log.warn('presetAPI.reportRendererI18nFailure failed (ignored); closing failed renderer locally:', error);
+        log.warn('presetAPI.reportRendererTerminalFailure failed (ignored); closing failed renderer locally:', error);
         if (typeof window.close === 'function') window.close();
       }
     }
@@ -326,7 +326,7 @@
     function registerPresetSettingsChanged() {
       if (typeof presetApi.onSettingsChanged !== 'function') {
         log.error('BOOTSTRAP: presetAPI.onSettingsChanged unavailable; closing modal before normal interaction.');
-        reportTerminalPresetI18nFailure('settings-listener');
+        reportTerminalPresetFailure('settings-listener');
         return false;
       }
       try {
@@ -341,7 +341,7 @@
         return true;
       } catch (error) {
         log.error('BOOTSTRAP: presetAPI.onSettingsChanged registration failed; closing modal before normal interaction:', error);
-        reportTerminalPresetI18nFailure('settings-listener');
+        reportTerminalPresetFailure('settings-listener');
         return false;
       }
     }
@@ -385,7 +385,7 @@
                 establishInitialPresetPayloadPresentation();
               } catch (error) {
                 log.error('Preset modal required language presentation failed:', error);
-                reportTerminalPresetI18nFailure('semantic-application');
+                reportTerminalPresetFailure('semantic-application');
                 return;
               }
             }

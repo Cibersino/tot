@@ -164,19 +164,21 @@ const {
     || typeof currentTextRuntime.applyCurrentTextProcessingState !== 'function'
     || typeof currentTextRuntime.copyCurrentTextProcessingState !== 'function'
     || typeof currentTextRuntime.configure !== 'function'
-    || typeof currentTextRuntime.getCurrentText !== 'function'
+    || typeof currentTextRuntime.getCurrentCount !== 'function'
     || typeof currentTextRuntime.handleCurrentTextUpdated !== 'function'
     || typeof currentTextRuntime.requestDerivedRefresh !== 'function'
     || typeof currentTextRuntime.requestStatsDisplayRefresh !== 'function'
     || typeof currentTextRuntime.requestTimeOnlyRefresh !== 'function'
     || typeof currentTextRuntime.setTerminalPresentationUnavailable !== 'function'
     || typeof currentTextRuntime.startDeferredBootstrapSettle !== 'function'
-    || typeof currentTextRuntime.syncBootstrapState !== 'function') {
+    || typeof currentTextRuntime.syncBootstrapState !== 'function'
+    || typeof currentTextRuntime.syncCountContext !== 'function') {
     throw new Error('[renderer] CurrentTextRuntime unavailable; cannot continue');
   }
   const currentTextRefreshPolicyModule = window.CurrentTextRefreshPolicy || null;
   if (!currentTextRefreshPolicyModule
-    || typeof currentTextRefreshPolicyModule.createController !== 'function') {
+    || typeof currentTextRefreshPolicyModule.createController !== 'function'
+    || typeof currentTextRefreshPolicyModule.isNumberFormattingChanged !== 'function') {
     throw new Error('[renderer] CurrentTextRefreshPolicy unavailable; cannot continue');
   }
   const textTimeCalculatorLauncher = window.TextTimeCalculatorLauncher || null;
@@ -347,10 +349,15 @@ const { presetsCombobox, wpmControls, currentTextRefreshPolicy } = initializeReq
     getSettingsCache: () => settingsCache,
     getWpm: () => wpmControls.getWpm(),
     applyStandaloneFullRefreshPendingState: (state, context) => {
-      textExtractionStatusUi.applyStandaloneFullRefreshPendingState(state, context);
-      syncMainInteractionLockUi();
+      try {
+        textExtractionStatusUi.applyStandaloneFullRefreshPendingState(state, context);
+      } finally {
+        syncMainInteractionLockUi();
+      }
     },
     resolveCurrentTextProcessing: window.electronAPI.resolveCurrentTextProcessing.bind(window.electronAPI),
+    onCountChanged: updateStopwatchCount,
+    reportTerminalPresentationFailure: () => reportRendererTerminalFailure('current-text-presentation'),
   });
   const currentTextRefreshPolicy = currentTextRefreshPolicyModule.createController({
     getDefaultCountLocaleTag: () => getLocaleTag(DEFAULT_LANG),
@@ -784,8 +791,9 @@ if (!transitionRendererTranslations
   || !tRenderer
   || !msgRenderer
   || !getRendererValue) {
-  reportTerminalRendererI18nFailure('startup-api');
-  throw new Error('[renderer] RendererI18n unavailable; cannot continue');
+  const error = new Error('[renderer] RendererI18n unavailable; cannot continue');
+  failMainRendererI18nStartup('i18n-api', error);
+  throw error;
 }
 
 function getHelpTipKeyList() {
@@ -913,41 +921,44 @@ async function transitionMainRendererLanguage(
   });
 }
 
-function reportRendererI18nFailure(error, { startup = false } = {}) {
+function handleMainRendererLanguageTransitionFailure(error) {
   const transition = error && error.rendererI18nTransition;
   if (!transition) {
     return;
   }
-  if (!startup && transition && !transition.restorationFailed && transition.hadEstablishedState) {
+  if (!transition.restorationFailed && transition.hadEstablishedState) {
     log.error('Renderer language transition failed; previous translation state remains authoritative:', error);
     return;
   }
 
   log.error('Renderer i18n failure requires window closure:', error);
-  reportTerminalRendererI18nFailure(startup ? 'startup' : 'transition-restoration');
+  mainRendererI18nRuntimeFailed = true;
+  reportRendererTerminalFailure('transition-restoration');
 }
 
-function reportTerminalRendererI18nFailure(kind) {
-  if (kind === 'startup' || kind === 'startup-api') {
-    mainRendererI18nStartupFailed = true;
+function failMainRendererI18nStartup(kind, error) {
+  mainRendererI18nStartupFailed = true;
+  log.error('Required renderer startup translations failed:', { kind }, error);
+  try {
     currentTextRuntime.setTerminalPresentationUnavailable();
     textExtractionStatusUi.setTerminalUnavailable();
     syncMainInteractionLockUi();
-  } else {
-    mainRendererI18nRuntimeFailed = true;
+  } catch (error) {
+    log.error('Could not update Main renderer presentation after terminal startup failure:', error);
   }
-  if (!window.electronAPI || typeof window.electronAPI.reportRendererI18nFailure !== 'function') {
-    log.warn('electronAPI.reportRendererI18nFailure unavailable (ignored); closing failed renderer locally.');
-    if (typeof window.close === 'function') window.close();
+  reportRequiredRendererStartupFailure(kind, error, log);
+}
+
+function reportRendererTerminalFailure(kind) {
+  const api = window.electronAPI;
+  if (!api || typeof api.reportRendererTerminalFailure !== 'function') {
+    log.error('Terminal renderer failure could not be reported: reporter unavailable.', { kind });
     return;
   }
   try {
-    window.electronAPI.reportRendererI18nFailure({
-      kind,
-    });
+    api.reportRendererTerminalFailure({ kind });
   } catch (error) {
-    log.warn('electronAPI.reportRendererI18nFailure failed (ignored); closing failed renderer locally:', error);
-    if (typeof window.close === 'function') window.close();
+    log.error('Terminal renderer failure could not be reported:', { kind }, error);
   }
 }
 
@@ -1002,23 +1013,17 @@ function contarTexto(texto, countContext = null) {
 // =============================================================================
 // Preview and results
 // =============================================================================
-function getCurrentTextValue() {
-  return currentTextRuntime.getCurrentText();
-}
-
 function updateTimeOnlyFromStats() {
   currentTextRuntime.requestTimeOnlyRefresh('wpm change');
 }
 
-function setCurrentTextAndUpdateUI(payload, options = {}) {
-  currentTextRuntime.handleCurrentTextUpdated(payload, {
-    onAuthoritativeTextChanged: (previousText, nextText) => {
-      if (!options.applyRules) return;
-      if (cronoController && typeof cronoController.handleTextChange === 'function') {
-        cronoController.handleTextChange(previousText, nextText);
-      }
-    },
-  });
+function updateStopwatchCount() {
+  if (mainRendererI18nStartupFailed || !cronoController) return;
+  try {
+    cronoController.handleCountChange();
+  } catch (error) {
+    log.error('Stopwatch update after current-text count change failed:', error);
+  }
 }
 
 // Listen for stopwatch status from main (authoritative state)
@@ -1063,6 +1068,7 @@ const loadPresets = async ({ settingsSnapshot } = {}) => {
 async function applySettingsChange(newSettings) {
   try {
     const previousSettings = settingsCache || {};
+    const previousLanguage = idiomaActual;
     const previousCountContext = {
       modoConteo,
       idioma: getLocaleTag(idiomaActual),
@@ -1081,7 +1087,7 @@ async function applySettingsChange(newSettings) {
           previousSettings,
         });
       } catch (error) {
-        reportRendererI18nFailure(error);
+        handleMainRendererLanguageTransitionFailure(error);
         const transition = error && error.rendererI18nTransition;
         if (!transition || !transition.hadEstablishedState || transition.restorationFailed) {
           return;
@@ -1091,6 +1097,7 @@ async function applySettingsChange(newSettings) {
         recoveredLanguageFailure = true;
       }
       if (!recoveredLanguageFailure) {
+        currentTextRuntime.syncCountContext();
         try {
           const presetLoadResult = await loadPresets({ settingsSnapshot: settingsCache });
           catalogFailure = presetLoadResult && presetLoadResult.catalogFailure;
@@ -1109,6 +1116,7 @@ async function applySettingsChange(newSettings) {
     const modeChanged = !!(settingsCache.modeConteo && settingsCache.modeConteo !== modoConteo);
     if (modeChanged) {
       modoConteo = settingsCache.modeConteo;
+      currentTextRuntime.syncCountContext();
       if (typeof syncToggleFromSettings === 'function') {
         syncToggleFromSettings(settingsCache || {});
       } else if (toggleModoPreciso) {
@@ -1122,13 +1130,18 @@ async function applySettingsChange(newSettings) {
         previousCountContext,
         nextCountContext: {
           modoConteo,
-      idioma: getLocaleTag(idiomaActual),
+          idioma: getLocaleTag(idiomaActual),
         },
         presetOutcome,
         reason: 'settings change',
       });
-      if (modeChanged && cronoController && typeof cronoController.handleTextChange === 'function') {
-        cronoController.handleTextChange(null, getCurrentTextValue());
+      if (cronoController && (previousLanguage !== idiomaActual
+        || currentTextRefreshPolicyModule.isNumberFormattingChanged(previousSettings, settingsCache, idiomaActual))) {
+        try {
+          cronoController.refreshNumberFormatting();
+        } catch (error) {
+          log.error('Stopwatch number formatting refresh failed:', error);
+        }
       }
     }
     reportDefaultPresetCatalogFailure(catalogFailure);
@@ -1181,7 +1194,7 @@ function armCurrentTextSubscription() {
 
   window.electronAPI.onCurrentTextUpdated((payload) => {
     try {
-      setCurrentTextAndUpdateUI(payload, { applyRules: !mainRendererI18nStartupFailed });
+      currentTextRuntime.handleCurrentTextUpdated(payload);
     } catch (error) {
       log.error('Error handling current-text-updated:', error);
     }
@@ -1294,9 +1307,12 @@ function armIpcSubscriptions() {
     if (typeof window.electronAPI.onCurrentTextProcessingStateChanged === 'function') {
       window.electronAPI.onCurrentTextProcessingStateChanged((state) => {
         try {
-          currentTextRuntime.applyCurrentTextProcessingState(state, { source: 'ipc_event' });
-          textExtractionStatusUi.applyCurrentTextProcessingState(state, { source: 'ipc_event' });
-          syncMainInteractionLockUi();
+          if (currentTextRuntime.applyCurrentTextProcessingState(state, { source: 'ipc_event' }) === false) return;
+          try {
+            textExtractionStatusUi.applyCurrentTextProcessingState(state, { source: 'ipc_event' });
+          } finally {
+            syncMainInteractionLockUi();
+          }
         } catch (error) {
           log.error('Error handling current-text-processing-state-changed:', error);
         }
@@ -1440,7 +1456,7 @@ async function runMainStartup() {
       await transitionMainRendererLanguage(idiomaActual);
     } catch (error) {
       if (!error || !error.rendererI18nTransition) throw error;
-      reportRendererI18nFailure(error, { startup: true });
+      failMainRendererI18nStartup('i18n-initialization', error);
       return;
     }
 
@@ -2412,11 +2428,10 @@ const initCronoController = () => {
     },
     electronAPI: window.electronAPI,
     onWindowRequestBlocked: reportWindowRequestBlock,
-    contarTexto,
     obtenerSeparadoresDeNumeros,
     formatearNumero,
     getLanguageId: () => idiomaActual,
-    getCurrentText: () => getCurrentTextValue(),
+    getCurrentCount: currentTextRuntime.getCurrentCount,
     getSettingsCache: () => settingsCache,
     playIconName: icons.playIconName,
     pauseIconName: icons.pauseIconName

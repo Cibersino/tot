@@ -269,7 +269,7 @@ test('reading-test questions focuses the first answer and uses Continue when no 
       onSettingsChanged() {
         return () => {};
       },
-      reportRendererI18nFailure() {},
+      reportRendererTerminalFailure() {},
     },
   };
 
@@ -349,7 +349,7 @@ test('reading-test result focuses Continue after result data renders', async () 
         onSettingsChanged = handler;
         return () => {};
       },
-      reportRendererI18nFailure() {},
+      reportRendererTerminalFailure() {},
     },
   };
 
@@ -449,7 +449,7 @@ test('reading-test result preserves canonical Chinese application IDs during set
         onSettingsChanged = handler;
         return () => {};
       },
-      reportRendererI18nFailure() {},
+      reportRendererTerminalFailure() {},
     },
   };
 
@@ -524,7 +524,7 @@ test('reading-test result terminates when the required settings aggregate is una
       onSettingsChanged(handler) {
         onSettingsChanged = handler;
       },
-      reportRendererI18nFailure() {
+      reportRendererTerminalFailure() {
         reporterCalls += 1;
       },
     },
@@ -589,7 +589,7 @@ test('reading-test result ignores init after settings-listener registration thro
       onSettingsChanged() {
         throw registrationError;
       },
-      reportRendererI18nFailure() {
+      reportRendererTerminalFailure() {
         reporterCalls += 1;
       },
     },
@@ -649,7 +649,7 @@ test('reading-test result ignores init after its registration throws', async () 
       onSettingsChanged() {
         settingsListenerRegistrations += 1;
       },
-      reportRendererI18nFailure(payload) {
+      reportRendererTerminalFailure(payload) {
         assert.equal(payload.kind, 'init-listener');
         reporterCalls += 1;
       },
@@ -701,7 +701,7 @@ test('reading-test result closes locally when its required DOM contract is unava
       onSettingsChanged() {
         settingsSubscriptions += 1;
       },
-      reportRendererI18nFailure() {},
+      reportRendererTerminalFailure() {},
     },
     close() {
       closeCalls += 1;
@@ -762,7 +762,7 @@ test('reading-test result treats an init render transition failure as recoverabl
       onSettingsChanged() {
         return () => {};
       },
-      reportRendererI18nFailure() {
+      reportRendererTerminalFailure() {
         reporterCalls += 1;
       },
     },
@@ -822,7 +822,7 @@ test('reading-test result stops queued init and settings work after terminal i18
         onSettingsChanged = handler;
         return () => {};
       },
-      reportRendererI18nFailure() {
+      reportRendererTerminalFailure() {
         reporterCalls += 1;
       },
     },
@@ -897,7 +897,7 @@ test('reading-test result preserves its established language and formatting afte
         onSettingsChanged = handler;
         return () => {};
       },
-      reportRendererI18nFailure() {},
+      reportRendererTerminalFailure() {},
     },
   };
 

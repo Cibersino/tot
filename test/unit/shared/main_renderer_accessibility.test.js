@@ -106,6 +106,7 @@ function createNoopSurface(overrides = {}) {
 async function createRendererHarness({
   absentElectronMethods = [],
   currentTextRuntimeOverrides = {},
+  useRealCurrentTextRuntime = false,
   currentTextSelectorOverrides = {},
   textApplyResult = { ok: true, truncated: false },
   textExtractionEntryOverrides = {},
@@ -316,7 +317,7 @@ async function createRendererHarness({
       currentTextRuntimeCalls.copiedProcessingStates.push(state);
       return { ...state };
     },
-    getCurrentText() { return ''; },
+    getCurrentCount() { return { stats: null, inputVersion: 0, failed: false }; },
     handleCurrentTextUpdated(payload, options) {
       currentTextRuntimeCalls.textUpdates.push({
         payload: { ...payload },
@@ -387,7 +388,7 @@ async function createRendererHarness({
     async openEditor() { return { ok: true, launchDisposition: 'first-show-pending' }; },
     resolveCurrentTextProcessing() {},
     reportRendererStartupFailure() {},
-    reportRendererI18nFailure() {},
+    reportRendererTerminalFailure() {},
     sendStartupRendererCoreReady() {
       currentTextRuntimeCalls.currentTextSubscriptionArmedAtRendererCoreReady = (
         typeof subscriptions.currentTextUpdated === 'function'
@@ -450,6 +451,7 @@ async function createRendererHarness({
       isPreciseCountFailure() { return false; },
     },
     CurrentTextRefreshPolicy: {
+      isNumberFormattingChanged() { return false; },
       createController() { return createNoopSurface(); },
     },
     CurrentTextRuntime: currentTextRuntime,
@@ -608,6 +610,17 @@ async function createRendererHarness({
     );
     vm.runInContext(entrySource, sandbox, { filename: 'public/js/text_extraction_entry.js' });
   }
+  if (useRealCurrentTextRuntime) {
+    const { createReadingDurationUtils } = require('../../../public/js/lib/reading_duration_core');
+    window.ReadingDurationUtils = createReadingDurationUtils();
+    window.RendererI18n.renderLocalizedLabelWithInvariantValue = (element, { labelText, valueText }) => {
+      element.textContent = `${labelText} ${valueText}`;
+    };
+    const runtimeSource = fs.readFileSync(
+      path.resolve(__dirname, '../../../public/js/current_text_runtime.js'), 'utf8'
+    );
+    vm.runInContext(runtimeSource, sandbox, { filename: 'public/js/current_text_runtime.js' });
+  }
   const currentTextRefreshPolicySource = fs.readFileSync(
     path.resolve(__dirname, '../../../public/js/current_text_refresh_policy.js'),
     'utf8'
@@ -752,13 +765,73 @@ test('Main retains its i18n-specific startup failure disposition', async () => {
     expectStartupError: true, expectEarlyStartupFailure: true, captureMainEvaluationError: true,
     beforeMain(window) {
       window.RendererI18n = null;
-      window.electronAPI.reportRendererI18nFailure = (payload) => reports.push(payload.kind);
+      window.electronAPI.reportRendererTerminalFailure = (payload) => reports.push(payload.kind);
       window.electronAPI.reportRendererStartupFailure = (payload) => reports.push(payload.kind);
     },
   });
   assert.match(harness.mainEvaluationError.message, /RendererI18n unavailable/);
-  assert.deepEqual(reports, ['startup-api']);
+  assert.deepEqual(reports, ['i18n-api']);
   assert.equal(harness.subscriptions.startupReady, undefined);
+});
+
+test('initial translation establishment aborts READY and uses the startup reporter or its local fallback', async () => {
+  for (const reporterMode of ['available', 'missing', 'throws']) {
+    const reports = [];
+    let closes = 0;
+    let acknowledgments = 0;
+    const transitionFailure = Object.assign(new Error('default renderer resources unavailable'), {
+      rendererI18nTransition: { hadEstablishedState: false, restorationFailed: false },
+    });
+    const harness = await createRendererHarness({
+      expectStartupError: true,
+      deferStartupReady: true,
+      transitionFailureLanguage: 'en',
+      transitionFailure,
+      beforeMain(window) { window.close = () => { closes += 1; }; },
+      electronMethodOverrides: {
+        sendStartupSplashRemoved() { acknowledgments += 1; },
+        reportRendererStartupFailure: reporterMode === 'missing' ? undefined : ({ kind }) => {
+          reports.push(kind);
+          if (reporterMode === 'throws') throw new Error('report send failed');
+        },
+        reportRendererTerminalFailure() { assert.fail('initial i18n used the terminal reporter'); },
+      },
+    });
+    await flushAsyncWork();
+    await harness.completeStartupReady();
+    assert.equal(acknowledgments, 0);
+    assert.equal(harness.getElement('startupSplash').removed, false);
+    assert.equal(harness.currentTextRuntimeCalls.terminalPresentationUnavailableCount, 1);
+    assert.deepEqual(reports, reporterMode === 'missing' ? [] : ['i18n-initialization']);
+    assert.equal(closes, reporterMode === 'available' ? 0 : 1);
+  }
+});
+
+test('runtime terminal reports diagnose failed sends without calling DOM close', async () => {
+  for (const reportRendererTerminalFailure of [undefined, () => { throw new Error('report failed'); }]) {
+    let closes = 0;
+    let reportCurrentTextFailure;
+    const transitionFailure = Object.assign(new Error('cannot restore translations'), {
+      rendererI18nTransition: { hadEstablishedState: true, restorationFailed: true },
+    });
+    const harness = await createRendererHarness({
+      transitionFailureLanguage: 'es',
+      transitionFailure,
+      beforeMain(window) { window.close = () => { closes += 1; }; },
+      electronMethodOverrides: { reportRendererTerminalFailure },
+      currentTextRuntimeOverrides: {
+        configure(options) { reportCurrentTextFailure = options.reportTerminalPresentationFailure; },
+      },
+    });
+    await harness.subscriptions.settingsChanged({ language: 'es', modeConteo: 'simple' });
+    reportCurrentTextFailure();
+    assert.equal(closes, 0);
+    assert.deepEqual(
+      harness.errors.filter(([message]) => message.startsWith('Terminal renderer failure could not be reported'))
+        .map(([, details]) => details.kind),
+      ['transition-restoration', 'current-text-presentation']
+    );
+  }
 });
 
 test('Main required composition failures report before READY and fall back to local close if reporting fails', async () => {
@@ -959,7 +1032,7 @@ test('terminal renderer i18n failure waits for the real extraction owner after p
       respondToApplicationTermination(response) {
         ipc.emit('application-termination-response', { sender: contents }, response);
       },
-      reportRendererI18nFailure(payload) {
+      reportRendererTerminalFailure(payload) {
         assert.equal(payload.kind, 'transition-restoration');
         sequencer.handleEvent(close);
       },
@@ -1054,7 +1127,7 @@ test('terminal renderer i18n failure respects Task refusal without authorizing q
       respondToApplicationTermination(response) {
         ipc.emit('application-termination-response', { sender: contents }, response);
       },
-      reportRendererI18nFailure() {
+      reportRendererTerminalFailure() {
         assert.equal(harness.presetComboboxUpdates.length, updatesBeforeFailure);
         sequencer.handleEvent(close);
       },
@@ -2000,6 +2073,77 @@ test('main renderer keeps controls locked through standalone recount takeover un
   assertControlLock(false);
 });
 
+for (const [requestMethod, target, diagnostic] of [
+  ['requestTimeOnlyRefresh', 'resTime', 'Current-text processing follow-up after resolution failed:'],
+  ['requestDerivedRefresh', 'resChars', 'Current-text standalone full refresh setup failed after settings change:'],
+]) {
+  for (const inactiveFirst of [true, false]) {
+    test(`a failed ${requestMethod} handoff keeps Main interaction state accurate, inactive event first: ${inactiveFirst}`, async () => {
+      const { createController } = require('../../../electron/current_text_processing_state_ipc');
+      const resolutionSent = createDeferred();
+      const response = createDeferred();
+      const resolutions = [];
+      const standaloneStates = [];
+      const reports = [];
+      let runtime;
+      let statusState;
+      const harness = await createRendererHarness({
+        useRealCurrentTextRuntime: true,
+        beforeMain(window) { runtime = window.CurrentTextRuntime; },
+        electronMethodOverrides: {
+          resolveCurrentTextProcessing(request) {
+            resolutions.push({ ...request });
+            resolutionSent.resolve(request);
+            return response.promise;
+          },
+          reportRendererTerminalFailure(report) { reports.push(report); },
+        },
+        statusUiOverrides: {
+          applyCurrentTextProcessingState(state) { statusState = state; },
+          applyStandaloneFullRefreshPendingState(state) { standaloneStates.push(state.active); },
+          isCurrentTextAreaPendingActive() {
+            return statusState?.active === true || standaloneStates.at(-1) === true;
+          },
+        },
+      });
+      let inactiveState;
+      const main = createController({
+        onStateChanged(state) {
+          if (state.active || inactiveFirst) harness.subscriptions.currentTextProcessingStateChanged(state);
+          else inactiveState = state;
+        },
+      });
+      const { requestId } = main.begin({ source: 'main', action: 'overwrite' });
+      harness.subscriptions.currentTextUpdated({ text: 'one two three', requestId });
+      const resolution = await resolutionSent.promise;
+      assert.equal(harness.getElement('wpmInput').disabled, true);
+
+      runtime[requestMethod]('settings change');
+      const injectedError = new Error('follow-up presentation failed');
+      const element = harness.getElement(target);
+      const original = Object.getOwnPropertyDescriptor(element, 'textContent');
+      Object.defineProperty(element, 'textContent', { set() { throw injectedError; } });
+      try {
+        response.resolve(main.resolve(resolution));
+        await flushAsyncWork();
+        if (!inactiveFirst) harness.subscriptions.currentTextProcessingStateChanged(inactiveState);
+        await flushAsyncWork();
+      } finally {
+        Object.defineProperty(element, 'textContent', original);
+      }
+
+      assert.equal(main.isActive(), false);
+      assert.equal(statusState.requestId, requestId);
+      assert.equal(statusState.active, false);
+      assert.equal(harness.getElement('wpmInput').disabled, false);
+      assert.deepEqual(standaloneStates, requestMethod === 'requestDerivedRefresh' ? [true, false] : []);
+      assert.deepEqual(resolutions, [{ requestId, ok: true }]);
+      assert.deepEqual(reports, []);
+      assert.equal(harness.errors.filter(([message, error]) => message === diagnostic && error === injectedError).length, 1);
+    });
+  }
+}
+
 test('main renderer disables Precise persistence when its bridge capability is absent or invalid', async () => {
   const unavailableCapabilityCases = [
     {
@@ -2520,7 +2664,7 @@ test('main renderer applies independent settings and preset events after a termi
     transitionFailureLanguage: 'es',
     transitionFailure,
     transitionWait(language) { if (language === 'es') failedLanguageAttempts += 1; },
-    electronMethodOverrides: { reportRendererI18nFailure() { failureReports += 1; } },
+    electronMethodOverrides: { reportRendererTerminalFailure() { failureReports += 1; } },
   });
 
   await harness.subscriptions.settingsChanged({ language: 'es', modeConteo: 'simple' });

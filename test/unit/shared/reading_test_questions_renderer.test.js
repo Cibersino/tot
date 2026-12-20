@@ -389,7 +389,7 @@ function createRendererHarness({
     },
   };
   if (includeI18nFailureReporter) {
-    window.readingTestQuestionsAPI.reportRendererI18nFailure = () => {
+    window.readingTestQuestionsAPI.reportRendererTerminalFailure = () => {
       reporterCalls += 1;
       if (reporterThrows) {
         throw new Error('renderer i18n failure reporter unavailable');
@@ -473,7 +473,7 @@ function createMissingSettingsListenerBootstrapHarness({
     };
   }
   if (reporterMode !== 'absent') {
-    api.reportRendererI18nFailure = (payload) => {
+    api.reportRendererTerminalFailure = (payload) => {
       reporterPayloads.push(payload);
       if (reporterMode === 'throws') throw new Error('reporter failure');
     };
@@ -695,7 +695,7 @@ test('Result and Questions report an unavailable init listener with local fallba
       const reports = [];
       let closes = 0;
       const api = {};
-      if (mode !== 'absent') api.reportRendererI18nFailure = (payload) => {
+      if (mode !== 'absent') api.reportRendererTerminalFailure = (payload) => {
         reports.push(payload.kind);
         if (mode === 'throws') throw new Error('reporter unavailable');
       };
@@ -721,7 +721,7 @@ test('Questions reports required Notify failure without admitting initialization
       let closes = 0;
       let listeners = 0;
       const api = { onInitData() {}, onSettingsChanged() {} };
-      if (mode !== 'absent') api.reportRendererI18nFailure = (payload) => {
+      if (mode !== 'absent') api.reportRendererTerminalFailure = (payload) => {
         reports.push(payload.kind);
         if (mode === 'throws') throw new Error('reporter failed');
       };

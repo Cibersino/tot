@@ -105,8 +105,8 @@ function emitMarker(name, detail = '') {
   process.stdout.write(`${name}${detail ? `:${detail}` : ''}\n`);
 }
 
-function reportRendererI18nFailure(webContents, kind) {
-  actualElectron.ipcMain.emit('renderer-i18n-failed', {
+function reportRendererTerminalFailure(webContents, kind) {
+  actualElectron.ipcMain.emit('renderer-terminal-failed', {
     sender: webContents,
   }, {
     kind,
@@ -224,9 +224,9 @@ function createBrowserWindowDouble() {
       if ((scenario === 'renderer-i18n-startup' || scenario === 'renderer-i18n-startup-api')
         && path.basename(filePath) === 'index.html') {
         queueMicrotask(() => {
-          reportRendererI18nFailure(
+          reportRendererStartupFailure(
             this.webContents,
-            scenario === 'renderer-i18n-startup-api' ? 'startup-api' : 'startup'
+            scenario === 'renderer-i18n-startup-api' ? 'i18n-api' : 'i18n-initialization'
           );
         });
       }
@@ -243,7 +243,7 @@ function createBrowserWindowDouble() {
             source: 'smoke',
             action: 'post_ready_processing',
           });
-          reportRendererI18nFailure(this.webContents, 'transition-restoration');
+          reportRendererTerminalFailure(this.webContents, 'transition-restoration');
           queueMicrotask(() => {
             currentTextProcessingController.resolve({
               requestId: postReadyState.requestId,

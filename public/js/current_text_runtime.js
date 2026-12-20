@@ -65,33 +65,29 @@
   // Refresh kinds and shared state
   // =============================================================================
 
-  const REFRESH_KIND_NONE = 'none';
   const REFRESH_KIND_TIME_ONLY = 'time_only';
   const REFRESH_KIND_STATS_DISPLAY = 'stats_display';
   const REFRESH_KIND_FULL = 'full';
 
   let deps = null;
   let currentText = '';
-  let currentTextStats = null;
-  let derivedConfigVersion = 0;
+  let currentCount = null;
+  let countFailed = false;
+  let countInputVersion = 0;
+  let countContext = null;
+  let resultsPresentationEligible = false;
   let renderAuthoritySequence = 0;
-  let pendingSettleInFlight = false;
-  let pendingSettleRerunRequested = false;
+  let pendingSettle = null;
   let currentTextAppliedRequestId = 0;
   let latestAuthoritativeRequestIdSeen = 0;
   let degradedRequestId = 0;
   let standaloneDerivedDegraded = false;
-  let standaloneDerivedRefreshInFlight = false;
-  let standaloneDerivedRefreshSequence = 0;
   let standaloneFullRefreshPendingState = {
     active: false,
     ownerSequence: 0,
     sinceEpochMs: null,
     reason: '',
   };
-  let queuedStandaloneFollowupKind = 'none';
-  let queuedStandaloneFollowupReason = '';
-  let queuedStandaloneFollowupOwnerSequence = 0;
   let currentTextProcessingState = {
     active: false,
     requestId: 0,
@@ -118,6 +114,8 @@
       getWpm: null,
       applyStandaloneFullRefreshPendingState: null,
       resolveCurrentTextProcessing: null,
+      onCountChanged: null,
+      reportTerminalPresentationFailure: null,
       ...nextDeps,
     };
 
@@ -132,6 +130,8 @@
       getWpm,
       applyStandaloneFullRefreshPendingState,
       resolveCurrentTextProcessing,
+      onCountChanged,
+      reportTerminalPresentationFailure,
     } = deps;
 
     if (!currentTextSelectorSection
@@ -167,6 +167,9 @@
     if (typeof resolveCurrentTextProcessing !== 'function') {
       throw new Error('[current-text-runtime] resolveCurrentTextProcessing dependency missing');
     }
+    if (typeof onCountChanged !== 'function' || typeof reportTerminalPresentationFailure !== 'function') {
+      throw new Error('[current-text-runtime] count or failure reporting dependency missing');
+    }
   }
 
   function requireDeps() {
@@ -180,14 +183,6 @@
     const value = Number(rawValue);
     if (!Number.isInteger(value) || value < 1) return 0;
     return value;
-  }
-
-  function createEmptyStats() {
-    return {
-      conEspacios: 0,
-      sinEspacios: 0,
-      palabras: 0,
-    };
   }
 
   function copyCurrentTextUpdatedPayload(rawPayload) {
@@ -238,12 +233,18 @@
     if (typeof nextText !== 'string') {
       throw new Error('[current-text-runtime] current text must be a string');
     }
+    const textChanged = nextText !== currentText;
     currentText = nextText;
     if (requestId > 0) {
       currentTextAppliedRequestId = requestId;
       latestAuthoritativeRequestIdSeen = Math.max(latestAuthoritativeRequestIdSeen, requestId);
     } else {
       currentTextAppliedRequestId = 0;
+    }
+    if (textChanged) {
+      countInputVersion += 1;
+      resultsPresentationEligible = false;
+      updateCurrentCount(null);
     }
   }
 
@@ -305,62 +306,31 @@
     };
   }
 
+  function getCurrentCount() {
+    return { stats: currentCount, inputVersion: countInputVersion, failed: countFailed };
+  }
+
+  function updateCurrentCount(stats, failed = false) {
+    currentCount = stats;
+    countFailed = failed;
+    if (!terminalPresentationUnavailable) requireDeps().onCountChanged();
+  }
+
+  function syncCountContext() {
+    const next = getCountArgs();
+    const changed = countContext
+      && (next.modoConteo !== countContext.modoConteo || next.idioma !== countContext.idioma);
+    countContext = next;
+    if (changed) {
+      countInputVersion += 1;
+      resultsPresentationEligible = false;
+      updateCurrentCount(null);
+    }
+  }
+
   function bumpRenderAuthoritySequence() {
     renderAuthoritySequence += 1;
     return renderAuthoritySequence;
-  }
-
-  function getRefreshKindPriority(kind) {
-    if (kind === REFRESH_KIND_FULL) return 3;
-    if (kind === REFRESH_KIND_STATS_DISPLAY) return 2;
-    if (kind === REFRESH_KIND_TIME_ONLY) return 1;
-    return 0;
-  }
-
-  // =============================================================================
-  // Refresh coordination
-  // =============================================================================
-
-  function mergeRefreshKind(currentKind, nextKind) {
-    return getRefreshKindPriority(nextKind) > getRefreshKindPriority(currentKind)
-      ? nextKind
-      : currentKind;
-  }
-
-  function clearQueuedStandaloneFollowup() {
-    queuedStandaloneFollowupKind = REFRESH_KIND_NONE;
-    queuedStandaloneFollowupReason = '';
-    queuedStandaloneFollowupOwnerSequence = 0;
-  }
-
-  function clearQueuedStandaloneFollowupForOwner(ownerSequence) {
-    const normalizedOwnerSequence = normalizePositiveInteger(ownerSequence);
-    if (normalizedOwnerSequence < 1) return;
-    if (queuedStandaloneFollowupOwnerSequence !== normalizedOwnerSequence) return;
-    clearQueuedStandaloneFollowup();
-  }
-
-  function queueStandaloneFollowup(kind, reason, ownerSequence) {
-    const normalizedOwnerSequence = normalizePositiveInteger(ownerSequence);
-    if (normalizedOwnerSequence < 1) {
-      log.error('Standalone follow-up queue requested without an active owner sequence.');
-      return;
-    }
-    if (queuedStandaloneFollowupOwnerSequence !== normalizedOwnerSequence) {
-      queuedStandaloneFollowupKind = kind;
-      queuedStandaloneFollowupReason = typeof reason === 'string' ? reason : '';
-      queuedStandaloneFollowupOwnerSequence = normalizedOwnerSequence;
-      return;
-    }
-    const mergedKind = mergeRefreshKind(queuedStandaloneFollowupKind, kind);
-    if (mergedKind !== queuedStandaloneFollowupKind) {
-      queuedStandaloneFollowupKind = mergedKind;
-      queuedStandaloneFollowupReason = reason;
-      return;
-    }
-    if (mergedKind === kind && typeof reason === 'string' && reason) {
-      queuedStandaloneFollowupReason = reason;
-    }
   }
 
   // =============================================================================
@@ -399,7 +369,7 @@
   }
 
   function renderDerivedValuePlaceholders(valueKey) {
-    currentTextStats = null;
+    resultsPresentationEligible = false;
     if (terminalPresentationUnavailable) return;
     const { resultsTimeMultiplier } = requireDeps();
     const valueText = tRenderer(valueKey);
@@ -421,8 +391,11 @@
   function applyStandaloneFullRefreshPendingState(rawState, { source = 'unknown' } = {}) {
     const { applyStandaloneFullRefreshPendingState: applyPendingState } = requireDeps();
     standaloneFullRefreshPendingState = normalizeStandaloneFullRefreshPendingState(rawState);
-    syncStatusClasses();
-    applyPendingState(standaloneFullRefreshPendingState, { source });
+    try {
+      syncStatusClasses();
+    } finally {
+      applyPendingState(standaloneFullRefreshPendingState, { source });
+    }
   }
 
   function beginStandaloneFullRefreshPending(ownerSequence, reason) {
@@ -453,14 +426,6 @@
       reason: '',
     }, { source });
     return true;
-  }
-
-  function releaseStandaloneRefreshOwner(ownerSequence, source) {
-    clearStandaloneFullRefreshPending({
-      ownerSequence,
-      source,
-    });
-    clearQueuedStandaloneFollowupForOwner(ownerSequence);
   }
 
   function formatInvariantEstimatedDuration(hours, minutes, seconds) {
@@ -495,15 +460,7 @@
     if (resCharsNoSpace) resCharsNoSpace.textContent = charsNoSpaceText;
   }
 
-  function applyDisplayDerivedState(derivedState, {
-    previewMode = 'always',
-    persistStats = false,
-  } = {}) {
-    const derived = derivedState && typeof derivedState === 'object' ? derivedState : {};
-    const stats = derived.stats || createEmptyStats();
-    if (persistStats) {
-      currentTextStats = stats;
-    }
+  function applyDisplayDerivedState(derived, { previewMode = 'always' } = {}) {
     if (terminalPresentationUnavailable) return;
     const { resultsTimeMultiplier } = requireDeps();
     if (previewMode === 'always' || (previewMode === 'empty-only' && currentText.length === 0)) {
@@ -515,18 +472,9 @@
     syncStatusClasses();
   }
 
-  function applySettledDerivedState(derivedState) {
-    resetDerivedDegradedState();
-    applyDisplayDerivedState(derivedState, {
-      previewMode: 'always',
-      persistStats: true,
-    });
-  }
-
   function applyStatsDisplayDerivedState(derivedState) {
     applyDisplayDerivedState(derivedState, {
       previewMode: 'empty-only',
-      persistStats: false,
     });
   }
 
@@ -534,10 +482,10 @@
   // Derived-state builders
   // =============================================================================
 
-  async function buildDisplayDerivedStateFromNormalizedStats(stats) {
+  function buildDisplayDerivedState(stats) {
     const { getLanguageId, getSettingsCache, getWpm } = requireDeps();
     const settingsCache = getSettingsCache();
-    const { separadorMiles, separadorDecimal } = await obtenerSeparadoresDeNumeros(
+    const { separadorMiles, separadorDecimal } = obtenerSeparadoresDeNumeros(
       getLanguageId(),
       settingsCache
     );
@@ -546,7 +494,6 @@
     const wordsText = formatearNumero(stats.palabras, separadorMiles, separadorDecimal);
     const readingDisplay = getReadingDurationDisplay(stats.palabras, getWpm());
     return {
-      stats,
       charsText,
       charsNoSpaceText,
       wordsText,
@@ -555,16 +502,38 @@
     };
   }
 
-  async function buildSettledDerivedState() {
-    const countArgs = getCountArgs();
-    const { countText } = requireDeps();
-    const stats = countText(currentText, countArgs);
-    return buildDisplayDerivedStateFromNormalizedStats(stats);
+  function applyFullDerivedResults() {
+    let stats;
+    try {
+      stats = requireDeps().countText(currentText, countContext);
+    } catch (error) {
+      updateCurrentCount(null, true);
+      throw error;
+    }
+    updateCurrentCount(stats);
+    const derivedState = buildDisplayDerivedState(stats);
+    resetDerivedDegradedState();
+    applyDisplayDerivedState(derivedState);
+    resultsPresentationEligible = !terminalPresentationUnavailable;
   }
 
-  async function buildDisplayDerivedStateFromStats(stats) {
-    const normalizedStats = stats && typeof stats === 'object' ? stats : createEmptyStats();
-    return buildDisplayDerivedStateFromNormalizedStats(normalizedStats);
+  function presentDegradedResults(initialError, context, isCurrent) {
+    log.error(`Current-text ${context} failed:`, initialError);
+    try {
+      renderDegradedDerivedValues();
+      return true;
+    } catch (error) {
+      log.error(`Current-text ${context} could not present unavailable results:`, error);
+    }
+    if (!isCurrent()) return false;
+    try {
+      window.Notify.alert('renderer.main.alerts.current_text_results_terminal');
+    } catch (error) {
+      log.error('Current-text terminal failure notice failed:', error);
+    } finally {
+      if (isCurrent()) requireDeps().reportTerminalPresentationFailure();
+    }
+    return false;
   }
 
   // =============================================================================
@@ -577,124 +546,104 @@
       && requestId === currentTextProcessingState.requestId;
   }
 
-  function applyLocalResolvedProcessingState(requestId) {
-    if (!isActivePendingRequest(requestId)) return;
-    currentTextProcessingState = {
+  function isCurrentPendingSettle(owner) {
+    return pendingSettle === owner
+      && isActivePendingRequest(owner.requestId)
+      && currentTextAppliedRequestId === owner.requestId;
+  }
+
+  async function resolveCurrentTextProcessing(owner, ok) {
+    const { resolveCurrentTextProcessing: resolver } = requireDeps();
+    owner.resolutionSent = true;
+    try {
+      const result = await resolver({ requestId: owner.requestId, ok });
+      if (!result || result.ok !== true) {
+        log.error('Current-text processing resolve returned non-ok result:', result);
+        return;
+      }
+    } catch (error) {
+      log.error('Current-text processing resolve failed:', error);
+      return;
+    }
+    if (!isCurrentPendingSettle(owner)) return;
+    applyCurrentTextProcessingState({
       active: false,
-      requestId: currentTextProcessingState.requestId,
+      requestId: owner.requestId,
       sinceEpochMs: null,
       source: '',
       action: '',
-    };
-    syncStatusClasses();
+    }, { source: 'resolve_response' });
   }
 
-  async function resolveCurrentTextProcessing(requestId, ok) {
-    const { resolveCurrentTextProcessing: resolver } = requireDeps();
-    try {
-      const result = await resolver({
-        requestId,
-        ok,
-      });
-      if (!result || result.ok !== true) {
-        log.error('Current-text processing resolve returned non-ok result:', result);
-        return false;
-      }
-      applyLocalResolvedProcessingState(requestId);
-      return true;
-    } catch (error) {
-      log.error('Current-text processing resolve failed:', error);
-      return false;
-    }
-  }
-
-  async function runPendingSettleLoop(requestId, reason) {
-    pendingSettleInFlight = true;
-    log.debug('Current-text pending settle loop started:', { requestId, reason });
-    try {
-      while (isActivePendingRequest(requestId)) {
-        const settleConfigVersion = derivedConfigVersion;
-        pendingSettleRerunRequested = false;
-        try {
-          const derivedState = await buildSettledDerivedState();
-          if (!isActivePendingRequest(requestId)) {
-            return;
-          }
-          if (settleConfigVersion !== derivedConfigVersion || pendingSettleRerunRequested) {
-            continue;
-          }
-          applySettledDerivedState(derivedState);
-          if (!isActivePendingRequest(requestId)) {
-            return;
-          }
-          if (settleConfigVersion !== derivedConfigVersion || pendingSettleRerunRequested) {
-            continue;
-          }
-          await resolveCurrentTextProcessing(requestId, true);
-          return;
-        } catch (error) {
-          if (!isActivePendingRequest(requestId)) {
-            return;
-          }
-          log.error('Current-text pending settle failed:', error);
-          degradedRequestId = requestId;
-          renderDegradedDerivedValues();
-          await resolveCurrentTextProcessing(requestId, false);
-          return;
-        }
-      }
-    } finally {
-      pendingSettleInFlight = false;
-      if (currentTextProcessingState.active && currentTextProcessingState.requestId !== requestId) {
-        schedulePendingSettle(`followup:${reason}`);
-      }
-    }
-  }
-
-  function schedulePendingSettle(reason) {
+  function startPendingSettle(reason) {
     const requestId = currentTextProcessingState.requestId;
-    if (!isActivePendingRequest(requestId)) return;
-    if (isDeferredBootstrapSettleRequest(requestId)) {
+    if (!isActivePendingRequest(requestId) || isDeferredBootstrapSettleRequest(requestId)
+      || currentTextAppliedRequestId !== requestId || pendingSettle?.requestId === requestId) {
       return;
     }
-    if (currentTextAppliedRequestId !== requestId) {
-      return;
+    if (!countContext) syncCountContext();
+    const owner = {
+      requestId,
+      resolutionSent: false,
+      followupKind: null,
+      followupReason: '',
+    };
+    pendingSettle = owner;
+    log.debug('Current-text pending settle started:', { requestId, reason });
+    let ok = true;
+    try {
+      applyFullDerivedResults();
+    } catch (error) {
+      degradedRequestId = requestId;
+      if (!presentDegradedResults(error, 'pending settle', () => isCurrentPendingSettle(owner))) return;
+      ok = false;
     }
-    if (pendingSettleInFlight) {
-      pendingSettleRerunRequested = true;
-      return;
-    }
-    void runPendingSettleLoop(requestId, reason);
+    void resolveCurrentTextProcessing(owner, ok);
   }
 
-  function mergeDerivedRefreshIntoPendingSettle(reason) {
-    derivedConfigVersion += 1;
-    schedulePendingSettle(`merge:${reason}`);
+  function getRefreshKindPriority(kind) {
+    if (kind === REFRESH_KIND_FULL) return 3;
+    if (kind === REFRESH_KIND_STATS_DISPLAY) return 2;
+    if (kind === REFRESH_KIND_TIME_ONLY) return 1;
+    return 0;
   }
 
-  function deferDerivedRefreshWhenBusy(kind, reason) {
+  function requestRefreshDuringProcessing(kind, reason) {
+    const owner = pendingSettle;
+    if (owner?.requestId !== currentTextProcessingState.requestId) {
+      startPendingSettle(reason);
+      return;
+    }
+    if (owner.resolutionSent && getRefreshKindPriority(kind) >= getRefreshKindPriority(owner.followupKind)) {
+      owner.followupKind = kind;
+      owner.followupReason = reason;
+    }
+  }
+
+  function handOffPendingRefresh(owner) {
+    if (!owner?.followupKind) return;
+    const { followupKind, followupReason } = owner;
+    try {
+      if (followupKind === REFRESH_KIND_FULL) requestDerivedRefresh(followupReason);
+      else if (followupKind === REFRESH_KIND_STATS_DISPLAY) requestStatsDisplayRefresh(followupReason);
+      else if (followupKind === REFRESH_KIND_TIME_ONLY) requestTimeOnlyRefresh(followupReason);
+    } catch (error) {
+      log.error('Current-text processing follow-up after resolution failed:', error);
+    }
+  }
+
+  function deferPartialRefreshWhenBusy(kind, reason) {
     if (currentTextProcessingState.active) {
-      mergeDerivedRefreshIntoPendingSettle(reason);
+      requestRefreshDuringProcessing(kind, reason);
       return true;
     }
-    if (standaloneFullRefreshPendingState.active) {
-      queueStandaloneFollowup(
-        kind,
-        reason,
-        standaloneFullRefreshPendingState.ownerSequence
-      );
-      return true;
-    }
-    if (standaloneDerivedRefreshInFlight) {
-      queueStandaloneFollowup(kind, reason, standaloneDerivedRefreshSequence);
-      return true;
-    }
-    return false;
+    // The scheduled full pass will read the latest display and WPM settings.
+    return standaloneFullRefreshPendingState.active;
   }
 
   function renderTimeOnlyFromCurrentStats() {
     if (terminalPresentationUnavailable) return;
-    if (!currentTextStats) {
+    if (!resultsPresentationEligible || !currentCount) {
       log.warnOnce(
         'current_text_runtime.timeOnly.noStats',
         'WPM-only update requested without current text stats; time not updated.'
@@ -702,129 +651,79 @@
       return;
     }
     const { getWpm, resultsTimeMultiplier } = requireDeps();
-    const readingDisplay = getReadingDurationDisplay(currentTextStats.palabras, getWpm());
+    const readingDisplay = getReadingDurationDisplay(currentCount.palabras, getWpm());
     renderTimeValue(readingDisplay.timeText);
     resultsTimeMultiplier.setBaseReadingDuration(readingDisplay.readingDuration);
   }
 
-  function runStandaloneStatsDisplayRefresh(reason, refreshSequence = bumpRenderAuthoritySequence()) {
-    if (!currentTextStats) {
+  function runStandaloneStatsDisplayRefresh(reason) {
+    if (!resultsPresentationEligible || !currentCount) {
       log.warn(
         'Display-only refresh requested without current text stats; results not updated.'
       );
       return;
     }
-    void buildDisplayDerivedStateFromStats(currentTextStats)
-      .then((derivedState) => {
-        if (refreshSequence !== renderAuthoritySequence || currentTextProcessingState.active) {
-          return;
-        }
-        applyStatsDisplayDerivedState(derivedState);
-      })
-      .catch((error) => {
-        if (refreshSequence !== renderAuthoritySequence || currentTextProcessingState.active) {
-          return;
-        }
-        log.error(`Current-text display-only refresh failed after ${reason}:`, error);
-      });
+    try {
+      applyStatsDisplayDerivedState(buildDisplayDerivedState(currentCount));
+    } catch (error) {
+      log.error(`Current-text display-only refresh failed after ${reason}:`, error);
+    }
   }
 
   // =============================================================================
   // Standalone derived-refresh lifecycle
   // =============================================================================
 
-  function runQueuedStandaloneFollowup(refreshSequence) {
-    if (refreshSequence !== renderAuthoritySequence || currentTextProcessingState.active) {
-      clearQueuedStandaloneFollowupForOwner(refreshSequence);
-      return;
-    }
-    if (queuedStandaloneFollowupOwnerSequence !== refreshSequence) {
-      clearQueuedStandaloneFollowup();
-      return;
-    }
-    const followupKind = queuedStandaloneFollowupKind;
-    const followupReason = queuedStandaloneFollowupReason;
-    clearQueuedStandaloneFollowup();
-    if (followupKind === REFRESH_KIND_TIME_ONLY) {
-      renderTimeOnlyFromCurrentStats();
-      return;
-    }
-    if (followupKind === REFRESH_KIND_STATS_DISPLAY) {
-      runStandaloneStatsDisplayRefresh(followupReason || 'standalone followup');
-    }
-  }
-
   function runStandaloneDerivedRefresh(
     reason,
     refreshSequence = bumpRenderAuthoritySequence(),
     { ownsStandalonePending = false } = {}
   ) {
-    standaloneDerivedRefreshInFlight = true;
-    standaloneDerivedRefreshSequence = refreshSequence;
-    void buildSettledDerivedState()
-      .then((derivedState) => {
-        if (refreshSequence !== renderAuthoritySequence) {
-          releaseStandaloneRefreshOwner(refreshSequence, 'standalone_full_refresh_superseded');
-          log.info('Stale standalone current-text derived refresh ignored:', {
-            reason,
-            refreshSequence,
-            renderAuthoritySequence,
-          });
-          return;
-        }
-        if (currentTextProcessingState.active) {
-          releaseStandaloneRefreshOwner(refreshSequence, 'standalone_full_refresh_taken_over');
-          return;
-        }
-        applySettledDerivedState(derivedState);
-        if (ownsStandalonePending) {
-          clearStandaloneFullRefreshPending({
-            ownerSequence: refreshSequence,
-            source: 'standalone_full_refresh_settled',
-          });
-        }
-        runQueuedStandaloneFollowup(refreshSequence);
-      })
-      .catch((error) => {
-        if (refreshSequence !== renderAuthoritySequence || currentTextProcessingState.active) {
-          releaseStandaloneRefreshOwner(refreshSequence, 'standalone_full_refresh_abandoned');
-          return;
-        }
-        clearQueuedStandaloneFollowupForOwner(refreshSequence);
-        standaloneDerivedDegraded = ownsStandalonePending;
-        renderDegradedDerivedValues();
-        if (ownsStandalonePending) {
-          clearStandaloneFullRefreshPending({
-            ownerSequence: refreshSequence,
-            source: 'standalone_full_refresh_failed',
-          });
-        }
-        log.error(`Current-text standalone derived refresh failed after ${reason}:`, error);
-      })
-      .finally(() => {
-        if (standaloneDerivedRefreshSequence === refreshSequence) {
-          standaloneDerivedRefreshSequence = 0;
-          standaloneDerivedRefreshInFlight = false;
-        }
-      });
+    if (!countContext) syncCountContext();
+    const inputVersion = countInputVersion;
+    resultsPresentationEligible = false;
+    let outcome = 'settled';
+    try {
+      applyFullDerivedResults();
+    } catch (error) {
+      standaloneDerivedDegraded = ownsStandalonePending;
+      const isCurrent = () => refreshSequence === renderAuthoritySequence
+        && !currentTextProcessingState.active
+        && inputVersion === countInputVersion;
+      if (!presentDegradedResults(error, `standalone derived refresh after ${reason}`, isCurrent)) return;
+      outcome = 'failed';
+    }
+    if (!ownsStandalonePending) return;
+    try {
+      clearStandaloneFullRefreshPending({ ownerSequence: refreshSequence, source: `standalone_full_refresh_${outcome}` });
+    } catch (error) {
+      log.error('Current-text standalone refresh cleanup failed:', error);
+    }
   }
 
   function scheduleStandaloneFullRefresh(reason, refreshSequence) {
-    beginStandaloneFullRefreshPending(refreshSequence, reason);
-    renderPendingDerivedValues();
+    try {
+      beginStandaloneFullRefreshPending(refreshSequence, reason);
+      renderPendingDerivedValues();
+    } catch (error) {
+      log.error(`Current-text standalone full refresh setup failed after ${reason}:`, error);
+      try {
+        clearStandaloneFullRefreshPending({ ownerSequence: refreshSequence, source: 'standalone_full_refresh_setup_failed' });
+      } catch (error) {
+        log.error('Current-text standalone full refresh cleanup failed:', error);
+      }
+      return;
+    }
     setTimeout(() => {
       if (refreshSequence !== renderAuthoritySequence) {
-        releaseStandaloneRefreshOwner(refreshSequence, 'standalone_full_refresh_stale_before_start');
+        clearStandaloneFullRefreshPending({ ownerSequence: refreshSequence, source: 'standalone_full_refresh_stale_before_start' });
         return;
       }
       if (currentTextProcessingState.active) {
-        releaseStandaloneRefreshOwner(refreshSequence, 'standalone_full_refresh_merged_before_start');
+        clearStandaloneFullRefreshPending({ ownerSequence: refreshSequence, source: 'standalone_full_refresh_merged_before_start' });
         return;
       }
-      if (standaloneFullRefreshPendingState.ownerSequence !== refreshSequence) {
-        clearQueuedStandaloneFollowupForOwner(refreshSequence);
-        return;
-      }
+      if (standaloneFullRefreshPendingState.ownerSequence !== refreshSequence) return;
       runStandaloneDerivedRefresh(reason, refreshSequence, { ownsStandalonePending: true });
     }, 0);
   }
@@ -832,10 +731,6 @@
   // =============================================================================
   // Public API
   // =============================================================================
-
-  function getCurrentText() {
-    return currentText;
-  }
 
   function setTerminalPresentationUnavailable() {
     terminalPresentationUnavailable = true;
@@ -848,9 +743,9 @@
     });
     bumpRenderAuthoritySequence();
     currentTextProcessingState = nextProcessingState;
+    latestAuthoritativeRequestIdSeen = Math.max(latestAuthoritativeRequestIdSeen, nextProcessingState.requestId);
     if (nextProcessingState.active) {
       resetDerivedDegradedState();
-      clearQueuedStandaloneFollowup();
       // Bootstrap may expose current text as pending before READY, but its derived settle is intentionally armed here and kicked off only after the startup unlock.
       armDeferredBootstrapSettle(nextProcessingState.requestId);
       renderPendingDerivedValues();
@@ -863,28 +758,36 @@
 
   function applyCurrentTextProcessingState(rawState, { source = 'unknown' } = {}) {
     const nextState = copyCurrentTextProcessingState(rawState);
+    if (nextState.requestId < latestAuthoritativeRequestIdSeen) return false;
+    const previousState = currentTextProcessingState;
     currentTextProcessingState = nextState;
+    latestAuthoritativeRequestIdSeen = Math.max(latestAuthoritativeRequestIdSeen, nextState.requestId);
     if (!nextState.active) {
+      const settled = pendingSettle?.requestId === nextState.requestId ? pendingSettle : null;
+      pendingSettle = null;
       clearDeferredBootstrapSettle({ force: true });
-    } else if (
-      deferredBootstrapSettleRequestId > 0
-      && deferredBootstrapSettleRequestId !== nextState.requestId
-    ) {
-      clearDeferredBootstrapSettle({ force: true });
+      // Renderer still has to apply the accepted inactive state to the status UI.
+      try {
+        syncStatusClasses();
+      } catch (error) {
+        log.error('Current-text inactive status presentation failed:', error);
+      }
+      handOffPendingRefresh(settled);
+      return true;
     }
-    if (nextState.active) {
-      bumpRenderAuthoritySequence();
-      resetDerivedDegradedState();
-      clearStandaloneFullRefreshPending({
-        force: true,
-        source: `standalone_full_refresh_taken_over:${source}`,
-      });
-      clearQueuedStandaloneFollowup();
-      renderPendingDerivedValues();
-      schedulePendingSettle(`state:${source}`);
-      return;
-    }
-    syncStatusClasses();
+    if (previousState.active && previousState.requestId === nextState.requestId) return true;
+    pendingSettle = null;
+    if (!isDeferredBootstrapSettleRequest(nextState.requestId)) clearDeferredBootstrapSettle({ force: true });
+    bumpRenderAuthoritySequence();
+    if (nextState.requestId !== currentTextAppliedRequestId) updateCurrentCount(null);
+    resetDerivedDegradedState();
+    clearStandaloneFullRefreshPending({
+      force: true,
+      source: `standalone_full_refresh_taken_over:${source}`,
+    });
+    renderPendingDerivedValues();
+    startPendingSettle(`state:${source}`);
+    return true;
   }
 
   function startDeferredBootstrapSettle() {
@@ -904,10 +807,10 @@
       requestId,
       textLength: currentText.length,
     });
-    schedulePendingSettle('bootstrap');
+    startPendingSettle('bootstrap');
   }
 
-  function handleCurrentTextUpdated(payload, { onAuthoritativeTextChanged = null } = {}) {
+  function handleCurrentTextUpdated(payload) {
     const currentTextUpdate = copyCurrentTextUpdatedPayload(payload);
     const { requestId } = currentTextUpdate;
     if (requestId > 0 && requestId < latestAuthoritativeRequestIdSeen) {
@@ -918,12 +821,9 @@
       return;
     }
 
-    const previousText = currentText;
+    if (requestId > 0 && currentTextAppliedRequestId === requestId && currentText === currentTextUpdate.text) return;
     setCurrentTextInternal(currentTextUpdate.text, { requestId });
     const refreshSequence = bumpRenderAuthoritySequence();
-    if (typeof onAuthoritativeTextChanged === 'function' && previousText !== currentText) {
-      onAuthoritativeTextChanged(previousText, currentText);
-    }
 
     if (isActivePendingRequest(requestId)) {
       resetDerivedDegradedState();
@@ -931,38 +831,36 @@
         force: true,
         source: 'standalone_full_refresh_taken_over:current_text_updated',
       });
-      clearQueuedStandaloneFollowup();
       renderPendingDerivedValues();
-      schedulePendingSettle('current_text_updated');
+      startPendingSettle('current_text_updated');
       return;
     }
 
+    if (currentTextProcessingState.active) return;
     renderPreview();
     runStandaloneDerivedRefresh('current-text update', refreshSequence);
   }
 
   function requestDerivedRefresh(reason) {
-    derivedConfigVersion += 1;
-    const refreshSequence = bumpRenderAuthoritySequence();
+    syncCountContext();
     if (currentTextProcessingState.active) {
-      schedulePendingSettle(`merge:${reason}`);
+      requestRefreshDuringProcessing(REFRESH_KIND_FULL, reason);
       return;
     }
-    scheduleStandaloneFullRefresh(reason, refreshSequence);
+    scheduleStandaloneFullRefresh(reason, bumpRenderAuthoritySequence());
   }
 
   function requestStatsDisplayRefresh(reason) {
-    if (deferDerivedRefreshWhenBusy(REFRESH_KIND_STATS_DISPLAY, reason)) {
+    if (deferPartialRefreshWhenBusy(REFRESH_KIND_STATS_DISPLAY, reason)) {
       return;
     }
     runStandaloneStatsDisplayRefresh(reason);
   }
 
   function requestTimeOnlyRefresh(reason) {
-    if (deferDerivedRefreshWhenBusy(REFRESH_KIND_TIME_ONLY, reason)) {
+    if (deferPartialRefreshWhenBusy(REFRESH_KIND_TIME_ONLY, reason)) {
       return;
     }
-    bumpRenderAuthoritySequence();
     renderTimeOnlyFromCurrentStats();
   }
 
@@ -970,7 +868,7 @@
     applyCurrentTextProcessingState,
     copyCurrentTextProcessingState,
     configure,
-    getCurrentText,
+    getCurrentCount,
     handleCurrentTextUpdated,
     requestDerivedRefresh,
     requestStatsDisplayRefresh,
@@ -978,6 +876,7 @@
     setTerminalPresentationUnavailable,
     startDeferredBootstrapSettle,
     syncBootstrapState,
+    syncCountContext,
   };
 })();
 

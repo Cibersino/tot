@@ -1506,7 +1506,8 @@ function handleRendererStartupFailure(event, payload) {
     return;
   }
 
-  const acceptedPreReady = (failureKind === 'required-initialization' || failureKind === 'renderer-core-ready')
+  const isI18nFailure = failureKind === 'i18n-initialization' || failureKind === 'i18n-api';
+  const acceptedPreReady = (isI18nFailure || failureKind === 'required-initialization' || failureKind === 'renderer-core-ready')
     && isPreReadyStartupAdmission();
   const acceptedBeforeSplashAcknowledgment = (
     failureKind === 'renderer-core-ready'
@@ -1526,8 +1527,8 @@ function handleRendererStartupFailure(event, payload) {
 
   terminateAfterRequiredStartupFailure({
     error: new Error(`Main renderer reported a required startup failure: ${failureKind || 'unknown'}.`),
-    logContext: 'Main renderer required startup',
-    messageKey: 'startup_registration_failure_message',
+    logContext: isI18nFailure ? 'Main renderer startup translation state' : 'Main renderer required startup',
+    messageKey: isI18nFailure ? 'startup_renderer_i18n_failure_message' : 'startup_registration_failure_message',
     sourceWindow,
   });
 }
@@ -1585,7 +1586,7 @@ function showEditorFindInitialDocumentFailureDisclosure(findWindow) {
   });
 }
 
-function closeRendererAfterI18nFailure(event, payload) {
+function handleRendererTerminalFailure(event, payload) {
   const sourceContents = event && event.sender;
   const sourceWindow = sourceContents && typeof BrowserWindow.fromWebContents === 'function'
     ? BrowserWindow.fromWebContents(sourceContents)
@@ -1593,12 +1594,12 @@ function closeRendererAfterI18nFailure(event, payload) {
   const failureKind = payload && typeof payload.kind === 'string' ? payload.kind : 'unknown';
 
   if (!sourceWindow || sourceWindow.isDestroyed()) {
-    log.error('Renderer i18n failure could not close its source window:', { failureKind });
+    log.error('Terminal renderer failure could not close its source window:', { failureKind });
     return;
   }
 
   if (sourceWindow === taskEditorWin) {
-    log.error('Task Editor must resolve terminal i18n state through its lifecycle owner:', { failureKind });
+    log.error('Task Editor must resolve terminal failure through its lifecycle owner:', { failureKind });
     return;
   }
 
@@ -1619,51 +1620,71 @@ function closeRendererAfterI18nFailure(event, payload) {
     }
   }
 
-  // The main renderer cannot enter READY until its required RendererI18n API, translation state, and translated semantics have been established.
-  // Initial Main renderer i18n failure belongs to the required startup owner.
-  if (sourceWindow === mainWin
-    && (failureKind === 'startup' || failureKind === 'startup-api')
-    && mainReadyState === 'PRE_READY') {
-    terminateAfterRequiredStartupFailure({
-      error: new Error('Main renderer reported a required startup translation-state failure.'),
-      logContext: 'Main renderer startup translation state',
-      messageKey: 'startup_renderer_i18n_failure_message',
-      sourceWindow,
-    });
-    return;
+  let logContext;
+  let messageKey;
+  switch (failureKind) {
+    case 'current-text-presentation':
+      if (sourceWindow !== mainWin) {
+        log.warn('Current-text presentation failure ignored for an unrelated window.');
+        return;
+      }
+      logContext = 'Current-text presentation failure';
+      break;
+    case 'notify-bootstrap':
+      logContext = 'Reading-test questions Notify failure';
+      messageKey = 'reading_test_questions_notify_failure_message';
+      break;
+    case 'init-listener':
+      logContext = 'Reading-test initialization failure';
+      messageKey = 'reading_test_init_listener_failure_message';
+      break;
+    case 'settings-listener':
+      logContext = 'Renderer settings listener failure';
+      messageKey = 'renderer_settings_listener_failure_message';
+      break;
+    case 'startup':
+    case 'startup-api':
+      if (sourceWindow === mainWin) {
+        log.warn('Initial Main translation failures must use the startup reporter (ignored).', { failureKind });
+        return;
+      }
+      // Auxiliary bootstrap uses the same native disclosure as a failed translation transition.
+      logContext = 'Renderer i18n failure';
+      messageKey = 'renderer_i18n_failure_message';
+      break;
+    case 'transition-restoration':
+    case 'semantic-application':
+      logContext = 'Renderer i18n failure';
+      messageKey = 'renderer_i18n_failure_message';
+      break;
+    case 'settings-bootstrap':
+      logContext = 'Renderer settings bootstrap failure';
+      messageKey = 'renderer_i18n_failure_message';
+      break;
+    default:
+      log.warn('Unknown terminal renderer failure ignored:', { failureKind });
+      return;
   }
 
-  const isSettingsListenerFailure = failureKind === 'settings-listener';
-  const isQuestionsNotifyFailure = failureKind === 'notify-bootstrap';
-  const messageKey = isQuestionsNotifyFailure
-    ? 'reading_test_questions_notify_failure_message'
-    : failureKind === 'init-listener'
-    ? 'reading_test_init_listener_failure_message'
-    : isSettingsListenerFailure
-    ? 'renderer_settings_listener_failure_message'
-    : 'renderer_i18n_failure_message';
-  showNativeFailureDisclosure({
-    log,
-    titleKey: 'interface_problem_title',
-    messageKey,
-    sourceWindow,
-    logContext: isQuestionsNotifyFailure
-      ? 'Reading-test questions Notify failure'
-      : (failureKind === 'init-listener' ? 'Reading-test initialization failure' : 'Renderer i18n failure'),
-  });
+  // Main Renderer attempts its current-text notice before reporting.
+  if (messageKey) {
+    showNativeFailureDisclosure({
+      log,
+      titleKey: 'interface_problem_title',
+      messageKey,
+      sourceWindow,
+      logContext,
+    });
+  }
 
-  log.error(isQuestionsNotifyFailure
-    ? 'Reading-test questions Notify failure closing affected window:'
-    : failureKind === 'init-listener'
-    ? 'Reading-test initialization failure closing affected window:'
-    : 'Renderer i18n failure closing affected window:', {
+  log.error(`${logContext} requesting native close:`, {
     failureKind,
     isMainWindow: sourceWindow === mainWin,
   });
   try {
     sourceWindow.close();
   } catch (error) {
-    log.error('Renderer i18n failure window close failed:', error);
+    log.error(`${logContext} native close request failed:`, error);
   }
 }
 
@@ -2014,10 +2035,6 @@ ipcMain.handle('get-available-languages', async () => {
 });
 
 // Stopwatch (crono) IPC handlers
-ipcMain.handle('crono-get-state', () => {
-  return stopwatch.getState();
-});
-
 ipcMain.on('crono-toggle', () => {
   if (!guardMainUserAction('crono-toggle', 'crono-toggle ignored (pre-READY).')) return;
   try {
@@ -2307,7 +2324,7 @@ ipcMain.on('startup:splash-removed', (event) => {
   handleSplashRemoved(event);
 });
 
-ipcMain.on('renderer-i18n-failed', closeRendererAfterI18nFailure);
+ipcMain.on('renderer-terminal-failed', handleRendererTerminalFailure);
 ipcMain.on('startup:renderer-failed', handleRendererStartupFailure);
 ipcMain.handle('language-chooser-bootstrap-failure', handleInitialLanguageChooserBootstrapFailure);
 

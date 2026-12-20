@@ -88,7 +88,7 @@ function createHarness({
   const notifications = [];
   let establishedLanguage = null;
   let copyLanguage = initialLanguage;
-  let reportRendererI18nFailureCalls = 0;
+  let reportRendererTerminalFailureCalls = 0;
   let closeCalls = 0;
   let getSettingsCalls = 0;
   let throwRendererCopy = false;
@@ -217,8 +217,8 @@ function createHarness({
         },
       },
       presetAPI: {
-        reportRendererI18nFailure() {
-          reportRendererI18nFailureCalls += 1;
+        reportRendererTerminalFailure() {
+          reportRendererTerminalFailureCalls += 1;
         },
         ...(missingRequiredBridgeMethod === 'onInit' ? {} : {
           onInit(cb) {
@@ -305,7 +305,7 @@ function createHarness({
     transitionLanguages,
     notifications,
     getReportRendererI18nFailureCalls() {
-      return reportRendererI18nFailureCalls;
+      return reportRendererTerminalFailureCalls;
     },
     getCloseCalls() {
       return closeCalls;

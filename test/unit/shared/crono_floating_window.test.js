@@ -36,7 +36,7 @@ test('Floating Stopwatch keeps the toggle clear and preserves Main ownership of 
 });
 
 test('Floating Stopwatch open retains the main toggle after Main accepts the window', async (t) => {
-  const { crono, logs } = loadRendererCrono(t);
+  const { crono } = loadRendererCrono(t);
   const { openFlotante } = crono;
   const toggleVF = createFloatingToggle();
 
@@ -50,9 +50,6 @@ test('Floating Stopwatch open retains the main toggle after Main accepts the win
   });
 
   assert.equal(toggleVF.checked, true);
-  assert.equal(logs.some(({ level, args }) => (
-    level === 'warn' && args[0].includes('direct stopwatch refresh skipped')
-  )), true);
 });
 
 test('Floating Stopwatch discloses close-request failures without making a claim about window closure', async (t) => {
@@ -74,7 +71,7 @@ test('Floating Stopwatch discloses close-request failures without making a claim
   assert.ok(logs.some(({ level, args }) => level === 'error' && args[2]?.message === 'lost response'));
 });
 
-test('Floating Stopwatch uses the owning guard and keeps refresh failures separate from window admission', async (t) => {
+test('Floating Stopwatch uses the owning guard and leaves state acquisition to broadcasts', async (t) => {
   const { crono, notifications, logs } = loadRendererCrono(t);
   const toggleVF = createFloatingToggle();
   let denial;
@@ -85,14 +82,14 @@ test('Floating Stopwatch uses the owning guard and keeps refresh failures separa
   });
   assert.equal(toggleVF.checked, false);
   assert.deepEqual(denial, ['flotante-close', 'processing_mode']);
+  const logCount = logs.length;
   await crono.openFlotante({
     electronAPI: {
       async openFlotanteWindow() { return { ok: true }; },
-      async getCronoState() { throw new Error('failed to refresh'); },
     },
     toggleVF,
   });
   assert.equal(toggleVF.checked, true);
   assert.deepEqual(notifications, []);
-  assert.ok(logs.some(({ level, args }) => level === 'warn' && args[1]?.message === 'failed to refresh'));
+  assert.equal(logs.length, logCount);
 });

@@ -178,7 +178,7 @@ function createHarness({
         },
       },
       editorFindAPI: {
-        reportRendererI18nFailure() {
+        reportRendererTerminalFailure() {
           reporterCalls += 1;
         },
         setQuery: async (query) => {

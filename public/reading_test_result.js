@@ -95,15 +95,15 @@
   function reportTerminalResultFailure(kind) {
     if (resultTerminal) return;
     resultTerminal = true;
-    if (typeof resultApi.reportRendererI18nFailure !== 'function') {
-      log.warn('readingTestResultAPI.reportRendererI18nFailure unavailable (ignored); closing failed renderer locally.');
+    if (typeof resultApi.reportRendererTerminalFailure !== 'function') {
+      log.warn('readingTestResultAPI.reportRendererTerminalFailure unavailable (ignored); closing failed renderer locally.');
       if (typeof window.close === 'function') window.close();
       return;
     }
     try {
-      resultApi.reportRendererI18nFailure({ kind });
+      resultApi.reportRendererTerminalFailure({ kind });
     } catch (error) {
-      log.warn('readingTestResultAPI.reportRendererI18nFailure failed (ignored); closing failed renderer locally:', error);
+      log.warn('readingTestResultAPI.reportRendererTerminalFailure failed (ignored); closing failed renderer locally:', error);
       if (typeof window.close === 'function') window.close();
     }
   }

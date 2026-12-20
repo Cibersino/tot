@@ -38,19 +38,19 @@ try {
 if (!window.Notify || typeof window.Notify.alert !== 'function') {
   failClosedFindBootstrap(new Error('[editor-find] Notify.alert unavailable; cannot continue.'));
 }
-function reportEarlyTerminalFindI18nFailure(kind) {
+function reportEarlyTerminalFindFailure(kind) {
   // The static shell already disables normal Find controls while the required translation surface is being established.
   // At this boundary, the dynamic DOM references below do not exist yet, so report directly through the stable preload surface rather than entering the regular terminal helper.
   const api = window.editorFindAPI;
-  if (!api || typeof api.reportRendererI18nFailure !== 'function') {
-    log.warn('BOOTSTRAP: editorFindAPI.reportRendererI18nFailure unavailable; report failed (ignored): closing failed renderer locally.');
+  if (!api || typeof api.reportRendererTerminalFailure !== 'function') {
+    log.warn('BOOTSTRAP: editorFindAPI.reportRendererTerminalFailure unavailable; report failed (ignored): closing failed renderer locally.');
     if (typeof window.close === 'function') window.close();
     return;
   }
   try {
-    api.reportRendererI18nFailure({ kind });
+    api.reportRendererTerminalFailure({ kind });
   } catch (error) {
-    log.warn('BOOTSTRAP: editorFindAPI.reportRendererI18nFailure failed (ignored): closing failed renderer locally.', error);
+    log.warn('BOOTSTRAP: editorFindAPI.reportRendererTerminalFailure failed (ignored): closing failed renderer locally.', error);
     if (typeof window.close === 'function') window.close();
   }
 }
@@ -72,7 +72,7 @@ let findI18nTerminal = false;
 
 const { transitionRendererTranslations, tRenderer, msgRenderer, resolveUserTextDirection } = window.RendererI18n || {};
 if (!transitionRendererTranslations || !tRenderer || !msgRenderer || !resolveUserTextDirection) {
-  reportEarlyTerminalFindI18nFailure('startup-api');
+  reportEarlyTerminalFindFailure('startup-api');
   throw new Error('[editor-find] RendererI18n unavailable; cannot continue.');
 }
 
@@ -312,10 +312,10 @@ function reportFindI18nFailure(error, { startup = false } = {}) {
     return;
   }
   log.error('Editor Find i18n failure requires window closure:', error);
-  reportTerminalFindI18nFailure(startup ? 'startup' : 'transition-restoration');
+  reportTerminalFindFailure(startup ? 'startup' : 'transition-restoration');
 }
 
-function reportTerminalFindI18nFailure(kind) {
+function reportTerminalFindFailure(kind) {
   if (findI18nTerminal) return;
   findI18nTerminal = true;
   pendingFocusIntent = null;
@@ -327,15 +327,15 @@ function reportTerminalFindI18nFailure(kind) {
   replaceAllEl.disabled = true;
   toggleEl.disabled = true;
   closeEl.disabled = false;
-  if (!window.editorFindAPI || typeof window.editorFindAPI.reportRendererI18nFailure !== 'function') {
-    log.warn('editorFindAPI.reportRendererI18nFailure unavailable; report failed (ignored): closing failed renderer locally.');
+  if (!window.editorFindAPI || typeof window.editorFindAPI.reportRendererTerminalFailure !== 'function') {
+    log.warn('editorFindAPI.reportRendererTerminalFailure unavailable; report failed (ignored): closing failed renderer locally.');
     if (typeof window.close === 'function') window.close();
     return;
   }
   try {
-    window.editorFindAPI.reportRendererI18nFailure({ kind });
+    window.editorFindAPI.reportRendererTerminalFailure({ kind });
   } catch (error) {
-    log.warn('editorFindAPI.reportRendererI18nFailure failed (ignored): closing failed renderer locally.', error);
+    log.warn('editorFindAPI.reportRendererTerminalFailure failed (ignored): closing failed renderer locally.', error);
     if (typeof window.close === 'function') window.close();
   }
 }
@@ -581,13 +581,13 @@ if (typeof findApi.onFocusTarget === 'function') {
 
 if (typeof findApi.onSettingsChanged !== 'function') {
   log.error('BOOTSTRAP: editorFindAPI.onSettingsChanged unavailable; closing window before normal interaction.');
-  reportTerminalFindI18nFailure('settings-listener');
+  reportTerminalFindFailure('settings-listener');
 } else {
   try {
     findApi.onSettingsChanged((settings) => enqueueFindSettingsApplication(settings));
   } catch (error) {
     log.error('BOOTSTRAP: editorFindAPI.onSettingsChanged registration failed; closing window before normal interaction:', error);
-    reportTerminalFindI18nFailure('settings-listener');
+    reportTerminalFindFailure('settings-listener');
   }
 }
 

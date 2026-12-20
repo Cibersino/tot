@@ -22,7 +22,7 @@ function subscribe(channel, cb, callbackErrorMessage, unsubscribeErrorMessage) {
 }
 
 const api = {
-  reportRendererI18nFailure: (payload) => ipcRenderer.send('renderer-i18n-failed', payload),
+  reportRendererTerminalFailure: (payload) => ipcRenderer.send('renderer-terminal-failed', payload),
   // Receive status updates from main (channel is now 'crono-state')
   onState: (cb) => subscribe(
     'crono-state', cb, 'Floating Stopwatch state callback failed:',

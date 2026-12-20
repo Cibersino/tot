@@ -1340,6 +1340,11 @@ Estados de revisión recomendados:
           "en": "The stopwatch time change could not be confirmed. The displayed time reflects the last known stopwatch state."
           // [PROPÓSITO] Informa que no se conoce el resultado de una edición manual; no afirma que se haya rechazado.
         },
+        "current_text_results_terminal": {
+          "es": "No se pudieron mostrar los resultados del texto actual. toT intentará cerrarse.",
+          "en": "The current text results could not be displayed. toT will try to close."
+          // [PROPÓSITO] Explica que no se pudieron presentar los resultados del texto actual y que se solicitará el cierre ordinario de la aplicación.
+        },
         "crono_edit_unavailable": {
           "es": "La edición del tiempo del cronómetro no está disponible.",
           "en": "Editing the stopwatch time is unavailable."

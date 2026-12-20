@@ -121,6 +121,7 @@
         "update_check_request_failed": "No se pudo realizar la solicitud de búsqueda de actualizaciones.",
         "update_check_unconfirmed": "No se pudo confirmar el resultado de la búsqueda de actualizaciones.",
         "current_text_recount_locked": "Los resultados del texto actual todavía se están recalculando. Las interacciones de la ventana principal quedan bloqueadas hasta que se asiente el último reconteo.",
+        "current_text_results_terminal": "No se pudieron mostrar los resultados del texto actual. toT intentará cerrarse.",
         "wip": {
           "design_skins": "El selector de skins no está disponible en esta versión.",
           "floating_stopwatch": "La configuración del Cronómetro Flotante no está disponible en esta versión.",
