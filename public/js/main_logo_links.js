@@ -84,7 +84,7 @@
         }
 
         const result = await window.ResourceOpeners.openExternalUrl(window.electronAPI, element.href);
-        if (!result.ok) window.Notify.alert(result.notificationKey);
+        if (!result.ok) window.Notify.toast(result.notificationKey, { duration: 'long' });
       };
       element.addEventListener('click', activate);
       element.addEventListener('auxclick', activate);

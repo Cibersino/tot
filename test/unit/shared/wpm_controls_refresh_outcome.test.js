@@ -172,6 +172,7 @@ function createHarness({
           { name: 'default', wpm: 200, description: 'rtl:default desc' },
           { name: 'latin', wpm: 250, description: 'Google OCR desc' },
         ],
+        catalogResources: { general: true },
         defaultPresetsByScope: {},
       };
     },
@@ -180,6 +181,7 @@ function createHarness({
       if (typeof setSelectedPreset === 'function') {
         return setSelectedPreset(name);
       }
+      return { ok: true };
     },
   };
 
@@ -218,7 +220,7 @@ test('resolvePresetSelection keeps an intentional empty catalog quiet without a 
     electronAPI: harness.electronAPI,
   });
 
-  assert.equal(selected, null);
+  assert.equal(selected.preset, null);
   assert.equal(harness.dom.presetsCombobox.getValue(), '');
   assert.equal(harness.dom.presetDescription.textContent, '');
   assert.deepEqual(harness.warningCalls, []);
@@ -241,7 +243,7 @@ test('resolvePresetSelection reports clearing a stale selection when no replacem
     electronAPI: harness.electronAPI,
   });
 
-  assert.equal(selected, null);
+  assert.equal(selected.preset, null);
   assert.equal(harness.dom.presetsCombobox.getValue(), '');
   assert.equal(harness.dom.presetDescription.textContent, '');
   assert.deepEqual(toPlainObject(harness.warningCalls), [[
@@ -267,7 +269,7 @@ test('resolvePresetSelection reports an applied replacement without claiming per
     electronAPI: harness.electronAPI,
   });
 
-  assert.equal(selected.name, 'replacement');
+  assert.equal(selected.preset.name, 'replacement');
   assert.equal(harness.dom.presetsCombobox.getValue(), 'replacement');
   assert.deepEqual(toPlainObject(harness.warningCalls), [[
     'Selected preset was not found; selected an available replacement (NOTE: may be normal; configured presets can change independently of a saved selection).',
@@ -287,6 +289,7 @@ test('loadPresets reports effective fallback outcome after the selected preset d
             { name: 'default', wpm: 200, description: 'rtl:default desc' },
             { name: 'latin', wpm: 250, description: 'Google OCR desc' },
           ],
+          catalogResources: { general: true },
           defaultPresetsByScope: {},
         };
       }
@@ -294,6 +297,7 @@ test('loadPresets reports effective fallback outcome after the selected preset d
         general: [
           { name: 'default', wpm: 200, description: 'rtl:default desc' },
         ],
+        catalogResources: { general: true },
         defaultPresetsByScope: {},
       };
     },
@@ -415,7 +419,7 @@ test('catalog delivery failure retains custom presets and normal selection persi
     electronAPI: harness.electronAPI,
   });
 
-  assert.equal(result.catalogFailure, 'complete');
+  assert.deepEqual(toPlainObject(result.catalogFailure), { kind: 'complete', scope: 'en', failedResources: ['delivery'] });
   assert.deepEqual(toPlainObject(result.presets), [
     { name: 'Custom', wpm: 333, description: 'custom preset' },
   ]);
@@ -428,7 +432,7 @@ test('partial catalog failure retains usable defaults and custom presets', async
   const harness = createHarness({
     getDefaultPresets() {
       return {
-        catalogFailure: 'partial',
+        catalogResources: { general: true, 'scope:en': false },
         general: [{ name: 'Available default', wpm: 220, description: 'default preset' }],
         defaultPresetsByScope: {},
       };
@@ -447,7 +451,7 @@ test('partial catalog failure retains usable defaults and custom presets', async
     electronAPI: harness.electronAPI,
   });
 
-  assert.equal(result.catalogFailure, 'partial');
+  assert.deepEqual(toPlainObject(result.catalogFailure), { kind: 'partial', scope: 'en', failedResources: ['scope:en'] });
   assert.equal(
     result.presets.map((preset) => preset.name).join(','),
     'Available default,Custom'
@@ -457,11 +461,33 @@ test('partial catalog failure retains usable defaults and custom presets', async
   assert.deepEqual(harness.selectionPersists, []);
 });
 
+test('catalog failure describes the selected preference scope, excluding unrelated failed resources', async () => {
+  const harness = createHarness({
+    getDefaultPresets() {
+      return {
+        catalogResources: { general: true, 'scope:en': true, 'scope:es': false },
+        general: [],
+        defaultPresetsByScope: { en: [], es: [] },
+      };
+    },
+  });
+  for (const [language, expected] of [
+    ['en', null],
+    ['es', { kind: 'partial', scope: 'es', failedResources: ['scope:es'] }],
+  ]) {
+    const result = await harness.controller.loadPresets({
+      settingsSnapshot: { language },
+      electronAPI: harness.electronAPI,
+    });
+    assert.deepEqual(toPlainObject(result.catalogFailure), expected);
+  }
+});
+
 test('valid empty and intentionally disabled default catalogs do not report a catalog failure', async () => {
   const harness = createHarness({
     getDefaultPresets() {
       return {
-        catalogFailure: 'none',
+        catalogResources: { general: true },
         general: [{ name: 'Disabled default', wpm: 220, description: 'default preset' }],
         defaultPresetsByScope: {},
       };
@@ -481,11 +507,11 @@ test('valid empty and intentionally disabled default catalogs do not report a ca
     electronAPI: harness.electronAPI,
   });
 
-  assert.equal(disabledResult.catalogFailure, 'none');
+  assert.equal(disabledResult.catalogFailure, null);
   assert.equal(disabledResult.presets.map((preset) => preset.name).join(','), 'Custom');
 
   harness.electronAPI.getDefaultPresets = async () => ({
-    catalogFailure: 'none',
+    catalogResources: { general: true },
     general: [],
     defaultPresetsByScope: {},
   });
@@ -500,7 +526,7 @@ test('valid empty and intentionally disabled default catalogs do not report a ca
     electronAPI: harness.electronAPI,
   });
 
-  assert.equal(emptyResult.catalogFailure, 'none');
+  assert.equal(emptyResult.catalogFailure, null);
   assert.equal(emptyResult.presets.length, 0);
 });
 
@@ -554,6 +580,7 @@ test('handlePresetCreated reports the WPM transition applied after a deferred re
       return catalogLoads === 1
         ? {
           general: [{ name: 'default', wpm: 200, description: 'default desc' }],
+          catalogResources: { general: true },
           defaultPresetsByScope: {},
         }
         : deferredCatalog.promise;
@@ -587,6 +614,7 @@ test('handlePresetCreated reports the WPM transition applied after a deferred re
   harness.dom.wpmSlider.dispatch('input');
   deferredCatalog.resolve({
     general: [{ name: 'default', wpm: 200, description: 'default desc' }],
+    catalogResources: { general: true },
     defaultPresetsByScope: {},
   });
 
@@ -612,6 +640,7 @@ test('loadPresets reports the WPM transition applied after a deferred reload', a
       return catalogLoads === 1
         ? {
           general: [{ name: 'default', wpm: 200, description: 'default desc' }],
+          catalogResources: { general: true },
           defaultPresetsByScope: {},
         }
         : deferredCatalog.promise;
@@ -639,6 +668,7 @@ test('loadPresets reports the WPM transition applied after a deferred reload', a
   harness.dom.wpmSlider.dispatch('input');
   deferredCatalog.resolve({
     general: [{ name: 'default', wpm: 200, description: 'default desc' }],
+    catalogResources: { general: true },
     defaultPresetsByScope: {},
   });
 
@@ -693,7 +723,7 @@ test('preset selection preserves the existing onWpmChanged time-only callback pa
     },
   });
 
-  assert.equal(selected.name, 'latin');
+  assert.equal(selected.preset.name, 'latin');
   assert.deepEqual(callbackCalls, [
     { nextWpm: 250, presetName: 'latin' },
   ]);
@@ -709,6 +739,7 @@ test('preset selection notifies a WPM change applied after selection persistence
           { name: 'default', wpm: 200, description: 'default desc' },
           { name: 'same-wpm', wpm: 200, description: 'same WPM desc' },
         ],
+        catalogResources: { general: true },
         defaultPresetsByScope: {},
       };
     },
@@ -750,7 +781,7 @@ test('preset selection notifies a WPM change applied after selection persistence
 
   const selected = await pending;
 
-  assert.equal(selected.name, 'same-wpm');
+  assert.equal(selected.preset.name, 'same-wpm');
   assert.deepEqual(callbackCalls, [{ nextWpm: 200, presetName: 'same-wpm' }]);
   assert.equal(harness.controller.getWpm(), 200);
 });

@@ -567,16 +567,15 @@ function registerIpc(ipcMain, { getWindows, isReadingTestInteractionLocked } = {
         },
       });
 
-      if (result && result.ok === true && result.canceled !== true && Array.isArray(result.writtenDestinationNames)) {
-        const stateUpdate = readingTestPool.clearImportedPoolEntriesState(result.writtenDestinationNames);
-        if (!stateUpdate || stateUpdate.ok !== true) {
+      if (result.writtenDestinationNames.length) {
+        try {
+          const stateUpdate = readingTestPool.clearImportedPoolEntriesState(result.writtenDestinationNames);
+          if (stateUpdate.ok) return result;
           log.warn('Reading-test import state update failed after file import:', stateUpdate);
-          return {
-            ...result,
-            partialSuccess: true,
-            warningGuidanceKey: 'renderer.reading_test.alerts.pool_import_state_cleanup_failed',
-          };
+        } catch (error) {
+          log.error('Reading-test import state update threw after file import:', error);
         }
+        return { ...result, stateCleanupFailed: true };
       }
 
       return result;

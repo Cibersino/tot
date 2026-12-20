@@ -33,6 +33,7 @@ function createReadingTestPoolMock({
   entries,
   initialShowBundledEntries = true,
   resetPoolUsageStateImpl = null,
+  listPoolEntriesImpl = null,
 } = {}) {
   let showBundledEntries = initialShowBundledEntries;
   const poolEntries = entries.map((entry) => ({
@@ -72,10 +73,8 @@ function createReadingTestPoolMock({
   return {
     POOL_DIR_NAME: 'reading_speed_test_pool',
     listPoolEntries() {
-      return { ok: true, entries: poolEntries.slice() };
-    },
-    getShowBundledEntries() {
-      return showBundledEntries;
+      if (listPoolEntriesImpl) return listPoolEntriesImpl();
+      return { ok: true, entries: poolEntries.slice(), showBundledEntries };
     },
     setShowBundledEntries(nextValue) {
       if (typeof nextValue !== 'boolean') {
@@ -177,6 +176,8 @@ function createControllerHarness({
   preconditionContext = null,
   resetPoolUsageStateImpl = null,
   sessionWindowsMock = null,
+  listPoolEntriesImpl = null,
+  elapsed = 0,
 } = {}) {
   const senderWin = {
     isDestroyed() {
@@ -190,6 +191,7 @@ function createControllerHarness({
     entries,
     initialShowBundledEntries: showBundledEntries,
     resetPoolUsageStateImpl,
+    listPoolEntriesImpl,
   });
   const { readingTestSession, restore } = loadReadingTestSessionWithMocks(
     readingTestPoolMock,
@@ -216,7 +218,7 @@ function createControllerHarness({
     startCrono() {},
     resetCrono() {},
     stopCrono() {},
-    getCronoState: () => ({ elapsed: 0 }),
+    getCronoState: () => ({ elapsed }),
     getCurrentText: () => currentText,
     applyCurrentText: () => ({ ok: true }),
     openPresetWindow: () => null,
@@ -419,7 +421,7 @@ test('reading-test start matches all entry tag values with OR within and AND bet
   }
 });
 
-test('reading-test bundled visibility setter updates persisted entry data contract', async () => {
+test('reading-test bundled visibility response is independent of the subsequent entry read', async () => {
   const harness = createControllerHarness({
     showBundledEntries: true,
     entries: [
@@ -448,11 +450,12 @@ test('reading-test bundled visibility setter updates persisted entry data contra
       harness.senderEvent,
       false
     );
-    assert.equal(result.ok, true);
-    assert.equal(result.showBundledEntries, false);
-    assert.equal(result.entries.length, 1);
-    assert.equal(result.entries[0].fileName, 'imported.json');
-    assert.equal(result.entryEmptyState, 'none');
+    assert.deepEqual(result, { ok: true, showBundledEntries: false });
+    const entry = await harness.ipcMain.invoke('reading-test-get-entry-data', harness.senderEvent);
+    assert.equal(entry.showBundledEntries, false);
+    assert.equal(entry.entries.length, 1);
+    assert.equal(entry.entries[0].fileName, 'imported.json');
+    assert.equal(entry.entryEmptyState, 'none');
   } finally {
     harness.restore();
   }
@@ -490,6 +493,47 @@ test('reading-test reset reports pool_error when pool usage persistence fails', 
   }
 });
 
+test('pool mutation results stay confirmed when the entry data cannot be read', async () => {
+  let reads = 0;
+  const harness = createControllerHarness({
+    entries: [],
+    currentText: 'Text that can be used without the pool.',
+    listPoolEntriesImpl() { reads += 1; return { ok: false, code: 'POOL_STATE_UNAVAILABLE' }; },
+    sessionWindowsMock: { async openReadingSessionWindows() { return new Promise(() => {}); } },
+  });
+  try {
+    assert.deepEqual(await harness.ipcMain.invoke('reading-test-reset-pool', harness.senderEvent), { ok: true, updated: 0, failed: 0 });
+    assert.deepEqual(await harness.ipcMain.invoke('reading-test-set-show-bundled-entries', harness.senderEvent, false), {
+      ok: true, showBundledEntries: false,
+    });
+    assert.equal(reads, 0);
+    assert.deepEqual(await harness.ipcMain.invoke('reading-test-get-entry-data', harness.senderEvent), {
+      ok: false, code: 'POOL_STATE_UNAVAILABLE', guidanceKey: 'renderer.reading_test.alerts.pool_error', currentTextAvailable: true,
+    });
+    const random = await harness.ipcMain.invoke('reading-test-start', harness.senderEvent, { sourceMode: 'pool' });
+    assert.equal(random.code, 'POOL_STATE_UNAVAILABLE');
+    assert.equal(random.poolUnavailable, true);
+    const current = await harness.ipcMain.invoke('reading-test-start', harness.senderEvent, { sourceMode: 'current_text' });
+    assert.deepEqual(current, { ok: true });
+    assert.equal(reads, 2);
+  } finally {
+    harness.restore();
+  }
+});
+
+test('reading-test requires a stopped stopwatch at zero even with all secondary windows closed', async () => {
+  const harness = createControllerHarness({ entries: [], elapsed: 1000, currentText: 'Current text.' });
+  try {
+    const result = await harness.ipcMain.invoke('reading-test-start', harness.senderEvent, { sourceMode: 'current_text' });
+    assert.deepEqual(result, {
+      ok: false, code: 'STOPWATCH_NOT_READY', guidanceKey: 'renderer.reading_test.alerts.stopwatch_not_reset',
+    });
+    assert.equal(harness.getEnsureEditorWindowCalls(), 0);
+  } finally {
+    harness.restore();
+  }
+});
+
 test('reading-test start stays on the existing blocked path when the editor window is already open', async () => {
   const harness = createControllerHarness({
     entries: [
@@ -517,7 +561,7 @@ test('reading-test start stays on the existing blocked path when the editor wind
     assert.deepEqual(result, {
       ok: false,
       code: 'PRECONDITION_BLOCKED',
-      guidanceKey: 'renderer.reading_test.alerts.precondition_blocked',
+      guidanceKey: 'renderer.reading_test.alerts.secondary_windows_open',
     });
     assert.equal(harness.getEnsureEditorWindowCalls(), 0);
   } finally {
@@ -552,7 +596,7 @@ test('reading-test start stays blocked when the text time calculator window is a
     assert.deepEqual(result, {
       ok: false,
       code: 'PRECONDITION_BLOCKED',
-      guidanceKey: 'renderer.reading_test.alerts.precondition_blocked',
+      guidanceKey: 'renderer.reading_test.alerts.secondary_windows_open',
     });
     assert.equal(harness.getEnsureEditorWindowCalls(), 0);
   } finally {
@@ -709,9 +753,10 @@ for (const { hasQuestions, presetUnavailable } of [
     presetWin.isDestroyed = () => false;
     const stages = [];
     let presetPayload;
+    let resultPayload;
     const sessionWindowsMock = {
       async openReadingSessionWindows() { return { editorWin, flotanteWin }; },
-      async openResultWindow() { stages.push('result'); return { ok: true }; },
+      async openResultWindow(payload) { stages.push('result'); resultPayload = payload; return { ok: true }; },
       async openQuestionsWindow() { stages.push('questions'); return { ok: true }; },
       setEditorPrestartVisible() {},
       async waitForWindowVisible() {},
@@ -770,7 +815,9 @@ for (const { hasQuestions, presetUnavailable } of [
     await flushAsyncWork();
 
     assert.deepEqual(stages, hasQuestions ? ['result', 'questions', 'preset'] : ['result', 'preset']);
+    assert.deepEqual(resultPayload, { measuredWpm: 800, elapsedMs: 60000, wordCount: 800, adjustedPresetWpm: 700 });
     assert.equal(presetPayload.wpm, 700);
+    assert.equal(presetPayload.readingTestMeasuredWpm, 800);
     assert.deepEqual(mainState, { wpm: 200, preset: 'default' });
     assert.equal(messages.some(({ channel }) => channel === 'reading-test-apply-wpm'), false);
     if (presetUnavailable) {

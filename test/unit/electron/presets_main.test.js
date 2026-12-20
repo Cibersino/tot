@@ -91,7 +91,14 @@ function createPresetHarness(t, {
     filename: menuPath,
     loaded: true,
     exports: {
-      getDialogTexts: () => ({ delete_preset_confirm: 'Delete {name}', edit_preset_confirm: 'Edit {name}', restore_defaults_confirm: 'Restore {lang}', ...dialogTranslations }),
+      getDialogTexts: () => ({
+        delete_preset_confirm: 'Delete {name}',
+        edit_preset_confirm: 'Edit {name}',
+        restore_defaults_confirm: 'Restore {lang}',
+        create_preset_overwrite_confirm: 'Overwrite {name}',
+        edit_preset_overwrite_confirm: 'Edit {name} and overwrite {target}',
+        ...dialogTranslations,
+      }),
       resolveDialogText: (texts, key) => typeof texts[key] === 'string' ? texts[key] : key,
     },
   };
@@ -175,6 +182,11 @@ function createPresetHarness(t, {
     initialDisk,
     getDisk: () => fs.readFileSync(settingsFile, 'utf8'),
     getLastRead: () => lastRead,
+    mutateSettings(mutate) {
+      const candidate = settings.getSettings();
+      mutate(candidate);
+      settings.saveSettingsStrict(candidate);
+    },
     waitForConfirmation: async () => {
       if (!dialogOpened) throw new Error('confirmation is not deferred');
       await dialogOpened;
@@ -345,7 +357,8 @@ test('get-default-presets omits invalid configured entries and retains valid ent
     { name: 'Valid', wpm: 210, description: 'Configured default' },
   ]);
   assert.deepEqual(defaults.defaultPresetsByScope.en, []);
-  assert.equal(defaults.catalogFailure, 'none');
+  assert.equal(defaults.catalogResources.general, true);
+  assert.equal(defaults.catalogResources['scope:en'], true);
 });
 
 test('registerIpc seeds missing configured default-preset files from bundled sources', (t) => {
@@ -388,7 +401,7 @@ test('get-default-presets keeps a successfully read catalog empty when no config
   const defaults = await harness.invoke('get-default-presets');
 
   assert.deepEqual(defaults.general, []);
-  assert.equal(defaults.catalogFailure, 'none');
+  assert.equal(defaults.catalogResources.general, true);
 });
 
 test('get-default-presets distinguishes valid empty catalogs from malformed catalog resources', async (t) => {
@@ -404,20 +417,20 @@ test('get-default-presets distinguishes valid empty catalogs from malformed cata
   assert.deepEqual(defaults.general, []);
   assert.deepEqual(defaults.defaultPresetsByScope.en, []);
   assert.deepEqual(defaults.defaultPresetsByScope.es, []);
-  assert.equal(defaults.catalogFailure, 'none');
+  assert.deepEqual(defaults.catalogResources, { general: true, 'scope:en': true, 'scope:es': true });
 
   fs.writeFileSync(englishDefaults, '{');
   defaults = await harness.invoke('get-default-presets');
   assert.deepEqual(defaults.general, []);
   assert.deepEqual(defaults.defaultPresetsByScope.en, []);
-  assert.equal(defaults.catalogFailure, 'partial');
+  assert.deepEqual(defaults.catalogResources, { general: true, 'scope:en': false, 'scope:es': true });
 
   fs.writeFileSync(configDefaults, '{}');
   fs.writeFileSync(englishDefaults, '[]');
   defaults = await harness.invoke('get-default-presets');
   assert.deepEqual(defaults.general, []);
   assert.deepEqual(defaults.defaultPresetsByScope.en, []);
-  assert.equal(defaults.catalogFailure, 'partial');
+  assert.deepEqual(defaults.catalogResources, { general: false, 'scope:en': true, 'scope:es': true });
 });
 
 test('get-default-presets identifies a complete catalog resource failure', async (t) => {
@@ -430,7 +443,7 @@ test('get-default-presets identifies a complete catalog resource failure', async
 
   assert.deepEqual(defaults.general, []);
   assert.deepEqual(defaults.defaultPresetsByScope, { en: [], es: [] });
-  assert.equal(defaults.catalogFailure, 'complete');
+  assert.deepEqual(defaults.catalogResources, { general: false, 'scope:en': false, 'scope:es': false });
 });
 
 test('get-default-presets retains readable resources when one configured resource cannot be read', async (t) => {
@@ -447,7 +460,8 @@ test('get-default-presets retains readable resources when one configured resourc
     { name: 'Default3', wpm: 230, description: '' },
   ]);
   assert.deepEqual(defaults.defaultPresetsByScope.en, []);
-  assert.equal(defaults.catalogFailure, 'partial');
+  assert.equal(defaults.catalogResources.general, true);
+  assert.equal(defaults.catalogResources['scope:en'], false);
 });
 
 test('get-default-presets logs unusable configured files distinctly from valid empty catalogs', async (t) => {
@@ -491,7 +505,8 @@ test('get-default-presets reads the complete catalog, including malformed unrela
     { name: 'Default', wpm: 240, description: 'English default' },
   ]);
   assert.deepEqual(defaults.defaultPresetsByScope.es, []);
-  assert.equal(defaults.catalogFailure, 'partial');
+  assert.equal(defaults.catalogResources['scope:en'], true);
+  assert.equal(defaults.catalogResources['scope:es'], false);
   assert.equal(
     warnings.some((args) => args.includes(otherLanguagePath)),
     true
@@ -504,7 +519,7 @@ test('get-default-presets identifies an unavailable catalog while preserving its
 
   assert.deepEqual(
     await harness.invoke('get-default-presets'),
-    { catalogFailure: 'complete', general: [], defaultPresetsByScope: {} }
+    { catalogResources: null, general: [], defaultPresetsByScope: {} }
   );
 });
 
@@ -794,7 +809,6 @@ for (const scenario of [
     name: 'create',
     channel: 'create-preset',
     payload: { name: 'New', wpm: 300, description: 'New text' },
-    notificationResolutionCall: 2,
   },
   {
     name: 'edit',
@@ -803,15 +817,12 @@ for (const scenario of [
       originalName: 'Default',
       newPreset: { name: 'New', wpm: 300, description: 'New text' },
     },
-    notificationResolutionCall: 3,
   },
 ]) {
   test(`${scenario.name} reports success when post-save preset-created notification window resolution fails`, async (t) => {
-    let resolutionCount = 0;
     const harness = createPresetHarness(t, {
       windowResolver(windows) {
-        resolutionCount += 1;
-        if (resolutionCount === scenario.notificationResolutionCall) {
+        if (JSON.parse(harness.getDisk()).presetsByScope.en.some((preset) => preset.name === 'New')) {
           throw new Error('notification window lookup failed');
         }
         return windows;
@@ -842,6 +853,94 @@ for (const scenario of [
     );
   });
 }
+
+test('preset create and edit ask once for a custom overwrite, preserving both effects of edit', async (t) => {
+  const harness = createPresetHarness(t);
+  const custom = { name: 'Custom', wpm: 310, description: 'New values' };
+  assert.deepEqual(await harness.invoke('create-preset', custom), { ok: true });
+  assert.equal(harness.dialogCalls.length, 1);
+  assert.equal(harness.dialogCalls[0][0], harness.windows.presetWin);
+  assert.equal(harness.dialogCalls[0][1].message, 'Overwrite Custom');
+  assert.equal(harness.dialogCalls[0][1].defaultId, 1);
+  assert.equal(harness.dialogCalls[0][1].cancelId, 1);
+  assert.equal(JSON.parse(harness.getDisk()).presetsByScope.en.find(({ name }) => name === 'Custom').wpm, 310);
+
+  const result = await harness.invoke('edit-preset', { originalName: 'Default', newPreset: custom });
+  assert.equal(result.ok, true);
+  assert.equal(harness.dialogCalls.length, 2);
+  assert.equal(harness.dialogCalls[1][1].message, 'Edit Default and overwrite Custom');
+  assert.equal(harness.dialogCalls[1][1].defaultId, 1);
+  assert.deepEqual(JSON.parse(harness.getDisk()).presetsByScope.en, [custom]);
+
+  await harness.invoke('edit-preset', { originalName: 'Custom', newPreset: custom });
+  assert.equal(harness.dialogCalls.length, 3);
+  assert.equal(harness.dialogCalls[2][1].message, 'Edit Custom');
+});
+
+for (const confirmation of [1, 2]) {
+  test(`create and edit preserve both presets after a non-authorizing response (${confirmation})`, async (t) => {
+    const harness = createPresetHarness(t, { confirmation });
+    const custom = { name: 'Custom', wpm: 310, description: 'New values' };
+    const expected = { ok: false, code: confirmation === 1 ? 'CANCELLED' : 'INVALID_CONFIRMATION' };
+    assert.deepEqual(await harness.invoke('create-preset', custom), expected);
+    assert.deepEqual(await harness.invoke('edit-preset', { originalName: 'Default', newPreset: custom }), expected);
+    assert.equal(harness.getDisk(), harness.initialDisk);
+    assert.deepEqual(harness.sent, []);
+  });
+}
+
+for (const channel of ['create-preset', 'edit-preset']) {
+  test(`${channel} requires a fresh decision when an overwrite target changes during confirmation`, async (t) => {
+    const harness = createPresetHarness(t, { deferConfirmation: true });
+    const custom = { name: 'Custom', wpm: 310, description: 'New values' };
+    const pending = harness.invoke(channel, channel === 'create-preset' ? custom : { originalName: 'Default', newPreset: custom });
+    await harness.waitForConfirmation();
+    harness.mutateSettings((settings) => {
+      settings.presetsByScope.en = [
+        { name: 'Custom', wpm: 280, description: 'Changed while consent was pending' },
+        ...settings.presetsByScope.en.filter(({ name }) => name !== 'Custom'),
+      ];
+    });
+    const intervening = harness.getDisk();
+    harness.confirm();
+    assert.deepEqual(await pending, { ok: false, code: 'PRESET_CONTEXT_CHANGED' });
+    assert.equal(harness.getDisk(), intervening);
+    assert.deepEqual(harness.sent, []);
+  });
+}
+
+test('ordinary preset edit cannot overwrite a custom destination added during confirmation', async (t) => {
+  const harness = createPresetHarness(t, { deferConfirmation: true });
+  const pending = harness.invoke('edit-preset', {
+    originalName: 'Default',
+    newPreset: { name: 'New', wpm: 310, description: 'New values' },
+  });
+  await harness.waitForConfirmation();
+  assert.equal(harness.dialogCalls[0][1].message, 'Edit Default');
+  harness.mutateSettings((settings) => {
+    settings.presetsByScope.en.push({ name: 'New', wpm: 290, description: 'Unapproved destination' });
+  });
+  const intervening = harness.getDisk();
+  harness.confirm();
+  assert.deepEqual(await pending, { ok: false, code: 'PRESET_CONTEXT_CHANGED' });
+  assert.equal(harness.getDisk(), intervening);
+  assert.equal(harness.dialogCalls.length, 1);
+});
+
+test('preset edit rejects a changed preference scope after consent', async (t) => {
+  const harness = createPresetHarness(t, { deferConfirmation: true });
+  const pending = harness.invoke('edit-preset', {
+    originalName: 'Default',
+    newPreset: { name: 'Custom', wpm: 310, description: 'New values' },
+  });
+  await harness.waitForConfirmation();
+  await harness.invoke('set-language', 'es');
+  const intervening = harness.getDisk();
+  harness.confirm();
+  assert.deepEqual(await pending, { ok: false, code: 'PRESET_CONTEXT_CHANGED' });
+  assert.equal(harness.getDisk(), intervening);
+  assert.equal(harness.sent.some(({ channel }) => channel === 'preset-created'), false);
+});
 
 for (const scenario of presetMutationCases.filter((entry) => entry.channel !== 'create-preset')) {
   test(`preset ${scenario.name} leaves settings unchanged when confirmation is cancelled`, async (t) => {

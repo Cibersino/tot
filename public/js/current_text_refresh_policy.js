@@ -221,6 +221,7 @@
     REFRESH_KIND_STATS_DISPLAY,
     REFRESH_KIND_TIME_ONLY,
     createController,
+    isNumberFormattingChanged,
     pickHigherPriorityRefresh,
   };
 })();

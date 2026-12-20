@@ -374,7 +374,8 @@ body {
 .text-extraction-apply-modal-saved-pdf[hidden],
 .text-extraction-batch-plan-page-scope-range-grid[hidden],
 .text-extraction-single-file-heavy-modal-details-actions[hidden],
-.reading-test-entry-modal-group[hidden] {
+.reading-test-entry-modal-group[hidden],
+.reading-test-entry-modal-count[hidden] {
   display: none;
 }
 
@@ -1580,6 +1581,12 @@ body.text-extraction-drop-active .app-container {
 .text-extraction-batch-plan-units {
   display: grid;
   gap: 12px;
+}
+
+.text-extraction-batch-plan-modal-panel [aria-disabled="true"] .btn-standard {
+  opacity: 0.5;
+  cursor: not-allowed;
+  pointer-events: none;
 }
 
 .text-extraction-batch-plan-failure-policy legend {

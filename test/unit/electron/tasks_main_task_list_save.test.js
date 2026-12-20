@@ -118,6 +118,8 @@ function loadFreshTasksMainForSave({
   openDialogResponse = null,
   openDialogResponses = null,
   appPaths = {},
+  confirm = () => ({ response: 0 }),
+  shell = {},
 } = {}) {
   const modulePath = path.resolve(__dirname, '../../../electron/tasks_main.js');
   const menuBuilderModulePath = path.resolve(__dirname, '../../../electron/menu_builder.js');
@@ -162,10 +164,10 @@ function loadFreshTasksMainForSave({
       },
       async showMessageBox(owner, options) {
         messageBoxCalls.push({ owner, options });
-        return { response: 0 };
+        return confirm(owner, options);
       },
     },
-    shell: {},
+    shell,
     app: {
       getPath(key) {
         return appPaths[key] || '';
@@ -1244,6 +1246,111 @@ test('task-library-save persists library entries through saveJsonStrict', async 
     comentario: 'Review key ideas',
     snapshotRelPath: '/snapshots/chapter-1.json',
   }]);
+});
+
+test('task links preserve independent outcomes for an authorized open and an explicitly requested trust write', async (t) => {
+  const root = createTestTempDir('tasks-main-link-outcomes');
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  for (const trustPersisted of [true, false]) {
+    for (const opened of [true, false]) {
+      const order = [];
+      const taskEditorWin = createWindow('task-editor');
+      const { tasksMain, restore } = loadFreshTasksMainForSave({
+        tasksRoot: path.join(root, 'lists'),
+        confirm(owner, options) {
+          assert.equal(owner, taskEditorWin);
+          assert.equal(options.cancelId, 1);
+          assert.equal(options.defaultId, 1);
+          order.push('consent');
+          return { response: 0, checkboxChecked: true };
+        },
+        saveJsonStrictImpl(target, entries) {
+          assert.equal(path.basename(target), 'allowed_hosts.json');
+          assert.deepEqual(entries, ['example.test']);
+          order.push('write');
+          if (!trustPersisted) throw new Error('write failed');
+        },
+        shell: { async openExternal() {
+          order.push('open');
+          if (!opened) throw new Error('open failed');
+        } },
+      });
+      try {
+        const ipc = createIpcMainMock();
+        tasksMain.registerIpc(ipc, { getWindows: () => ({ taskEditorWin }) });
+        const result = await ipc.invoke('task-open-link', { sender: taskEditorWin.webContents }, { raw: 'https://example.test/' });
+        assert.deepEqual(result, opened ? { ok: true, trustPersisted } : { ok: false, code: 'OPEN_FAILED', trustPersisted });
+        assert.deepEqual(order, ['consent', 'write', 'open']);
+      } finally {
+        restore();
+      }
+    }
+  }
+});
+
+test('task links require current authorization to open and literal true to remember the host', async (t) => {
+  const root = createTestTempDir('tasks-main-link-consent');
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const taskEditorWin = createWindow('task-editor');
+  let currentWindow = taskEditorWin;
+  let response = { response: 0, checkboxChecked: 'true' };
+  let removeWindow = false;
+  const opens = [];
+  const { tasksMain, restore } = loadFreshTasksMainForSave({
+    tasksRoot: path.join(root, 'lists'),
+    confirm() {
+      if (removeWindow) currentWindow = null;
+      return response;
+    },
+    saveJsonStrictImpl() { assert.fail('host was not explicitly trusted by the current Task Editor'); },
+    shell: { async openExternal(url) { opens.push(url); } },
+  });
+  try {
+    const ipc = createIpcMainMock();
+    tasksMain.registerIpc(ipc, { getWindows: () => ({ taskEditorWin: currentWindow }) });
+    const invoke = () => ipc.invoke('task-open-link', { sender: taskEditorWin.webContents }, { raw: 'https://example.test/' });
+    assert.deepEqual(await invoke(), { ok: true });
+    response = { response: 1, checkboxChecked: true };
+    assert.deepEqual(await invoke(), { ok: false, code: 'CONFIRM_DENIED' });
+    response = { checkboxChecked: true };
+    assert.deepEqual(await invoke(), { ok: false, code: 'CONFIRM_DENIED' });
+    response = { response: 0, checkboxChecked: true };
+    removeWindow = true;
+    assert.deepEqual(await invoke(), { ok: false, code: 'CONFIRM_DENIED' });
+    assert.deepEqual(opens, ['https://example.test/']);
+  } finally {
+    restore();
+  }
+});
+
+test('task library reports capacity both at the addition limit and for oversized stored data', async (t) => {
+  const { TASK_LIBRARY_MAX_ITEMS: limit } = require('../../../electron/constants_main');
+  const root = createTestTempDir('tasks-main-library-capacity');
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const tasksRoot = path.join(root, 'lists');
+  const library = getLibraryFilePath(tasksRoot);
+  const items = Array.from({ length: limit }, (_, index) => createLibraryEntry({ texto: `Reading ${index}` }));
+  const { tasksMain, restore } = loadFreshTasksMainForSave({
+    tasksRoot,
+    saveJsonStrictImpl() { assert.fail('Rejected additions should not write the library'); },
+  });
+  try {
+    const ipc = createIpcMainMock();
+    const taskEditorWin = createWindow('task-editor');
+    tasksMain.registerIpc(ipc, { getWindows: () => ({ taskEditorWin }) });
+    const event = { sender: taskEditorWin.webContents };
+    const request = { entry: createLibraryEntry({ texto: 'New reading' }) };
+    for (const oversized of [false, true]) {
+      writeJsonFile(library, oversized ? [...items, request.entry] : items);
+      const expected = { ok: false, code: 'LIBRARY_TOO_LARGE' };
+      assert.deepEqual(await ipc.invoke('task-library-save', event, request), expected);
+      const listed = await ipc.invoke('task-library-list', event);
+      if (oversized) assert.deepEqual(listed, expected);
+      else assert.equal(listed.items.length, limit);
+    }
+  } finally {
+    restore();
+  }
 });
 
 test('task-library-save preserves canonical Snapshot identities independent of file extension', async (t) => {

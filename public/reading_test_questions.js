@@ -92,6 +92,13 @@
     throw error;
   }
 
+  if (!window.Notify || typeof window.Notify.alert !== 'function') {
+    const error = new Error('[reading-test-questions] Notify.alert unavailable; cannot continue');
+    log.error('Reading-test questions bootstrap failed:', error);
+    reportTerminalQuestionsFailure('notify-bootstrap');
+    throw error;
+  }
+
   // =============================================================================
   // App lifecycle / bootstrapping
   // =============================================================================
@@ -101,15 +108,15 @@
     if (questionsTerminal) return;
     questionsTerminal = true;
     setQuestionsTerminalUnavailable();
-    if (typeof questionsApi.reportRendererI18nFailure !== 'function') {
-      log.warn('readingTestQuestionsAPI.reportRendererI18nFailure unavailable (ignored); closing failed renderer locally.');
+    if (typeof questionsApi.reportRendererTerminalFailure !== 'function') {
+      log.warn('readingTestQuestionsAPI.reportRendererTerminalFailure unavailable (ignored); closing failed renderer locally.');
       if (typeof window.close === 'function') window.close();
       return;
     }
     try {
-      questionsApi.reportRendererI18nFailure({ kind });
+      questionsApi.reportRendererTerminalFailure({ kind });
     } catch (error) {
-      log.warn('readingTestQuestionsAPI.reportRendererI18nFailure failed (ignored); closing failed renderer locally:', error);
+      log.warn('readingTestQuestionsAPI.reportRendererTerminalFailure failed (ignored); closing failed renderer locally:', error);
       if (typeof window.close === 'function') window.close();
     }
   }
@@ -369,17 +376,19 @@
         { tone: 'warn', visible: state.showIncompleteWarning }
       );
 
-      if (!state.lastScore) {
+      const score = state.lastScore;
+      if (!score) {
         setMessage(resultMessage, '', { tone: 'info', visible: false });
         setMessage(chanceMessage, '', { tone: 'note', visible: false });
       } else {
-        const scorePercentageText = await formatPercentage(state.lastScore.percentage);
-        const chancePercentageText = await formatPercentage(state.lastScore.probabilityAtLeastObserved * 100);
+        const scorePercentageText = await formatPercentage(score.percentage);
+        const chancePercentageText = await formatPercentage(score.probabilityAtLeastObserved * 100);
+        if (questionsTerminal || state.lastScore !== score) return;
         const resultTemplate = mr(
           'renderer.reading_test.questions.result_summary',
           {
-            correct: state.lastScore.correct,
-            total: state.lastScore.total,
+            correct: score.correct,
+            total: score.total,
             percentage: '{percentage}',
           }
         );
@@ -468,8 +477,17 @@
           input.checked = collectSelectedAnswer(question.id) === option.id;
           input.disabled = !canUseQuestionControls();
           input.addEventListener('change', () => {
-            if (!canUseQuestionControls()) return;
+            if (!canUseQuestionControls() || !input.checked || collectSelectedAnswer(question.id) === option.id) return;
             state.answersByQuestionId[question.id] = option.id;
+            if (state.lastScore) {
+              state.lastScore = null;
+              setMessage(resultMessage, '', { tone: 'info', visible: false });
+              setMessage(chanceMessage, '', { tone: 'note', visible: false });
+            }
+            if (state.showIncompleteWarning && allQuestionsAnswered()) {
+              state.showIncompleteWarning = false;
+              setMessage(incompleteMessage, '', { tone: 'warn', visible: false });
+            }
           });
 
           const text = document.createElement('span');

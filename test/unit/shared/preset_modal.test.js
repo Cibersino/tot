@@ -25,6 +25,9 @@ function createElement(id = '', tagName = 'div') {
     setAttribute(name, value) {
       this.attributes[name] = String(value);
     },
+    removeAttribute(name) {
+      delete this.attributes[name];
+    },
     getAttribute(name) {
       return Object.prototype.hasOwnProperty.call(this.attributes, name)
         ? this.attributes[name]
@@ -76,13 +79,16 @@ function createHarness({
   captureBootstrapError = false,
   createPresetImpl = null,
   editPresetImpl = null,
+  missingNotify = '',
+  closeThrows = false,
 } = {}) {
   const subscriptions = {};
   const transitionLanguages = [];
   const logs = [];
   const notifications = [];
   let establishedLanguage = null;
-  let reportRendererI18nFailureCalls = 0;
+  let copyLanguage = initialLanguage;
+  let reportRendererTerminalFailureCalls = 0;
   let closeCalls = 0;
   let getSettingsCalls = 0;
   let throwRendererCopy = false;
@@ -101,7 +107,10 @@ function createHarness({
     presetWpmLabel: createElement('presetWpmLabel', 'label'),
     presetDescriptionLabel: createElement('presetDescriptionLabel', 'label'),
     presetName: createElement('presetName', 'input'),
+    presetNameError: { ...createElement('presetNameError', 'p'), hidden: true },
     presetWpm: createElement('presetWpm', 'input'),
+    presetWpmError: { ...createElement('presetWpmError', 'p'), hidden: true },
+    presetWpmAdjustment: { ...createElement('presetWpmAdjustment', 'p'), hidden: true },
     presetDesc: createElement('presetDesc', 'textarea'),
     btnSave: createElement('btnSave', 'button'),
     btnCancel: createElement('btnCancel', 'button'),
@@ -172,10 +181,12 @@ function createHarness({
             throw transitionFailure || new Error(`Cannot apply ${language} translations`);
           }
           const previousLanguage = establishedLanguage;
+          copyLanguage = language;
           document.documentElement.dataset.languageDirection = language === 'ar' ? 'rtl' : 'ltr';
           if (typeof applyTranslations === 'function') await applyTranslations({ language, restoring: false });
           if (transitionLanguages.length === transitionFailureAfterApplyAt) {
             if (previousLanguage && typeof applyTranslations === 'function') {
+              copyLanguage = previousLanguage;
               document.documentElement.dataset.languageDirection = previousLanguage === 'ar' ? 'rtl' : 'ltr';
               await applyTranslations({ language: previousLanguage, restoring: true });
             }
@@ -187,12 +198,15 @@ function createHarness({
           if (throwRendererCopy) {
             throw new Error('Cannot apply preset renderer copy');
           }
+          if (path === 'renderer.presets.alerts.name_empty') return `${copyLanguage}:name_empty`;
           return path;
         },
         msgRenderer(path, params = {}) {
           if (path === 'renderer.presets.preset_modal.char_count') {
             return `${params.remaining} remaining`;
           }
+          if (path === 'renderer.presets.alerts.wpm_invalid') return `${copyLanguage}:wpm_invalid ${params.min}–${params.max}`;
+          if (path === 'renderer.presets.preset_modal.reading_test_adjustment') return `${copyLanguage}:${params.measuredWpm} → ${params.presetWpm}`;
           return path;
         },
         resolveUserTextDirection(text) {
@@ -203,8 +217,8 @@ function createHarness({
         },
       },
       presetAPI: {
-        reportRendererI18nFailure() {
-          reportRendererI18nFailureCalls += 1;
+        reportRendererTerminalFailure() {
+          reportRendererTerminalFailureCalls += 1;
         },
         ...(missingRequiredBridgeMethod === 'onInit' ? {} : {
           onInit(cb) {
@@ -249,6 +263,7 @@ function createHarness({
       },
       close() {
         closeCalls += 1;
+        if (closeThrows) throw new Error('close failed');
       },
     },
     document,
@@ -256,6 +271,9 @@ function createHarness({
     setTimeout,
     clearTimeout,
   };
+
+  if (missingNotify === 'object') delete sandbox.window.Notify;
+  else if (missingNotify) sandbox.window.Notify.alert = null;
 
   vm.createContext(sandbox);
   const source = fs.readFileSync(
@@ -287,7 +305,7 @@ function createHarness({
     transitionLanguages,
     notifications,
     getReportRendererI18nFailureCalls() {
-      return reportRendererI18nFailureCalls;
+      return reportRendererTerminalFailureCalls;
     },
     getCloseCalls() {
       return closeCalls;
@@ -322,6 +340,22 @@ function createHarness({
     },
   };
 }
+
+test('preset stays locked when required Notify is missing, including if local close fails', () => {
+  for (const missingNotify of ['object', 'alert']) {
+    for (const closeThrows of [false, true]) {
+      const harness = createHarness({ missingNotify, closeThrows, captureBootstrapError: true });
+      assert.equal(harness.getCloseCalls(), 1);
+      for (const id of ['presetName', 'presetWpm', 'presetDesc', 'btnSave']) {
+        assert.equal(harness.elements[id].disabled, true);
+      }
+      assert.equal(harness.subscriptions.onInit, undefined);
+      assert.equal(harness.getSettingsCalls(), 0);
+      assert.equal(harness.getReportRendererI18nFailureCalls(), 0);
+      assert.equal(!!harness.getBootstrapError(), closeThrows);
+    }
+  }
+});
 
 test('preset translation populates initially empty placeholders', async () => {
   const harness = createHarness({ emptyInitialPlaceholders: true });
@@ -373,21 +407,102 @@ test('a proposed WPM is editable and the edited value is submitted when creating
   assert.equal(harness.getCloseCalls(), 1);
 });
 
-test('form submission retains preset name and WPM validation', async () => {
+test('a WPM change fills the empty name before implicit form submission', async () => {
+  const created = [];
+  const harness = createHarness({ createPresetImpl(preset) { created.push({ ...preset }); return { ok: true }; } });
+  harness.subscriptions.onInit({ wpm: 250 });
+  await harness.waitForTransitionCount(1);
+  await harness.settleSemanticWork();
+
+  const { presetName, presetNameError, presetWpm, presetForm } = harness.elements;
+  assert.equal(presetName.value, '250wpm');
+  presetName.value = '';
+  const submit = () => presetForm.dispatch('submit', { preventDefault() {} });
+  submit();
+  assert.equal(presetName.getAttribute('aria-invalid'), 'true');
+  assert.deepEqual(created, []);
+
+  for (const value of ['1', '10', '100']) {
+    presetWpm.value = value;
+    presetWpm.dispatch('input');
+    assert.equal(presetName.value, '');
+    assert.equal(presetNameError.hidden, false);
+  }
+
+  // Chromium dispatches the WPM change before submitting the form on Enter.
+  presetWpm.dispatch('change');
+  assert.equal(presetName.value, '100wpm');
+  assert.equal(presetNameError.hidden, true);
+  assert.equal(presetName.getAttribute('aria-invalid'), null);
+  submit();
+  await harness.settleSemanticWork();
+  assert.deepEqual(created, [{ name: '100wpm', wpm: 100, description: '' }]);
+});
+
+test('committing WPM generates a rounded name only for a valid value and an empty name', async () => {
+  const harness = createHarness();
+  harness.subscriptions.onInit({ wpm: 250 });
+  await harness.waitForTransitionCount(1);
+  await harness.settleSemanticWork();
+
+  const { presetName, presetWpm } = harness.elements;
+  const commitWpm = (value) => {
+    presetWpm.value = value;
+    presetWpm.dispatch('input');
+    presetWpm.dispatch('change');
+  };
+  presetName.value = '';
+  for (const value of ['', '9', '701']) {
+    commitWpm(value);
+    assert.equal(presetName.value, '');
+  }
+  commitWpm('100.6');
+  assert.equal(presetName.value, '101wpm');
+  presetName.value = 'My preset';
+  commitWpm('120');
+  assert.equal(presetName.value, 'My preset');
+});
+
+test('form submission shows field errors, focuses the first invalid field and clears each error on correction', async () => {
   let createCalls = 0;
   const harness = createHarness({ createPresetImpl() { createCalls += 1; return { ok: true }; } });
   harness.subscriptions.onInit({ wpm: 250 });
   await harness.waitForTransitionCount(1);
   await harness.settleSemanticWork();
 
-  harness.elements.presetName.value = ' ';
-  harness.elements.presetForm.dispatch('submit', { preventDefault() {} });
-  assert.equal(harness.notifications.at(-1), 'renderer.presets.alerts.name_empty');
-  harness.elements.presetName.value = 'Draft';
-  harness.elements.presetWpm.value = '5';
-  harness.elements.presetForm.dispatch('submit', { preventDefault() {} });
-  assert.equal(harness.notifications.at(-1), 'renderer.presets.alerts.wpm_invalid');
+  const { presetName, presetWpm, presetNameError, presetWpmError, presetForm } = harness.elements;
+  presetName.value = ' ';
+  presetWpm.value = '5';
+  presetForm.dispatch('submit', { preventDefault() {} });
+  assert.equal(presetNameError.textContent, 'en:name_empty');
+  assert.equal(presetWpmError.textContent, 'en:wpm_invalid 10–700');
+  assert.equal(presetName.getAttribute('aria-invalid'), 'true');
+  assert.equal(presetWpm.getAttribute('aria-invalid'), 'true');
+  assert.equal(presetName.focusCount, 1);
+  assert.equal(presetWpm.focusCount, 0);
+  assert.deepEqual(harness.notifications, []);
   assert.equal(createCalls, 0);
+
+  harness.subscriptions.onSettingsChanged({ language: 'es' });
+  await harness.settleSemanticWork();
+  assert.equal(presetNameError.textContent, 'es:name_empty');
+  assert.equal(presetWpmError.textContent, 'es:wpm_invalid 10–700');
+  assert.equal(presetName.focusCount, 1);
+
+  presetName.value = 'Draft';
+  presetName.dispatch('input');
+  assert.equal(presetNameError.hidden, true);
+  assert.equal(presetName.getAttribute('aria-invalid'), null);
+  assert.equal(presetWpmError.hidden, false);
+  presetForm.dispatch('submit', { preventDefault() {} });
+  assert.equal(presetWpm.focusCount, 1);
+  presetWpm.value = '250';
+  presetWpm.dispatch('input');
+  assert.equal(presetWpmError.hidden, true);
+  assert.equal(presetWpm.getAttribute('aria-invalid'), null);
+  presetForm.dispatch('submit', { preventDefault() {} });
+  await harness.settleSemanticWork();
+  assert.equal(createCalls, 1);
 });
 
 test('canceling a preset proposal closes without creating a preset', async () => {
@@ -415,6 +530,35 @@ test('Reading Test preset payload remains a creation request', async () => {
   assert.equal(created[0].wpm, 300);
 });
 
+test('the Reading Test preset adjustment tracks the unedited prefill and clears on input or an ordinary payload', async () => {
+  const harness = createHarness();
+  const { presetWpm, presetWpmAdjustment } = harness.elements;
+  harness.subscriptions.onInit({ wpm: 700, readingTestMeasuredWpm: 801 });
+  await harness.waitForTransitionCount(1);
+  await harness.settleSemanticWork();
+  assert.equal(presetWpm.value, 700);
+  assert.equal(presetWpmAdjustment.hidden, false);
+  assert.equal(presetWpmAdjustment.textContent, 'en:801 → 700');
+
+  harness.subscriptions.onSettingsChanged({ language: 'es' });
+  await harness.waitForTransitionCount(2);
+  await harness.settleSemanticWork();
+  assert.equal(presetWpmAdjustment.textContent, 'es:801 → 700');
+  presetWpm.value = '600';
+  presetWpm.dispatch('input');
+  assert.equal(presetWpmAdjustment.hidden, true);
+  assert.equal(presetWpmAdjustment.textContent, '');
+
+  harness.subscriptions.onInit({ wpm: 10, readingTestMeasuredWpm: 9 });
+  await harness.settleSemanticWork();
+  assert.equal(presetWpmAdjustment.textContent, 'es:9 → 10');
+  harness.subscriptions.onInit({ wpm: 250 });
+  await harness.settleSemanticWork();
+  assert.equal(presetWpm.value, 250);
+  assert.equal(presetWpmAdjustment.hidden, true);
+  assert.equal(presetWpmAdjustment.textContent, '');
+});
+
 test('a rejected preset creation leaves the proposal open', async () => {
   const harness = createHarness({ createPresetImpl: () => ({ ok: false, code: 'SAVE_FAILED' }) });
   harness.subscriptions.onInit({ wpm: 300 });
@@ -425,7 +569,7 @@ test('a rejected preset creation leaves the proposal open', async () => {
 
   assert.equal(harness.getCloseCalls(), 0);
   assert.deepEqual(harness.notifications, ['renderer.presets.alerts.create_error']);
-  assert.ok(harness.getLogs().some((entry) => entry.args[0] === 'Preset modal createPreset response failed:'));
+  assert.ok(harness.getLogs().some((entry) => entry.args[0] === 'Preset modal save response failed:'));
 });
 
 test('a failed preset edit keeps the entered values and displays the error', async () => {
@@ -442,6 +586,25 @@ test('a failed preset edit keeps the entered values and displays the error', asy
   assert.equal(harness.elements.presetName.value, 'Changed');
   assert.equal(harness.elements.presetDesc.value, 'After');
   assert.deepEqual(harness.notifications, ['renderer.presets.alerts.edit_error']);
+});
+
+test('withdrawn consent preserves create and edit form values without an alert', async () => {
+  for (const mode of ['new', 'edit']) {
+    const declined = () => ({ ok: false, code: 'CANCELLED' });
+    const harness = createHarness({ createPresetImpl: declined, editPresetImpl: declined });
+    harness.subscriptions.onInit({ mode, wpm: 250, preset: { name: 'Original', wpm: 250, description: 'Before' } });
+    await harness.settleSemanticWork();
+    harness.elements.presetName.value = 'Draft';
+    harness.elements.presetWpm.value = '300';
+    harness.elements.presetDesc.value = 'Entered description';
+    harness.elements.presetForm.dispatch('submit', { preventDefault() {} });
+    await harness.settleSemanticWork();
+    assert.equal(harness.getCloseCalls(), 0);
+    assert.deepEqual(harness.notifications, []);
+    assert.equal(harness.elements.presetName.value, 'Draft');
+    assert.equal(harness.elements.presetWpm.value, '300');
+    assert.equal(harness.elements.presetDesc.value, 'Entered description');
+  }
 });
 
 test('preset modal closes before normal interaction when live settings registration is unavailable or throws', () => {
@@ -895,15 +1058,22 @@ test('preset modal retains established interaction after a recoverable language-
     mode: 'edit',
     preset: { name: 'Established preset', wpm: 250, description: 'Authoritative description' },
   });
+  await harness.waitForTransitionCount(1);
   await harness.settleSemanticWork();
 
+  elements.presetWpm.value = '5';
+  elements.presetForm.dispatch('submit', { preventDefault() {} });
+  assert.equal(elements.presetWpmError.textContent, 'en:wpm_invalid 10–700');
   subscriptions.onSettingsChanged({ language: 'es' });
+  await harness.waitForTransitionCount(2);
   await harness.settleSemanticWork();
 
   assert.deepEqual(harness.transitionLanguages, ['en', 'es']);
   assert.equal(harness.getReportRendererI18nFailureCalls(), 0);
   assert.equal(elements.presetName.value, 'Established preset');
-  assert.equal(elements.presetWpm.value, 250);
+  assert.equal(elements.presetWpm.value, '5');
+  assert.equal(elements.presetWpmError.textContent, 'en:wpm_invalid 10–700');
+  assert.equal(elements.presetWpm.getAttribute('aria-invalid'), 'true');
   assert.equal(elements.presetDesc.value, 'Authoritative description');
   assert.equal(elements.presetName.disabled, false);
   assert.equal(elements.presetWpm.disabled, false);
@@ -973,7 +1143,7 @@ test('preset modal stops queued semantic work after terminal i18n failure', asyn
   assert.equal(harness.elements.btnSave.disabled, true);
 });
 
-test('preset name HTML fallback matches the shared character limit', () => {
+test('preset name HTML fallback matches the shared character limit and validation describes the fields', () => {
   const markup = fs.readFileSync(
     path.resolve(__dirname, '../../../public/preset_modal.html'),
     'utf8'
@@ -984,4 +1154,8 @@ test('preset name HTML fallback matches the shared character limit', () => {
   assert.match(markup, /<label id="presetNameLabel">/);
   assert.match(markup, /<label id="presetWpmLabel">/);
   assert.match(markup, /<label id="presetDescriptionLabel">/);
+  assert.match(markup, /id="presetName"[^>]*aria-describedby="presetNameError"/);
+  assert.match(markup, /id="presetWpm"[^>]*aria-describedby="presetWpmError presetWpmAdjustment"/);
+  assert.match(markup, /id="presetNameError"[^>]*\bhidden\b/);
+  assert.match(markup, /id="presetWpmError"[^>]*\bhidden\b/);
 });

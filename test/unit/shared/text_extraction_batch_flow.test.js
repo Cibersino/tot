@@ -13,6 +13,8 @@ function createHarness({
   preparationsByPath,
   ocrAvailabilityResult = { ok: true, available: true, state: 'ready', code: '' },
   currentText = '',
+  getCurrentTextImpl = null,
+  confirmImpl = null,
   promptBatchPlanResult = null,
   onPromptBatchPlan = null,
   executionResultsByProcessingInputFileName = {},
@@ -45,6 +47,7 @@ function createHarness({
   let capturedFinalReport = null;
   let capturedFinalReportOptions = null;
   const notifications = [];
+  const toasts = [];
   let snapshotTagsPromptOptions = null;
   let ocrAvailabilityCallCount = 0;
   let savedSnapshotPayload = null;
@@ -146,8 +149,11 @@ function createHarness({
         alert(key) {
           notifications.push(key);
         },
+        toast(key, { duration } = {}) {
+          toasts.push([key, duration]);
+        },
         confirm() {
-          return true;
+          return typeof confirmImpl === 'function' ? confirmImpl() : true;
         },
         async promptTextExtractionBatchPlan({ controller }) {
           capturedViewModel = controller.getViewModel();
@@ -318,7 +324,7 @@ function createHarness({
         return async () => processingSessionStateResult;
       }
       if (methodName === 'getCurrentText') {
-        return async () => currentText;
+        return async () => typeof getCurrentTextImpl === 'function' ? getCurrentTextImpl() : currentText;
       }
       if (methodName === 'enterTextExtractionProcessingSession') {
         return async () => {
@@ -389,6 +395,7 @@ function createHarness({
     batchFlow: admittedBatchFlow,
     rawBatchFlow: batchFlow,
     operation,
+    toasts,
     getCapturedViewModel() {
       return capturedViewModel;
     },
@@ -730,7 +737,8 @@ test('batch stops before preparing selected files when preconditions reject', as
   assert.equal(harness.getCheckTextExtractionPreconditionsCallCount(), 1);
   assert.deepEqual(harness.getPreparationRequests(), []);
   assert.equal(harness.getCapturedViewModel(), null);
-  assert.deepEqual(harness.notifications, ['renderer.text_extraction.alerts.precondition_blocked']);
+  assert.deepEqual(harness.toasts, [['renderer.text_extraction.alerts.precondition_blocked', 'long']]);
+  assert.deepEqual(harness.notifications, []);
 });
 
 test('planning prompt failure is reported for batch and single-file split', async () => {
@@ -1272,6 +1280,97 @@ test('batch start validation skips OCR availability checks when the final planne
   assert.deepEqual(harness.notifications, []);
 });
 
+test('cancelled validation diagnoses a late read failure without an obsolete alert or overwrite decision', async () => {
+  for (const fails of [false, true]) {
+    const pending = createDeferred();
+    let current = true;
+    let confirmations = 0;
+    const preparationsByPath = { 'one.pdf': createPreparation({ fileName: 'one.pdf', chosenRoute: 'native' }) };
+    const harness = createHarness({
+      preparationsByPath,
+      getCurrentTextImpl: async () => {
+        await pending.promise;
+        if (fails) throw new Error('read failed');
+        return 'existing text';
+      },
+      confirmImpl: () => { confirmations += 1; return true; },
+    });
+    await harness.batchFlow.startFromSelectedFiles({ filePaths: ['one.pdf'], source: 'test', actionId: 'validation-cancel' });
+    const validation = harness.getCapturedController().validateStart(() => current);
+    current = false;
+    pending.resolve();
+    assert.equal(await validation, false);
+    assert.equal(confirmations, 0);
+    assert.deepEqual(harness.notifications, []);
+    if (fails) assert.ok(harness.getErrorLogs().some((entry) => String(entry[0]).includes('current-text check failed')));
+  }
+});
+
+test('cancelled OCR preflight stops before the current-text check and diagnoses an unavailable result', async () => {
+  for (const available of [true, false]) {
+    const pending = createDeferred();
+    let admitted = true;
+    let currentTextReads = 0;
+    const harness = createHarness({
+      preparationsByPath: { 'scan.pdf': createPreparation({ fileName: 'scan.pdf', chosenRoute: 'ocr' }) },
+      ocrAvailabilityResult: pending.promise,
+      getCurrentTextImpl: () => { currentTextReads += 1; return ''; },
+    });
+    await harness.batchFlow.startFromSelectedFiles({ filePaths: ['scan.pdf'], source: 'test', actionId: 'ocr-cancel' });
+    const validation = harness.getCapturedController().validateStart(() => admitted);
+    admitted = false;
+    pending.resolve({ ok: true, available, code: available ? '' : 'ocr_activation_required' });
+    assert.equal(await validation, false);
+    assert.equal(currentTextReads, 0);
+    assert.deepEqual(harness.notifications, []);
+    if (!available) assert.ok(harness.getWarnLogs().some(([message]) => message.includes('OCR is unavailable')));
+  }
+});
+
+test('tag edit applies only a still-admitted result to the execution state', async () => {
+  const pending = createDeferred();
+  let admitted = true;
+  const preparationsByPath = {
+    'one.pdf': createPreparation({ fileName: 'one.pdf', chosenRoute: 'native' }),
+    'two.pdf': createPreparation({ fileName: 'two.pdf', chosenRoute: 'native' }),
+  };
+  const harness = createHarness({ preparationsByPath, snapshotTagsPromptImpl: () => pending.promise });
+  await harness.batchFlow.startFromSelectedFiles({ filePaths: Object.keys(preparationsByPath), source: 'test', actionId: 'tags-admission' });
+  const controller = harness.getCapturedController();
+  const unitKey = controller.getViewModel().units[0].unitKey;
+  const edit = controller.editUnitTags(unitKey, () => admitted);
+  assert.equal(harness.getSnapshotTagsPromptOptions().canPresent(), true);
+  admitted = false;
+  pending.resolve({ tags: { language: ['en'] } });
+  await edit;
+  assert.deepEqual(JSON.parse(JSON.stringify(controller.getFinalState().unitMetaByKey[unitKey].tags)), {});
+});
+
+test('batch execution snapshots contain confirmed tags and omit cancelled tag edits', async () => {
+  for (const selection of [{ tags: { language: ['en'] } }, null]) {
+    const preparationsByPath = {
+      'one.pdf': createPreparation({ fileName: 'one.pdf', chosenRoute: 'native' }),
+      'two.pdf': createPreparation({ fileName: 'two.pdf', chosenRoute: 'native' }),
+    };
+    const harness = createHarness({
+      preparationsByPath,
+      snapshotTagsPromptResult: selection,
+      promptBatchPlanResult: { action: 'start' },
+      onPromptBatchPlan: async (controller) => {
+        controller.applyAction({ type: 'apply_preset_separate' });
+        await controller.editUnitTags(controller.getViewModel().units[0].unitKey, () => true);
+        assert.equal(await controller.validateStart(() => true), true);
+      },
+      executionResultsByProcessingInputFileName: {
+        'one.pdf': { ok: true, result: { state: 'success', text: 'Extracted text' } },
+        'two.pdf': { ok: true, result: { state: 'success', text: 'More text' } },
+      },
+    });
+    await harness.batchFlow.startFromSelectedFiles({ filePaths: ['one.pdf', 'two.pdf'], source: 'test', actionId: 'tags-execution' });
+    assert.deepEqual(harness.getSavedSnapshotPayloads()[0].tags, selection ? selection.tags : {});
+  }
+});
+
 test('batch start validation blocks OCR routes before execution when Google OCR is unavailable', async () => {
   const preparationsByPath = {
     'C:\\docs\\mixed.pdf': createPreparation({
@@ -1310,8 +1409,8 @@ test('batch start validation blocks OCR routes before execution when Google OCR 
   assert.equal(canStart, false);
   assert.equal(harness.getOcrAvailabilityCallCount(), 1);
   assert.deepEqual(
-    harness.notifications,
-    ['renderer.text_extraction.alerts.ocr.batch_ocr.activation_required']
+    harness.toasts,
+    [['renderer.text_extraction.alerts.ocr.batch_ocr.activation_required', 'long']]
   );
 });
 
@@ -1330,7 +1429,9 @@ test('batch OCR preflight blocks all seven categories and selects their localize
     const harness = createHarness({ preparationsByPath, ocrAvailabilityResult: { ok: true, available: false, code } });
     await harness.batchFlow.startFromSelectedFiles({ filePaths: ['scan.pdf'], source: 'test', actionId: 'ocr-preflight' });
     assert.equal(await harness.getCapturedController().validateStart(), false, code);
-    assert.deepEqual(harness.notifications, [`renderer.text_extraction.alerts.ocr.batch_ocr.${suffix}`]);
+    const key = `renderer.text_extraction.alerts.ocr.batch_ocr.${suffix}`;
+    assert.deepEqual(harness.notifications, suffix === 'unavailable' ? [key] : []);
+    assert.deepEqual(harness.toasts, suffix === 'unavailable' ? [] : [[key, 'long']]);
     assert.equal(harness.getExecutePreparedTextExtractionCallCount(), 0);
   }
 });
@@ -1340,7 +1441,9 @@ test('batch session acquisition failures notify once and do not execute', async 
   for (const [code, alert] of [['ALREADY_ACTIVE', 'operation_in_progress'], ['SESSION_FAILED', 'execution_error']]) {
     const harness = createHarness({ preparationsByPath, promptBatchPlanResult: { action: 'start' }, processingSessionEnterResult: { ok: false, code } });
     await harness.batchFlow.startFromSelectedFiles({ filePaths: ['first.pdf'], source: 'test', actionId: 'session' });
-    assert.deepEqual(harness.notifications, [`renderer.text_extraction.alerts.${alert}`]);
+    const key = `renderer.text_extraction.alerts.${alert}`;
+    assert.deepEqual(harness.notifications, code === 'ALREADY_ACTIVE' ? [] : [key]);
+    assert.deepEqual(harness.toasts, code === 'ALREADY_ACTIVE' ? [[key, 'long']] : []);
     assert.equal(harness.getEnterTextExtractionProcessingSessionCallCount(), 1);
     assert.equal(harness.getExecutePreparedTextExtractionCallCount(), 0);
   }
@@ -1703,7 +1806,7 @@ test('batch resolves each snapshot save at the unit boundary and continues after
   assert.deepEqual(harness.getResolverWarnings(), []);
 });
 
-test('batch final report resolves folder opening on each action and preserves failure handling', async () => {
+test('batch final report receives the folder operation outcome from a fresh bridge lookup', async () => {
   const harness = createHarness({
     preparationsByPath: {
       'first.txt': createPreparation({ fileName: 'first.txt', chosenRoute: 'native', fileKind: 'txt' }),
@@ -1724,25 +1827,24 @@ test('batch final report resolves folder opening on each action and preserves fa
     opened += 1;
     return { ok: true };
   };
-  await openFolder();
+  assert.equal((await openFolder()).ok, true);
   provider.openCurrentTextSnapshotsFolder = () => ({ ok: false, code: 'OPEN_FAILED' });
-  await openFolder();
+  assert.equal((await openFolder()).code, 'OPEN_FAILED');
   provider.openCurrentTextSnapshotsFolder = () => Promise.reject(new Error('folder open failed'));
-  await openFolder();
+  await assert.rejects(openFolder, /folder open failed/);
   delete provider.openCurrentTextSnapshotsFolder;
-  await openFolder();
-  await openFolder();
+  assert.equal((await openFolder()).code, 'METHOD_UNAVAILABLE');
+  assert.equal((await openFolder()).code, 'METHOD_UNAVAILABLE');
 
   assert.equal(opened, 1);
   assert.equal(harness.getSnapshotResolverCalls().length, 5);
   assert.ok(harness.getSnapshotResolverCalls().every((call) => call.methodName === 'openCurrentTextSnapshotsFolder' && !call.options.unavailableWarningKey));
   assert.deepEqual(harness.getResolverWarnings(), [
-    'openCurrentTextSnapshotsFolder failed (ignored): method unavailable.',
-    'openCurrentTextSnapshotsFolder failed (ignored): method unavailable.',
+    'openCurrentTextSnapshotsFolder unavailable; folder request skipped.',
+    'openCurrentTextSnapshotsFolder unavailable; folder request skipped.',
   ]);
-  assert.equal(harness.getWarnLogs().filter(([message]) => message === 'openCurrentTextSnapshotsFolder failed (ignored):').length, 2);
-  assert.equal(harness.getWarnLogs().filter(([message]) => message === 'openCurrentTextSnapshotsFolder failed (ignored): method unavailable.').length, 0);
   assert.deepEqual(harness.notifications, []);
+  assert.deepEqual(harness.toasts, []);
   assert.ok(harness.getCapturedFinalReport());
 });
 

@@ -183,6 +183,9 @@ function createElement(id, tagName = 'div') {
       if (name === 'class' && this.className) return this.className;
       return Object.prototype.hasOwnProperty.call(attributes, name) ? attributes[name] : null;
     },
+    removeAttribute(name) {
+      delete attributes[name];
+    },
     closest(selector) {
       let current = this;
       while (current) {
@@ -200,6 +203,18 @@ function createElement(id, tagName = 'div') {
         current = current.parentNode;
       }
       return false;
+    },
+    querySelectorAll(selector) {
+      if (selector !== '[data-action]') throw new Error(`Unsupported selector: ${selector}`);
+      const result = [];
+      const visit = (node) => {
+        for (const child of node.children) {
+          if (child.getAttribute('data-action') !== null) result.push(child);
+          visit(child);
+        }
+      };
+      visit(this);
+      return result;
     },
     focus() {
       activeElementRef = this;
@@ -266,7 +281,7 @@ function findNodesByAttributes(node, expectedAttributes = {}, matches = []) {
   return matches;
 }
 
-function createHarness({ missingElementIds = [], onComboboxScrollIntoView = null } = {}) {
+function createHarness({ missingElementIds = [], onComboboxScrollIntoView = null, onCreateElement = null } = {}) {
   activeElementRef = null;
   const registeredPromptNames = [];
   const loggerCalls = [];
@@ -290,6 +305,14 @@ function createHarness({ missingElementIds = [], onComboboxScrollIntoView = null
     textExtractionBatchPlanCancel: createElement('textExtractionBatchPlanCancel'),
     textExtractionBatchPlanClose: createElement('textExtractionBatchPlanClose'),
   };
+  elements.textExtractionBatchPlanModal.appendChild(elements.textExtractionBatchPlanModalPanel);
+  elements.textExtractionBatchPlanModalPanel.appendChild(elements.textExtractionBatchPlanUnits);
+  const header = createElement('plannerHeader');
+  const actions = createElement('plannerActions');
+  elements.textExtractionBatchPlanModalPanel.appendChild(header);
+  elements.textExtractionBatchPlanModalPanel.appendChild(actions);
+  header.appendChild(elements.textExtractionBatchPlanClose);
+  actions.appendChild(elements.textExtractionBatchPlanCancel);
   missingElementIds.forEach((id) => {
     delete elements[id];
   });
@@ -332,6 +355,8 @@ function createHarness({ missingElementIds = [], onComboboxScrollIntoView = null
   const sandbox = {
     window: {
       Notify: {
+        isTopModal(modal) { return modalFocusStack[modalFocusStack.length - 1] === modal; },
+        focusWithoutScroll(element) { if (!element) return false; element.focus({ preventScroll: true }); return activeElementRef === element; },
         activateModalFocus(modal, { initialFocus }) {
           modalOpeners.set(modal, activeElementRef);
           if (!modalFocusStack.includes(modal)) modalFocusStack.push(modal);
@@ -420,6 +445,9 @@ function createHarness({ missingElementIds = [], onComboboxScrollIntoView = null
               if (Object.prototype.hasOwnProperty.call(nextConfig, 'ariaLabel')) {
                 trigger.setAttribute('aria-label', nextConfig.ariaLabel);
               }
+              if (Object.prototype.hasOwnProperty.call(nextConfig, 'disabled')) {
+                trigger.disabled = nextConfig.disabled === true;
+              }
             },
             getValue() {
               return value;
@@ -473,7 +501,9 @@ function createHarness({ missingElementIds = [], onComboboxScrollIntoView = null
         return elements[id] || null;
       },
       createElement(tagName) {
-        return createElement('', tagName);
+        const element = createElement('', tagName);
+        if (onCreateElement) onCreateElement(element);
+        return element;
       },
     },
     console,
@@ -519,9 +549,309 @@ function createHarness({ missingElementIds = [], onComboboxScrollIntoView = null
       (windowListeners.get('keydown') || []).slice().forEach((handler) => handler(safeEvent));
       return safeEvent;
     },
+    dispatchTermination() {
+      (windowListeners.get('text-extraction-termination-attempt') || []).slice().forEach((handler) => handler());
+    },
     prompt: sandbox.window.Notify.promptTextExtractionBatchPlan,
   };
 }
+
+function deferredOperation() {
+  let resolve;
+  const promise = new Promise((done) => { resolve = done; });
+  return { promise, resolve };
+}
+
+function admissionModel() {
+  return {
+    flowKind: 'batch', failurePolicy: 'finish_unit_after_last_success', startDisabled: false, unitCount: 1,
+    units: [{
+      unitKey: 'unit-1', canConfigureTags: true, tagsSummary: '',
+      inputs: [{
+        inputId: 'input-1', fileName: 'one.pdf', activeRoute: 'native',
+        routeOptions: ['native', 'ocr'], groupKey: 'unit-1',
+        groupOptions: [{ unitKey: 'unit-1', label: 'Unit 1' }],
+      }],
+    }],
+  };
+}
+
+test('pending tag edit reserves admission, preserves its invoker, and cancellation isolates the next prompt', async () => {
+  const harness = createHarness();
+  const edit = deferredOperation();
+  let edits = 0;
+  let canContinue;
+  const actions = [];
+  const controller = {
+    getViewModel: admissionModel,
+    applyAction: (action) => actions.push(action),
+    editUnitTags(_unit, check) { edits += 1; canContinue = check; return edit.promise; },
+    validateStart() { throw new Error('unexpected validation'); },
+  };
+  const first = harness.prompt({ controller });
+  const body = harness.elements.textExtractionBatchPlanUnits;
+  const button = findNodeByAttributes(body, { 'data-action': 'edit-tags' });
+  button.focus();
+  body.dispatch('click', { target: button });
+  body.dispatch('click', { target: button });
+  harness.elements.textExtractionBatchPlanStart.dispatch('click');
+  harness.elements.textExtractionBatchPlanPresetAll.dispatch('click');
+  assert.equal(button.disabled, false);
+  assert.equal(button.getAttribute('aria-disabled'), null);
+  assert.equal(button.parentNode.getAttribute('aria-disabled'), 'true');
+  assert.equal(harness.getActiveElement(), button);
+  assert.equal(harness.elements.textExtractionBatchPlanStart.disabled, true);
+  assert.equal(harness.elements.textExtractionBatchPlanPresetAll.disabled, true);
+  assert.equal(harness.elements.textExtractionBatchPlanCancel.disabled, false);
+  await Promise.resolve();
+  assert.equal(edits, 1);
+  assert.deepEqual(actions, []);
+  assert.equal(canContinue(), true);
+  harness.elements.textExtractionBatchPlanCancel.dispatch('click');
+  assert.equal(await first, null);
+  assert.equal(canContinue(), false);
+  const second = harness.prompt({ controller });
+  const secondBody = body.innerHTML;
+  edit.resolve();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(body.innerHTML, secondBody);
+  assert.equal(harness.elements.textExtractionBatchPlanStart.disabled, false);
+  assert.equal(harness.elements.textExtractionBatchPlanModal.getAttribute('aria-hidden'), 'false');
+  harness.elements.textExtractionBatchPlanCancel.dispatch('click');
+  await second;
+});
+
+test('start validation excludes edits and plan changes, restores controls on denial, and ignores late success', async () => {
+  const harness = createHarness();
+  const validations = [];
+  const actions = [];
+  const model = admissionModel();
+  model.units[0].canMoveDown = true;
+  model.units[0].inputs[0].canMoveDown = true;
+  let edits = 0;
+  let check;
+  const controller = {
+    getViewModel: () => model,
+    applyAction: (action) => actions.push(action),
+    editUnitTags() { edits += 1; },
+    validateStart(predicate) { check = predicate; const operation = deferredOperation(); validations.push(operation); return operation.promise; },
+  };
+  const prompt = harness.prompt({ controller });
+  const body = harness.elements.textExtractionBatchPlanUnits;
+  const editButton = findNodeByAttributes(body, { 'data-action': 'edit-tags' });
+  const route = findNodeByAttributes(body, { 'data-action': 'set-input-route' });
+  const moveUp = findNodeByAttributes(body, { 'data-action': 'move-input-up' });
+  const moveDown = findNodeByAttributes(body, { 'data-action': 'move-input-down' });
+  assert.equal(moveUp.disabled, true);
+  assert.equal(moveDown.disabled, false);
+  harness.elements.textExtractionBatchPlanStart.focus();
+  harness.elements.textExtractionBatchPlanStart.dispatch('click');
+  assert.equal(harness.getActiveElement(), harness.elements.textExtractionBatchPlanCancel);
+  harness.elements.textExtractionBatchPlanStart.dispatch('click');
+  body.dispatch('click', { target: editButton });
+  body.dispatch('input', { target: findNodeByAttributes(body, { 'data-action': 'rename-unit' }) });
+  harness.elements.textExtractionBatchPlanPresetAll.dispatch('click');
+  if (route) { route.value = 'ocr'; route.dispatch('change'); }
+  assert.equal(validations.length, 1);
+  assert.equal(editButton.disabled, true);
+  assert.equal(route.disabled, true);
+  assert.equal(moveDown.disabled, true);
+  assert.equal(harness.elements.textExtractionBatchPlanCancel.disabled, false);
+  assert.equal(edits, 0);
+  assert.deepEqual(actions, []);
+  validations[0].resolve(false);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(editButton.disabled, false);
+  assert.equal(route.disabled, false);
+  assert.equal(moveUp.disabled, true);
+  assert.equal(moveDown.disabled, false);
+  assert.equal(findNodeByAttributes(body, { 'data-action': 'edit-tags' }), editButton);
+  assert.equal(findNodeByAttributes(body, { 'data-action': 'set-input-route' }), route);
+  assert.equal(harness.elements.textExtractionBatchPlanStart.disabled, false);
+  harness.elements.textExtractionBatchPlanStart.dispatch('click');
+  assert.equal(validations.length, 2);
+  harness.elements.textExtractionBatchPlanCancel.dispatch('click');
+  assert.equal(await prompt, null);
+  assert.equal(check(), false);
+  const next = harness.prompt({ controller });
+  validations[1].resolve(true);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(harness.elements.textExtractionBatchPlanModal.getAttribute('aria-hidden'), 'false');
+  assert.equal(harness.elements.textExtractionBatchPlanStart.disabled, false);
+  harness.elements.textExtractionBatchPlanCancel.dispatch('click');
+  await next;
+});
+
+test('termination latches invalidation and waits for an owned tag edit', async () => {
+  const harness = createHarness();
+  const edit = deferredOperation();
+  let canContinue;
+  let settled = false;
+  const controller = {
+    getViewModel: admissionModel,
+    applyAction() {},
+    editUnitTags(_unit, check) { canContinue = check; return edit.promise; },
+  };
+  const prompt = harness.prompt({ controller }).then((result) => { settled = true; return result; });
+  const body = harness.elements.textExtractionBatchPlanUnits;
+  body.dispatch('click', { target: findNodeByAttributes(body, { 'data-action': 'edit-tags' }) });
+  await Promise.resolve();
+  harness.dispatchTermination();
+  assert.equal(harness.elements.textExtractionBatchPlanCancel.parentNode.getAttribute('aria-disabled'), 'true');
+  assert.equal(harness.elements.textExtractionBatchPlanClose.getAttribute('aria-disabled'), null);
+  harness.elements.textExtractionBatchPlanCancel.dispatch('click');
+  harness.dispatchWindowKeydown({ key: 'Escape' });
+  await Promise.resolve();
+  assert.equal(settled, false);
+  assert.equal(canContinue(), false);
+  edit.resolve();
+  assert.equal(await prompt, null);
+  assert.equal(harness.elements.textExtractionBatchPlanCancel.parentNode.getAttribute('aria-disabled'), null);
+});
+
+test('translation reconstruction reapplies availability during validation', async () => {
+  const harness = createHarness();
+  const validation = deferredOperation();
+  const model = admissionModel();
+  model.units[0].canMoveDown = true;
+  const controller = {
+    getViewModel: () => model,
+    applyAction() {},
+    validateStart: () => validation.promise,
+  };
+  const prompt = harness.prompt({ controller });
+  harness.elements.textExtractionBatchPlanStart.dispatch('click');
+  harness.applyTranslations();
+  const body = harness.elements.textExtractionBatchPlanUnits;
+  const editButton = findNodeByAttributes(body, { 'data-action': 'edit-tags' });
+  const moveDown = findNodeByAttributes(body, { 'data-action': 'move-unit-down' });
+  const route = findNodeByAttributes(body, { 'data-action': 'set-input-route' });
+  assert.equal(editButton.disabled, true);
+  assert.equal(moveDown.disabled, true);
+  assert.equal(route.disabled, true);
+  validation.resolve(false);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(editButton.disabled, false);
+  assert.equal(moveDown.disabled, false);
+  assert.equal(route.disabled, false);
+  harness.elements.textExtractionBatchPlanCancel.dispatch('click');
+  assert.equal(await prompt, null);
+});
+
+test('translation during an admitted tag child keeps child focus and disables reconstructed planner controls', async () => {
+  const harness = createHarness();
+  const child = createElement('child');
+  const childClose = createElement('childClose', 'button');
+  const settlement = deferredOperation();
+  const controller = {
+    getViewModel: admissionModel,
+    applyAction() {},
+    async editUnitTags() {
+      harness.notify.activateModalFocus(child, { initialFocus: childClose });
+      await settlement.promise;
+      harness.notify.deactivateModalFocus(child);
+    },
+  };
+  const prompt = harness.prompt({ controller });
+  const body = harness.elements.textExtractionBatchPlanUnits;
+  const opener = findNodeByAttributes(body, { 'data-action': 'edit-tags' });
+  opener.focus();
+  body.dispatch('click', { target: opener });
+  await Promise.resolve();
+  harness.applyTranslations();
+  assert.equal(harness.notify.isTopModal(child), true);
+  assert.equal(harness.getActiveElement(), childClose);
+  assert.notEqual(findNodeByAttributes(body, { 'data-action': 'edit-tags' }), opener);
+  assert.equal(findNodeByAttributes(body, { 'data-action': 'edit-tags' }).disabled, true);
+  assert.equal(findNodeByAttributes(body, { 'data-action': 'set-input-route' }).disabled, true);
+  settlement.resolve();
+  await new Promise((resolve) => setImmediate(resolve));
+  harness.elements.textExtractionBatchPlanCancel.dispatch('click');
+  assert.equal(await prompt, null);
+});
+
+test('validation moves focus from a planner combobox before disabling it', async () => {
+  const harness = createHarness();
+  const validation = deferredOperation();
+  const controller = {
+    getViewModel: admissionModel,
+    applyAction() {},
+    validateStart: () => validation.promise,
+  };
+  const prompt = harness.prompt({ controller });
+  const route = findNodeByAttributes(harness.elements.textExtractionBatchPlanUnits, { 'data-action': 'set-input-route' });
+  route.focus();
+  harness.elements.textExtractionBatchPlanStart.dispatch('click');
+  assert.equal(harness.getActiveElement(), harness.elements.textExtractionBatchPlanCancel);
+  assert.equal(route.disabled, true);
+  validation.resolve(false);
+  await new Promise((resolve) => setImmediate(resolve));
+  harness.elements.textExtractionBatchPlanCancel.dispatch('click');
+  assert.equal(await prompt, null);
+});
+
+test('an admitted child owns dismissal and returns focus to the tag invoker before the planner unlocks', async () => {
+  const harness = createHarness();
+  const child = createElement('child');
+  const childClose = createElement('childClose', 'button');
+  const settlement = deferredOperation();
+  let applied = false;
+  const controller = {
+    getViewModel: admissionModel,
+    applyAction() {},
+    async editUnitTags(_unit, canContinue) {
+      harness.notify.activateModalFocus(child, { initialFocus: childClose });
+      await settlement.promise;
+      harness.notify.deactivateModalFocus(child);
+      assert.equal(harness.getActiveElement().getAttribute('data-action'), 'edit-tags');
+      if (canContinue()) applied = true;
+    },
+  };
+  const prompt = harness.prompt({ controller });
+  const body = harness.elements.textExtractionBatchPlanUnits;
+  const button = findNodeByAttributes(body, { 'data-action': 'edit-tags' });
+  button.focus();
+  body.dispatch('click', { target: button });
+  await Promise.resolve();
+  harness.elements.textExtractionBatchPlanCancel.dispatch('click');
+  assert.equal(harness.elements.textExtractionBatchPlanModal.getAttribute('aria-hidden'), 'false');
+  settlement.resolve();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(applied, true);
+  assert.equal(harness.elements.textExtractionBatchPlanStart.disabled, false);
+  harness.elements.textExtractionBatchPlanCancel.dispatch('click');
+  assert.equal(await prompt, null);
+});
+
+test('termination waits for an admitted child to settle and discards its result', async () => {
+  const harness = createHarness();
+  const child = createElement('child');
+  const childClose = createElement('childClose', 'button');
+  const pendingWrite = deferredOperation();
+  let applied = false;
+  let settled = false;
+  const controller = {
+    getViewModel: admissionModel,
+    applyAction() {},
+    async editUnitTags(_unit, canContinue) {
+      harness.notify.activateModalFocus(child, { initialFocus: childClose });
+      await pendingWrite.promise;
+      harness.notify.deactivateModalFocus(child);
+      if (canContinue()) applied = true;
+    },
+  };
+  const prompt = harness.prompt({ controller }).then((result) => { settled = true; return result; });
+  const body = harness.elements.textExtractionBatchPlanUnits;
+  body.dispatch('click', { target: findNodeByAttributes(body, { 'data-action': 'edit-tags' }) });
+  await Promise.resolve();
+  harness.dispatchTermination();
+  await Promise.resolve();
+  assert.equal(settled, false);
+  assert.equal(harness.notify.isTopModal(child), true);
+  pendingWrite.resolve();
+  assert.equal(await prompt, null);
+  assert.equal(applied, false);
+});
 
 test('batch planning modal registers its public prompt through window.Notify.registerCustomPrompt', () => {
   const harness = createHarness();
@@ -622,85 +952,84 @@ test('batch planning Escape leaves the prompt open while a nested modal claims i
   assert.equal(await promptPromise, null);
 });
 
-test('batch planning logs a focus restoration retry without deduplication', async () => {
+test('batch planning does not restore focus outside the active modal during rerender', async () => {
   const harness = createHarness();
   const controller = {
-    getViewModel() {
-      return {
-        flowKind: 'batch',
-        failurePolicy: 'finish_unit_after_last_success',
-        startDisabled: false,
-        unitCount: 1,
-        units: [],
-      };
-    },
+    getViewModel: () => ({ flowKind: 'batch', failurePolicy: 'finish_unit_after_last_success', startDisabled: false, unitCount: 1, units: [] }),
     applyAction() {},
   };
-  const focusError = new Error('preventScroll unsupported');
-  const promptPromise = harness.prompt({ controller });
-
-  harness.elements.outsideLauncher.focus = (options) => {
-    if (options && options.preventScroll) throw focusError;
-    activeElementRef = harness.elements.outsideLauncher;
-  };
+  const prompt = harness.prompt({ controller });
+  let focusCalls = 0;
+  harness.elements.outsideLauncher.focus = () => { focusCalls += 1; activeElementRef = harness.elements.outsideLauncher; };
   harness.elements.outsideLauncher.focus();
+  focusCalls = 0;
   harness.elements.textExtractionBatchPlanPresetAll.dispatch('click');
-
+  assert.equal(focusCalls, 0);
   assert.equal(harness.getActiveElement(), harness.elements.outsideLauncher);
-  assert.deepEqual(
-    harness.getLoggerCalls().filter((call) => call.level === 'warn'),
-    [{
-      level: 'warn',
-      args: [
-        'focus({ preventScroll: true }) failed; falling back to focus().',
-        focusError,
-      ],
-    }]
-  );
-
   harness.elements.textExtractionBatchPlanCancel.dispatch('click');
-  await promptPromise;
+  await prompt;
 });
 
-test('batch planning logs an ignored selection restoration failure without deduplication', async () => {
-  const harness = createHarness();
+test('batch planning retains restored in-modal focus when selection restoration fails', async () => {
+  const harness = createHarness({ onCreateElement(element) {
+    if (element.tagName === 'input') element.setSelectionRange = () => { throw new Error('selection failed'); };
+  } });
   const controller = {
-    getViewModel() {
-      return {
-        flowKind: 'batch',
-        failurePolicy: 'finish_unit_after_last_success',
-        startDisabled: false,
-        unitCount: 1,
-        units: [],
-      };
-    },
+    getViewModel: () => ({ flowKind: 'batch', failurePolicy: 'finish_unit_after_last_success', startDisabled: false, unitCount: 1, units: [{ unitKey: 'unit-1', inputs: [] }] }),
     applyAction() {},
   };
-  const selectionError = new Error('selection unavailable');
-  const promptPromise = harness.prompt({ controller });
-
-  harness.elements.outsideLauncher.selectionStart = 2;
-  harness.elements.outsideLauncher.selectionEnd = 2;
-  harness.elements.outsideLauncher.setSelectionRange = () => {
-    throw selectionError;
-  };
-  harness.elements.outsideLauncher.focus();
+  const prompt = harness.prompt({ controller });
+  const input = findNodesByAttributes(harness.elements.textExtractionBatchPlanUnits, { 'data-action': 'rename-unit' })[0];
+  input.selectionStart = 1;
+  input.selectionEnd = 2;
+  input.focus();
   harness.elements.textExtractionBatchPlanPresetAll.dispatch('click');
-
-  assert.equal(harness.getActiveElement(), harness.elements.outsideLauncher);
-  assert.deepEqual(
-    harness.getLoggerCalls().filter((call) => call.level === 'warn'),
-    [{
-      level: 'warn',
-      args: [
-        'Batch planning selection restoration failed (ignored):',
-        selectionError,
-      ],
-    }]
-  );
-
+  const restored = findNodesByAttributes(harness.elements.textExtractionBatchPlanUnits, { 'data-action': 'rename-unit' })[0];
+  assert.notEqual(restored, input);
+  assert.equal(harness.getActiveElement(), restored);
+  assert.ok(harness.getLoggerCalls().some((call) => String(call.args[0]).includes('selection restoration failed')));
   harness.elements.textExtractionBatchPlanCancel.dispatch('click');
-  await promptPromise;
+  await prompt;
+});
+
+test('batch planning falls back when reconstructed control does not receive focus', async () => {
+  const harness = createHarness();
+  const controller = {
+    getViewModel: () => ({ flowKind: 'batch', failurePolicy: 'finish_unit_after_last_success', startDisabled: false, unitCount: 1, units: [{ unitKey: 'unit-1', inputs: [] }] }),
+    applyAction() {},
+  };
+  const prompt = harness.prompt({ controller });
+  const input = findNodesByAttributes(harness.elements.textExtractionBatchPlanUnits, { 'data-action': 'rename-unit' })[0];
+  input.focus();
+  const originalFocus = harness.notify.focusWithoutScroll;
+  harness.notify.focusWithoutScroll = (element) => element.getAttribute('data-action') === 'rename-unit' ? false : originalFocus(element);
+  harness.elements.textExtractionBatchPlanPresetAll.dispatch('click');
+  assert.equal(harness.getActiveElement(), harness.elements.textExtractionBatchPlanClose);
+  harness.elements.textExtractionBatchPlanCancel.dispatch('click');
+  await prompt;
+});
+
+test('batch planning rerender does not steal focus while a child modal is active', async () => {
+  const harness = createHarness();
+  const controller = {
+    getViewModel: () => ({ flowKind: 'batch', failurePolicy: 'finish_unit_after_last_success', startDisabled: false, unitCount: 1, units: [{ unitKey: 'unit-1', inputs: [] }] }),
+    applyAction() {},
+  };
+  const prompt = harness.prompt({ controller });
+  const input = findNodesByAttributes(harness.elements.textExtractionBatchPlanUnits, { 'data-action': 'rename-unit' })[0];
+  input.focus();
+  const child = createElement('child');
+  const childTarget = createElement('childTarget');
+  childTarget.focus = () => {};
+  harness.notify.activateModalFocus(child, { initialFocus: childTarget });
+  let attempts = 0;
+  harness.notify.focusWithoutScroll = () => { attempts += 1; return false; };
+  harness.elements.textExtractionBatchPlanPresetAll.dispatch('click');
+  assert.equal(attempts, 0);
+  assert.equal(harness.notify.isTopModal(child), true);
+  harness.notify.deactivateModalFocus(child);
+  harness.elements.textExtractionBatchPlanCancel.dispatch('click');
+  await prompt;
 });
 
 test('batch planning modal keeps each heavy preview under its groupable source input in a mixed unit', async () => {

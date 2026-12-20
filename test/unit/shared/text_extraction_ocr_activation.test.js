@@ -11,6 +11,7 @@ function createHarness({
   isTerminationAttempt = () => false,
 } = {}) {
   const notifications = [];
+  const toasts = [];
   let activationCallCount = 0;
 
   const sandbox = {
@@ -19,8 +20,8 @@ function createHarness({
         alert(key) {
           notifications.push(key);
         },
-        toast(key) {
-          notifications.push(key);
+        toast(key, { duration } = {}) {
+          toasts.push([key, duration]);
         },
       },
       getLogger() {
@@ -61,6 +62,7 @@ function createHarness({
   return {
     activation,
     notifications,
+    toasts,
     getActivationCallCount() {
       return activationCallCount;
     },
@@ -73,7 +75,8 @@ test('Preferences OCR reports a busy modal separately from cancellation', async 
   });
   const result = await harness.activation.startFromPreferencesMenu();
   assert.equal(result.code, 'modal_busy');
-  assert.deepEqual(harness.notifications, ['renderer.main.alerts.modal_action_blocked']);
+  assert.deepEqual(harness.notifications, []);
+  assert.deepEqual(harness.toasts, [['renderer.main.alerts.modal_action_blocked', 'long']]);
 });
 
 test('Preferences-menu OCR activation notifies success after the shared flow succeeds', async () => {
@@ -96,9 +99,10 @@ test('Preferences OCR feedback is suppressed during termination and restored aft
   });
   await harness.activation.startFromPreferencesMenu();
   assert.deepEqual(harness.notifications, []);
+  assert.deepEqual(harness.toasts, []);
   terminating = false;
   await harness.activation.startFromPreferencesMenu();
-  assert.deepEqual(harness.notifications, ['renderer.text_extraction.alerts.ocr.setup_missing_credentials']);
+  assert.deepEqual(harness.toasts, [['renderer.text_extraction.alerts.ocr.setup_missing_credentials', 'long']]);
 });
 
 test('Preferences-menu OCR activation stays silent when the disclosure is declined', async () => {
@@ -135,20 +139,15 @@ test('Preferences-menu OCR activation forwards activation failure alerts from th
   assert.equal(harness.getActivationCallCount(), 1);
 });
 
-test('Preferences-menu OCR activation uses setup-specific alerts for credential failures', async () => {
-  const harness = createHarness({
-    activationResult: {
-      ok: false,
-      state: 'failure',
-      code: 'credentials_missing',
-    },
-  });
-
-  const result = await harness.activation.startFromPreferencesMenu();
-
-  assert.equal(result.ok, false);
-  assert.deepEqual(harness.notifications, [
-    'renderer.text_extraction.alerts.ocr.setup_missing_credentials',
-  ]);
-  assert.equal(harness.getActivationCallCount(), 1);
+test('Preferences-menu OCR activation uses setup-specific long toasts for credential failures', async () => {
+  for (const reason of ['missing', 'invalid']) {
+    const harness = createHarness({
+      activationResult: { ok: false, state: 'failure', code: `credentials_${reason}` },
+    });
+    const result = await harness.activation.startFromPreferencesMenu();
+    assert.equal(result.ok, false);
+    assert.deepEqual(harness.notifications, []);
+    assert.deepEqual(harness.toasts, [[`renderer.text_extraction.alerts.ocr.setup_${reason}_credentials`, 'long']]);
+    assert.equal(harness.getActivationCallCount(), 1);
+  }
 });

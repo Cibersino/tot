@@ -106,7 +106,9 @@ function createNoopSurface(overrides = {}) {
 async function createRendererHarness({
   absentElectronMethods = [],
   currentTextRuntimeOverrides = {},
+  useRealCurrentTextRuntime = false,
   currentTextSelectorOverrides = {},
+  textApplyResult = { ok: true, truncated: false },
   textExtractionEntryOverrides = {},
   useRealTextExtractionEntry = false,
   deferStartupReady = false,
@@ -134,6 +136,8 @@ async function createRendererHarness({
   useRealBrowserExtensionModal = false,
   useRealMenuActions = false,
   wpmControlsOverrides = {},
+  beforeMain = null,
+  captureMainEvaluationError = false,
 } = {}) {
   const absentElectronMethodSet = new Set(absentElectronMethods);
   const createElement = Array.isArray(focusCalls)
@@ -141,6 +145,7 @@ async function createRendererHarness({
     : createMockElement;
   let activeLanguage = 'en';
   const errors = [];
+  const bootstrapConsoleErrors = [];
   const infos = [];
   const notifications = [];
   const notificationCalls = [];
@@ -165,6 +170,7 @@ async function createRendererHarness({
   };
   const textApplyCalls = [];
   let selectorActions = null;
+  let calculatorActions = null;
   const activeCustomPromptTranslationRefreshCounts = new Map([
     'SnapshotSaveTagsModal',
     'TextExtractionApplyModal',
@@ -311,7 +317,7 @@ async function createRendererHarness({
       currentTextRuntimeCalls.copiedProcessingStates.push(state);
       return { ...state };
     },
-    getCurrentText() { return ''; },
+    getCurrentCount() { return { stats: null, inputVersion: 0, failed: false }; },
     handleCurrentTextUpdated(payload, options) {
       currentTextRuntimeCalls.textUpdates.push({
         payload: { ...payload },
@@ -335,7 +341,7 @@ async function createRendererHarness({
   const textApplyCanonical = createNoopSurface({
     async applyTextWithMode(payload) {
       textApplyCalls.push(payload);
-      return { ok: true, truncated: false };
+      return textApplyResult;
     },
   });
   const infoModalLinks = createNoopSurface({
@@ -382,7 +388,7 @@ async function createRendererHarness({
     async openEditor() { return { ok: true, launchDisposition: 'first-show-pending' }; },
     resolveCurrentTextProcessing() {},
     reportRendererStartupFailure() {},
-    reportRendererI18nFailure() {},
+    reportRendererTerminalFailure() {},
     sendStartupRendererCoreReady() {
       currentTextRuntimeCalls.currentTextSubscriptionArmedAtRendererCoreReady = (
         typeof subscriptions.currentTextUpdated === 'function'
@@ -435,6 +441,7 @@ async function createRendererHarness({
     AppConstants: {
       DEFAULT_LANG: 'en',
       MAX_CLIPBOARD_REPEAT: 9999,
+      TASK_LIST_MAX_ROWS: require('../../../electron/constants_main').TASK_LIST_MAX_ROWS,
       MAX_TEXT_CHARS: 100000,
       applyConfig() { return 100000; },
     },
@@ -444,6 +451,7 @@ async function createRendererHarness({
       isPreciseCountFailure() { return false; },
     },
     CurrentTextRefreshPolicy: {
+      isNumberFormattingChanged() { return false; },
       createController() { return createNoopSurface(); },
     },
     CurrentTextRuntime: currentTextRuntime,
@@ -522,7 +530,9 @@ async function createRendererHarness({
       applyTranslations() { recordActiveCustomPromptTranslationRefresh('TextExtractionSingleFileHeavyPdfModal'); },
     },
     TextExtractionStatusUi: statusUi,
-    TextTimeCalculatorLauncher: createNoopSurface(),
+    TextTimeCalculatorLauncher: createNoopSurface({
+      bindActions(actions) { calculatorActions = actions; },
+    }),
     StopwatchTimeCore: require('../../../public/js/lib/stopwatch_time_core'),
     WpmControls: { createController() { return wpmControls; } },
     addEventListener() {},
@@ -540,7 +550,9 @@ async function createRendererHarness({
 
   const sandbox = {
     clearTimeout,
-    console,
+    console: captureMainEvaluationError
+      ? { ...console, error: (...args) => bootstrapConsoleErrors.push(args) }
+      : console,
     DOMParser: class DOMParser {
       parseFromString(html) {
         return {
@@ -598,6 +610,17 @@ async function createRendererHarness({
     );
     vm.runInContext(entrySource, sandbox, { filename: 'public/js/text_extraction_entry.js' });
   }
+  if (useRealCurrentTextRuntime) {
+    const { createReadingDurationUtils } = require('../../../public/js/lib/reading_duration_core');
+    window.ReadingDurationUtils = createReadingDurationUtils();
+    window.RendererI18n.renderLocalizedLabelWithInvariantValue = (element, { labelText, valueText }) => {
+      element.textContent = `${labelText} ${valueText}`;
+    };
+    const runtimeSource = fs.readFileSync(
+      path.resolve(__dirname, '../../../public/js/current_text_runtime.js'), 'utf8'
+    );
+    vm.runInContext(runtimeSource, sandbox, { filename: 'public/js/current_text_runtime.js' });
+  }
   const currentTextRefreshPolicySource = fs.readFileSync(
     path.resolve(__dirname, '../../../public/js/current_text_refresh_policy.js'),
     'utf8'
@@ -626,7 +649,14 @@ async function createRendererHarness({
     path.resolve(__dirname, '../../../public/renderer.js'),
     'utf8'
   );
-  vm.runInContext(source, sandbox, { filename: 'public/renderer.js' });
+  if (beforeMain) beforeMain(window);
+  let mainEvaluationError = null;
+  try {
+    vm.runInContext(source, sandbox, { filename: 'public/renderer.js' });
+  } catch (error) {
+    if (!captureMainEvaluationError) throw error;
+    mainEvaluationError = error;
+  }
 
   if (!expectEarlyStartupFailure) assert.equal(typeof subscriptions.startupReady, 'function');
   const completeStartupReady = async () => {
@@ -644,6 +674,8 @@ async function createRendererHarness({
   }
 
   return {
+    mainEvaluationError,
+    bootstrapConsoleErrors,
     currentTextRuntimeCalls,
     statusUiCalls,
     elements,
@@ -688,6 +720,7 @@ async function createRendererHarness({
     preciseLabel,
     preciseWrapper,
     selectorActions,
+    calculatorActions,
     setInfoContentFocus() {
       document.activeElement = infoContentFocusTarget;
     },
@@ -698,6 +731,148 @@ async function createRendererHarness({
     getElement,
   };
 }
+
+test('Main reports incomplete Notify establishment before wiring and READY', async () => {
+  for (const missing of [null, 'alert', 'confirm', 'toast', 'registerCustomPrompt',
+    'activateModalFocus', 'deactivateModalFocus', 'claimModalEscape', 'isTopModal', 'focusWithoutScroll']) {
+    const reports = [];
+    let closes = 0;
+    const harness = await createRendererHarness({
+      expectStartupError: true, expectEarlyStartupFailure: true, captureMainEvaluationError: true,
+      beforeMain(window) {
+        window.electronAPI.reportRendererStartupFailure = (payload) => reports.push(payload.kind);
+        window.close = () => { closes += 1; };
+        if (missing === null) {
+          window.Notify = null;
+          // A dependent script may also fail to publish its surface when Notify is absent.
+          window.InfoModal = null;
+        }
+        else window.Notify[missing] = 'not callable';
+      },
+    });
+    assert.match(harness.mainEvaluationError.message, /required Notify methods unavailable/);
+    assert.ok(harness.bootstrapConsoleErrors.length > 0);
+    assert.deepEqual(reports, ['required-initialization']);
+    assert.equal(closes, 0);
+    assert.equal(harness.subscriptions.startupReady, undefined);
+    assert.equal(harness.selectorActions, null);
+  }
+});
+
+test('Main retains its i18n-specific startup failure disposition', async () => {
+  const reports = [];
+  const harness = await createRendererHarness({
+    expectStartupError: true, expectEarlyStartupFailure: true, captureMainEvaluationError: true,
+    beforeMain(window) {
+      window.RendererI18n = null;
+      window.electronAPI.reportRendererTerminalFailure = (payload) => reports.push(payload.kind);
+      window.electronAPI.reportRendererStartupFailure = (payload) => reports.push(payload.kind);
+    },
+  });
+  assert.match(harness.mainEvaluationError.message, /RendererI18n unavailable/);
+  assert.deepEqual(reports, ['i18n-api']);
+  assert.equal(harness.subscriptions.startupReady, undefined);
+});
+
+test('initial translation establishment aborts READY and uses the startup reporter or its local fallback', async () => {
+  for (const reporterMode of ['available', 'missing', 'throws']) {
+    const reports = [];
+    let closes = 0;
+    let acknowledgments = 0;
+    const transitionFailure = Object.assign(new Error('default renderer resources unavailable'), {
+      rendererI18nTransition: { hadEstablishedState: false, restorationFailed: false },
+    });
+    const harness = await createRendererHarness({
+      expectStartupError: true,
+      deferStartupReady: true,
+      transitionFailureLanguage: 'en',
+      transitionFailure,
+      beforeMain(window) { window.close = () => { closes += 1; }; },
+      electronMethodOverrides: {
+        sendStartupSplashRemoved() { acknowledgments += 1; },
+        reportRendererStartupFailure: reporterMode === 'missing' ? undefined : ({ kind }) => {
+          reports.push(kind);
+          if (reporterMode === 'throws') throw new Error('report send failed');
+        },
+        reportRendererTerminalFailure() { assert.fail('initial i18n used the terminal reporter'); },
+      },
+    });
+    await flushAsyncWork();
+    await harness.completeStartupReady();
+    assert.equal(acknowledgments, 0);
+    assert.equal(harness.getElement('startupSplash').removed, false);
+    assert.equal(harness.currentTextRuntimeCalls.terminalPresentationUnavailableCount, 1);
+    assert.deepEqual(reports, reporterMode === 'missing' ? [] : ['i18n-initialization']);
+    assert.equal(closes, reporterMode === 'available' ? 0 : 1);
+  }
+});
+
+test('runtime terminal reports diagnose failed sends without calling DOM close', async () => {
+  for (const reportRendererTerminalFailure of [undefined, () => { throw new Error('report failed'); }]) {
+    let closes = 0;
+    let reportCurrentTextFailure;
+    const transitionFailure = Object.assign(new Error('cannot restore translations'), {
+      rendererI18nTransition: { hadEstablishedState: true, restorationFailed: true },
+    });
+    const harness = await createRendererHarness({
+      transitionFailureLanguage: 'es',
+      transitionFailure,
+      beforeMain(window) { window.close = () => { closes += 1; }; },
+      electronMethodOverrides: { reportRendererTerminalFailure },
+      currentTextRuntimeOverrides: {
+        configure(options) { reportCurrentTextFailure = options.reportTerminalPresentationFailure; },
+      },
+    });
+    await harness.subscriptions.settingsChanged({ language: 'es', modeConteo: 'simple' });
+    reportCurrentTextFailure();
+    assert.equal(closes, 0);
+    assert.deepEqual(
+      harness.errors.filter(([message]) => message.startsWith('Terminal renderer failure could not be reported'))
+        .map(([, details]) => details.kind),
+      ['transition-restoration', 'current-text-presentation']
+    );
+  }
+});
+
+test('Main required composition failures report before READY and fall back to local close if reporting fails', async () => {
+  for (const mode of ['report', 'missing', 'throws']) {
+    for (const breakSurface of [
+      (window) => { window.InfoModal = null; },
+      (window) => { window.RendererCombobox.create = () => { throw new Error('combobox failed'); }; },
+      (window) => { window.CountUtils = null; },
+      (window) => { window.FormatUtils = null; },
+      (window) => { window.getLogger = null; },
+      (window) => { window.getLogger = () => { throw new Error('logger acquisition failed'); }; },
+    ]) {
+      const reports = [];
+      const reportFailure = new Error('report unavailable');
+      let closes = 0;
+      const harness = await createRendererHarness({
+        expectStartupError: true, expectEarlyStartupFailure: true, captureMainEvaluationError: true,
+        beforeMain(window) {
+          window.close = () => { closes += 1; };
+          window.electronAPI.reportRendererStartupFailure = mode === 'missing' ? undefined : (payload) => {
+            reports.push(payload.kind);
+            if (mode === 'throws') throw reportFailure;
+          };
+          breakSurface(window);
+        },
+      });
+      assert.ok(harness.mainEvaluationError);
+      assert.equal(harness.bootstrapConsoleErrors[0][1], harness.mainEvaluationError);
+      if (mode !== 'report') {
+        const diagnostic = harness.bootstrapConsoleErrors[1];
+        assert.equal(diagnostic[1].failureKind, 'required-initialization');
+        assert.equal(diagnostic[1].error, harness.mainEvaluationError);
+        if (mode === 'throws') assert.equal(diagnostic[2], reportFailure);
+      }
+      assert.deepEqual(reports, mode === 'missing' ? [] : ['required-initialization']);
+      assert.equal(closes, mode === 'report' ? 0 : 1);
+      assert.equal(harness.subscriptions.startupReady, undefined);
+      assert.equal(harness.selectorActions, null);
+    }
+  }
+});
 
 test('Info menu respects an extension modal and preserves Info navigation', async () => {
   let extensionOpen = true;
@@ -857,7 +1032,7 @@ test('terminal renderer i18n failure waits for the real extraction owner after p
       respondToApplicationTermination(response) {
         ipc.emit('application-termination-response', { sender: contents }, response);
       },
-      reportRendererI18nFailure(payload) {
+      reportRendererTerminalFailure(payload) {
         assert.equal(payload.kind, 'transition-restoration');
         sequencer.handleEvent(close);
       },
@@ -952,7 +1127,7 @@ test('terminal renderer i18n failure respects Task refusal without authorizing q
       respondToApplicationTermination(response) {
         ipc.emit('application-termination-response', { sender: contents }, response);
       },
-      reportRendererI18nFailure() {
+      reportRendererTerminalFailure() {
         assert.equal(harness.presetComboboxUpdates.length, updatesBeforeFailure);
         sequencer.handleEvent(close);
       },
@@ -1126,7 +1301,7 @@ test('main startup discloses a default-preset catalog failure only after READY',
     wpmControlsOverrides: {
       async loadPresets(options) {
         catalogLoadCalls.push(options);
-        return { catalogFailure: 'partial', selectionOutcome: null };
+        return { catalogFailure: { kind: 'partial', scope: 'en', failedResources: ['general'] }, selectionOutcome: null };
       },
     },
   });
@@ -1152,7 +1327,7 @@ test('main startup distinguishes a complete default-preset catalog failure', asy
   const harness = await createRendererHarness({
     wpmControlsOverrides: {
       async loadPresets() {
-        return { catalogFailure: 'complete', selectionOutcome: null };
+        return { catalogFailure: { kind: 'complete', scope: 'en', failedResources: ['catalog'] }, selectionOutcome: null };
       },
     },
   });
@@ -1163,6 +1338,50 @@ test('main startup distinguishes a complete default-preset catalog failure', asy
     method: 'alert',
   }]);
   assert.deepEqual(harness.errors, []);
+});
+
+test('catalog feedback follows resource identity, scope and verified recovery', async () => {
+  let failedResources = ['general'];
+  const catalogResult = (scope) => ({
+    catalogFailure: failedResources?.length
+      ? { kind: 'partial', scope, failedResources }
+      : failedResources === null ? null : undefined,
+  });
+  const harness = await createRendererHarness({
+    wpmControlsOverrides: {
+      async loadPresets({ language }) { return catalogResult(language); },
+      async handlePresetCreated({ language }) { return catalogResult(language); },
+    },
+  });
+  let scope = 'en';
+  const reload = () => harness.subscriptions.presetCreated({
+    preset: { name: 'Created' },
+    settingsSnapshot: { language: scope },
+    preferenceScopeId: scope,
+  });
+
+  await reload();
+  assert.equal(harness.notifications.length, 1);
+  failedResources = ['scope:en'];
+  await reload();
+  assert.equal(harness.notifications.length, 2);
+  failedResources = ['general'];
+  await reload();
+  assert.equal(harness.notifications.length, 3);
+  scope = 'es';
+  await harness.subscriptions.settingsChanged({ language: scope });
+  assert.equal(harness.notifications.length, 4);
+  failedResources = [];
+  await reload(); // A reconciliation without a catalog result is not recovery.
+  failedResources = ['general'];
+  await reload();
+  assert.equal(harness.notifications.length, 4);
+  failedResources = null;
+  await reload();
+  failedResources = ['general'];
+  await reload();
+  assert.equal(harness.notifications.length, 5);
+  assert.ok(harness.notifications.every((key) => key === 'renderer.presets.alerts.catalog_load_partial'));
 });
 
 test('main renderer keeps stopwatch controls named without visual tooltips across language changes', async () => {
@@ -1275,6 +1494,69 @@ test('Main stays usable when reading-test registration fails and the session is 
   }
 });
 
+test('Main gives window-request feedback only for failures without a lifecycle or guard owner', async () => {
+  for (const [method, getAction, prefix] of [
+    ['openEditor', (harness) => harness.selectorActions.onOpenEditor, 'editor_open'],
+    ['openTextTimeCalculator', (harness) => harness.calculatorActions.onOpenCalculator, 'calculator_open'],
+  ]) {
+    for (const [invoke, expected] of [
+      [null, ['toast', `${prefix}_unavailable`]],
+      [() => ({ ok: true, launchDisposition: 'reused-visible' }), null],
+      [() => ({ ok: false, code: 'TERMINAL_OWNER' }), null],
+      [() => ({ ok: false, code: 'SUPERSEDED' }), null],
+      [() => ({ ok: false, code: 'BLOCKED', reason: 'termination' }), null],
+      [() => ({ ok: false, code: 'BLOCKED', reason: 'processing_mode' }), ['toast', 'renderer.text_extraction.alerts.processing_locked']],
+      [() => ({ ok: false, code: 'OPEN_FAILED' }), ['alert', `${prefix}_failed`]],
+      [() => ({ ok: false }), ['alert', `${prefix}_unconfirmed`]],
+      [() => { throw new Error('lost IPC'); }, ['alert', `${prefix}_unconfirmed`]],
+    ]) {
+      const notices = [];
+      const record = (type, key, options) => {
+        assert.equal(harness.getElement('editorLoader').classList.contains('visible'), false);
+        notices.push([type, key, options?.duration]);
+      };
+      const harness = await createRendererHarness({
+        absentElectronMethods: invoke ? [] : [method],
+        electronMethodOverrides: { [method]: invoke },
+        notifyOverrides: {
+          alert: (key) => record('alert', key),
+          toast: (key, options) => record('toast', key, options),
+        },
+      });
+      await getAction(harness)();
+      assert.equal(harness.getElement('editorLoader').classList.contains('visible'), false);
+      assert.deepEqual(notices, expected
+        ? [[expected[0], expected[1].startsWith('renderer.') ? expected[1] : `renderer.main.alerts.${expected[1]}`,
+          expected[0] === 'toast' ? 'long' : undefined]]
+        : []);
+    }
+  }
+});
+
+test('Main discloses update check request failures without repeating native results', async () => {
+  for (const [invoke, expected] of [
+    [null, { method: 'toast', key: 'renderer.main.alerts.update_check_unavailable' }],
+    [() => ({ disposition: 'native-owner' }), null],
+    [() => ({ disposition: 'suppressed' }), null],
+    [() => ({ disposition: 'request-failed' }), { method: 'alert', key: 'renderer.main.alerts.update_check_request_failed' }],
+    [() => ({ ok: true }), { method: 'alert', key: 'renderer.main.alerts.update_check_unconfirmed' }],
+    [() => { throw new Error('lost IPC'); }, { method: 'alert', key: 'renderer.main.alerts.update_check_unconfirmed' }],
+  ]) {
+    const harness = await createRendererHarness({
+      absentElectronMethods: invoke ? [] : ['checkForUpdates'],
+      electronMethodOverrides: {
+        checkForUpdates(manual) {
+          assert.equal(manual, true);
+          return invoke();
+        },
+      },
+    });
+    harness.invokeMenuAction('actualizar_version');
+    await flushAsyncWork();
+    assert.deepEqual(harness.notificationCalls, expected ? [expected] : []);
+  }
+});
+
 test('Main stays usable when reading-test notice registration is missing or throws', async () => {
   for (const registration of ['missing', 'throws']) {
     let startCalls = 0;
@@ -1296,6 +1578,220 @@ test('Main stays usable when reading-test notice registration is missing or thro
     assert.ok(harness.notifications.some((key) => /^renderer\.tips\.tip\d+$/.test(key)));
     assert.equal(startCalls, 0);
     assert.deepEqual(harness.errors, []);
+  }
+});
+
+function readingTestEntryData(overrides = {}) {
+  return {
+    ok: true,
+    canOpen: true,
+    currentTextAvailable: true,
+    showBundledEntries: true,
+    poolExhausted: false,
+    entryEmptyState: 'none',
+    entries: [{ snapshotRelPath: '/reading_speed_test_pool/test.json', tags: { language: ['en'] }, used: false }],
+    ...overrides,
+  };
+}
+
+function createReadingTestEntryHarness({ methods = {}, absentElectronMethods, notifyOverrides } = {}) {
+  return createRendererHarness({
+    useReadingSpeedTestUi: true,
+    absentElectronMethods,
+    notifyOverrides,
+    electronMethodOverrides: {
+      getReadingTestState: async () => ({ active: false }),
+      onReadingTestStateChanged() {},
+      onReadingTestNotice() {},
+      getReadingTestEntryData: async () => readingTestEntryData(),
+      ...methods,
+    },
+  });
+}
+
+test('reading-test admission distinguishes a missing bridge, known refusal and failed initial scan', async () => {
+  for (const [options, method, key] of [
+    [{ absentElectronMethods: ['getReadingTestEntryData'] }, 'toast', 'unavailable'],
+    [{ methods: { getReadingTestEntryData: async () => ({
+      ok: true, canOpen: false, code: 'STOPWATCH_NOT_READY', guidanceKey: 'renderer.reading_test.alerts.stopwatch_not_reset',
+    }) } }, 'toast', 'stopwatch_not_reset'],
+    [{ methods: { getReadingTestEntryData: async () => ({
+      ok: false, code: 'POOL_SCAN_FAILED', guidanceKey: 'renderer.reading_test.alerts.pool_error',
+    }) } }, 'alert', 'pool_error'],
+  ]) {
+    const harness = await createReadingTestEntryHarness(options);
+    await harness.selectorActions.onReadingSpeedTest();
+    assert.equal(harness.getElement('readingTestEntryModal').getAttribute('aria-hidden'), 'true');
+    assert.deepEqual(harness.notificationCalls, [{ method, key: `renderer.reading_test.alerts.${key}` }]);
+  }
+});
+
+test('a random-start pool read failure invalidates the entry view, while unrelated failure preserves it', async () => {
+  const starts = [];
+  const harness = await createReadingTestEntryHarness({
+    methods: {
+      async startReadingTest({ sourceMode }) {
+        starts.push(sourceMode);
+        if (sourceMode === 'current_text') return { ok: true };
+        if (starts.length === 1) return { ok: false, code: 'TEXT_APPLY_FAILED' };
+        return { ok: false, code: 'POOL_STATE_UNAVAILABLE', poolUnavailable: true };
+      },
+    },
+    notifyOverrides: { confirm: () => true },
+  });
+  const get = (suffix) => harness.getElement(`readingTestEntryModal${suffix}`);
+  await harness.selectorActions.onReadingSpeedTest();
+  get('Start').dispatch('click');
+  await flushAsyncWork();
+  assert.equal(get('EligibleCountNumber').textContent, '1');
+  assert.equal(get('Start').disabled, false);
+  assert.deepEqual(harness.notificationCalls.splice(0), [{ method: 'alert', key: 'renderer.reading_test.alerts.start_failed' }]);
+
+  get('Start').dispatch('click');
+  await flushAsyncWork();
+  assert.equal(get('EligibleCount').hidden, true);
+  assert.equal(harness.getElement('readingTestEntryLanguageSection').hidden, true);
+  assert.equal(get('ShowBundled').indeterminate, true);
+  assert.equal(get('Start').disabled, true);
+  assert.equal(get('StartCurrentText').disabled, false);
+  assert.equal(get('Warning').textContent, readRendererValue('en', 'renderer.reading_test.entry.pool_unavailable'));
+  assert.deepEqual(harness.notificationCalls, []);
+  get('Start').dispatch('click');
+  get('StartCurrentText').dispatch('click');
+  await flushAsyncWork();
+  assert.deepEqual(starts, ['pool', 'pool', 'current_text']);
+});
+
+test('confirmed reset survives an unavailable refresh and hides stale pool data while allowing current text', async () => {
+  const refresh = createDeferred();
+  let reads = 0;
+  const starts = [];
+  const harness = await createReadingTestEntryHarness({
+    methods: {
+      getReadingTestEntryData: async () => ++reads === 2 ? refresh.promise : readingTestEntryData(),
+      resetReadingTestPool: async () => ({ ok: true, updated: 2 }),
+      startReadingTest: async ({ sourceMode }) => { starts.push(sourceMode); return { ok: true }; },
+    },
+    notifyOverrides: { confirm: () => true },
+  });
+  const get = (suffix) => harness.getElement(`readingTestEntryModal${suffix}`);
+  await harness.selectorActions.onReadingSpeedTest();
+  assert.equal(get('EligibleCountNumber').textContent, '1');
+  get('Reset').dispatch('click');
+  await flushAsyncWork();
+  assert.equal(get('EligibleCount').hidden, true);
+  assert.equal(get('EligibleCountNumber').textContent, '');
+  assert.equal(get('Warning').textContent, readRendererValue('en', 'renderer.reading_test.entry.pool_refreshing'));
+  assert.equal(get('Start').disabled, true);
+  get('Start').dispatch('click');
+  refresh.resolve({ ok: true, canOpen: false, code: 'PROCESSING_ACTIVE' });
+  await flushAsyncWork();
+  assert.deepEqual(starts, []);
+  assert.equal(get('StartCurrentText').disabled, false);
+  assert.equal(get('Import').disabled, false);
+  assert.equal(get('ShowBundled').indeterminate, true);
+  assert.equal(get('Warning').textContent, readRendererValue('en', 'renderer.reading_test.entry.pool_unavailable'));
+  assert.deepEqual(harness.notificationCalls, [{ method: 'toast', key: 'renderer.reading_test.alerts.pool_reset_success' }]);
+
+  get('StartCurrentText').dispatch('click');
+  await flushAsyncWork();
+  assert.deepEqual(starts, ['current_text']);
+  await harness.selectorActions.onReadingSpeedTest();
+  assert.equal(get('EligibleCount').hidden, false);
+  assert.equal(get('Start').disabled, false);
+});
+
+test('closing during pool refresh discards the late view and reopening fetches a fresh list', async () => {
+  const refresh = createDeferred();
+  let reads = 0;
+  const harness = await createReadingTestEntryHarness({
+    methods: {
+      getReadingTestEntryData: async () => ++reads === 2 ? refresh.promise : readingTestEntryData(),
+      resetReadingTestPool: async () => ({ ok: true, updated: 1 }),
+    },
+    notifyOverrides: { confirm: () => true },
+  });
+  const get = (suffix) => harness.getElement(`readingTestEntryModal${suffix}`);
+  await harness.selectorActions.onReadingSpeedTest();
+  get('Reset').dispatch('click');
+  await flushAsyncWork();
+  assert.equal(reads, 2);
+  get('Close').dispatch('click');
+  await harness.selectorActions.onReadingSpeedTest();
+  assert.equal(reads, 2);
+  refresh.resolve(readingTestEntryData({ entries: [] }));
+  await flushAsyncWork();
+  assert.equal(get('').getAttribute('aria-hidden'), 'true');
+  assert.deepEqual(harness.notificationCalls, [{ method: 'toast', key: 'renderer.reading_test.alerts.pool_reset_success' }]);
+
+  await harness.selectorActions.onReadingSpeedTest();
+  assert.equal(reads, 3);
+  assert.equal(get('EligibleCountNumber').textContent, '1');
+});
+
+test('reading-test visibility distinguishes a confirmed change, verified restitution and a lost reply', async () => {
+  for (const [mutate, reread, expected] of [
+    [async () => ({ ok: true, showBundledEntries: false }), async () => { throw new Error('read failed'); },
+      { checked: false, unknown: false, notice: null }],
+    [async () => ({ ok: false, code: 'WRITE_FAILED' }), async () => readingTestEntryData(),
+      { checked: true, unknown: false, notice: 'bundled_visibility_restored' }],
+    [async () => { throw new Error('lost reply'); }, async () => { throw new Error('read failed'); },
+      { checked: false, unknown: true, notice: 'bundled_visibility_unconfirmed' }],
+  ]) {
+    let reads = 0;
+    const harness = await createReadingTestEntryHarness({
+      methods: {
+        getReadingTestEntryData: async () => ++reads === 1 ? readingTestEntryData() : reread(),
+        setReadingTestShowBundledEntries: mutate,
+      },
+    });
+    await harness.selectorActions.onReadingSpeedTest();
+    const toggle = harness.getElement('readingTestEntryModalShowBundled');
+    toggle.checked = false;
+    toggle.dispatch('change');
+    await flushAsyncWork();
+    assert.equal(toggle.checked, expected.checked);
+    assert.equal(toggle.indeterminate, expected.unknown);
+    assert.equal(toggle.disabled, expected.unknown);
+    assert.deepEqual(harness.notificationCalls, expected.notice
+      ? [{ method: 'toast', key: `renderer.reading_test.alerts.${expected.notice}` }] : []);
+  }
+});
+
+test('reading-test import reports one summary and keeps cancellation silent and the pool view current', async () => {
+  const goodImport = { ok: true, canceled: false, imported: 2, skippedDuplicates: 1, failedValidation: 0, failedArchiveEntries: 0, failedWrites: 0 };
+  for (const [result, recheck, expected] of [
+    [{ ok: true, canceled: true }, null, null],
+    [goodImport, readingTestEntryData(), { method: 'toast', key: 'renderer.reading_test.entry.import.import_summary' }],
+    [{ ...goodImport, failedWrites: 1 }, readingTestEntryData(), { method: 'alert', key: 'renderer.reading_test.entry.import.import_summary' }],
+    [{ ...goodImport, failedValidation: 1, stateCleanupFailed: true }, { ok: false, code: 'POOL_STATE_UNAVAILABLE' },
+      { method: 'alert', key: 'renderer.reading_test.entry.import.summary_with_details' }],
+    [undefined, { ok: false, code: 'POOL_SCAN_FAILED' }, { method: 'alert', key: 'renderer.reading_test.alerts.pool_import_unconfirmed' }],
+  ]) {
+    let reads = 0;
+    const notices = [];
+    const harness = await createReadingTestEntryHarness({
+      methods: {
+        getReadingTestEntryData: async () => ++reads === 1 ? readingTestEntryData() : recheck,
+        importReadingTestPoolFiles: async () => result,
+      },
+      notifyOverrides: {
+        alert(key, params) { notices.push({ method: 'alert', key, params }); },
+        toast(key, options) { notices.push({ method: 'toast', key, params: options?.params }); },
+      },
+    });
+    await harness.selectorActions.onReadingSpeedTest();
+    harness.getElement('readingTestEntryModalImport').dispatch('click');
+    await flushAsyncWork();
+    assert.equal(reads, recheck ? 2 : 1);
+    assert.deepEqual(notices.map(({ method, key }) => ({ method, key })), expected ? [expected] : []);
+    if (result?.stateCleanupFailed) {
+      const { summary, details } = notices[0].params;
+      assert.match(summary, /Imported: 2/);
+      assert.match(summary, /Failed validation: 1/);
+      assert.match(details, /pool state could not be fully updated/);
+      assert.match(details, /on-screen list .* could not be refreshed/);
+    }
   }
 });
 
@@ -1576,6 +2072,77 @@ test('main renderer keeps controls locked through standalone recount takeover un
   assert.equal(currentTextProcessingActive, false);
   assertControlLock(false);
 });
+
+for (const [requestMethod, target, diagnostic] of [
+  ['requestTimeOnlyRefresh', 'resTime', 'Current-text processing follow-up after resolution failed:'],
+  ['requestDerivedRefresh', 'resChars', 'Current-text standalone full refresh setup failed after settings change:'],
+]) {
+  for (const inactiveFirst of [true, false]) {
+    test(`a failed ${requestMethod} handoff keeps Main interaction state accurate, inactive event first: ${inactiveFirst}`, async () => {
+      const { createController } = require('../../../electron/current_text_processing_state_ipc');
+      const resolutionSent = createDeferred();
+      const response = createDeferred();
+      const resolutions = [];
+      const standaloneStates = [];
+      const reports = [];
+      let runtime;
+      let statusState;
+      const harness = await createRendererHarness({
+        useRealCurrentTextRuntime: true,
+        beforeMain(window) { runtime = window.CurrentTextRuntime; },
+        electronMethodOverrides: {
+          resolveCurrentTextProcessing(request) {
+            resolutions.push({ ...request });
+            resolutionSent.resolve(request);
+            return response.promise;
+          },
+          reportRendererTerminalFailure(report) { reports.push(report); },
+        },
+        statusUiOverrides: {
+          applyCurrentTextProcessingState(state) { statusState = state; },
+          applyStandaloneFullRefreshPendingState(state) { standaloneStates.push(state.active); },
+          isCurrentTextAreaPendingActive() {
+            return statusState?.active === true || standaloneStates.at(-1) === true;
+          },
+        },
+      });
+      let inactiveState;
+      const main = createController({
+        onStateChanged(state) {
+          if (state.active || inactiveFirst) harness.subscriptions.currentTextProcessingStateChanged(state);
+          else inactiveState = state;
+        },
+      });
+      const { requestId } = main.begin({ source: 'main', action: 'overwrite' });
+      harness.subscriptions.currentTextUpdated({ text: 'one two three', requestId });
+      const resolution = await resolutionSent.promise;
+      assert.equal(harness.getElement('wpmInput').disabled, true);
+
+      runtime[requestMethod]('settings change');
+      const injectedError = new Error('follow-up presentation failed');
+      const element = harness.getElement(target);
+      const original = Object.getOwnPropertyDescriptor(element, 'textContent');
+      Object.defineProperty(element, 'textContent', { set() { throw injectedError; } });
+      try {
+        response.resolve(main.resolve(resolution));
+        await flushAsyncWork();
+        if (!inactiveFirst) harness.subscriptions.currentTextProcessingStateChanged(inactiveState);
+        await flushAsyncWork();
+      } finally {
+        Object.defineProperty(element, 'textContent', original);
+      }
+
+      assert.equal(main.isActive(), false);
+      assert.equal(statusState.requestId, requestId);
+      assert.equal(statusState.active, false);
+      assert.equal(harness.getElement('wpmInput').disabled, false);
+      assert.deepEqual(standaloneStates, requestMethod === 'requestDerivedRefresh' ? [true, false] : []);
+      assert.deepEqual(resolutions, [{ requestId, ok: true }]);
+      assert.deepEqual(reports, []);
+      assert.equal(harness.errors.filter(([message, error]) => message === diagnostic && error === injectedError).length, 1);
+    });
+  }
+}
 
 test('main renderer disables Precise persistence when its bridge capability is absent or invalid', async () => {
   const unavailableCapabilityCases = [
@@ -1945,13 +2512,82 @@ for (const scenario of [
   });
 }
 
+test('Main reports explicit preset persistence after applying the effective selection', async () => {
+  const events = [];
+  let applySelection;
+  const harness = await createRendererHarness({
+    wpmControlsOverrides: { handlePresetSelectionChange: () => applySelection() },
+    notifyOverrides: { toast(key, options) { events.push([key, options.duration]); } },
+  });
+  const { onChange } = harness.presetComboboxUpdates.find(({ options }) => options.onChange).options;
+  for (const [failure, notice] of [
+    ['restored', ['renderer.main.alerts.preset_selection_restored', 'short']],
+    ['retained', ['renderer.main.alerts.preset_selection_persistence_failed', 'long']],
+    [null, null],
+  ]) {
+    const result = createDeferred();
+    applySelection = async () => {
+      await result.promise;
+      events.push('effective state applied');
+      return { persistenceFailure: failure };
+    };
+    const change = onChange();
+    assert.deepEqual(events, []);
+    result.resolve();
+    await change;
+    assert.deepEqual(events.splice(0), notice ? ['effective state applied', notice] : ['effective state applied']);
+  }
+});
+
+test('Main uses nonblocking preset admission notices and keeps the generic open-failure alert', async () => {
+  for (const [button, methods, notice] of [
+    ['btnNewPreset', { absentElectronMethods: ['openPresetModal'] }, { method: 'toast', key: 'renderer.presets.alerts.unavailable' }],
+    ['btnEditPreset', {}, { method: 'toast', key: 'renderer.presets.alerts.not_found' }],
+    ['btnNewPreset', { electronMethodOverrides: { async openPresetModal() { return { ok: false }; } } },
+      { method: 'alert', key: 'renderer.presets.alerts.open_error' }],
+  ]) {
+    const harness = await createRendererHarness({ ...methods, presetValue: 'Missing preset' });
+    harness.getElement(button).dispatch('click');
+    await flushAsyncWork();
+    assert.deepEqual(harness.notificationCalls, [notice]);
+  }
+});
+
+test('Main uses a shared catalog denial notice, preserving cancellation and confirmed restore outcomes', async () => {
+  let result;
+  const harness = await createRendererHarness({
+    presetValue: 'Selected',
+    electronMethodOverrides: {
+      async requestDeletePreset() { return result; },
+      async requestRestoreDefaults() { return result; },
+    },
+  });
+  for (const [button, failureNotice] of [
+    ['btnDeletePreset', { method: 'toast', key: 'renderer.presets.alerts.delete_error' }],
+    ['btnResetDefaultPresets', { method: 'alert', key: 'renderer.presets.alerts.restore_error' }],
+  ]) {
+    for (const [outcome, notice] of [
+      [{ ok: false, code: 'CANCELLED' }, null],
+      [{ ok: false, code: 'DEFAULT_CATALOG_UNAVAILABLE' }, { method: 'toast', key: 'renderer.presets.alerts.catalog_operation_unavailable' }],
+      [{ ok: false }, failureNotice],
+      [{ ok: true, preferenceScopeId: 'en', settingsSnapshot: { language: 'en' } },
+        button === 'btnResetDefaultPresets' ? { method: 'toast', key: 'renderer.presets.alerts.restore_success' } : null],
+    ]) {
+      result = outcome;
+      harness.getElement(button).dispatch('click');
+      await flushAsyncWork();
+      assert.deepEqual(harness.notificationCalls.splice(0), notice ? [notice] : []);
+    }
+  }
+});
+
 test('settings language change dispatches its refresh before reporting catalog degradation', async () => {
   const events = [];
   let loads = 0;
   const harness = await createRendererHarness({
     wpmControlsOverrides: { async loadPresets() {
       loads += 1;
-      return { catalogFailure: loads === 1 ? 'none' : 'partial', selectionOutcome: { wpmChanged: true } };
+      return { catalogFailure: loads === 1 ? null : { kind: 'partial', scope: 'es', failedResources: ['general'] }, selectionOutcome: { wpmChanged: true } };
     } },
     currentTextRuntimeOverrides: { requestDerivedRefresh() { events.push('refresh'); } },
     notifyOverrides: { alert() { events.push('notice'); throw new Error('notice failed'); } },
@@ -1967,7 +2603,7 @@ for (const operation of ['created', 'delete', 'restore']) {
     const events = [];
     const settingsSnapshot = { language: 'en' };
     let startup = true;
-    const result = () => ({ catalogFailure: 'complete', selectionOutcome: { wpmChanged: true } });
+    const result = () => ({ catalogFailure: { kind: 'complete', scope: 'en', failedResources: ['catalog'] }, selectionOutcome: { wpmChanged: true } });
     const harness = await createRendererHarness({
       presetValue: 'Selected',
       wpmControlsOverrides: {
@@ -1975,7 +2611,10 @@ for (const operation of ['created', 'delete', 'restore']) {
         async handlePresetCreated() { return result(); },
       },
       currentTextRuntimeOverrides: { requestTimeOnlyRefresh() { events.push('refresh'); } },
-      notifyOverrides: { alert() { events.push('notice'); throw new Error('notice failed'); } },
+      notifyOverrides: {
+        alert() { events.push('notice'); throw new Error('notice failed'); },
+        toast(key) { events.push(key); },
+      },
       electronMethodOverrides: {
         async requestDeletePreset() { return { ok: true, preferenceScopeId: 'en', settingsSnapshot }; },
         async requestRestoreDefaults() { return { ok: true, preferenceScopeId: 'en', settingsSnapshot }; },
@@ -1988,7 +2627,9 @@ for (const operation of ['created', 'delete', 'restore']) {
       harness.getElement(operation === 'delete' ? 'btnDeletePreset' : 'btnResetDefaultPresets').dispatch('click');
       await flushAsyncWork();
     }
-    assert.deepEqual(events, ['refresh', 'notice']);
+    assert.deepEqual(events, operation === 'restore'
+      ? ['refresh', 'notice', 'renderer.presets.alerts.restore_success']
+      : ['refresh', 'notice']);
     assert.deepEqual(harness.errors.map(([message]) => message), ['Default preset catalog failure notice failed:']);
   });
 }
@@ -2023,7 +2664,7 @@ test('main renderer applies independent settings and preset events after a termi
     transitionFailureLanguage: 'es',
     transitionFailure,
     transitionWait(language) { if (language === 'es') failedLanguageAttempts += 1; },
-    electronMethodOverrides: { reportRendererI18nFailure() { failureReports += 1; } },
+    electronMethodOverrides: { reportRendererTerminalFailure() { failureReports += 1; } },
   });
 
   await harness.subscriptions.settingsChanged({ language: 'es', modeConteo: 'simple' });
@@ -2082,7 +2723,11 @@ for (const pending of [false, true]) {
         },
         sendStartupSplashRemoved() { events.push(['ack']); },
       },
-      wpmControlsOverrides: { async loadPresets() { return { catalogFailure: 'partial', selectionOutcome: null }; } },
+      wpmControlsOverrides: {
+        async loadPresets() {
+          return { catalogFailure: { kind: 'partial', scope: 'en', failedResources: ['general'] }, selectionOutcome: null };
+        },
+      },
       notifyOverrides: {
         toast() { events.push(['spellcheck']); throw new Error('toast failure'); },
         alert() { events.push(['catalog']); throw new Error('alert failure'); },
@@ -2274,7 +2919,7 @@ test('real logo action honors Main readiness and reports an admitted opening fai
   logo.dispatch('click');
   await flushAsyncWork();
   assert.deepEqual(openedUrls, ['https://totapp.org/']);
-  assert.deepEqual(harness.notificationCalls, [{ key: 'renderer.info.external.blocked', method: 'alert' }]);
+  assert.deepEqual(harness.notificationCalls, [{ key: 'renderer.info.external.blocked', method: 'toast' }]);
 });
 
 test('speed presets become visible with their localized accessible name after startup translation', async () => {
@@ -2812,7 +3457,9 @@ test('main renderer reports a core READY send failure when the startup reporter 
 });
 
 test('main renderer does not claim a core READY failure was reported when its reporter is unavailable', async () => {
+  let closes = 0;
   const harness = await createRendererHarness({
+    beforeMain(window) { window.close = () => { closes += 1; }; },
     electronMethodOverrides: {
       sendStartupRendererCoreReady() {
         throw new Error('core READY transport failed');
@@ -2824,6 +3471,26 @@ test('main renderer does not claim a core READY failure was reported when its re
 
   assert.equal(harness.getElement('startupSplash').removed, false);
   assert.equal(harness.errors.some((entry) => entry[0] === 'Required renderer startup failure could not be reported: reporter unavailable.'), true);
+  assert.equal(closes, 1);
+});
+
+test('main renderer diagnoses a failed later startup report with its scoped logger and closes locally', async () => {
+  const reportFailure = new Error('startup report failed');
+  let closes = 0;
+  const harness = await createRendererHarness({
+    beforeMain(window) { window.close = () => { closes += 1; }; },
+    electronMethodOverrides: {
+      sendStartupRendererCoreReady() { throw new Error('core READY transport failed'); },
+      reportRendererStartupFailure() { throw reportFailure; },
+    },
+    expectStartupError: true,
+  });
+
+  const diagnostic = harness.errors.find((entry) => entry[0] === 'Required renderer startup failure could not be reported:');
+  assert.equal(diagnostic[1].failureKind, 'renderer-core-ready');
+  assert.match(diagnostic[1].error.message, /core READY transport failed/);
+  assert.equal(diagnostic[2], reportFailure);
+  assert.equal(closes, 1);
 });
 
 test('main renderer reports a startup-splash removal failure before acknowledgment', async () => {
@@ -2872,6 +3539,26 @@ test('main renderer reports a startup-splash acknowledgment send failure without
   assert.equal(harness.errors[0][1].message, '[renderer] sendStartupSplashRemoved failed; cannot complete renderer READY handshake: Error: splash acknowledgment transport failed');
 });
 
+test('clipboard truncation uses a long toast after successful overwrite and append', async () => {
+  for (const action of ['onOverwriteClipboard', 'onAppendClipboard']) {
+    for (const truncated of [true, false]) {
+      const toastCalls = [];
+      const harness = await createRendererHarness({
+        electronMethodOverrides: { async readClipboard() { return { ok: true, text: 'clipboard text' }; } },
+        textApplyResult: { ok: true, truncated },
+        notifyOverrides: { toast: (key, options) => toastCalls.push({ key, options }) },
+      });
+      await harness.selectorActions[action]();
+      assert.equal(harness.textApplyCalls.length, 1);
+      assert.equal(harness.textApplyCalls[0].mode, action === 'onOverwriteClipboard' ? 'overwrite' : 'append');
+      assert.deepEqual(JSON.parse(JSON.stringify(toastCalls)), truncated ? [{
+        key: 'renderer.main.alerts.apply_truncated', options: { duration: 'long' },
+      }] : []);
+      assert.deepEqual(harness.notificationCalls, []);
+    }
+  }
+});
+
 test('main renderer accepts clipboard text only from an explicit successful envelope', async () => {
   const malformedHarness = await createRendererHarness({
     electronMethodOverrides: {
@@ -2895,4 +3582,137 @@ test('main renderer accepts clipboard text only from an explicit successful enve
   assert.equal(canonicalHarness.textApplyCalls[0].textToApply, 'clipboard text');
   assert.deepEqual(canonicalHarness.notifications, []);
   assert.equal(canonicalHarness.errors.length, 0);
+});
+
+test('processing lock rejects menu actions and explains the current cause in one long toast', async () => {
+  for (const [cause, key] of [
+    ['isProcessingModeActive', 'renderer.text_extraction.alerts.processing_locked'],
+    ['isStandaloneFullRefreshPendingActive', 'renderer.main.alerts.current_text_recount_locked'],
+    ['isCurrentTextAreaPendingActive', 'renderer.main.alerts.current_text_processing_locked'],
+    ['isAbortFinalizationActive', 'renderer.text_extraction.alerts.cancellation_pending_locked'],
+  ]) {
+    let locked = false;
+    const notices = [];
+    const harness = await createRendererHarness({
+      statusUiOverrides: {
+        [cause]: () => locked,
+        ...(cause === 'isStandaloneFullRefreshPendingActive' ? { isCurrentTextAreaPendingActive: () => locked } : {}),
+      },
+      notifyOverrides: { toast(key, options) { notices.push([key, options?.duration]); } },
+    });
+    locked = true;
+    harness.invokeMenuAction('__menu_processing_lock_notice__');
+    harness.invokeMenuAction('diseno_skins');
+    assert.deepEqual(notices, [[key, 'long']]);
+    assert.deepEqual(harness.notificationCalls, []);
+  }
+});
+
+test('preset folder feedback distinguishes an absent method, a failed open and a lost reply', async () => {
+  for (const [method, key] of [
+    [null, 'open_folder_unsupported'],
+    [async () => ({ ok: false, error: 'shell failed' }), 'open_default_folder_failed'],
+    [async () => { throw new Error('lost reply'); }, 'open_folder_error'],
+    [async () => ({ ok: true }), null],
+  ]) {
+    const notices = [];
+    const harness = await createRendererHarness({
+      electronMethodOverrides: { openDefaultPresetsFolder: method },
+      notifyOverrides: {
+        toast(key, options) {
+          notices.push([key, options?.duration]);
+          throw new Error('notice failed');
+        },
+      },
+    });
+    harness.invokeMenuAction('presets_por_defecto');
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.deepEqual(notices, key ? [['renderer.presets.alerts.' + key, 'long']] : []);
+    assert.deepEqual(harness.notificationCalls, []);
+    if (key) assert.ok(harness.errors.some(([message]) => /folder notice failed/.test(message)));
+  }
+});
+
+test('clipboard limit feedback and presentation failure do not change the application outcome', async () => {
+  for (const [action, result, expected] of [
+    ['onOverwriteClipboard', { ok: false, code: 'PAYLOAD_TOO_LARGE' }, ['renderer.main.alerts.apply_too_large', 'long']],
+    ['onAppendClipboard', { ok: false, code: 'TEXT_LIMIT' }, ['renderer.main.alerts.append_text_limit', 'short']],
+    ['onAppendClipboard', { ok: true, truncated: true }, ['renderer.main.alerts.apply_truncated', 'long']],
+  ]) {
+    const notices = [];
+    const harness = await createRendererHarness({
+      electronMethodOverrides: { async readClipboard() { return { ok: true, text: 'clipboard text' }; } },
+      textApplyResult: result,
+      notifyOverrides: {
+        toast(key, { duration }) {
+          notices.push([key, duration]);
+          throw new Error('notice failed');
+        },
+      },
+    });
+    await harness.selectorActions[action]();
+    assert.deepEqual(notices, [expected]);
+    assert.equal(harness.textApplyCalls.length, 1);
+    assert.deepEqual(harness.notificationCalls, []);
+    assert.ok(harness.errors.some(([message]) => /application notice failed/.test(message)));
+  }
+});
+
+test('extraction abort presents acceptance after the pending state and preserves silent NOT_ACTIVE reconciliation', async () => {
+  const accepted = { ok: true, state: { active: true } };
+  const notActive = { ok: false, code: 'NOT_ACTIVE', state: { active: false } };
+  for (const [result, terminating, expected] of [
+    [accepted, false, [['renderer.text_extraction.alerts.cancellation_requested', 'short']]],
+    [accepted, true, []],
+    [notActive, false, []],
+    [{ ok: false, code: 'ABORT_FAILED' }, false, [['renderer.text_extraction.alerts.abort_error', 'alert']]],
+  ]) {
+    let pending = false;
+    const notices = [];
+    const importedState = [];
+    const harness = await createRendererHarness({
+      electronMethodOverrides: { requestTextExtractionAbort: async () => result },
+      statusUiOverrides: {
+        beginAbortFinalization() { pending = true; },
+        applyProcessingModeState(state, options) {
+          if (options?.source?.startsWith('abort_')) importedState.push(state);
+        },
+      },
+      textExtractionEntryOverrides: { isTerminationAttempt: () => terminating },
+      notifyOverrides: {
+        toast(key, { duration = 'short' } = {}) {
+          assert.equal(pending, true);
+          notices.push([key, duration]);
+        },
+        alert(key) { notices.push([key, 'alert']); },
+      },
+    });
+    await harness.selectorActions.onTextExtractionAbort();
+    assert.equal(pending, result.ok);
+    assert.deepEqual(notices, expected);
+    assert.deepEqual(importedState, result.state ? [result.state] : []);
+  }
+});
+
+test('Main distinguishes task selection limits and failures from cancelled or successful opening', async () => {
+  for (const [method, key, modality] of [
+    [null, 'task_unavailable', 'long'],
+    [async () => ({ ok: false, code: 'ROWS_TOO_MANY' }), 'task_file_row_limit', 'long'],
+    [async () => ({ ok: false, code: 'PATH_OUTSIDE_TASKS' }), 'task_path_outside', 'long'],
+    [async () => ({ ok: false, code: 'INVALID_SCHEMA' }), 'task_invalid_file', 'long'],
+    [async () => ({ ok: false, code: 'CANCELLED' }), null, null],
+    [async () => ({ ok: true }), null, null],
+    [async () => { throw new Error('reply lost'); }, 'task_load_error', 'alert'],
+  ]) {
+    const notices = [];
+    const harness = await createRendererHarness({
+      electronMethodOverrides: { openTaskEditor: method },
+      notifyOverrides: {
+        toast(notice, { duration }) { notices.push([notice, duration]); },
+        alert(notice) { notices.push([notice, 'alert']); },
+      },
+    });
+    await harness.selectorActions.onLoadTask();
+    assert.deepEqual(notices, key ? [[`renderer.tasks.alerts.${key}`, modality]] : []);
+  }
 });

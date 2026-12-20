@@ -164,6 +164,10 @@ async function createHarness({
   const statusNoMatches = register('languageStatusNoMatches', 'span');
   const statusApplying = register('languageStatusApplying', 'span');
   const statusSelectionError = register('languageStatusSelectionError', 'span');
+  const statusSelectionUnconfirmed = register('languageStatusSelectionUnconfirmed', 'span');
+  const statusCloseError = register('languageStatusCloseError', 'span');
+  statusSelectionUnconfirmed.hidden = true;
+  statusCloseError.hidden = true;
   statusNoMatches.hidden = true;
   statusApplying.hidden = true;
   statusSelectionError.hidden = true;
@@ -241,6 +245,8 @@ async function createHarness({
     statusNoMatches,
     statusApplying,
     statusSelectionError,
+    statusSelectionUnconfirmed,
+    statusCloseError,
     warnings,
     errors,
     selectedLanguages,
@@ -269,6 +275,8 @@ function runBootstrapFailureHarness({ failureKind, firstRun }) {
   register('languageStatusNoMatches', 'span');
   register('languageStatusApplying', 'span');
   register('languageStatusSelectionError', 'span');
+  register('languageStatusSelectionUnconfirmed', 'span');
+  register('languageStatusCloseError', 'span');
   document.getElementById = (id) => elements.get(id) || null;
   document.createElement = (tagName) => createElement(document, tagName);
 
@@ -433,7 +441,7 @@ test('current language selection remains separate from roving keyboard focus', a
   assert.equal(harness.getCloseCount(), 1);
 });
 
-test('first-run selection failure keeps the chooser usable and permits a successful retry', async () => {
+test('first-run selection with an unconfirmed result keeps the chooser usable and permits a successful retry', async () => {
   const harness = await createHarness({
     firstRun: true,
     currentLanguage: '',
@@ -447,7 +455,8 @@ test('first-run selection failure keeps the chooser usable and permits a success
 
   assert.deepEqual(harness.selectedLanguages, ['ar']);
   assert.equal(harness.getCloseCount(), 0);
-  assert.equal(harness.statusSelectionError.hidden, false);
+  assert.equal(harness.statusSelectionUnconfirmed.hidden, false);
+  assert.equal(harness.statusSelectionError.hidden, true);
   assert.equal(harness.statusLine.classList.contains('is-error'), true);
   assert.equal(harness.langFilter.disabled, false);
   assert.equal(harness.langList.classList.contains('is-disabled'), false);
@@ -471,9 +480,11 @@ test('a failed close after successful selection is reported and leaves the choos
   await harness.settle();
   assert.deepEqual(harness.selectedLanguages, ['ar']);
   assert.equal(harness.getCloseCount(), 1);
-  assert.equal(harness.statusSelectionError.hidden, false);
+  assert.equal(harness.statusCloseError.hidden, false);
+  assert.equal(harness.statusSelectionError.hidden, true);
+  assert.equal(harness.document.activeElement.getAttribute('aria-selected'), 'true');
   assert.equal(harness.langFilter.disabled, false);
-  assert.match(harness.errors[0][0], /Language selection request or window close failed/);
+  assert.match(harness.errors[0][0], /Language selected but chooser close failed/);
 });
 
 test('first run has no selected option and empty filtering uses the external live status', async () => {

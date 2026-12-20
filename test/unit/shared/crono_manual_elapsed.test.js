@@ -19,17 +19,16 @@ function createHarness(t, setCronoElapsed) {
   const { crono, notifications } = loadRendererCrono(t);
   const display = createDisplay();
   const wpm = { textContent: '', innerHTML: '' };
-  let counts = 0;
+  let formats = 0;
   const controller = crono.createController({
     elements: { cronoDisplay: display, realWpmDisplay: wpm },
     electronAPI: setCronoElapsed ? { setCronoElapsed } : {},
-    getCurrentText: () => 'text',
-    contarTexto: () => { counts += 1; return { palabras: 60 }; },
-    obtenerSeparadoresDeNumeros: async () => ({ separadorMiles: ',', separadorDecimal: '.' }),
-    formatearNumero: String,
+    getCurrentCount: () => ({ stats: { palabras: 60 }, inputVersion: 1 }),
+    obtenerSeparadoresDeNumeros: () => ({ separadorMiles: ',', separadorDecimal: '.' }),
+    formatearNumero(value) { formats += 1; return String(value); },
   });
   controller.bind();
-  return { controller, display, wpm, notifications, getCounts: () => counts };
+  return { controller, display, wpm, notifications, getFormats: () => formats };
 }
 
 async function settle() { await new Promise((resolve) => setImmediate(resolve)); }
@@ -43,7 +42,7 @@ test('submitted time waits for authoritative publication before changing display
   });
   harness.controller.handleState({ elapsed: 30000, running: false, display: '00:00:30' });
   await settle();
-  const beforeCounts = harness.getCounts();
+  const beforeFormats = harness.getFormats();
   const beforeWpm = harness.wpm.textContent;
   harness.display.dispatch('focus');
   harness.display.value = '00:01:00';
@@ -51,7 +50,7 @@ test('submitted time waits for authoritative publication before changing display
   assert.deepEqual(requests, [60000]);
   assert.equal(harness.display.value, '00:00:30');
   assert.equal(harness.wpm.textContent, beforeWpm);
-  assert.equal(harness.getCounts(), beforeCounts);
+  assert.equal(harness.getFormats(), beforeFormats);
   resolveRequest({ status: 'accepted' });
   await settle();
   assert.equal(harness.display.value, '00:00:30');
@@ -95,7 +94,7 @@ test('rejected and indeterminate requests disclose distinct outcomes without cha
     [() => Promise.resolve({ status: 'rejected' }), 'crono_edit_rejected'],
     [() => Promise.resolve({ status: 'indeterminate' }), 'crono_edit_indeterminate'],
     [() => Promise.reject(new Error('IPC failed')), 'crono_edit_indeterminate'],
-    [null, 'crono_edit_rejected'],
+    [null, 'crono_edit_unavailable'],
   ]) {
     const harness = createHarness(t, request);
     harness.controller.handleState({ elapsed: 30000, running: false, display: '00:00:30' });
@@ -104,7 +103,8 @@ test('rejected and indeterminate requests disclose distinct outcomes without cha
     harness.display.dispatch('blur');
     await settle();
     assert.equal(harness.display.value, '00:00:30');
-    assert.match(harness.notifications[0][0], new RegExp(key));
+    assert.equal(harness.notifications[0][0], 'renderer.main.alerts.' + key);
+    assert.equal(harness.notifications[0][1]?.duration || 'short', key === 'crono_edit_rejected' ? 'short' : 'long');
   }
 });
 

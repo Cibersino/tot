@@ -81,7 +81,7 @@ test('editor preload exposes the expected editor API surface', () => {
       'onReplaceRequest',
       'onSettingsChanged',
       'reportBasePresentationState',
-      'reportRendererI18nFailure',
+      'reportRendererTerminalFailure',
       'sendReplaceResponse',
       'setCurrentText',
       'setEditorFontSizePx',
@@ -200,11 +200,11 @@ test('editor preload reports base presentation state through the main bridge', (
 test('editor preload reports terminal renderer i18n failure through the main bridge', () => {
   const { exposedApi, sent } = loadEditorPreload();
 
-  exposedApi.api.reportRendererI18nFailure({ kind: 'startup' });
+  exposedApi.api.reportRendererTerminalFailure({ kind: 'startup' });
 
   assert.deepEqual(sent, [
     {
-      channel: 'renderer-i18n-failed',
+      channel: 'renderer-terminal-failed',
       payload: { kind: 'startup' },
     },
   ]);

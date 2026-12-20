@@ -198,7 +198,7 @@ function createHarness({ observerAvailable = true, observerThrows = false } = {}
         event.preventDefault();
         return true;
       },
-      alert(key) { notifications.push(key); },
+      toast(key) { notifications.push(key); },
     },
     addEventListener(type, handler) {
       if (!windowListeners.has(type)) windowListeners.set(type, []);
@@ -376,7 +376,7 @@ test('Info screenshot activation diagnoses an unavailable image source', () => {
 test('Info opening diagnostics remain distinct from notification failure', async () => {
   const harness = createHarness();
   harness.bind();
-  harness.window.Notify.alert = () => { throw new Error('notification failed'); };
+  harness.window.Notify.toast = () => { throw new Error('notification failed'); };
   const [completion] = harness.container.dispatch('click', { target: harness.createLink('appdoc:license') });
   await assert.rejects(completion, /notification failed/);
   assert.equal(harness.logs[0].level, 'warn');

@@ -34,11 +34,13 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
   const errors = [];
   const menuLanguages = [];
   const nativeDialogCalls = [];
+  const nativeDialogLanguages = [];
   const admittedSettings = { language: initialLanguage };
   let mainWindow = null;
   let publicationOptions = null;
   let menuDependencies = null;
   let discloseEditorStartupFailure = null;
+  let readStopwatchStateForReadingTest = null;
   let focusedWindow;
   let menuOptions;
   const noop = () => undefined;
@@ -170,7 +172,7 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
     ['./menu_builder', {
       buildAppMenu: (language, options) => { menuLanguages.push(language); menuOptions = options; },
       initializeDefaultMainTranslations: noop,
-      getDialogTexts: () => nativeDialogTexts,
+      getDialogTexts: (language) => { nativeDialogLanguages.push(language); return nativeDialogTexts; },
       resolveDialogText: require('../../../electron/menu_builder').resolveDialogText,
     }],
     ['./native_failure_disclosure', require('../../../electron/native_failure_disclosure')],
@@ -208,11 +210,14 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
     }],
     ['./reading_test_pool', { synchronizeBundledPoolContent: () => ({ ok: true }) }],
     ['./reading_test_session', {
-      createController: () => readingTestController || ({
-        isInteractionLocked: () => false,
-        handleFlotanteCommand: () => false,
-        registerIpc: noop,
-      }),
+      createController({ getCronoState }) {
+        readStopwatchStateForReadingTest = getCronoState;
+        return readingTestController || {
+          isInteractionLocked: () => false,
+          handleFlotanteCommand: () => false,
+          registerIpc: noop,
+        };
+      },
     }],
     ['./spellcheck', {
       createController: () => ({
@@ -296,10 +301,12 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
     errors,
     menuLanguages,
     nativeDialogCalls,
+    nativeDialogLanguages,
     menuDependencies,
     getMenuOptions: () => menuOptions,
     setFocusedWindow: (window) => { focusedWindow = window; },
     discloseEditorStartupFailure,
+    readStopwatchStateForReadingTest,
     setAdmittedLanguage: (language) => { admittedSettings.language = language; },
     getMainWindow: () => (windowDriver ? windowDriver.getMainWindow() : mainWindow),
     makePayload: (expression) => vm.runInContext(expression, context),
@@ -475,6 +482,20 @@ test('ordinary floating open uses default placement and reuses the existing wind
   }
 });
 
+test('secondary-window IPC identifies the startup guard without attempting a window action', async () => {
+  const harness = createMainDecoratorHarness({
+    decorateSpellcheck: (settings) => settings,
+    getSnapshotTagPreferences: () => ({}),
+  });
+  for (const channel of ['open-editor', 'text-time-calculator-open', 'flotante-open', 'flotante-close']) {
+    const result = await harness.handlers.get(channel)();
+    assert.equal(result.ok, false, channel);
+    assert.equal(result.code, 'BLOCKED', channel);
+    assert.equal(result.reason, 'pre_ready', channel);
+  }
+  assert.deepEqual(harness.errors, []);
+});
+
 test('available-language IPC projects selectable graph search metadata', async () => {
   const graphApi = require('../../../public/js/lib/language_resource_graph');
   const catalog = require('../../../i18n/languages.json');
@@ -570,7 +591,7 @@ test('first-run startup remains resolved if hiding the chooser fails', () => {
   assert.ok(harness.warnings.some(([message]) => message.includes('chooser hide failed')));
 });
 
-test('main IPC delegates stopwatch edits and broadcasts the same authoritative state', () => {
+test('main IPC delegates stopwatch edits and broadcasts the authoritative state', () => {
   const harness = createMainDecoratorHarness({
     decorateSpellcheck: (settings) => settings,
     getSnapshotTagPreferences: () => ({}),
@@ -580,11 +601,11 @@ test('main IPC delegates stopwatch edits and broadcasts the same authoritative s
   harness.listeners.get('startup:splash-removed')(event);
 
   assert.equal(harness.handlers.get('crono-set-elapsed')(event, 3500).status, 'accepted');
-  const state = harness.handlers.get('crono-get-state')(event);
-  assert.deepEqual(state, { elapsed: 3000, running: false, display: '00:00:03' });
+  const state = { elapsed: 3000, running: false, display: '00:00:03' };
   assert.deepEqual(harness.sentEvents.filter(([channel]) => channel === 'crono-state'), [
     ['crono-state', state],
   ]);
+  assert.deepEqual(harness.readStopwatchStateForReadingTest(), state);
 });
 
 test('main rejects blocked or running stopwatch edits without publishing a refresh', (t) => {
@@ -610,7 +631,7 @@ test('main rejects blocked or running stopwatch edits without publishing a refre
   harness.listeners.get('crono-toggle')(event);
   const runningEvents = harness.sentEvents.filter(([channel]) => channel === 'crono-state').length;
   assert.equal(edit(event, 3500).status, 'rejected');
-  assert.equal(harness.handlers.get('crono-get-state')(event).running, true);
+  assert.equal(harness.readStopwatchStateForReadingTest().running, true);
   assert.equal(harness.sentEvents.filter(([channel]) => channel === 'crono-state').length, runningEvents);
   harness.listeners.get('crono-toggle')(event);
 });
@@ -636,7 +657,7 @@ test('main reports an indeterminate edit if publication throws after the state c
   failFormatting = true;
   assert.equal(harness.handlers.get('crono-set-elapsed')(event, 3500).status, 'indeterminate');
   failFormatting = false;
-  assert.equal(harness.handlers.get('crono-get-state')(event).elapsed, 3000);
+  assert.equal(harness.readStopwatchStateForReadingTest().elapsed, 3000);
 });
 
 test('unsupported floating set commands preserve the elapsed time set through main IPC', () => {
@@ -648,12 +669,12 @@ test('unsupported floating set commands preserve the elapsed time set through ma
   harness.listeners.get('startup:renderer-core-ready')(event);
   harness.listeners.get('startup:splash-removed')(event);
   harness.handlers.get('crono-set-elapsed')(event, 3500);
-  const before = harness.handlers.get('crono-get-state')(event);
+  const before = harness.readStopwatchStateForReadingTest();
   const broadcastsBefore = harness.sentEvents.filter(([channel]) => channel === 'crono-state').length;
 
   for (const value of [12000, 'invalid', undefined]) {
     harness.listeners.get('flotante-command')(event, { cmd: 'set', value });
-    assert.deepEqual(harness.handlers.get('crono-get-state')(event), before);
+    assert.deepEqual(harness.readStopwatchStateForReadingTest(), before);
   }
   assert.equal(harness.sentEvents.filter(([channel]) => channel === 'crono-state').length, broadcastsBefore);
   assert.equal(harness.warnings.filter(([message]) => message.includes('unknown cmd')).length, 3);
@@ -682,13 +703,13 @@ test('unsupported floating set commands cannot alter active Reading Test or stop
   harness.listeners.get('startup:renderer-core-ready')(event);
   harness.listeners.get('startup:splash-removed')(event);
   harness.handlers.get('crono-set-elapsed')(event, 3500);
-  const before = harness.handlers.get('crono-get-state')(event);
+  const before = harness.readStopwatchStateForReadingTest();
 
   state.active = true;
   for (const stage of ['arming', 'running']) {
     state.stage = stage;
     harness.listeners.get('flotante-command')(event, { cmd: 'set', value: 'invalid' });
-    assert.deepEqual(harness.handlers.get('crono-get-state')(event), before);
+    assert.deepEqual(harness.readStopwatchStateForReadingTest(), before);
     assert.equal(state.stage, stage);
     assert.equal(state.active, true);
   }
@@ -860,11 +881,44 @@ test('renderer i18n failure discloses on its source window before closing it', (
   const mainWindow = harness.getMainWindow();
   let dialogCountAtClose = -1;
   mainWindow.close = () => { dialogCountAtClose = harness.nativeDialogCalls.length; };
-  harness.listeners.get('renderer-i18n-failed')({ sender: mainWindow.webContents }, { kind: 'transition-restoration' });
+  harness.listeners.get('renderer-terminal-failed')({ sender: mainWindow.webContents }, { kind: 'transition-restoration' });
   assert.equal(dialogCountAtClose, 1);
   assert.equal(harness.nativeDialogCalls[0][0], mainWindow);
   assert.equal(harness.nativeDialogCalls[0][1].title, '');
   assert.equal(harness.nativeDialogCalls[0][1].message, 'Failure');
+  assert.deepEqual(harness.nativeDialogLanguages, ['en']);
+});
+
+test('renderer terminal failures request closure when selected-language acquisition fails', () => {
+  for (const kind of ['transition-restoration', 'notify-bootstrap']) {
+    const questions = { webContents: {}, isDestroyed: () => false, closeCalls: 0, close() { this.closeCalls += 1; } };
+    const harness = createMainDecoratorHarness({
+      decorateSpellcheck: (settings) => settings,
+      getSnapshotTagPreferences: () => ({}),
+      additionalWindows: [questions],
+      readingTestController: {
+        getSettingsWindows: () => ({ readingTestQuestionsWin: questions }),
+        registerIpc() {},
+        isInteractionLocked: () => false,
+      },
+      nativeDialogTexts: { interface_problem_title: 'Problem', ok: 'OK' },
+    });
+    const source = kind === 'notify-bootstrap' ? questions : harness.getMainWindow();
+    if (source !== questions) source.close = () => { source.closeCalls = (source.closeCalls || 0) + 1; };
+    harness.setAdmittedLanguage('');
+
+    assert.doesNotThrow(() => {
+      harness.listeners.get('renderer-terminal-failed')({ sender: source.webContents }, { kind });
+    });
+    assert.equal(source.closeCalls, 1);
+    assert.deepEqual(harness.nativeDialogCalls, []);
+    assert.deepEqual(harness.nativeDialogLanguages, []);
+    const context = kind === 'notify-bootstrap' ? 'Reading-test questions Notify failure' : 'Renderer i18n failure';
+    assert.ok(harness.errors.some(([message, error]) =>
+      message === `${context} native dialog translations unavailable:`
+      && error.message === 'Selected language is unavailable after settings initialization'));
+    assert.ok(harness.errors.some(([message]) => message === `${context} native dialog copy unavailable.`));
+  }
 });
 
 for (const settlementFails of [false, true]) {
@@ -904,7 +958,7 @@ for (const settlementFails of [false, true]) {
     assert.ok(harness.sentEvents.some(([channel]) => channel === 'startup:ready'));
     harness.listeners.get('startup:splash-removed')(sender);
     const derived = processing.begin({ source: 'test', action: 'derived' });
-    harness.listeners.get('renderer-i18n-failed')(sender, { kind: 'transition-restoration' });
+    harness.listeners.get('renderer-terminal-failed')(sender, { kind: 'transition-restoration' });
     await new Promise((resolve) => setImmediate(resolve));
     assert.equal(harness.nativeDialogCalls.length, 1);
     assert.equal(main.isDestroyed(), false);
@@ -938,11 +992,11 @@ test('renderer i18n failure still closes its source when dialog copy is unavaila
   const mainWindow = harness.getMainWindow();
   let closed = false;
   mainWindow.close = () => { closed = true; };
-  harness.listeners.get('renderer-i18n-failed')({ sender: mainWindow.webContents }, { kind: 'transition-restoration' });
+  harness.listeners.get('renderer-terminal-failed')({ sender: mainWindow.webContents }, { kind: 'transition-restoration' });
   assert.equal(harness.nativeDialogCalls.length, 0);
   assert.equal(closed, true);
   assert.ok(harness.errors.some(([message]) => message === 'Renderer i18n failure native dialog copy unavailable.'));
-  assert.ok(harness.errors.some(([message]) => message === 'Renderer i18n failure closing affected window:'));
+  assert.ok(harness.errors.some(([message]) => message === 'Renderer i18n failure requesting native close:'));
 });
 
 test('reading-test init listener failure accepts only owned result or questions senders', () => {
@@ -956,7 +1010,7 @@ test('reading-test init listener failure accepts only owned result or questions 
     readingTestController: { getSettingsWindows: () => ({ readingTestResultWin: result, readingTestQuestionsWin: questions }), registerIpc() {}, isInteractionLocked: () => false },
     nativeDialogTexts: { interface_problem_title: 'Problem', reading_test_init_listener_failure_message: 'Reading test data unavailable', ok: 'OK' },
   });
-  const report = harness.listeners.get('renderer-i18n-failed');
+  const report = harness.listeners.get('renderer-terminal-failed');
   report({ sender: unrelated.webContents }, { kind: 'init-listener' });
   assert.equal(unrelated.closeCalls, 0);
   assert.equal(harness.nativeDialogCalls.length, 0);
@@ -965,6 +1019,28 @@ test('reading-test init listener failure accepts only owned result or questions 
     assert.equal(win.closeCalls, 1);
     assert.equal(harness.nativeDialogCalls.at(-1)[1].message, 'Reading test data unavailable');
   }
+});
+
+test('Questions Notify bootstrap failure uses its own disclosure and accepts only the Questions sender', () => {
+  const makeWindow = () => ({ webContents: {}, isDestroyed: () => false, closeCalls: 0, close() { this.closeCalls += 1; } });
+  const result = makeWindow();
+  const questions = makeWindow();
+  const unrelated = makeWindow();
+  const harness = createMainDecoratorHarness({
+    decorateSpellcheck: (settings) => settings,
+    getSnapshotTagPreferences: () => ({}),
+    additionalWindows: [result, questions, unrelated],
+    readingTestController: { getSettingsWindows: () => ({ readingTestResultWin: result, readingTestQuestionsWin: questions }), registerIpc() {}, isInteractionLocked: () => false },
+    nativeDialogTexts: { interface_problem_title: 'Problem', reading_test_questions_notify_failure_message: 'Questions notification service unavailable', ok: 'OK' },
+  });
+  const report = harness.listeners.get('renderer-terminal-failed');
+  for (const win of [result, unrelated]) report({ sender: win.webContents }, { kind: 'notify-bootstrap' });
+  assert.equal(harness.nativeDialogCalls.length, 0);
+  assert.equal(result.closeCalls, 0);
+  assert.equal(unrelated.closeCalls, 0);
+  report({ sender: questions.webContents }, { kind: 'notify-bootstrap' });
+  assert.equal(questions.closeCalls, 1);
+  assert.equal(harness.nativeDialogCalls.at(-1)[1].message, 'Questions notification service unavailable');
 });
 
 test('failed development shortcut registration is reported without blocking startup', () => {
@@ -1123,18 +1199,70 @@ test('main startup terminates an initial main-document failure without special p
   assert.match(termination, /app\.quit\(\)/);
 });
 
-test('initial main-renderer i18n failure uses managed startup termination before READY', () => {
-  const rendererI18nFailure = sourceSection(
-    'function closeRendererAfterI18nFailure(event, payload)',
-    'function resolveLanguage(reason)'
-  );
+test('initial main-renderer i18n causes disclose through the startup owner and quit before READY', () => {
+  for (const kind of ['i18n-api', 'i18n-initialization']) {
+    let quits = 0;
+    const harness = createMainDecoratorHarness({
+      decorateSpellcheck: (settings) => settings,
+      getSnapshotTagPreferences: () => ({}),
+      onQuit: () => { quits += 1; },
+      nativeDialogTexts: {
+        application_problem_title: 'Startup problem',
+        startup_renderer_i18n_failure_message: 'Language setup failed',
+        ok: 'OK',
+      },
+    });
+    const mainWindow = harness.getMainWindow();
+    const sender = { sender: mainWindow.webContents };
+    const report = harness.listeners.get('startup:renderer-failed');
+    report({ sender: {} }, { kind });
+    assert.equal(quits, 0);
+    report(sender, { kind });
+    harness.listeners.get('startup:renderer-core-ready')(sender);
+    assert.equal(quits, 1);
+    assert.equal(harness.sentEvents.some(([channel]) => channel === 'startup:ready'), false);
+    assert.equal(harness.nativeDialogCalls[0][0], mainWindow);
+    assert.equal(harness.nativeDialogCalls[0][1].message, 'Language setup failed');
+    assert.ok(harness.errors.some(([, error]) => String(error).includes(kind)));
+  }
+});
 
-  assert.match(rendererI18nFailure, /sourceWindow === mainWin/);
-  assert.match(rendererI18nFailure, /failureKind === 'startup'/);
-  assert.match(rendererI18nFailure, /failureKind === 'startup-api'/);
-  assert.match(rendererI18nFailure, /mainReadyState === 'PRE_READY'/);
-  assert.match(rendererI18nFailure, /terminateAfterRequiredStartupFailure/);
-  assert.match(rendererI18nFailure, /startup_renderer_i18n_failure_message/);
+test('Main rejects initial i18n reports after core READY and keeps the handshake allowance', () => {
+  let quits = 0;
+  const harness = createMainDecoratorHarness({
+    decorateSpellcheck: (settings) => settings,
+    getSnapshotTagPreferences: () => ({}),
+    onQuit: () => { quits += 1; },
+  });
+  const sender = { sender: harness.getMainWindow().webContents };
+  harness.listeners.get('startup:renderer-core-ready')(sender);
+  const report = harness.listeners.get('startup:renderer-failed');
+  report(sender, { kind: 'i18n-initialization' });
+  report(sender, { kind: 'i18n-api' });
+  assert.equal(quits, 0);
+  report(sender, { kind: 'splash-removal' });
+  assert.equal(quits, 1);
+});
+
+test('current-text terminal reports request native Main close without another disclosure', () => {
+  const auxiliary = { webContents: {}, isDestroyed: () => false, close() { assert.fail('unrelated window closed'); } };
+  const harness = createMainDecoratorHarness({
+    decorateSpellcheck: (settings) => settings,
+    getSnapshotTagPreferences: () => ({}),
+    additionalWindows: [auxiliary],
+    nativeDialogTexts: { interface_problem_title: 'Problem', ok: 'OK' },
+  });
+  const mainWindow = harness.getMainWindow();
+  let closes = 0;
+  mainWindow.close = () => { closes += 1; };
+  const report = harness.listeners.get('renderer-terminal-failed');
+  report({ sender: auxiliary.webContents }, { kind: 'current-text-presentation' });
+  report({ sender: mainWindow.webContents }, { kind: 'unknown' });
+  report({ sender: mainWindow.webContents }, { kind: 'startup-api' });
+  assert.equal(closes, 0);
+  report({ sender: mainWindow.webContents }, { kind: 'current-text-presentation' });
+  assert.equal(closes, 1);
+  assert.deepEqual(harness.nativeDialogCalls, []);
 });
 
 test('renderer settings decoration isolates spellcheck availability without weakening required snapshot-tag delivery', () => {

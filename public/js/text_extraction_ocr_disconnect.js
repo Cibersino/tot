@@ -67,12 +67,13 @@
     }
     const result = await ocrConnectionFlow.runDisconnectFlow(disconnect);
     if (result && result.code === 'ocr_operation_in_progress') {
-      if (!(deps && deps.isTerminationAttempt())) window.Notify.alert('renderer.text_extraction.alerts.ocr.operation_in_progress');
+      if (!deps.isTerminationAttempt()) window.Notify.toast('renderer.text_extraction.alerts.ocr.operation_in_progress', { duration: 'long' });
     }
   }
 
   async function disconnect() {
     const failureAlertKey = 'renderer.text_extraction.alerts.ocr.disconnect_failed';
+    const unknownAlertKey = 'renderer.text_extraction.alerts.ocr.disconnect_outcome_unknown';
 
     let disconnectTextExtractionOcr = null;
     try {
@@ -96,13 +97,13 @@
       });
     } catch (error) {
       log.error('Error invoking disconnectTextExtractionOcr:', error);
-      if (!(deps && deps.isTerminationAttempt())) window.Notify.alert(failureAlertKey);
+      if (!deps.isTerminationAttempt()) window.Notify.alert(unknownAlertKey);
       return;
     }
 
-    if (!result || typeof result !== 'object') {
+    if (!result || typeof result.ok !== 'boolean') {
       log.error('disconnectTextExtractionOcr returned invalid result:', result);
-      if (!(deps && deps.isTerminationAttempt())) window.Notify.alert(failureAlertKey);
+      if (!deps.isTerminationAttempt()) window.Notify.alert(unknownAlertKey);
       return;
     }
 
@@ -119,9 +120,14 @@
       log.warn('disconnectTextExtractionOcr returned invalid alertKey; using fallback alert key:', result);
     }
 
-    if (!(deps && deps.isTerminationAttempt())) window.Notify.alert(alertKey || (result.ok === true
-      ? 'renderer.text_extraction.alerts.ocr.disconnect_success'
-      : failureAlertKey));
+    if (deps.isTerminationAttempt()) return;
+    if (result.ok) {
+      window.Notify.toast(alertKey || 'renderer.text_extraction.alerts.ocr.disconnect_success', { duration: 'long' });
+    } else if (result.code === 'not_connected') {
+      window.Notify.toast(alertKey || 'renderer.text_extraction.alerts.ocr.disconnect_not_connected', { duration: 'long' });
+    } else {
+      window.Notify.alert(alertKey || unknownAlertKey);
+    }
   }
 
   // =============================================================================

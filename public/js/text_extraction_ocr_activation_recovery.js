@@ -102,9 +102,6 @@
     if (code === 'ocr_operation_in_progress') {
       return 'renderer.text_extraction.alerts.ocr.operation_in_progress';
     }
-    if (safeResult.ok === true) {
-      return 'renderer.text_extraction.alerts.ocr.activation_success';
-    }
     if (code === 'credentials_missing') {
       return 'renderer.text_extraction.alerts.ocr.setup_missing_credentials';
     }
@@ -181,7 +178,11 @@
       return { preparation, handled: true };
     }
 
-    window.Notify.alert(mapRecoveryActivationAlertKey(activationResult));
+    try {
+      window.Notify.toast('renderer.text_extraction.alerts.ocr.activation_success', { duration: 'long' });
+    } catch (error) {
+      log.error('OCR recovery success notice failed:', error);
+    }
 
     const retriedPreparationRun = await retryPrepare();
     if (retriedPreparationRun && retriedPreparationRun.stale === true) {

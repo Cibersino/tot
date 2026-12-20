@@ -45,15 +45,27 @@
     const headingEl = document.getElementById('presetHeading');
     const formEl = document.getElementById('presetForm');
     const nameEl = document.getElementById('presetName');
+    const nameErrorEl = document.getElementById('presetNameError');
     const wpmEl = document.getElementById('presetWpm');
+    const wpmErrorEl = document.getElementById('presetWpmError');
+    const wpmAdjustmentEl = document.getElementById('presetWpmAdjustment');
     const descEl = document.getElementById('presetDesc');
     const btnSave = document.getElementById('btnSave');
     const btnCancel = document.getElementById('btnCancel');
     const charCountEl = document.getElementById('charCount');
     const hintEl = document.querySelector('.hint');
 
-    if (!headingEl || !formEl || !nameEl || !wpmEl || !descEl || !btnSave || !btnCancel || !charCountEl) {
+    if (!headingEl || !formEl || !nameEl || !nameErrorEl || !wpmEl || !wpmErrorEl || !wpmAdjustmentEl
+      || !descEl || !btnSave || !btnCancel || !charCountEl) {
       log.error('BOOTSTRAP: required preset modal DOM unavailable; initialization cannot continue.');
+      if (typeof window.close === 'function') window.close();
+      return;
+    }
+
+    // Do not expose the form if a required notification dependency failed to establish.
+    setPresetFormInteractionLocked(true);
+    if (!window.Notify || typeof window.Notify.alert !== 'function') {
+      log.error('BOOTSTRAP: required Notify.alert unavailable; closing preset modal.');
       if (typeof window.close === 'function') window.close();
       return;
     }
@@ -81,6 +93,7 @@
     // =============================================================================
     let mode = 'new';
     let originalName = null;
+    let readingTestMeasuredWpm = null;
     let idiomaActual = DEFAULT_LANG;
     let presetTranslationsEstablished = false;
     let presetInitialPayloadPresentationEstablished = false;
@@ -98,7 +111,7 @@
       resolveUserTextDirection,
     } = window.RendererI18n || {};
     if (!transitionRendererTranslations || !tRenderer || !msgRenderer || !resolveUserTextDirection) {
-      reportTerminalPresetI18nFailure('startup-api');
+      reportTerminalPresetFailure('startup-api');
       throw new Error('[preset_modal] RendererI18n unavailable; cannot continue');
     }
     const tr = (path) => tRenderer(path);
@@ -146,6 +159,9 @@
       if (hintEl) hintEl.textContent = tr('renderer.presets.preset_modal.hint');
       if (btnSave) btnSave.textContent = tr('renderer.presets.preset_modal.save');
       if (btnCancel) btnCancel.textContent = tr('renderer.presets.preset_modal.cancel');
+      if (!nameErrorEl.hidden) nameErrorEl.textContent = tr('renderer.presets.alerts.name_empty');
+      if (!wpmErrorEl.hidden) wpmErrorEl.textContent = formatWpmValidationMessage();
+      renderWpmAdjustment();
     }
 
     async function applyPresetLanguagePresentation() {
@@ -222,22 +238,22 @@
         return;
       }
       log.error('Preset modal i18n failure requires window closure:', error);
-      reportTerminalPresetI18nFailure(startup ? 'startup' : 'transition-restoration');
+      reportTerminalPresetFailure(startup ? 'startup' : 'transition-restoration');
     }
 
-    function reportTerminalPresetI18nFailure(kind) {
+    function reportTerminalPresetFailure(kind) {
       if (presetI18nTerminal) return;
       presetI18nTerminal = true;
       setPresetFormInteractionLocked(true);
-      if (typeof presetApi.reportRendererI18nFailure !== 'function') {
-        log.warn('presetAPI.reportRendererI18nFailure unavailable (ignored); closing failed renderer locally.');
+      if (typeof presetApi.reportRendererTerminalFailure !== 'function') {
+        log.warn('presetAPI.reportRendererTerminalFailure unavailable (ignored); closing failed renderer locally.');
         if (typeof window.close === 'function') window.close();
         return;
       }
       try {
-        presetApi.reportRendererI18nFailure({ kind });
+        presetApi.reportRendererTerminalFailure({ kind });
       } catch (error) {
-        log.warn('presetAPI.reportRendererI18nFailure failed (ignored); closing failed renderer locally:', error);
+        log.warn('presetAPI.reportRendererTerminalFailure failed (ignored); closing failed renderer locally:', error);
         if (typeof window.close === 'function') window.close();
       }
     }
@@ -247,6 +263,9 @@
     // =============================================================================
 
     function applyIncomingPresetPayload(payload) {
+      setFieldError(nameEl, nameErrorEl, '');
+      setFieldError(wpmEl, wpmErrorEl, '');
+      readingTestMeasuredWpm = null;
       if (payload.mode === 'edit') {
         mode = 'edit';
         originalName = payload.preset.name;
@@ -261,42 +280,53 @@
       if (typeof payload.wpm === 'number') {
         wpmEl.value = Math.round(payload.wpm);
         if (!nameEl.value.trim()) nameEl.value = `${Math.round(payload.wpm)}wpm`;
+        if (isValidWpm(payload.wpm) && Number.isInteger(payload.readingTestMeasuredWpm)
+          && payload.readingTestMeasuredWpm >= 0 && payload.readingTestMeasuredWpm !== Math.round(payload.wpm)) {
+          readingTestMeasuredWpm = payload.readingTestMeasuredWpm;
+        }
       }
     }
 
+    function renderWpmAdjustment() {
+      const adjusted = readingTestMeasuredWpm !== null;
+      wpmAdjustmentEl.textContent = adjusted
+        ? mr('renderer.presets.preset_modal.reading_test_adjustment', {
+          measuredWpm: readingTestMeasuredWpm,
+          presetWpm: wpmEl.value,
+        })
+        : '';
+      wpmAdjustmentEl.hidden = !adjusted;
+    }
+
     async function savePreset(preset) {
-      if (mode === 'edit') {
-        const res = await presetApi.editPreset(originalName, preset);
-        if (res && res.ok) {
-          window.close();
-          return;
-        }
-        if (res && res.code === 'CANCELLED') return;
-        window.Notify.alert('renderer.presets.alerts.edit_error');
-        log.error('Preset modal editPreset response failed:', res);
+      const editing = mode === 'edit';
+      let result;
+      try {
+        result = editing ? await presetApi.editPreset(originalName, preset) : await presetApi.createPreset(preset);
+      } catch (error) {
+        log.error('Preset modal save request failed:', error);
+        window.Notify.alert('renderer.presets.alerts.process_error');
         return;
       }
-
-      const res = await presetApi.createPreset(preset);
-      if (res && res.ok) {
+      if (result?.ok === true) {
         window.close();
         return;
       }
-      window.Notify.alert('renderer.presets.alerts.create_error');
-      log.error('Preset modal createPreset response failed:', res);
+      if (result?.code === 'CANCELLED') return;
+      log.error('Preset modal save response failed:', editing ? 'edit' : 'create', result);
+      const failureKey = result?.code === 'PRESET_CONTEXT_CHANGED' ? 'renderer.presets.alerts.save_context_changed'
+        : (editing ? 'renderer.presets.alerts.edit_error' : 'renderer.presets.alerts.create_error');
+      window.Notify.alert(failureKey);
     }
 
     // =============================================================================
     // Bridge listener registration and initialization
     // =============================================================================
 
-    // Bootstrap HTML is only a temporary visual shell. Keep user interaction and persistence locked until an authoritative preset payload has been presented through successfully established renderer translations.
-    setPresetFormInteractionLocked(true);
-
     function registerPresetSettingsChanged() {
       if (typeof presetApi.onSettingsChanged !== 'function') {
         log.error('BOOTSTRAP: presetAPI.onSettingsChanged unavailable; closing modal before normal interaction.');
-        reportTerminalPresetI18nFailure('settings-listener');
+        reportTerminalPresetFailure('settings-listener');
         return false;
       }
       try {
@@ -311,7 +341,7 @@
         return true;
       } catch (error) {
         log.error('BOOTSTRAP: presetAPI.onSettingsChanged registration failed; closing modal before normal interaction:', error);
-        reportTerminalPresetI18nFailure('settings-listener');
+        reportTerminalPresetFailure('settings-listener');
         return false;
       }
     }
@@ -355,7 +385,7 @@
                 establishInitialPresetPayloadPresentation();
               } catch (error) {
                 log.error('Preset modal required language presentation failed:', error);
-                reportTerminalPresetI18nFailure('semantic-application');
+                reportTerminalPresetFailure('semantic-application');
                 return;
               }
             }
@@ -390,21 +420,31 @@
     // =============================================================================
     // Input validation / preset builder
     // =============================================================================
+    function setFieldError(input, messageEl, message) {
+      messageEl.textContent = message;
+      messageEl.hidden = !message;
+      if (message) input.setAttribute('aria-invalid', 'true');
+      else input.removeAttribute('aria-invalid');
+    }
+
+    function isValidWpm(wpm) {
+      return Number.isFinite(wpm) && wpm >= WPM_MIN && wpm <= WPM_MAX;
+    }
+
+    function formatWpmValidationMessage() {
+      return mr('renderer.presets.alerts.wpm_invalid', { min: WPM_MIN, max: WPM_MAX });
+    }
+
     function buildPresetFromInputs() {
       const name = (nameEl.value || '').trim();
       const wpm = Number(wpmEl.value);
       const desc = (descEl.value || '').trim();
 
-      if (!name) {
-        window.Notify.alert('renderer.presets.alerts.name_empty');
-        return null;
-      }
-
-      if (!Number.isFinite(wpm) || wpm < WPM_MIN || wpm > WPM_MAX) {
-        window.Notify.alert('renderer.presets.alerts.wpm_invalid', {
-          min: WPM_MIN,
-          max: WPM_MAX
-        });
+      const validWpm = isValidWpm(wpm);
+      setFieldError(nameEl, nameErrorEl, name ? '' : tr('renderer.presets.alerts.name_empty'));
+      setFieldError(wpmEl, wpmErrorEl, validWpm ? '' : formatWpmValidationMessage());
+      if (!name || !validWpm) {
+        (name ? wpmEl : nameEl).focus();
         return null;
       }
 
@@ -428,6 +468,7 @@
       if (nameEl.value.length >= nameMaxLength) {
         nameEl.value = nameEl.value.substring(0, nameMaxLength);
       }
+      if (!nameErrorEl.hidden && nameEl.value.trim()) setFieldError(nameEl, nameErrorEl, '');
     });
 
     formEl.addEventListener('submit', async (event) => {
@@ -436,12 +477,7 @@
       const preset = buildPresetFromInputs();
       if (!preset) return;
 
-      try {
-        await savePreset(preset);
-      } catch (error) {
-        window.Notify.alert('renderer.presets.alerts.process_error');
-        log.error('Preset modal save action failed:', error);
-      }
+      await savePreset(preset);
     });
 
     btnCancel.addEventListener('click', () => {
@@ -450,12 +486,19 @@
 
     wpmEl.addEventListener('input', () => {
       if (presetI18nTerminal) return;
-      if (!nameEl.value.trim()) {
-        const val = Number(wpmEl.value);
-        if (Number.isFinite(val) && val > 0) {
-          nameEl.value = `${val}wpm`;
-        }
+      if (readingTestMeasuredWpm !== null) {
+        readingTestMeasuredWpm = null;
+        renderWpmAdjustment();
       }
+      if (!wpmErrorEl.hidden && isValidWpm(Number(wpmEl.value))) setFieldError(wpmEl, wpmErrorEl, '');
+    });
+
+    wpmEl.addEventListener('change', () => {
+      if (presetI18nTerminal || nameEl.value.trim()) return;
+      const wpm = Number(wpmEl.value);
+      if (!isValidWpm(wpm)) return;
+      nameEl.value = `${Math.round(wpm)}wpm`;
+      if (!nameErrorEl.hidden) setFieldError(nameEl, nameErrorEl, '');
     });
 
   });

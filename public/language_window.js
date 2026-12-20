@@ -56,6 +56,8 @@ const statusNodes = Object.freeze({
   noMatches: document.getElementById('languageStatusNoMatches'),
   applying: document.getElementById('languageStatusApplying'),
   selectionError: document.getElementById('languageStatusSelectionError'),
+  selectionUnconfirmed: document.getElementById('languageStatusSelectionUnconfirmed'),
+  closeError: document.getElementById('languageStatusCloseError'),
 });
 
 if (!langFilter || !langList) {
@@ -74,6 +76,8 @@ const STATUS_IDS = Object.freeze({
   NO_MATCHES: 'noMatches',
   APPLYING: 'applying',
   SELECTION_ERROR: 'selectionError',
+  SELECTION_UNCONFIRMED: 'selectionUnconfirmed',
+  CLOSE_ERROR: 'closeError',
 });
 
 let languages = [];
@@ -208,17 +212,32 @@ const selectLanguage = async (lang) => {
   }
 
   setBusy(true, STATUS_IDS.APPLYING);
+  let result;
   try {
-    const result = await window.languageAPI.setLanguage(lang);
-    if (result && result.ok === true) window.close();
-    else {
-      setBusy(false);
-      setStatus(STATUS_IDS.SELECTION_ERROR, true);
-    }
+    result = await window.languageAPI.setLanguage(lang);
   } catch (error) {
-    log.error('Language selection request or window close failed:', error);
+    log.error('Language selection could not be confirmed:', error);
     setBusy(false);
-    setStatus(STATUS_IDS.SELECTION_ERROR, true);
+    setStatus(STATUS_IDS.SELECTION_UNCONFIRMED, true);
+    return;
+  }
+
+  if (!result || result.ok !== true) {
+    setBusy(false);
+    setStatus(result && result.ok === false ? STATUS_IDS.SELECTION_ERROR : STATUS_IDS.SELECTION_UNCONFIRMED, true);
+    return;
+  }
+
+  try {
+    window.close();
+  } catch (error) {
+    log.error('Language selected but chooser close failed:', error);
+    selectedLanguageId = lang;
+    for (const item of getItems()) {
+      item.setAttribute('aria-selected', item.dataset.languageId === selectedLanguageId ? 'true' : 'false');
+    }
+    setBusy(false);
+    setStatus(STATUS_IDS.CLOSE_ERROR, true);
   }
 };
 

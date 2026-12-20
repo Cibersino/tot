@@ -337,7 +337,7 @@ function requestCloseEditorWindow() {
 }
 
 async function ensureFlotanteWindowOpen() {
-  await createFlotanteWindow();
+  const openedWindow = await createFlotanteWindow();
 
   try {
     broadcastCronoState();
@@ -349,7 +349,7 @@ async function ensureFlotanteWindowOpen() {
   }
 
   if (stopwatch.isRunning()) stopwatch.ensureInterval();
-  return flotanteWin;
+  return openedWindow === flotanteWin && isAliveWindow(openedWindow) ? openedWindow : null;
 }
 
 function requestCloseFlotanteWindow() {
@@ -358,12 +358,12 @@ function requestCloseFlotanteWindow() {
   }
 }
 
-function showFlotanteInitialDocumentFailureDisclosure() {
+function showFlotanteInitialDocumentFailureDisclosure(window) {
   showNativeFailureDisclosure({
     log,
     titleKey: 'window_problem_title',
     messageKey: 'floating_stopwatch_initial_document_failure_message',
-    getSourceWindow: () => flotanteWin,
+    sourceWindow: window,
     logContext: 'Floating Stopwatch initial document load',
   });
 }
@@ -1205,13 +1205,17 @@ function createTextTimeCalculatorWindow() {
 
     log.error('Text-time calculator initial document load failed:', error);
 
-    showNativeFailureDisclosure({
-      log,
-      titleKey: 'window_problem_title',
-      messageKey: 'text_time_calculator_initial_document_failure_message',
-      sourceWindow: createdTextTimeCalculatorWin,
-      logContext: 'Text-time calculator initial document load',
-    });
+    try {
+      showNativeFailureDisclosure({
+        log,
+        titleKey: 'window_problem_title',
+        messageKey: 'text_time_calculator_initial_document_failure_message',
+        sourceWindow: createdTextTimeCalculatorWin,
+        logContext: 'Text-time calculator initial document load',
+      });
+    } catch (disclosureError) {
+      log.error('Text-time calculator initial document failure disclosure failed:', disclosureError);
+    }
 
     try {
       if (isAliveWindow(createdTextTimeCalculatorWin)) {
@@ -1258,7 +1262,7 @@ function createPresetWindow(initialData) {
 
   presetWin = navigationProtection.createWindow(BrowserWindow, {
     width: 460,
-    height: 405,
+    height: 445,
     useContentSize: true,
     resizable: false,
     minimizable: false,
@@ -1502,7 +1506,8 @@ function handleRendererStartupFailure(event, payload) {
     return;
   }
 
-  const acceptedPreReady = (failureKind === 'required-initialization' || failureKind === 'renderer-core-ready')
+  const isI18nFailure = failureKind === 'i18n-initialization' || failureKind === 'i18n-api';
+  const acceptedPreReady = (isI18nFailure || failureKind === 'required-initialization' || failureKind === 'renderer-core-ready')
     && isPreReadyStartupAdmission();
   const acceptedBeforeSplashAcknowledgment = (
     failureKind === 'renderer-core-ready'
@@ -1522,8 +1527,8 @@ function handleRendererStartupFailure(event, payload) {
 
   terminateAfterRequiredStartupFailure({
     error: new Error(`Main renderer reported a required startup failure: ${failureKind || 'unknown'}.`),
-    logContext: 'Main renderer required startup',
-    messageKey: 'startup_registration_failure_message',
+    logContext: isI18nFailure ? 'Main renderer startup translation state' : 'Main renderer required startup',
+    messageKey: isI18nFailure ? 'startup_renderer_i18n_failure_message' : 'startup_registration_failure_message',
     sourceWindow,
   });
 }
@@ -1581,7 +1586,7 @@ function showEditorFindInitialDocumentFailureDisclosure(findWindow) {
   });
 }
 
-function closeRendererAfterI18nFailure(event, payload) {
+function handleRendererTerminalFailure(event, payload) {
   const sourceContents = event && event.sender;
   const sourceWindow = sourceContents && typeof BrowserWindow.fromWebContents === 'function'
     ? BrowserWindow.fromWebContents(sourceContents)
@@ -1589,12 +1594,12 @@ function closeRendererAfterI18nFailure(event, payload) {
   const failureKind = payload && typeof payload.kind === 'string' ? payload.kind : 'unknown';
 
   if (!sourceWindow || sourceWindow.isDestroyed()) {
-    log.error('Renderer i18n failure could not close its source window:', { failureKind });
+    log.error('Terminal renderer failure could not close its source window:', { failureKind });
     return;
   }
 
   if (sourceWindow === taskEditorWin) {
-    log.error('Task Editor must resolve terminal i18n state through its lifecycle owner:', { failureKind });
+    log.error('Task Editor must resolve terminal failure through its lifecycle owner:', { failureKind });
     return;
   }
 
@@ -1607,46 +1612,79 @@ function closeRendererAfterI18nFailure(event, payload) {
     }
   }
 
-  // The main renderer cannot enter READY until its required RendererI18n API, translation state, and translated semantics have been established.
-  // Initial Main renderer i18n failure belongs to the required startup owner.
-  if (sourceWindow === mainWin
-    && (failureKind === 'startup' || failureKind === 'startup-api')
-    && mainReadyState === 'PRE_READY') {
-    terminateAfterRequiredStartupFailure({
-      error: new Error('Main renderer reported a required startup translation-state failure.'),
-      logContext: 'Main renderer startup translation state',
-      messageKey: 'startup_renderer_i18n_failure_message',
-      sourceWindow,
-    });
-    return;
+  if (failureKind === 'notify-bootstrap') {
+    const windows = readingTestSessionController && readingTestSessionController.getSettingsWindows();
+    if (!windows || sourceWindow !== windows.readingTestQuestionsWin) {
+      log.warn('Reading-test questions Notify failure ignored for an unrelated window.');
+      return;
+    }
   }
 
-  const selectedLanguage = getSelectedLanguage();
-  const isSettingsListenerFailure = failureKind === 'settings-listener';
-  const messageKey = failureKind === 'init-listener'
-    ? 'reading_test_init_listener_failure_message'
-    : isSettingsListenerFailure
-    ? 'renderer_settings_listener_failure_message'
-    : 'renderer_i18n_failure_message';
-  showNativeFailureDisclosure({
-    log,
-    titleKey: 'interface_problem_title',
-    messageKey,
-    sourceWindow,
-    language: selectedLanguage,
-    logContext: failureKind === 'init-listener' ? 'Reading-test initialization failure' : 'Renderer i18n failure',
-  });
+  let logContext;
+  let messageKey;
+  switch (failureKind) {
+    case 'current-text-presentation':
+      if (sourceWindow !== mainWin) {
+        log.warn('Current-text presentation failure ignored for an unrelated window.');
+        return;
+      }
+      logContext = 'Current-text presentation failure';
+      break;
+    case 'notify-bootstrap':
+      logContext = 'Reading-test questions Notify failure';
+      messageKey = 'reading_test_questions_notify_failure_message';
+      break;
+    case 'init-listener':
+      logContext = 'Reading-test initialization failure';
+      messageKey = 'reading_test_init_listener_failure_message';
+      break;
+    case 'settings-listener':
+      logContext = 'Renderer settings listener failure';
+      messageKey = 'renderer_settings_listener_failure_message';
+      break;
+    case 'startup':
+    case 'startup-api':
+      if (sourceWindow === mainWin) {
+        log.warn('Initial Main translation failures must use the startup reporter (ignored).', { failureKind });
+        return;
+      }
+      // Auxiliary bootstrap uses the same native disclosure as a failed translation transition.
+      logContext = 'Renderer i18n failure';
+      messageKey = 'renderer_i18n_failure_message';
+      break;
+    case 'transition-restoration':
+    case 'semantic-application':
+      logContext = 'Renderer i18n failure';
+      messageKey = 'renderer_i18n_failure_message';
+      break;
+    case 'settings-bootstrap':
+      logContext = 'Renderer settings bootstrap failure';
+      messageKey = 'renderer_i18n_failure_message';
+      break;
+    default:
+      log.warn('Unknown terminal renderer failure ignored:', { failureKind });
+      return;
+  }
 
-  log.error(failureKind === 'init-listener'
-    ? 'Reading-test initialization failure closing affected window:'
-    : 'Renderer i18n failure closing affected window:', {
+  // Main Renderer attempts its current-text notice before reporting.
+  if (messageKey) {
+    showNativeFailureDisclosure({
+      log,
+      titleKey: 'interface_problem_title',
+      messageKey,
+      sourceWindow,
+      logContext,
+    });
+  }
+
+  log.error(`${logContext} requesting native close:`, {
     failureKind,
     isMainWindow: sourceWindow === mainWin,
   });
   try {
     sourceWindow.close();
   } catch (error) {
-    log.error('Renderer i18n failure window close failed:', error);
+    log.error(`${logContext} native close request failed:`, error);
   }
 }
 
@@ -1922,13 +1960,14 @@ async function createFlotanteWindow() {
   try {
     await win.loadFile(FLOTANTE_HTML);
   } catch (error) {
-    if (!winClosing && !win.isDestroyed()) {
-      log.error('Floating Stopwatch initial document load failed:', error);
-      const initialDocumentLoadError = new Error(FLOTANTE_INITIAL_DOCUMENT_LOAD_FAILED, { cause: error });
-      initialDocumentLoadError.code = FLOTANTE_INITIAL_DOCUMENT_LOAD_FAILED;
-      throw initialDocumentLoadError;
-    }
+    if (winClosing || win.isDestroyed()) return null;
+    log.error('Floating Stopwatch initial document load failed:', error);
+    const initialDocumentLoadError = new Error(FLOTANTE_INITIAL_DOCUMENT_LOAD_FAILED, { cause: error });
+    initialDocumentLoadError.code = FLOTANTE_INITIAL_DOCUMENT_LOAD_FAILED;
+    initialDocumentLoadError.window = win;
+    throw initialDocumentLoadError;
   }
+  if (winClosing || win.isDestroyed()) return null;
 
   // Attempt a final work-area snap after the load attempt.
   try {
@@ -1996,10 +2035,6 @@ ipcMain.handle('get-available-languages', async () => {
 });
 
 // Stopwatch (crono) IPC handlers
-ipcMain.handle('crono-get-state', () => {
-  return stopwatch.getState();
-});
-
 ipcMain.on('crono-toggle', () => {
   if (!guardMainUserAction('crono-toggle', 'crono-toggle ignored (pre-READY).')) return;
   try {
@@ -2028,39 +2063,49 @@ ipcMain.handle('crono-set-elapsed', (_ev, ms) => {
   }
 });
 
+function getWindowRequestDenial(actionId) {
+  if (guardMainUserAction(actionId, `${actionId} ignored (pre-READY).`)) return null;
+  return { ok: false, code: 'BLOCKED', reason: getMainInteractionBlockReason() };
+}
+
 // Floating Stopwatch: open/close + commands from the flotante UI
 ipcMain.handle('flotante-open', async () => {
-  if (!guardMainUserAction('flotante-open', 'flotante-open ignored (pre-READY).')) {
-    return { ok: false, error: 'not ready' };
-  }
+  const denial = getWindowRequestDenial('flotante-open');
+  if (denial) return denial;
   try {
-    await ensureFlotanteWindowOpen();
-    return { ok: true };
+    const openedWindow = await ensureFlotanteWindowOpen();
+    return openedWindow ? { ok: true } : { ok: false, code: 'SUPERSEDED' };
   } catch (error) {
     if (error && error.code === FLOTANTE_INITIAL_DOCUMENT_LOAD_FAILED) {
-      showFlotanteInitialDocumentFailureDisclosure();
+      if (error.window !== flotanteWin || !isAliveWindow(error.window)) {
+        return { ok: false, code: 'SUPERSEDED' };
+      }
       try {
-        requestCloseFlotanteWindow();
+        showFlotanteInitialDocumentFailureDisclosure(error.window);
+      } catch (disclosureError) {
+        log.error('Floating Stopwatch initial document failure disclosure failed:', disclosureError);
+      }
+      try {
+        if (isAliveWindow(error.window)) error.window.close();
       } catch (error) {
         log.error('Floating Stopwatch initial document load window close failed:', error);
       }
-      return { ok: false, error: error.code };
+      return { ok: false, code: 'TERMINAL_OWNER', cause: error.code };
     }
     log.error('Error processing flotante-open:', error);
-    return { ok: false, error: String(error) };
+    return { ok: false, code: 'OPEN_FAILED' };
   }
 });
 
 ipcMain.handle('flotante-close', () => {
-  if (!guardMainUserAction('flotante-close', 'flotante-close ignored (pre-READY).')) {
-    return { ok: false, error: 'not ready' };
-  }
+  const denial = getWindowRequestDenial('flotante-close');
+  if (denial) return denial;
   try {
     requestCloseFlotanteWindow();
     return { ok: true };
   } catch (error) {
     log.error('Error processing flotante-close:', error);
-    return { ok: false, error: String(error) };
+    return { ok: false, code: 'CLOSE_FAILED' };
   }
 });
 
@@ -2097,8 +2142,9 @@ ipcMain.on('flotante-command', (_ev, cmd) => {
 // Editor window: delegate opening or reuse; text_state.js owns current-text synchronization.
 ipcMain.handle('open-editor', () => {
   try {
+    const denial = getWindowRequestDenial('open-editor');
+    if (denial) return denial;
     return editorWindowLifecycleController.handleOpenEditor({
-      guardOpenEditor: () => guardMainUserAction('open-editor', 'open-editor ignored (pre-READY).'),
       editorWin,
       mainWin,
       createEditorWindow,
@@ -2107,7 +2153,7 @@ ipcMain.handle('open-editor', () => {
     });
   } catch (error) {
     log.error('Error processing open-editor:', error);
-    return { ok: false, error: String(error) };
+    return { ok: false, code: 'OPEN_FAILED' };
   }
 });
 
@@ -2142,26 +2188,25 @@ ipcMain.on('task-editor-terminal', (event, payload) => {
 });
 
 ipcMain.handle('text-time-calculator-open', (event) => {
-  if (!guardMainUserAction('text-time-calculator-open', 'text-time-calculator-open ignored (pre-READY).')) {
-    return { ok: false, error: 'not ready' };
-  }
+  const denial = getWindowRequestDenial('text-time-calculator-open');
+  if (denial) return denial;
   try {
     if (!mainWin || mainWin.isDestroyed()) {
       log.warn('text-time-calculator-open failed (ignored): main window unavailable.');
-      return { ok: false, error: 'not ready' };
+      return { ok: false, code: 'SUPERSEDED' };
     }
 
     const senderWin = BrowserWindow.fromWebContents(event.sender);
     if (!senderWin || senderWin !== mainWin) {
       log.warn('text-time-calculator-open unauthorized (ignored).');
-      return { ok: false, error: 'unauthorized' };
+      return { ok: false, code: 'OPEN_FAILED' };
     }
 
     createTextTimeCalculatorWindow();
     return { ok: true };
   } catch (error) {
     log.error('Error processing text-time-calculator-open:', error);
-    return { ok: false, error: String(error) };
+    return { ok: false, code: 'OPEN_FAILED' };
   }
 });
 
@@ -2279,7 +2324,7 @@ ipcMain.on('startup:splash-removed', (event) => {
   handleSplashRemoved(event);
 });
 
-ipcMain.on('renderer-i18n-failed', closeRendererAfterI18nFailure);
+ipcMain.on('renderer-terminal-failed', handleRendererTerminalFailure);
 ipcMain.on('startup:renderer-failed', handleRendererStartupFailure);
 ipcMain.handle('language-chooser-bootstrap-failure', handleInitialLanguageChooserBootstrapFailure);
 

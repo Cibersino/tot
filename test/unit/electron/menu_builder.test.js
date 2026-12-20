@@ -148,7 +148,11 @@ test('getDialogTexts provides generic context titles with self-contained update 
   assert.equal(dialogTexts.update_title, 'Update');
   assert.equal(
     dialogTexts.update_failed_message,
-    'toT could not check for updates. Check your connection and try again.'
+    'toT could not check for updates. Try again.'
+  );
+  assert.equal(
+    dialogTexts.update_download_open_failed_message,
+    'The update download page could not be opened.'
   );
   assert.equal(dialogTexts.text_editor_problem_title, 'Text Editor problem');
   assert.equal(
@@ -156,6 +160,56 @@ test('getDialogTexts provides generic context titles with self-contained update 
     'The Text Editor did not complete startup in time and will close.'
   );
   assert.equal(dialogTexts.window_problem_title, 'Window problem');
+});
+
+test('getDialogTexts resolves preset consent copy from the selected language', (t) => {
+  const menuBuilder = loadFreshMenuBuilder(t);
+  const spanish = menuBuilder.getDialogTexts('es');
+  const english = menuBuilder.getDialogTexts('en');
+  const portuguese = menuBuilder.getDialogTexts('pt');
+  const overlay = menuBuilder.getDialogTexts('es-CL');
+  for (const copy of [spanish, english, portuguese, overlay]) {
+    assert.match(copy.create_preset_overwrite_confirm, /\{name\}/);
+    assert.match(copy.edit_preset_overwrite_confirm, /\{name\}.*\{target\}/);
+    assert.match(copy.restore_defaults_confirm, /\{lang\}/);
+  }
+  assert.match(spanish.restore_defaults_confirm, /se quitarán los personalizados.*Se conservarán los demás/);
+  assert.match(english.restore_defaults_confirm, /will be removed.*Other custom presets will be kept/);
+  assert.equal(
+    portuguese.create_preset_overwrite_confirm,
+    require('../../../i18n/pt/main.json').main.dialog.create_preset_overwrite_confirm
+  );
+  assert.equal(
+    overlay.edit_preset_overwrite_confirm,
+    require('../../../i18n/es-cl/main.json').main.dialog.edit_preset_overwrite_confirm
+  );
+});
+
+test('getDialogTexts inherits Spanish preset copy for missing root and overlay keys', (t) => {
+  const menuBuilder = loadFreshMenuBuilder(t);
+  const portugueseEdit = require('../../../i18n/pt/main.json').main.dialog.edit_preset_overwrite_confirm;
+  const overlayCreate = require('../../../i18n/es-cl/main.json').main.dialog.create_preset_overwrite_confirm;
+  const missingKeys = new Map([
+    [path.resolve(__dirname, '../../../i18n/pt/main.json'), 'create_preset_overwrite_confirm'],
+    [path.resolve(__dirname, '../../../i18n/es-cl/main.json'), 'edit_preset_overwrite_confirm'],
+  ]);
+  const readFileSync = fs.readFileSync;
+  t.mock.method(fs, 'readFileSync', (filePath, ...args) => {
+    const contents = readFileSync(filePath, ...args);
+    const missingKey = missingKeys.get(filePath);
+    if (!missingKey) return contents;
+    const bundle = JSON.parse(contents);
+    delete bundle.main.dialog[missingKey];
+    return JSON.stringify(bundle);
+  });
+
+  const spanish = menuBuilder.getDialogTexts('es');
+  const portuguese = menuBuilder.getDialogTexts('pt');
+  const overlay = menuBuilder.getDialogTexts('es-CL');
+  assert.equal(portuguese.create_preset_overwrite_confirm, spanish.create_preset_overwrite_confirm);
+  assert.equal(portuguese.edit_preset_overwrite_confirm, portugueseEdit);
+  assert.equal(overlay.edit_preset_overwrite_confirm, spanish.edit_preset_overwrite_confirm);
+  assert.equal(overlay.create_preset_overwrite_confirm, overlayCreate);
 });
 
 test('getDialogTexts provides Calculator initial-document failure copy', (t) => {

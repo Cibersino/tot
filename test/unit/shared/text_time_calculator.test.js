@@ -257,7 +257,7 @@ async function createHarness({
         closeCalls += 1;
       },
       textTimeCalculatorAPI: {
-        reportRendererI18nFailure() {
+        reportRendererTerminalFailure() {
           reporterCalls += 1;
         },
         ...(settingsReadMode === 'missing' ? {} : {

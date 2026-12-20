@@ -229,6 +229,7 @@ function createRendererHarness({
   focusError = null,
   feedbackOpener = null,
   missingResourceOpeners = false,
+  beforeNumberFormatting = null,
 } = {}) {
   const dom = createDocumentHarness({ focusError });
   if (missingRequiredElement) dom.removeElement(missingRequiredElement);
@@ -292,6 +293,7 @@ function createRendererHarness({
     Notify: { alert(key) { notifications.push(key); } },
     FormatUtils: {
       async obtenerSeparadoresDeNumeros(language, settings) {
+        if (beforeNumberFormatting) await beforeNumberFormatting();
         const languageBase = String(language || 'en').split(/[-_]/u)[0];
         const numberFormattingByScope = settings && settings.numberFormattingByScope
           ? settings.numberFormattingByScope
@@ -387,7 +389,7 @@ function createRendererHarness({
     },
   };
   if (includeI18nFailureReporter) {
-    window.readingTestQuestionsAPI.reportRendererI18nFailure = () => {
+    window.readingTestQuestionsAPI.reportRendererTerminalFailure = () => {
       reporterCalls += 1;
       if (reporterThrows) {
         throw new Error('renderer i18n failure reporter unavailable');
@@ -471,7 +473,7 @@ function createMissingSettingsListenerBootstrapHarness({
     };
   }
   if (reporterMode !== 'absent') {
-    api.reportRendererI18nFailure = (payload) => {
+    api.reportRendererTerminalFailure = (payload) => {
       reporterPayloads.push(payload);
       if (reporterMode === 'throws') throw new Error('reporter failure');
     };
@@ -693,7 +695,7 @@ test('Result and Questions report an unavailable init listener with local fallba
       const reports = [];
       let closes = 0;
       const api = {};
-      if (mode !== 'absent') api.reportRendererI18nFailure = (payload) => {
+      if (mode !== 'absent') api.reportRendererTerminalFailure = (payload) => {
         reports.push(payload.kind);
         if (mode === 'throws') throw new Error('reporter unavailable');
       };
@@ -707,6 +709,37 @@ test('Result and Questions report an unavailable init listener with local fallba
       assert.throws(() => vm.runInContext(source, context), /onInitData unavailable/);
       assert.deepEqual(reports, mode === 'absent' ? [] : ['init-listener']);
       assert.equal(closes, mode === 'available' ? 0 : 1);
+    }
+  }
+});
+
+test('Questions reports required Notify failure without admitting initialization', () => {
+  const source = fs.readFileSync(path.resolve(__dirname, '../../../public/reading_test_questions.js'), 'utf8');
+  for (const missing of ['object', 'alert']) {
+    for (const mode of ['available', 'absent', 'throws']) {
+      const reports = [];
+      let closes = 0;
+      let listeners = 0;
+      const api = { onInitData() {}, onSettingsChanged() {} };
+      if (mode !== 'absent') api.reportRendererTerminalFailure = (payload) => {
+        reports.push(payload.kind);
+        if (mode === 'throws') throw new Error('reporter failed');
+      };
+      const window = {
+        getLogger: () => ({ error() {}, warn() {} }),
+        readingTestQuestionsAPI: api,
+        RendererI18n: { transitionRendererTranslations() {}, tRenderer() {}, msgRenderer() {} },
+        AppConstants: { DEFAULT_LANG: 'en' },
+        FormatUtils: { obtenerSeparadoresDeNumeros() {}, formatearNumero() {} },
+        ReadingTestQuestionsCore: { validateQuestionsPayload() {}, computeRandomGuessPercentage() {}, scoreQuestions() {} },
+        Notify: missing === 'object' ? null : { alert: 'not callable' },
+        close() { closes += 1; },
+      };
+      const context = vm.createContext({ window, document: { addEventListener() { listeners += 1; } }, console });
+      assert.throws(() => vm.runInContext(source, context), /Notify\.alert unavailable/);
+      assert.deepEqual(reports, mode === 'absent' ? [] : ['notify-bootstrap']);
+      assert.equal(closes, mode === 'available' ? 0 : 1);
+      assert.equal(listeners, 0);
     }
   }
 });
@@ -870,6 +903,65 @@ test('Questions retains a rendered questionnaire when initial focus fails', asyn
 
   harness.elements.btnContinue.dispatch('click');
   assert.equal(harness.getCloseCalls(), 1);
+});
+
+test('Questions clears corrected warnings and invalidates displayed and in-flight evaluations on answer edits', async () => {
+  let holdFormatting;
+  const harness = createRendererHarness({
+    beforeNumberFormatting() {
+      if (!holdFormatting) return;
+      const pending = holdFormatting;
+      holdFormatting = null;
+      return pending.promise;
+    },
+  });
+  await flushRendererWork();
+  harness.callbacks.initData({
+    questions: [{
+      id: 'q1',
+      prompt: 'Question one?',
+      options: [{ id: 'a', text: 'Answer A' }, { id: 'b', text: 'Answer B' }],
+    }],
+  });
+  await flushRendererWork();
+
+  const { btnCheck, incompleteMessage, resultMessage, chanceMessage, randomValue } = harness.elements;
+  const [first, second] = harness.getInputs();
+  function choose(answer, other) {
+    other.checked = false;
+    answer.checked = true;
+    answer.dispatch('change');
+  }
+  btnCheck.dispatch('click');
+  await flushRendererWork();
+  assert.equal(incompleteMessage.dataset.visible, 'true');
+  choose(first, second);
+  assert.equal(incompleteMessage.dataset.visible, 'false');
+  assert.equal(resultMessage.dataset.visible, 'false');
+
+  btnCheck.dispatch('click');
+  await flushRendererWork();
+  assert.equal(resultMessage.dataset.visible, 'true');
+  assert.equal(chanceMessage.dataset.visible, 'true');
+  choose(second, first);
+  assert.equal(resultMessage.dataset.visible, 'false');
+  assert.equal(chanceMessage.dataset.visible, 'false');
+  assert.match(randomValue.textContent, /25.00/);
+
+  const formatting = createDeferred();
+  holdFormatting = formatting;
+  btnCheck.dispatch('click');
+  await flushRendererWork();
+  choose(first, second);
+  formatting.resolve();
+  await flushRendererWork();
+  assert.equal(resultMessage.dataset.visible, 'false');
+  assert.equal(chanceMessage.dataset.visible, 'false');
+
+  btnCheck.dispatch('click');
+  await flushRendererWork();
+  assert.equal(resultMessage.dataset.visible, 'true');
+  assert.equal(chanceMessage.dataset.visible, 'true');
 });
 
 test('Questions continues percentage processing when a translation omits its placeholder', async () => {

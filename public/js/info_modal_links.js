@@ -264,7 +264,7 @@
           ? window.ResourceOpeners.openAppDoc(window.electronAPI, rawHref.slice('appdoc:'.length).trim())
           : window.ResourceOpeners.openExternalUrl(window.electronAPI, link.href || rawHref);
         return request.then((result) => {
-          if (!result.ok) window.Notify.alert(result.notificationKey);
+          if (!result.ok) window.Notify.toast(result.notificationKey, { duration: 'long' });
         });
       } catch (error) {
         log.error('Error handling info modal link click:', error);

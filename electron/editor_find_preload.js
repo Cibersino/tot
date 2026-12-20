@@ -30,7 +30,7 @@ function subscribe(channel, cb, invalidMessage, callbackErrorMessage, unsubscrib
 
 const api = {
   setQuery: (query) => ipcRenderer.invoke('editor-find-set-query', query),
-  reportRendererI18nFailure: (payload) => ipcRenderer.send('renderer-i18n-failed', payload),
+  reportRendererTerminalFailure: (payload) => ipcRenderer.send('renderer-terminal-failed', payload),
   next: () => ipcRenderer.invoke('editor-find-next'),
   prev: () => ipcRenderer.invoke('editor-find-prev'),
   replaceCurrent: (replacement) => ipcRenderer.invoke('editor-find-replace-current', replacement),

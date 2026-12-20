@@ -131,7 +131,7 @@ let flotanteSemanticQueue = Promise.resolve();
 let toggleNames = null;
 const { transitionRendererTranslations, tRenderer } = window.RendererI18n || {};
 if (!transitionRendererTranslations || !tRenderer) {
-  reportTerminalFlotanteI18nFailure('startup-api');
+  reportTerminalFlotanteFailure('startup-api');
   throw new Error('[flotante] RendererI18n unavailable; cannot continue');
 }
 
@@ -231,7 +231,7 @@ function reportFlotanteI18nFailure(error, { startup = false } = {}) {
     return;
   }
   log.error('Floating Stopwatch i18n failure requires window closure:', error);
-  reportTerminalFlotanteI18nFailure(startup ? 'startup' : 'transition-restoration');
+  reportTerminalFlotanteFailure(startup ? 'startup' : 'transition-restoration');
 }
 
 function closeFlotanteAfterTerminalFailure() {
@@ -263,17 +263,17 @@ function terminateFlotanteAfterUnexpectedFailure(message, error) {
   closeFlotanteAfterTerminalFailure();
 }
 
-function reportTerminalFlotanteI18nFailure(kind) {
+function reportTerminalFlotanteFailure(kind) {
   if (!enterFlotanteTerminalState()) return;
-  if (typeof window.flotanteAPI.reportRendererI18nFailure !== 'function') {
-    log.warn('flotanteAPI.reportRendererI18nFailure unavailable (ignored); closing failed renderer locally.');
+  if (typeof window.flotanteAPI.reportRendererTerminalFailure !== 'function') {
+    log.warn('flotanteAPI.reportRendererTerminalFailure unavailable (ignored); closing failed renderer locally.');
     closeFlotanteAfterTerminalFailure();
     return;
   }
   try {
-    window.flotanteAPI.reportRendererI18nFailure({ kind });
+    window.flotanteAPI.reportRendererTerminalFailure({ kind });
   } catch (error) {
-    log.warn('flotanteAPI.reportRendererI18nFailure failed (ignored); closing failed renderer locally:', error);
+    log.warn('flotanteAPI.reportRendererTerminalFailure failed (ignored); closing failed renderer locally:', error);
     closeFlotanteAfterTerminalFailure();
   }
 }
@@ -330,13 +330,13 @@ function enqueueFlotanteSettingsApplication(settings) {
 
 if (typeof window.flotanteAPI.onSettingsChanged !== 'function') {
   log.error('BOOTSTRAP: flotanteAPI.onSettingsChanged unavailable; closing window before normal interaction.');
-  reportTerminalFlotanteI18nFailure('settings-listener');
+  reportTerminalFlotanteFailure('settings-listener');
 } else {
   try {
     window.flotanteAPI.onSettingsChanged((settings) => enqueueFlotanteSettingsApplication(settings));
   } catch (error) {
     log.error('BOOTSTRAP: flotanteAPI.onSettingsChanged registration failed; closing window before normal interaction:', error);
-    reportTerminalFlotanteI18nFailure('settings-listener');
+    reportTerminalFlotanteFailure('settings-listener');
   }
 }
 

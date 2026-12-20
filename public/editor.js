@@ -300,6 +300,8 @@ function requireBootstrapMethod(owner, methodName, ownerName) {
 }
 
 function validateEditorBootstrapRequirements() {
+  requireBootstrapMethod(window.Notify, 'alert', 'Notify');
+  requireBootstrapMethod(window.Notify, 'toast', 'Notify');
   requireBootstrapMethod(ctx.editorAPI, 'setCurrentText', 'editorAPI');
   requireBootstrapMethod(ctx.editorAPI, 'getInitialCurrentTextSnapshot', 'editorAPI');
   requireBootstrapMethod(ctx.editorAPI, 'onExternalUpdate', 'editorAPI');
@@ -483,25 +485,25 @@ function reportEditorI18nFailure(error, { startup = false } = {}) {
     return;
   }
   log.error('Text Editor i18n failure requires window closure:', error);
-  reportTerminalEditorI18nFailure(startup ? 'startup' : 'transition-restoration');
+  reportTerminalEditorFailure(startup ? 'startup' : 'transition-restoration');
 }
 
-function reportTerminalEditorI18nFailure(kind) {
+function reportTerminalEditorFailure(kind) {
   editorI18nTerminal = true;
   if (ctx.ui && typeof ctx.ui.setNormalInteractionAvailable === 'function') {
     ctx.ui.setNormalInteractionAvailable(false);
   }
-  if (typeof window.editorAPI.reportRendererI18nFailure !== 'function') {
-    log.warn('editorAPI.reportRendererI18nFailure unavailable (ignored); closing failed renderer locally.');
+  if (typeof window.editorAPI.reportRendererTerminalFailure !== 'function') {
+    log.warn('editorAPI.reportRendererTerminalFailure unavailable (ignored); closing failed renderer locally.');
     if (typeof window.close === 'function') window.close();
     return;
   }
   try {
-    window.editorAPI.reportRendererI18nFailure({
+    window.editorAPI.reportRendererTerminalFailure({
       kind,
     });
   } catch (error) {
-    log.warn('editorAPI.reportRendererI18nFailure failed (ignored); closing failed renderer locally:', error);
+    log.warn('editorAPI.reportRendererTerminalFailure failed (ignored); closing failed renderer locally:', error);
     if (typeof window.close === 'function') window.close();
   }
 }
@@ -748,13 +750,13 @@ function registerEditorBridgeListeners() {
   }
 
   if (typeof ctx.editorAPI.onSettingsChanged !== 'function') {
-    reportTerminalEditorI18nFailure('settings-listener');
+    reportTerminalEditorFailure('settings-listener');
     throw new Error('[editor] editorAPI.onSettingsChanged unavailable; cannot maintain required live settings synchronization');
   }
   try {
     ctx.editorAPI.onSettingsChanged((settings) => enqueueEditorSettingsApplication(settings));
   } catch (error) {
-    reportTerminalEditorI18nFailure('settings-listener');
+    reportTerminalEditorFailure('settings-listener');
     throw new Error(`[editor] editorAPI.onSettingsChanged registration failed: ${String(error)}`);
   }
 
@@ -980,7 +982,7 @@ if (!bootstrapSetupError && btnTrash) btnTrash.addEventListener('click', () => {
       onError: (error) => log.error('Text Editor clear sync failed:', error),
     });
     if (!didSend) {
-      window.Notify.toast('renderer.editor.alerts.calc_error', { duration: 'short' });
+      window.Notify.alert('renderer.editor.alerts.calc_error');
     }
   }
   ctx.ui.restoreFocusToEditor();
@@ -992,7 +994,7 @@ if (!bootstrapSetupError && btnCalc) btnCalc.addEventListener('click', () => {
     onError: (error) => log.error('Text Editor apply sync failed:', error),
   });
   if (!didSend) {
-    window.Notify.toast('renderer.editor.alerts.calc_error', { duration: 'short' });
+    window.Notify.alert('renderer.editor.alerts.calc_error');
     ctx.ui.restoreFocusToEditor();
   }
 });

@@ -79,6 +79,16 @@ function isPlainObject(x) {
   return Object.getPrototypeOf(x) === Object.prototype;
 }
 
+function samePreset(left, right) {
+  return left?.name === right?.name && left?.wpm === right?.wpm && left?.description === right?.description;
+}
+
+function storeUserPreset(userPresets, preset) {
+  const index = userPresets.findIndex((entry) => entry.name === preset.name);
+  if (index >= 0) userPresets[index] = preset;
+  else userPresets.push(preset);
+}
+
 function sanitizePresetInput(raw) {
   if (!isPlainObject(raw)) {
     return { ok: false, error: 'invalid preset payload', code: 'INVALID_PRESET_SHAPE' };
@@ -165,12 +175,6 @@ function readConfiguredPresetArray(filePath) {
   }
 }
 
-function getCatalogFailure(resources) {
-  const failedResourceCount = resources.filter((resource) => resource.failed).length;
-  if (!failedResourceCount) return 'none';
-  return failedResourceCount === resources.length ? 'complete' : 'partial';
-}
-
 /**
  * Loads the configured default-preset catalog. When a preference scope is supplied,
  * only that scope's configured defaults are read. Bundled files seed
@@ -180,7 +184,7 @@ function getCatalogFailure(resources) {
 function loadConfiguredDefaultPresetCatalog(lang) {
   const unavailableCatalog = {
     available: false,
-    catalogFailure: 'complete',
+    catalogResources: null,
     general: [],
     defaultPresetsByScope: {},
   };
@@ -206,7 +210,7 @@ function loadConfiguredDefaultPresetCatalog(lang) {
     ? readConfiguredPresetArray(path.join(presetsDir, generalFile))
     : null;
   const general = generalResource ? generalResource.presets : [];
-  const catalogResources = generalResource ? [generalResource] : [];
+  const catalogResources = generalResource ? { general: !generalResource.failed } : {};
   const defaultPresetsByScope = {};
   const preferenceScopeId = typeof lang === 'undefined'
     ? null
@@ -223,12 +227,12 @@ function loadConfiguredDefaultPresetCatalog(lang) {
         path.join(presetsDir, name)
       );
       defaultPresetsByScope[fileScopeId] = scopeResource.presets;
-      catalogResources.push(scopeResource);
+      catalogResources[`scope:${fileScopeId}`] = !scopeResource.failed;
     });
 
   return {
     available: true,
-    catalogFailure: getCatalogFailure(catalogResources),
+    catalogResources,
     general,
     defaultPresetsByScope,
   };
@@ -455,17 +459,48 @@ function registerIpc(ipcMain, { getWindows } = {}) {
     };
   }
 
-  // The renderer combines default lists with user presets and may persist a replacement for a missing saved selection. catalogFailure distinguishes resource failures from a valid empty or intentionally disabled catalog.
+  async function confirmPresetSave(parent, dialogTexts, key, params) {
+    const { continueLabel, cancelLabel } = getConfirmButtonLabels(dialogTexts);
+    const decision = await dialog.showMessageBox(parent, {
+      type: 'none',
+      buttons: [continueLabel, cancelLabel],
+      defaultId: 1,
+      cancelId: 1,
+      message: interpolateDialogText(resolveDialogText(dialogTexts, key), params),
+    });
+    if (decision?.response === 0) return null;
+    if (decision?.response === 1) return { ok: false, code: 'CANCELLED' };
+    log.error('Preset confirmation returned an invalid decision:', key, decision);
+    return { ok: false, code: 'INVALID_CONFIRMATION' };
+  }
+
+  function isCurrentPresetContext(presetWin, settings, scope) {
+    return resolvePresetWin() === presetWin && !presetWin.isDestroyed() && getEffectiveLang(settings) === scope;
+  }
+
+  function readEditTargets(settings, scope, originalName, newName) {
+    const defaults = loadDefaultPresetsCombined(scope);
+    if (!defaults.available) return null;
+    const customPresets = settings.presetsByScope[scope] || [];
+    return {
+      originalCustom: customPresets.find((preset) => preset.name === originalName),
+      originalDefault: defaults.presets.find((preset) => preset.name === originalName),
+      originalDefaultDisabled: settings.disabledDefaultPresetsByScope?.[scope]?.includes(originalName) === true,
+      collision: newName !== originalName ? customPresets.find((preset) => preset.name === newName) : undefined,
+    };
+  }
+
+  // Report configured resource outcomes so the renderer can describe failures in its effective scope.
   ipcMain.handle('get-default-presets', () => {
     try {
-      const { catalogFailure, general, defaultPresetsByScope } = loadConfiguredDefaultPresetCatalog();
-      return { catalogFailure, general, defaultPresetsByScope };
+      const { catalogResources, general, defaultPresetsByScope } = loadConfiguredDefaultPresetCatalog();
+      return { catalogResources, general, defaultPresetsByScope };
     } catch (error) {
       log.error(
         '[presets_main] Error providing default presets (get-default-presets):',
         error
       );
-      return { catalogFailure: 'complete', general: [], defaultPresetsByScope: {} };
+      return { catalogResources: null, general: [], defaultPresetsByScope: {} };
     }
   });
 
@@ -494,7 +529,7 @@ function registerIpc(ipcMain, { getWindows } = {}) {
   });
 
   // IPC: create or overwrite a user preset and broadcast changes.
-  ipcMain.handle('create-preset', (event, preset) => {
+  ipcMain.handle('create-preset', async (event, preset) => {
     try {
       const presetWin = resolvePresetWin();
       if (
@@ -517,15 +552,22 @@ function registerIpc(ipcMain, { getWindows } = {}) {
       let settings = settingsState.getSettings();
       const lang = getEffectiveLang(settings);
       settings = clonePresetSettings(settings, lang);
-      const userPresets = getUserPresets(settings, lang);
+      let userPresets = getUserPresets(settings, lang);
+      const collision = userPresets.find((entry) => entry.name === sanitizedPreset.name);
+      if (collision) {
+        const { dialogTexts } = getDialogContext(settings);
+        const denied = await confirmPresetSave(presetWin, dialogTexts, 'create_preset_overwrite_confirm', { name: collision.name });
+        if (denied) return denied;
 
-      // Preset names are treated as unique keys; overwrite on match.
-      const idx = userPresets.findIndex((p) => p.name === sanitizedPreset.name);
-      if (idx >= 0) {
-        userPresets[idx] = sanitizedPreset;
-      } else {
-        userPresets.push(sanitizedPreset);
+        settings = cloneCurrentSettingsForPresetMutation(lang);
+        userPresets = getUserPresets(settings, lang);
+        const currentTarget = userPresets.find((entry) => entry.name === sanitizedPreset.name);
+        if (!isCurrentPresetContext(presetWin, settings, lang) || !samePreset(collision, currentTarget)) {
+          log.warn('Preset creation overwrite target or context changed during confirmation:', { scope: lang });
+          return { ok: false, code: 'PRESET_CONTEXT_CHANGED' };
+        }
       }
+      storeUserPreset(userPresets, sanitizedPreset);
 
       settings = settingsState.saveSettingsStrict(settings);
       broadcast(settings);
@@ -771,34 +813,35 @@ function registerIpc(ipcMain, { getWindows } = {}) {
       // Bind the operation language and native text before awaiting confirmation.
       let settings = settingsState.getSettings();
       const { lang, dialogTexts } = getDialogContext(settings);
-
-      const { continueLabel, cancelLabel } = getConfirmButtonLabels(dialogTexts);
-      const conf = await dialog.showMessageBox(mainWin || null, {
-        type: 'none',
-        buttons: [continueLabel, cancelLabel],
-        defaultId: 1,
-        cancelId: 1,
-        message:
-          interpolateDialogText(resolveDialogText(dialogTexts, 'edit_preset_confirm'), { name: originalName }),
-      });
-      if (conf.response === 1) {
-        return { ok: false, code: 'CANCELLED' };
-      }
-
-      const defaultCatalog = loadDefaultPresetsCombined(lang);
-      if (!defaultCatalog.available) {
+      const targets = readEditTargets(settings, lang, originalName, sanitizedPreset.name);
+      if (!targets) {
         return { ok: false, code: 'DEFAULT_CATALOG_UNAVAILABLE' };
       }
-      const defaultsCombined = defaultCatalog.presets;
+      const denied = await confirmPresetSave(mainWin || null, dialogTexts,
+        targets.collision ? 'edit_preset_overwrite_confirm' : 'edit_preset_confirm',
+        { name: originalName, target: sanitizedPreset.name });
+      if (denied) return denied;
+
       settings = cloneCurrentSettingsForPresetMutation(lang);
+      if (!isCurrentPresetContext(presetWin, settings, lang)) {
+        log.warn('Preset edit context changed during confirmation:', { scope: lang });
+        return { ok: false, code: 'PRESET_CONTEXT_CHANGED' };
+      }
+      const currentTargets = readEditTargets(settings, lang, originalName, sanitizedPreset.name);
+      if (!currentTargets) return { ok: false, code: 'DEFAULT_CATALOG_UNAVAILABLE' };
+      if (!samePreset(targets.originalCustom, currentTargets.originalCustom)
+        || !samePreset(targets.originalDefault, currentTargets.originalDefault)
+        || targets.originalDefaultDisabled !== currentTargets.originalDefaultDisabled
+        || !samePreset(targets.collision, currentTargets.collision)) {
+        log.warn('Preset edit targets changed during confirmation:', { scope: lang });
+        return { ok: false, code: 'PRESET_CONTEXT_CHANGED' };
+      }
       const userPresets = getUserPresets(settings, lang);
 
       const idxUser = userPresets.findIndex(
         (p) => p.name === originalName
       );
-      const isDefault = defaultsCombined.find(
-        (p) => p.name === originalName
-      );
+      const isDefault = currentTargets.originalDefault;
 
       const disabledDefaults = ensureDisabledDefaultPresets(settings, lang);
 
@@ -826,12 +869,7 @@ function registerIpc(ipcMain, { getWindows } = {}) {
         deletedAction = 'ignored_default';
       }
 
-      const idxNew = userPresets.findIndex((p) => p.name === sanitizedPreset.name);
-      if (idxNew >= 0) {
-        userPresets[idxNew] = sanitizedPreset;
-      } else {
-        userPresets.push(sanitizedPreset);
-      }
+      storeUserPreset(userPresets, sanitizedPreset);
 
       settings = settingsState.saveSettingsStrict(settings);
       broadcast(settings);

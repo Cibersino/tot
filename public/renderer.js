@@ -15,171 +15,216 @@
 // =============================================================================
 // Logger and startup constants
 // =============================================================================
-if (typeof window.getLogger !== 'function') {
-  throw new Error('[renderer] getLogger unavailable; cannot initialize renderer');
+function closeAfterUnreportableMainStartupFailure() {
+  try {
+    if (typeof window.close === 'function') window.close();
+  } catch (error) {
+    console.error('BOOTSTRAP: Main renderer local close failed:', error);
+  }
 }
-const log = window.getLogger('renderer');
 
-const { AppConstants } = window;
-if (!AppConstants) {
-  throw new Error('[renderer] AppConstants unavailable; verify constants.js load order');
+// This boundary covers synchronous required composition before the normal startup coordinator exists.
+function initializeRequiredMainSurface(work) {
+  try {
+    return work();
+  } catch (error) {
+    console.error('BOOTSTRAP: Main renderer required initialization failed:', error);
+    reportRequiredRendererStartupFailure('required-initialization', error, console);
+    throw error;
+  }
 }
+
+const log = initializeRequiredMainSurface(() => {
+  if (typeof window.getLogger !== 'function') {
+    throw new Error('[renderer] getLogger unavailable; cannot initialize renderer');
+  }
+  return window.getLogger('renderer');
+});
 
 const {
-  DEFAULT_LANG,
-  MAX_CLIPBOARD_REPEAT,
-} = AppConstants;
-if (typeof DEFAULT_LANG !== 'string' || !DEFAULT_LANG.trim()) {
-  throw new Error('[renderer] AppConstants.DEFAULT_LANG unavailable; cannot continue');
-}
-if (!Number.isFinite(MAX_CLIPBOARD_REPEAT) || MAX_CLIPBOARD_REPEAT < 1) {
-  throw new Error('[renderer] AppConstants.MAX_CLIPBOARD_REPEAT unavailable; cannot continue');
-}
-if (!Number.isFinite(AppConstants.MAX_TEXT_CHARS) || AppConstants.MAX_TEXT_CHARS < 1) {
-  throw new Error('[renderer] AppConstants.MAX_TEXT_CHARS unavailable; cannot continue');
-}
+  AppConstants, DEFAULT_LANG, MAX_CLIPBOARD_REPEAT, btnHelp, textExtractionEntry,
+  textExtractionDragDrop, textExtractionBatchFlow, textExtractionStatusUi,
+  textExtractionOcrConnectionFlow, textExtractionOcrActivation, textExtractionOcrActivationRecovery,
+  textExtractionOcrDisconnect, browserExtensionModal, mainLogoLinks, activeCustomPromptTranslationOwners,
+  currentTextSelectorSection, resultsTimeMultiplier, currentTextRuntime, currentTextRefreshPolicyModule,
+  textTimeCalculatorLauncher, infoModal, readingSpeedTestUi, configureCurrentTextSnapshots, saveSnapshot, loadSnapshot,
+} = initializeRequiredMainSurface(() => {
+  const { AppConstants } = window;
+  if (!AppConstants) {
+    throw new Error('[renderer] AppConstants unavailable; verify constants.js load order');
+  }
 
-// =============================================================================
-// Required renderer surfaces and primary DOM references
-// =============================================================================
-const btnHelp = document.getElementById('btnHelp');
+  const {
+    DEFAULT_LANG,
+    MAX_CLIPBOARD_REPEAT,
+  } = AppConstants;
+  if (typeof DEFAULT_LANG !== 'string' || !DEFAULT_LANG.trim()) {
+    throw new Error('[renderer] AppConstants.DEFAULT_LANG unavailable; cannot continue');
+  }
+  if (!Number.isFinite(MAX_CLIPBOARD_REPEAT) || MAX_CLIPBOARD_REPEAT < 1) {
+    throw new Error('[renderer] AppConstants.MAX_CLIPBOARD_REPEAT unavailable; cannot continue');
+  }
+  if (!Number.isFinite(AppConstants.MAX_TEXT_CHARS) || AppConstants.MAX_TEXT_CHARS < 1) {
+    throw new Error('[renderer] AppConstants.MAX_TEXT_CHARS unavailable; cannot continue');
+  }
+  if (!window.Notify || ['alert', 'confirm', 'toast', 'registerCustomPrompt', 'activateModalFocus',
+    'deactivateModalFocus', 'claimModalEscape', 'isTopModal', 'focusWithoutScroll']
+    .some((name) => typeof window.Notify[name] !== 'function')) {
+    throw new Error('[renderer] required Notify methods unavailable; cannot continue');
+  }
 
-const textExtractionEntry = window.TextExtractionEntry;
-if (!textExtractionEntry
-  || typeof textExtractionEntry.configure !== 'function'
-  || typeof textExtractionEntry.startFromFilePath !== 'function'
-  || typeof textExtractionEntry.startFromFilePaths !== 'function'
-  || typeof textExtractionEntry.startFromDroppedFiles !== 'function'
-  || typeof textExtractionEntry.startFromPicker !== 'function'
-  || typeof textExtractionEntry.isCurrentOperation !== 'function'
-  || typeof textExtractionEntry.isOperationActive !== 'function') {
-  throw new Error('[renderer] TextExtractionEntry unavailable; cannot continue');
-}
+  // =============================================================================
+  // Required renderer surfaces and primary DOM references
+  // =============================================================================
+  const btnHelp = document.getElementById('btnHelp');
 
-const textExtractionDragDrop = window.TextExtractionDragDrop;
-if (!textExtractionDragDrop
-  || typeof textExtractionDragDrop.applyTranslations !== 'function'
-  || typeof textExtractionDragDrop.configure !== 'function') {
-  throw new Error('[renderer] TextExtractionDragDrop unavailable; cannot continue');
-}
-const textExtractionBatchFlow = window.TextExtractionBatchFlow || null;
-if (!textExtractionBatchFlow
-  || typeof textExtractionBatchFlow.configure !== 'function'
-  || typeof textExtractionBatchFlow.startFromSelectedFiles !== 'function'
-  || typeof textExtractionBatchFlow.startSyntheticSingleFileHeavySplit !== 'function') {
-  throw new Error('[renderer] TextExtractionBatchFlow unavailable; cannot continue');
-}
+  const textExtractionEntry = window.TextExtractionEntry;
+  if (!textExtractionEntry
+    || typeof textExtractionEntry.configure !== 'function'
+    || typeof textExtractionEntry.startFromFilePath !== 'function'
+    || typeof textExtractionEntry.startFromFilePaths !== 'function'
+    || typeof textExtractionEntry.startFromDroppedFiles !== 'function'
+    || typeof textExtractionEntry.startFromPicker !== 'function'
+    || typeof textExtractionEntry.isCurrentOperation !== 'function'
+    || typeof textExtractionEntry.isOperationActive !== 'function') {
+    throw new Error('[renderer] TextExtractionEntry unavailable; cannot continue');
+  }
 
-const textExtractionStatusUi = window.TextExtractionStatusUi;
-if (!textExtractionStatusUi
-  || typeof textExtractionStatusUi.applyCurrentTextProcessingState !== 'function'
-  || typeof textExtractionStatusUi.applyProcessingModeState !== 'function'
-  || typeof textExtractionStatusUi.applyStandaloneFullRefreshPendingState !== 'function'
-  || typeof textExtractionStatusUi.applyTranslations !== 'function'
-  || typeof textExtractionStatusUi.beginAbortFinalization !== 'function'
-  || typeof textExtractionStatusUi.beginPrepare !== 'function'
-  || typeof textExtractionStatusUi.clearPendingExecutionContext !== 'function'
-  || typeof textExtractionStatusUi.endAbortFinalization !== 'function'
-  || typeof textExtractionStatusUi.endPrepare !== 'function'
-  || typeof textExtractionStatusUi.getAbortButton !== 'function'
-  || typeof textExtractionStatusUi.getFinalElapsedValueText !== 'function'
-  || typeof textExtractionStatusUi.isAbortFinalizationActive !== 'function'
-  || typeof textExtractionStatusUi.isCurrentTextAreaPendingActive !== 'function'
-  || typeof textExtractionStatusUi.isCurrentTextProcessingActive !== 'function'
-  || typeof textExtractionStatusUi.isProcessingModeActive !== 'function'
-  || typeof textExtractionStatusUi.isStandaloneFullRefreshPendingActive !== 'function'
-  || typeof textExtractionStatusUi.setTerminalUnavailable !== 'function'
-  || typeof textExtractionStatusUi.setPendingExecutionContext !== 'function') {
-  throw new Error('[renderer] TextExtractionStatusUi unavailable; cannot continue');
-}
-const textExtractionOcrConnectionFlow = window.TextExtractionOcrConnectionFlow || null;
-const textExtractionOcrActivation = window.TextExtractionOcrActivation || null;
-const textExtractionOcrActivationRecovery = window.TextExtractionOcrActivationRecovery || null;
-const textExtractionOcrDisconnect = window.TextExtractionOcrDisconnect || null;
-const browserExtensionModal = window.BrowserExtensionModal || null;
-const mainLogoLinks = window.MainLogoLinks || null;
-const activeCustomPromptTranslationOwners = [
-  window.SnapshotSaveTagsModal,
-  window.TextExtractionPdfOptionsModal,
-  window.TextExtractionRouteChoiceModal,
-  window.TextExtractionApplyModal,
-  window.TextExtractionBatchPlanningModal,
-  window.TextExtractionBatchFinalModal,
-  window.TextExtractionSingleFileHeavyPdfModal,
-  window.TextExtractionOcrActivationDisclosureModal,
-];
-const currentTextSelectorSection = window.CurrentTextSelectorSection || null;
-if (!currentTextSelectorSection
-  || typeof currentTextSelectorSection.applyTranslations !== 'function'
-  || typeof currentTextSelectorSection.bindActions !== 'function'
-  || typeof currentTextSelectorSection.getClipboardRepeatCount !== 'function'
-  || typeof currentTextSelectorSection.renderPreview !== 'function'
-  || typeof currentTextSelectorSection.setEditorLaunchPending !== 'function'
-  || typeof currentTextSelectorSection.setInteractionLocked !== 'function'
-  || typeof currentTextSelectorSection.setPreviewSpoilerEnabled !== 'function') {
-  throw new Error('[renderer] CurrentTextSelectorSection unavailable; cannot continue');
-}
-const resultsTimeMultiplier = window.ResultsTimeMultiplier;
-if (!resultsTimeMultiplier
-  || typeof resultsTimeMultiplier.clearBaseReadingDuration !== 'function'
-  || typeof resultsTimeMultiplier.setBaseReadingDuration !== 'function') {
-  throw new Error('[renderer] ResultsTimeMultiplier unavailable; cannot continue');
-}
-const currentTextRuntime = window.CurrentTextRuntime || null;
-if (!currentTextRuntime
-  || typeof currentTextRuntime.applyCurrentTextProcessingState !== 'function'
-  || typeof currentTextRuntime.copyCurrentTextProcessingState !== 'function'
-  || typeof currentTextRuntime.configure !== 'function'
-  || typeof currentTextRuntime.getCurrentText !== 'function'
-  || typeof currentTextRuntime.handleCurrentTextUpdated !== 'function'
-  || typeof currentTextRuntime.requestDerivedRefresh !== 'function'
-  || typeof currentTextRuntime.requestStatsDisplayRefresh !== 'function'
-  || typeof currentTextRuntime.requestTimeOnlyRefresh !== 'function'
-  || typeof currentTextRuntime.setTerminalPresentationUnavailable !== 'function'
-  || typeof currentTextRuntime.startDeferredBootstrapSettle !== 'function'
-  || typeof currentTextRuntime.syncBootstrapState !== 'function') {
-  throw new Error('[renderer] CurrentTextRuntime unavailable; cannot continue');
-}
-const currentTextRefreshPolicyModule = window.CurrentTextRefreshPolicy || null;
-if (!currentTextRefreshPolicyModule
-  || typeof currentTextRefreshPolicyModule.createController !== 'function') {
-  throw new Error('[renderer] CurrentTextRefreshPolicy unavailable; cannot continue');
-}
-const textTimeCalculatorLauncher = window.TextTimeCalculatorLauncher || null;
-if (!textTimeCalculatorLauncher
-  || typeof textTimeCalculatorLauncher.applyTranslations !== 'function'
-  || typeof textTimeCalculatorLauncher.bindActions !== 'function'
-  || typeof textTimeCalculatorLauncher.setInteractionLocked !== 'function') {
-  throw new Error('[renderer] TextTimeCalculatorLauncher unavailable; cannot continue');
-}
-const infoModal = window.InfoModal || null;
-if (!infoModal
-  || typeof infoModal.applyTranslations !== 'function'
-  || typeof infoModal.init !== 'function'
-  || typeof infoModal.isOpen !== 'function'
-  || typeof infoModal.open !== 'function') {
-  throw new Error('[renderer] InfoModal unavailable; cannot continue');
-}
-const readingSpeedTestUi = window.ReadingSpeedTestUi || null;
-if (!readingSpeedTestUi
-  || typeof readingSpeedTestUi.applyTranslations !== 'function'
-  || typeof readingSpeedTestUi.configure !== 'function'
-  || typeof readingSpeedTestUi.hasBlockingModalOpen !== 'function'
-  || typeof readingSpeedTestUi.isInteractionLocked !== 'function'
-  || typeof readingSpeedTestUi.isSessionActive !== 'function'
-  || typeof readingSpeedTestUi.openEntryFlow !== 'function') {
-  throw new Error('[renderer] ReadingSpeedTestUi unavailable; cannot continue');
-}
-const {
-  configure: configureCurrentTextSnapshots,
-  saveSnapshot,
-  loadSnapshot,
-} = window.CurrentTextSnapshots || {};
-if (typeof configureCurrentTextSnapshots !== 'function'
-  || typeof saveSnapshot !== 'function'
-  || typeof loadSnapshot !== 'function') {
-  log.warn('CurrentTextSnapshots bridge unavailable; snapshot actions disabled.');
-}
+  const textExtractionDragDrop = window.TextExtractionDragDrop;
+  if (!textExtractionDragDrop
+    || typeof textExtractionDragDrop.applyTranslations !== 'function'
+    || typeof textExtractionDragDrop.configure !== 'function') {
+    throw new Error('[renderer] TextExtractionDragDrop unavailable; cannot continue');
+  }
+  const textExtractionBatchFlow = window.TextExtractionBatchFlow || null;
+  if (!textExtractionBatchFlow
+    || typeof textExtractionBatchFlow.configure !== 'function'
+    || typeof textExtractionBatchFlow.startFromSelectedFiles !== 'function'
+    || typeof textExtractionBatchFlow.startSyntheticSingleFileHeavySplit !== 'function') {
+    throw new Error('[renderer] TextExtractionBatchFlow unavailable; cannot continue');
+  }
+
+  const textExtractionStatusUi = window.TextExtractionStatusUi;
+  if (!textExtractionStatusUi
+    || typeof textExtractionStatusUi.applyCurrentTextProcessingState !== 'function'
+    || typeof textExtractionStatusUi.applyProcessingModeState !== 'function'
+    || typeof textExtractionStatusUi.applyStandaloneFullRefreshPendingState !== 'function'
+    || typeof textExtractionStatusUi.applyTranslations !== 'function'
+    || typeof textExtractionStatusUi.beginAbortFinalization !== 'function'
+    || typeof textExtractionStatusUi.beginPrepare !== 'function'
+    || typeof textExtractionStatusUi.clearPendingExecutionContext !== 'function'
+    || typeof textExtractionStatusUi.endAbortFinalization !== 'function'
+    || typeof textExtractionStatusUi.endPrepare !== 'function'
+    || typeof textExtractionStatusUi.getAbortButton !== 'function'
+    || typeof textExtractionStatusUi.getFinalElapsedValueText !== 'function'
+    || typeof textExtractionStatusUi.isAbortFinalizationActive !== 'function'
+    || typeof textExtractionStatusUi.isCurrentTextAreaPendingActive !== 'function'
+    || typeof textExtractionStatusUi.isCurrentTextProcessingActive !== 'function'
+    || typeof textExtractionStatusUi.isProcessingModeActive !== 'function'
+    || typeof textExtractionStatusUi.isStandaloneFullRefreshPendingActive !== 'function'
+    || typeof textExtractionStatusUi.setTerminalUnavailable !== 'function'
+    || typeof textExtractionStatusUi.setPendingExecutionContext !== 'function') {
+    throw new Error('[renderer] TextExtractionStatusUi unavailable; cannot continue');
+  }
+  const textExtractionOcrConnectionFlow = window.TextExtractionOcrConnectionFlow || null;
+  const textExtractionOcrActivation = window.TextExtractionOcrActivation || null;
+  const textExtractionOcrActivationRecovery = window.TextExtractionOcrActivationRecovery || null;
+  const textExtractionOcrDisconnect = window.TextExtractionOcrDisconnect || null;
+  const browserExtensionModal = window.BrowserExtensionModal || null;
+  const mainLogoLinks = window.MainLogoLinks || null;
+  const activeCustomPromptTranslationOwners = [
+    window.SnapshotSaveTagsModal,
+    window.TextExtractionPdfOptionsModal,
+    window.TextExtractionRouteChoiceModal,
+    window.TextExtractionApplyModal,
+    window.TextExtractionBatchPlanningModal,
+    window.TextExtractionBatchFinalModal,
+    window.TextExtractionSingleFileHeavyPdfModal,
+    window.TextExtractionOcrActivationDisclosureModal,
+  ];
+  const currentTextSelectorSection = window.CurrentTextSelectorSection || null;
+  if (!currentTextSelectorSection
+    || typeof currentTextSelectorSection.applyTranslations !== 'function'
+    || typeof currentTextSelectorSection.bindActions !== 'function'
+    || typeof currentTextSelectorSection.getClipboardRepeatCount !== 'function'
+    || typeof currentTextSelectorSection.renderPreview !== 'function'
+    || typeof currentTextSelectorSection.setEditorLaunchPending !== 'function'
+    || typeof currentTextSelectorSection.setInteractionLocked !== 'function'
+    || typeof currentTextSelectorSection.setPreviewSpoilerEnabled !== 'function') {
+    throw new Error('[renderer] CurrentTextSelectorSection unavailable; cannot continue');
+  }
+  const resultsTimeMultiplier = window.ResultsTimeMultiplier;
+  if (!resultsTimeMultiplier
+    || typeof resultsTimeMultiplier.clearBaseReadingDuration !== 'function'
+    || typeof resultsTimeMultiplier.setBaseReadingDuration !== 'function') {
+    throw new Error('[renderer] ResultsTimeMultiplier unavailable; cannot continue');
+  }
+  const currentTextRuntime = window.CurrentTextRuntime || null;
+  if (!currentTextRuntime
+    || typeof currentTextRuntime.applyCurrentTextProcessingState !== 'function'
+    || typeof currentTextRuntime.copyCurrentTextProcessingState !== 'function'
+    || typeof currentTextRuntime.configure !== 'function'
+    || typeof currentTextRuntime.getCurrentCount !== 'function'
+    || typeof currentTextRuntime.handleCurrentTextUpdated !== 'function'
+    || typeof currentTextRuntime.requestDerivedRefresh !== 'function'
+    || typeof currentTextRuntime.requestStatsDisplayRefresh !== 'function'
+    || typeof currentTextRuntime.requestTimeOnlyRefresh !== 'function'
+    || typeof currentTextRuntime.setTerminalPresentationUnavailable !== 'function'
+    || typeof currentTextRuntime.startDeferredBootstrapSettle !== 'function'
+    || typeof currentTextRuntime.syncBootstrapState !== 'function'
+    || typeof currentTextRuntime.syncCountContext !== 'function') {
+    throw new Error('[renderer] CurrentTextRuntime unavailable; cannot continue');
+  }
+  const currentTextRefreshPolicyModule = window.CurrentTextRefreshPolicy || null;
+  if (!currentTextRefreshPolicyModule
+    || typeof currentTextRefreshPolicyModule.createController !== 'function'
+    || typeof currentTextRefreshPolicyModule.isNumberFormattingChanged !== 'function') {
+    throw new Error('[renderer] CurrentTextRefreshPolicy unavailable; cannot continue');
+  }
+  const textTimeCalculatorLauncher = window.TextTimeCalculatorLauncher || null;
+  if (!textTimeCalculatorLauncher
+    || typeof textTimeCalculatorLauncher.applyTranslations !== 'function'
+    || typeof textTimeCalculatorLauncher.bindActions !== 'function'
+    || typeof textTimeCalculatorLauncher.setInteractionLocked !== 'function') {
+    throw new Error('[renderer] TextTimeCalculatorLauncher unavailable; cannot continue');
+  }
+  const infoModal = window.InfoModal || null;
+  if (!infoModal
+    || typeof infoModal.applyTranslations !== 'function'
+    || typeof infoModal.init !== 'function'
+    || typeof infoModal.isOpen !== 'function'
+    || typeof infoModal.open !== 'function') {
+    throw new Error('[renderer] InfoModal unavailable; cannot continue');
+  }
+  const readingSpeedTestUi = window.ReadingSpeedTestUi || null;
+  if (!readingSpeedTestUi
+    || typeof readingSpeedTestUi.applyTranslations !== 'function'
+    || typeof readingSpeedTestUi.configure !== 'function'
+    || typeof readingSpeedTestUi.hasBlockingModalOpen !== 'function'
+    || typeof readingSpeedTestUi.isInteractionLocked !== 'function'
+    || typeof readingSpeedTestUi.isSessionActive !== 'function'
+    || typeof readingSpeedTestUi.openEntryFlow !== 'function') {
+    throw new Error('[renderer] ReadingSpeedTestUi unavailable; cannot continue');
+  }
+  const {
+    configure: configureCurrentTextSnapshots,
+    saveSnapshot,
+    loadSnapshot,
+  } = window.CurrentTextSnapshots || {};
+  if (typeof configureCurrentTextSnapshots !== 'function'
+    || typeof saveSnapshot !== 'function'
+    || typeof loadSnapshot !== 'function') {
+    log.warn('CurrentTextSnapshots bridge unavailable; snapshot actions disabled.');
+  }
+  return {
+    AppConstants, DEFAULT_LANG, MAX_CLIPBOARD_REPEAT, btnHelp, textExtractionEntry,
+    textExtractionDragDrop, textExtractionBatchFlow, textExtractionStatusUi,
+    textExtractionOcrConnectionFlow, textExtractionOcrActivation, textExtractionOcrActivationRecovery,
+    textExtractionOcrDisconnect, browserExtensionModal, mainLogoLinks, activeCustomPromptTranslationOwners,
+    currentTextSelectorSection, resultsTimeMultiplier, currentTextRuntime, currentTextRefreshPolicyModule,
+    textTimeCalculatorLauncher, infoModal, readingSpeedTestUi, configureCurrentTextSnapshots, saveSnapshot, loadSnapshot,
+  };
+});
 
 // =============================================================================
 // UI controls and panels
@@ -247,83 +292,92 @@ let splashRemovedSent = false;
 let ipcSubscriptionsArmed = false;
 let uiListenersArmed = false;
 let pendingSpellcheckAvailabilityFailureNotice = false;
-let pendingStartupDefaultPresetCatalogFailure = 'none';
+let pendingStartupDefaultPresetCatalogFailure;
+let lastDefaultPresetCatalogFailureKey = null;
 let syncToggleFromSettings = null;
 let hasCurrentTextSubscription = false;
 let textExtractionPrepareAttemptId = 0;
 let lastHelpTipIdx = -1;
 let lastProcessingLockNoticeAt = 0;
 
-const { RendererCombobox, WpmControls } = window;
-if (!RendererCombobox || typeof RendererCombobox.create !== 'function') {
-  throw new Error('[renderer] RendererCombobox unavailable; cannot continue');
-}
-const presetsCombobox = RendererCombobox.create({
-  host: presetsHost,
-  mode: 'select',
-  options: [],
-  value: '',
-});
-if (!WpmControls || typeof WpmControls.createController !== 'function') {
-  throw new Error('[renderer] WpmControls unavailable; cannot continue');
-}
-const wpmControls = WpmControls.createController({
-  wpmInput,
-  wpmSlider,
-  presetsCombobox,
-  presetDescription,
-  onPresetSelectionChanged: () => {
-    syncPresetActionButtons();
-  },
-});
-if (!wpmControls
-  || typeof wpmControls.bind !== 'function'
-  || typeof wpmControls.getAllPresets !== 'function'
-  || typeof wpmControls.getWpm !== 'function'
-  || typeof wpmControls.handlePresetCreated !== 'function'
-  || typeof wpmControls.handlePresetSelectionChange !== 'function'
-  || typeof wpmControls.loadPresets !== 'function') {
-  throw new Error('[renderer] WpmControls controller unavailable; cannot continue');
-}
-if (typeof configureCurrentTextSnapshots === 'function') {
-  configureCurrentTextSnapshots({ getCurrentWpm: () => wpmControls.getWpm() });
-}
+const { presetsCombobox, wpmControls, currentTextRefreshPolicy } = initializeRequiredMainSurface(() => {
+  const { RendererCombobox, WpmControls } = window;
+  if (!RendererCombobox || typeof RendererCombobox.create !== 'function') {
+    throw new Error('[renderer] RendererCombobox unavailable; cannot continue');
+  }
+  const presetsCombobox = RendererCombobox.create({
+    host: presetsHost,
+    mode: 'select',
+    options: [],
+    value: '',
+  });
+  if (!WpmControls || typeof WpmControls.createController !== 'function') {
+    throw new Error('[renderer] WpmControls unavailable; cannot continue');
+  }
+  const wpmControls = WpmControls.createController({
+    wpmInput,
+    wpmSlider,
+    presetsCombobox,
+    presetDescription,
+    onPresetSelectionChanged: () => {
+      syncPresetActionButtons();
+    },
+  });
+  if (!wpmControls
+    || typeof wpmControls.bind !== 'function'
+    || typeof wpmControls.getAllPresets !== 'function'
+    || typeof wpmControls.getWpm !== 'function'
+    || typeof wpmControls.handlePresetCreated !== 'function'
+    || typeof wpmControls.handlePresetSelectionChange !== 'function'
+    || typeof wpmControls.loadPresets !== 'function') {
+    throw new Error('[renderer] WpmControls controller unavailable; cannot continue');
+  }
+  if (typeof configureCurrentTextSnapshots === 'function') {
+    configureCurrentTextSnapshots({ getCurrentWpm: () => wpmControls.getWpm() });
+  }
 
-if (!window.electronAPI || typeof window.electronAPI.resolveCurrentTextProcessing !== 'function') {
-  throw new Error('[renderer] electronAPI.resolveCurrentTextProcessing unavailable; cannot continue');
-}
-currentTextRuntime.configure({
-  currentTextSelectorSection,
-  resultsTimeMultiplier,
-  countText: contarTexto,
-  getCountContext: getCurrentTextCountContext,
-  getDefaultCountLocaleTag: () => getLocaleTag(DEFAULT_LANG),
-  getLanguageId: () => idiomaActual,
-  getSettingsCache: () => settingsCache,
-  getWpm: () => wpmControls.getWpm(),
-  applyStandaloneFullRefreshPendingState: (state, context) => {
-    textExtractionStatusUi.applyStandaloneFullRefreshPendingState(state, context);
-    syncMainInteractionLockUi();
-  },
-  resolveCurrentTextProcessing: window.electronAPI.resolveCurrentTextProcessing.bind(window.electronAPI),
+  if (!window.electronAPI || typeof window.electronAPI.resolveCurrentTextProcessing !== 'function') {
+    throw new Error('[renderer] electronAPI.resolveCurrentTextProcessing unavailable; cannot continue');
+  }
+  currentTextRuntime.configure({
+    currentTextSelectorSection,
+    resultsTimeMultiplier,
+    countText: contarTexto,
+    getCountContext: getCurrentTextCountContext,
+    getDefaultCountLocaleTag: () => getLocaleTag(DEFAULT_LANG),
+    getLanguageId: () => idiomaActual,
+    getSettingsCache: () => settingsCache,
+    getWpm: () => wpmControls.getWpm(),
+    applyStandaloneFullRefreshPendingState: (state, context) => {
+      try {
+        textExtractionStatusUi.applyStandaloneFullRefreshPendingState(state, context);
+      } finally {
+        syncMainInteractionLockUi();
+      }
+    },
+    resolveCurrentTextProcessing: window.electronAPI.resolveCurrentTextProcessing.bind(window.electronAPI),
+    onCountChanged: updateStopwatchCount,
+    reportTerminalPresentationFailure: () => reportRendererTerminalFailure('current-text-presentation'),
+  });
+  const currentTextRefreshPolicy = currentTextRefreshPolicyModule.createController({
+    getDefaultCountLocaleTag: () => getLocaleTag(DEFAULT_LANG),
+    requestFullRefresh: (reason) => {
+      currentTextRuntime.requestDerivedRefresh(reason);
+    },
+    requestStatsDisplayRefresh: (reason) => {
+      currentTextRuntime.requestStatsDisplayRefresh(reason);
+    },
+    requestTimeOnlyRefresh: (reason) => {
+      currentTextRuntime.requestTimeOnlyRefresh(reason);
+    },
+  });
+  if (!currentTextRefreshPolicy
+    || typeof currentTextRefreshPolicy.dispatchPresetOutcome !== 'function'
+    || typeof currentTextRefreshPolicy.dispatchSettingsChange !== 'function') {
+    throw new Error('[renderer] CurrentTextRefreshPolicy controller unavailable; cannot continue');
+  }
+  return { presetsCombobox, wpmControls, currentTextRefreshPolicy };
 });
-const currentTextRefreshPolicy = currentTextRefreshPolicyModule.createController({
-  getDefaultCountLocaleTag: () => getLocaleTag(DEFAULT_LANG),
-  requestFullRefresh: (reason) => {
-    currentTextRuntime.requestDerivedRefresh(reason);
-  },
-  requestStatsDisplayRefresh: (reason) => {
-    currentTextRuntime.requestStatsDisplayRefresh(reason);
-  },
-  requestTimeOnlyRefresh: (reason) => {
-    currentTextRuntime.requestTimeOnlyRefresh(reason);
-  },
-});
-if (!currentTextRefreshPolicy
-  || typeof currentTextRefreshPolicy.dispatchPresetOutcome !== 'function'
-  || typeof currentTextRefreshPolicy.dispatchSettingsChange !== 'function') {
-  throw new Error('[renderer] CurrentTextRefreshPolicy controller unavailable; cannot continue');
-}
 
 // =============================================================================
 // Startup gating + handshake
@@ -484,20 +538,21 @@ async function requestPreparedImport({
   }
 }
 
-function maybeNotifyProcessingLock(actionId) {
+function maybeNotifyProcessingLock(actionId, reason) {
   const now = Date.now();
   if ((now - lastProcessingLockNoticeAt) < PROCESSING_LOCK_NOTICE_THROTTLE_MS) return;
   lastProcessingLockNoticeAt = now;
-  const alertKey = isAbortFinalizationActive()
-    ? 'renderer.text_extraction.alerts.cancellation_requested'
-    : (isProcessingModeActive()
+  const processing = reason ? reason === 'processing_mode' : isProcessingModeActive();
+  const noticeKey = isAbortFinalizationActive()
+    ? 'renderer.text_extraction.alerts.cancellation_pending_locked'
+    : (processing
       ? 'renderer.text_extraction.alerts.processing_locked'
       : (isStandaloneFullRefreshPendingActive()
         ? 'renderer.main.alerts.current_text_recount_locked'
         : 'renderer.main.alerts.current_text_processing_locked'));
   if (!textExtractionEntry.isTerminationAttempt()
-    || (!isAbortFinalizationActive() && !isProcessingModeActive())) {
-    window.Notify.alert(alertKey);
+    || (!isAbortFinalizationActive() && !processing)) {
+    window.Notify.toast(noticeKey, { duration: 'long' });
   }
   log.warnOnce(
     `renderer.processing_lock.${actionId}`,
@@ -552,23 +607,25 @@ function sendRendererCoreReady() {
   rendererCoreReadySent = true;
 }
 
-function reportRequiredRendererStartupFailure(failureKind, error) {
+function reportRequiredRendererStartupFailure(failureKind, error, diagnosticLogger) {
   const api = window.electronAPI;
   if (!api || typeof api.reportRendererStartupFailure !== 'function') {
-    log.error('Required renderer startup failure could not be reported: reporter unavailable.', {
+    diagnosticLogger.error('Required renderer startup failure could not be reported: reporter unavailable.', {
       failureKind,
       error,
     });
+    closeAfterUnreportableMainStartupFailure();
     return;
   }
 
   try {
     api.reportRendererStartupFailure({ kind: failureKind });
   } catch (reportError) {
-    log.error('Required renderer startup failure could not be reported:', {
+    diagnosticLogger.error('Required renderer startup failure could not be reported:', {
       failureKind,
       error,
     }, reportError);
+    closeAfterUnreportableMainStartupFailure();
   }
 }
 
@@ -613,7 +670,7 @@ function maybeUnblockReady() {
     syncMainInteractionLockUi();
   } catch (error) {
     log.error('Error synchronizing interaction state during renderer READY:', error);
-    reportRequiredRendererStartupFailure('renderer-core-ready', error);
+    reportRequiredRendererStartupFailure('renderer-core-ready', error, log);
     return;
   }
 
@@ -622,7 +679,7 @@ function maybeUnblockReady() {
       startupSplash.remove();
     } catch (error) {
       log.error('Error removing startup splash:', error);
-      reportRequiredRendererStartupFailure('splash-removal', error);
+      reportRequiredRendererStartupFailure('splash-removal', error, log);
       return;
     }
   } else {
@@ -633,7 +690,7 @@ function maybeUnblockReady() {
     sendSplashRemoved();
   } catch (error) {
     log.error('Error confirming startup splash removal:', error);
-    reportRequiredRendererStartupFailure('splash-removed-send', error);
+    reportRequiredRendererStartupFailure('splash-removed-send', error, log);
     return;
   }
   log.info('Main Window renderer startup: READY received; splash-removal acknowledgment sent to Main.');
@@ -647,9 +704,9 @@ function maybeUnblockReady() {
       log.error('Spellcheck availability notice failed:', error);
     }
   }
-  if (pendingStartupDefaultPresetCatalogFailure !== 'none') {
+  if (pendingStartupDefaultPresetCatalogFailure !== undefined) {
     const catalogFailure = pendingStartupDefaultPresetCatalogFailure;
-    pendingStartupDefaultPresetCatalogFailure = 'none';
+    pendingStartupDefaultPresetCatalogFailure = undefined;
     reportDefaultPresetCatalogFailure(catalogFailure);
   }
 }
@@ -691,17 +748,25 @@ function getRequiredElectronMethod(methodName) {
 }
 
 function reportDefaultPresetCatalogFailure(catalogFailure) {
-  if (catalogFailure !== 'partial' && catalogFailure !== 'complete') return;
+  if (catalogFailure === undefined) return;
   if (!isRendererReady()) {
     pendingStartupDefaultPresetCatalogFailure = catalogFailure;
     return;
   }
+  if (catalogFailure === null) {
+    lastDefaultPresetCatalogFailureKey = null;
+    return;
+  }
+  const { kind, scope, failedResources } = catalogFailure;
+  const failureKey = JSON.stringify([kind, scope, failedResources]);
+  if (failureKey === lastDefaultPresetCatalogFailureKey) return;
   try {
     window.Notify.alert(
-      catalogFailure === 'partial'
+      kind === 'partial'
         ? 'renderer.presets.alerts.catalog_load_partial'
         : 'renderer.presets.alerts.catalog_load_complete'
     );
+    lastDefaultPresetCatalogFailureKey = failureKey;
   } catch (error) {
     log.error('Default preset catalog failure notice failed:', error);
   }
@@ -726,8 +791,9 @@ if (!transitionRendererTranslations
   || !tRenderer
   || !msgRenderer
   || !getRendererValue) {
-  reportTerminalRendererI18nFailure('startup-api');
-  throw new Error('[renderer] RendererI18n unavailable; cannot continue');
+  const error = new Error('[renderer] RendererI18n unavailable; cannot continue');
+  failMainRendererI18nStartup('i18n-api', error);
+  throw error;
 }
 
 function getHelpTipKeyList() {
@@ -813,6 +879,8 @@ function applyTranslations() {
   // Stopwatch labels and controls
   const realWpmLabel = document.getElementById('realWpmLabel');
   if (realWpmLabel) realWpmLabel.textContent = tRenderer('renderer.main.crono.speed');
+  const realWpmUnavailable = document.getElementById('realWpmUnavailable');
+  if (realWpmUnavailable) realWpmUnavailable.textContent = tRenderer('renderer.main.crono.speed_unavailable');
   const cronoDisplayEl = document.getElementById('cronoDisplay');
   const cronoResetBtn = document.getElementById('cronoReset');
   const vfSwitchWrapper = document.querySelector('.vf-switch-wrapper');
@@ -853,58 +921,64 @@ async function transitionMainRendererLanguage(
   });
 }
 
-function reportRendererI18nFailure(error, { startup = false } = {}) {
+function handleMainRendererLanguageTransitionFailure(error) {
   const transition = error && error.rendererI18nTransition;
   if (!transition) {
     return;
   }
-  if (!startup && transition && !transition.restorationFailed && transition.hadEstablishedState) {
+  if (!transition.restorationFailed && transition.hadEstablishedState) {
     log.error('Renderer language transition failed; previous translation state remains authoritative:', error);
     return;
   }
 
   log.error('Renderer i18n failure requires window closure:', error);
-  reportTerminalRendererI18nFailure(startup ? 'startup' : 'transition-restoration');
+  mainRendererI18nRuntimeFailed = true;
+  reportRendererTerminalFailure('transition-restoration');
 }
 
-function reportTerminalRendererI18nFailure(kind) {
-  if (kind === 'startup' || kind === 'startup-api') {
-    mainRendererI18nStartupFailed = true;
+function failMainRendererI18nStartup(kind, error) {
+  mainRendererI18nStartupFailed = true;
+  log.error('Required renderer startup translations failed:', { kind }, error);
+  try {
     currentTextRuntime.setTerminalPresentationUnavailable();
     textExtractionStatusUi.setTerminalUnavailable();
     syncMainInteractionLockUi();
-  } else {
-    mainRendererI18nRuntimeFailed = true;
+  } catch (error) {
+    log.error('Could not update Main renderer presentation after terminal startup failure:', error);
   }
-  if (!window.electronAPI || typeof window.electronAPI.reportRendererI18nFailure !== 'function') {
-    log.warn('electronAPI.reportRendererI18nFailure unavailable (ignored); closing failed renderer locally.');
-    if (typeof window.close === 'function') window.close();
+  reportRequiredRendererStartupFailure(kind, error, log);
+}
+
+function reportRendererTerminalFailure(kind) {
+  const api = window.electronAPI;
+  if (!api || typeof api.reportRendererTerminalFailure !== 'function') {
+    log.error('Terminal renderer failure could not be reported: reporter unavailable.', { kind });
     return;
   }
   try {
-    window.electronAPI.reportRendererI18nFailure({
-      kind,
-    });
+    api.reportRendererTerminalFailure({ kind });
   } catch (error) {
-    log.warn('electronAPI.reportRendererI18nFailure failed (ignored); closing failed renderer locally:', error);
-    if (typeof window.close === 'function') window.close();
+    log.error('Terminal renderer failure could not be reported:', { kind }, error);
   }
 }
 
 // =============================================================================
 // Text counting
 // =============================================================================
-const {
-  contarTexto: contarTextoModulo,
-  isPreciseCountFailure,
-} = window.CountUtils || {};
-if (typeof contarTextoModulo !== 'function' || typeof isPreciseCountFailure !== 'function') {
-  throw new Error('[renderer] CountUtils unavailable; cannot continue');
-}
-const { obtenerSeparadoresDeNumeros, formatearNumero } = window.FormatUtils || {};
-if (!obtenerSeparadoresDeNumeros || !formatearNumero) {
-  throw new Error('[renderer] FormatUtils unavailable; cannot continue');
-}
+const { contarTextoModulo, isPreciseCountFailure, obtenerSeparadoresDeNumeros, formatearNumero } = initializeRequiredMainSurface(() => {
+  const {
+    contarTexto: contarTextoModulo,
+    isPreciseCountFailure,
+  } = window.CountUtils || {};
+  if (typeof contarTextoModulo !== 'function' || typeof isPreciseCountFailure !== 'function') {
+    throw new Error('[renderer] CountUtils unavailable; cannot continue');
+  }
+  const { obtenerSeparadoresDeNumeros, formatearNumero } = window.FormatUtils || {};
+  if (!obtenerSeparadoresDeNumeros || !formatearNumero) {
+    throw new Error('[renderer] FormatUtils unavailable; cannot continue');
+  }
+  return { contarTextoModulo, isPreciseCountFailure, obtenerSeparadoresDeNumeros, formatearNumero };
+});
 
 function reportPreciseCountingFailure(error) {
   const api = window.electronAPI;
@@ -939,23 +1013,17 @@ function contarTexto(texto, countContext = null) {
 // =============================================================================
 // Preview and results
 // =============================================================================
-function getCurrentTextValue() {
-  return currentTextRuntime.getCurrentText();
-}
-
 function updateTimeOnlyFromStats() {
   currentTextRuntime.requestTimeOnlyRefresh('wpm change');
 }
 
-function setCurrentTextAndUpdateUI(payload, options = {}) {
-  currentTextRuntime.handleCurrentTextUpdated(payload, {
-    onAuthoritativeTextChanged: (previousText, nextText) => {
-      if (!options.applyRules) return;
-      if (cronoController && typeof cronoController.handleTextChange === 'function') {
-        cronoController.handleTextChange(previousText, nextText);
-      }
-    },
-  });
+function updateStopwatchCount() {
+  if (mainRendererI18nStartupFailed || !cronoController) return;
+  try {
+    cronoController.handleCountChange();
+  } catch (error) {
+    log.error('Stopwatch update after current-text count change failed:', error);
+  }
 }
 
 // Listen for stopwatch status from main (authoritative state)
@@ -1000,6 +1068,7 @@ const loadPresets = async ({ settingsSnapshot } = {}) => {
 async function applySettingsChange(newSettings) {
   try {
     const previousSettings = settingsCache || {};
+    const previousLanguage = idiomaActual;
     const previousCountContext = {
       modoConteo,
       idioma: getLocaleTag(idiomaActual),
@@ -1008,7 +1077,7 @@ async function applySettingsChange(newSettings) {
     const nuevoIdioma = nextSettings.language || DEFAULT_LANG;
     const idiomaCambio = (nuevoIdioma !== idiomaActual);
     let presetOutcome = null;
-    let catalogFailure = 'none';
+    let catalogFailure;
     let recoveredLanguageFailure = false;
     // The shared transition queue remains rejected after terminal restoration failure.
     if (idiomaCambio && !mainRendererI18nRuntimeFailed) {
@@ -1018,7 +1087,7 @@ async function applySettingsChange(newSettings) {
           previousSettings,
         });
       } catch (error) {
-        reportRendererI18nFailure(error);
+        handleMainRendererLanguageTransitionFailure(error);
         const transition = error && error.rendererI18nTransition;
         if (!transition || !transition.hadEstablishedState || transition.restorationFailed) {
           return;
@@ -1028,6 +1097,7 @@ async function applySettingsChange(newSettings) {
         recoveredLanguageFailure = true;
       }
       if (!recoveredLanguageFailure) {
+        currentTextRuntime.syncCountContext();
         try {
           const presetLoadResult = await loadPresets({ settingsSnapshot: settingsCache });
           catalogFailure = presetLoadResult && presetLoadResult.catalogFailure;
@@ -1046,6 +1116,7 @@ async function applySettingsChange(newSettings) {
     const modeChanged = !!(settingsCache.modeConteo && settingsCache.modeConteo !== modoConteo);
     if (modeChanged) {
       modoConteo = settingsCache.modeConteo;
+      currentTextRuntime.syncCountContext();
       if (typeof syncToggleFromSettings === 'function') {
         syncToggleFromSettings(settingsCache || {});
       } else if (toggleModoPreciso) {
@@ -1059,13 +1130,18 @@ async function applySettingsChange(newSettings) {
         previousCountContext,
         nextCountContext: {
           modoConteo,
-      idioma: getLocaleTag(idiomaActual),
+          idioma: getLocaleTag(idiomaActual),
         },
         presetOutcome,
         reason: 'settings change',
       });
-      if (modeChanged && cronoController && typeof cronoController.handleTextChange === 'function') {
-        cronoController.handleTextChange(null, getCurrentTextValue());
+      if (cronoController && (previousLanguage !== idiomaActual
+        || currentTextRefreshPolicyModule.isNumberFormattingChanged(previousSettings, settingsCache, idiomaActual))) {
+        try {
+          cronoController.refreshNumberFormatting();
+        } catch (error) {
+          log.error('Stopwatch number formatting refresh failed:', error);
+        }
       }
     }
     reportDefaultPresetCatalogFailure(catalogFailure);
@@ -1118,7 +1194,7 @@ function armCurrentTextSubscription() {
 
   window.electronAPI.onCurrentTextUpdated((payload) => {
     try {
-      setCurrentTextAndUpdateUI(payload, { applyRules: !mainRendererI18nStartupFailed });
+      currentTextRuntime.handleCurrentTextUpdated(payload);
     } catch (error) {
       log.error('Error handling current-text-updated:', error);
     }
@@ -1231,9 +1307,12 @@ function armIpcSubscriptions() {
     if (typeof window.electronAPI.onCurrentTextProcessingStateChanged === 'function') {
       window.electronAPI.onCurrentTextProcessingStateChanged((state) => {
         try {
-          currentTextRuntime.applyCurrentTextProcessingState(state, { source: 'ipc_event' });
-          textExtractionStatusUi.applyCurrentTextProcessingState(state, { source: 'ipc_event' });
-          syncMainInteractionLockUi();
+          if (currentTextRuntime.applyCurrentTextProcessingState(state, { source: 'ipc_event' }) === false) return;
+          try {
+            textExtractionStatusUi.applyCurrentTextProcessingState(state, { source: 'ipc_event' });
+          } finally {
+            syncMainInteractionLockUi();
+          }
         } catch (error) {
           log.error('Error handling current-text-processing-state-changed:', error);
         }
@@ -1275,7 +1354,7 @@ function setupToggleModoPreciso() {
       if (!persistModeConteo) {
         syncToggleFromSettings(settingsCache || {});
         syncToggleModoPrecisoInteractionState();
-        window.Notify.toast('renderer.main.alerts.counting_mode_persistence_failed', { duration: 'long' });
+        window.Notify.toast('renderer.main.alerts.counting_mode_persistence_failed');
         return;
       }
       if (!guardUserAction('toggle-modo-preciso')) {
@@ -1299,7 +1378,7 @@ function setupToggleModoPreciso() {
         } catch (error) {
           log.error('Error persisting modeConteo using setModeConteo:', error);
           syncToggleFromSettings(settingsCache || {});
-          window.Notify.toast('renderer.main.alerts.counting_mode_persistence_failed', { duration: 'long' });
+          window.Notify.toast('renderer.main.alerts.counting_mode_persistence_failed');
         } finally {
           isModeConteoPersistencePending = false;
           syncToggleModoPrecisoInteractionState();
@@ -1367,7 +1446,7 @@ async function runMainStartup() {
       if (settingsCache.modeConteo) modoConteo = settingsCache.modeConteo;
     } catch (error) {
       log.error('BOOTSTRAP: required settings aggregate unavailable:', error);
-      reportRequiredRendererStartupFailure('required-initialization', error);
+      reportRequiredRendererStartupFailure('required-initialization', error, log);
       return;
     }
     currentTextSelectorSection.setPreviewSpoilerEnabled(settingsCache.previewSpoilerEnabled);
@@ -1377,7 +1456,7 @@ async function runMainStartup() {
       await transitionMainRendererLanguage(idiomaActual);
     } catch (error) {
       if (!error || !error.rendererI18nTransition) throw error;
-      reportRendererI18nFailure(error, { startup: true });
+      failMainRendererI18nStartup('i18n-initialization', error);
       return;
     }
 
@@ -1441,11 +1520,11 @@ async function runMainStartup() {
       markRendererInvariantsReady();
     } catch (error) {
       log.error('Error completing renderer READY handshake:', error);
-      reportRequiredRendererStartupFailure('renderer-core-ready', error);
+      reportRequiredRendererStartupFailure('renderer-core-ready', error, log);
     }
   } catch (error) {
     log.error('Error initializing renderer:', error);
-    reportRequiredRendererStartupFailure('required-initialization', error);
+    reportRequiredRendererStartupFailure('required-initialization', error, log);
   }
 }
 
@@ -1479,41 +1558,46 @@ function registerMenuActions() {
     registerMenuActionGuarded('instrucciones_completas', () => { openInfoFromMenu('instrucciones') });
     registerMenuActionGuarded('faq', () => { openInfoFromMenu('faq') });
     registerMenuActionGuarded('diseno_skins', () => {
-      window.Notify.alert('renderer.main.alerts.wip.design_skins'); // WIP
+      window.Notify.toast('renderer.main.alerts.wip.design_skins');
     });
     registerMenuActionGuarded('diseno_crono_flotante', () => {
-      window.Notify.alert('renderer.main.alerts.wip.floating_stopwatch'); // WIP
+      window.Notify.toast('renderer.main.alerts.wip.floating_stopwatch');
     });
     registerMenuActionGuarded('diseno_fuentes', () => {
-      window.Notify.alert('renderer.main.alerts.wip.fonts'); // WIP
+      window.Notify.toast('renderer.main.alerts.wip.fonts');
     });
     registerMenuActionGuarded('diseno_colores', () => {
-      window.Notify.alert('renderer.main.alerts.wip.colors'); // WIP
+      window.Notify.toast('renderer.main.alerts.wip.colors');
     });
     registerMenuActionGuarded('shortcuts', () => {
-      window.Notify.alert('renderer.main.alerts.wip.shortcuts'); // WIP
+      window.Notify.toast('renderer.main.alerts.wip.shortcuts');
     });
     registerMenuActionGuarded('presets_por_defecto', async () => {
+      const openFolder = getOptionalElectronMethod('openDefaultPresetsFolder', {
+        unavailableMessage: 'openDefaultPresetsFolder unavailable; action skipped.',
+      });
+      let noticeKey = 'renderer.presets.alerts.open_folder_unsupported';
+      if (openFolder) {
+        try {
+          const result = await openFolder();
+          if (result && result.ok === true) {
+            log.debug('Default presets folder open request accepted.');
+            return;
+          }
+          log.error('Default presets folder open request returned a failure or invalid result:', result);
+          noticeKey = result && result.ok === false
+            ? 'renderer.presets.alerts.open_default_folder_failed'
+            : 'renderer.presets.alerts.open_folder_error';
+        } catch (error) {
+          log.error('Default presets folder open request could not be confirmed:', error);
+          noticeKey = 'renderer.presets.alerts.open_folder_error';
+        }
+      }
+
       try {
-        if (!window.electronAPI || typeof window.electronAPI.openDefaultPresetsFolder !== 'function') {
-          log.warn('openDefaultPresetsFolder unavailable at electronAPI; action skipped.');
-          window.Notify.alert('renderer.presets.alerts.open_folder_unsupported');
-          return;
-        }
-
-        const res = await window.electronAPI.openDefaultPresetsFolder();
-        if (res && res.ok) {
-          // Successful native folder opening is intentionally silent in the main window.
-          log.debug('config/presets_defaults folder opened in explorer.');
-          return;
-        }
-
-        const errorMessage = res && res.error ? String(res.error) : 'Unknown';
-        log.error('default presets folder failed to open:', errorMessage);
-        window.Notify.alert('renderer.presets.alerts.open_default_folder_failed');
+        window.Notify.toast(noticeKey, { duration: 'long' });
       } catch (error) {
-        log.error('default presets folder failed to open', error);
-        window.Notify.alert('renderer.presets.alerts.open_folder_error');
+        log.error('Default presets folder notice failed:', error);
       }
     });
     registerMenuActionGuarded('enable_google_ocr', async () => {
@@ -1544,14 +1628,26 @@ function registerMenuActions() {
     registerMenuActionGuarded('links_interes', () => { openInfoFromMenu('links_interes') });
 
     registerMenuActionGuarded('actualizar_version', async () => {
+      const checkForUpdates = getOptionalElectronMethod('checkForUpdates', {
+        unavailableMessage: 'checkForUpdates unavailable; update check action skipped.'
+      });
+      if (!checkForUpdates) {
+        window.Notify.toast('renderer.main.alerts.update_check_unavailable', { duration: 'long' });
+        return;
+      }
+      let result;
       try {
-        const checkForUpdates = getOptionalElectronMethod('checkForUpdates', {
-          unavailableMessage: 'checkForUpdates unavailable; update check action skipped.'
-        });
-        if (!checkForUpdates) return;
-        await checkForUpdates(true);
+        result = await checkForUpdates(true);
       } catch (error) {
         log.error('Error requesting checkForUpdates:', error);
+      }
+      if (result?.disposition === 'native-owner' || result?.disposition === 'suppressed') return;
+      if (textExtractionEntry.isTerminationAdmitted()) return;
+      if (result?.disposition === 'request-failed') {
+        window.Notify.alert('renderer.main.alerts.update_check_request_failed');
+      } else {
+        log.warn('Update check result could not be confirmed:', result);
+        window.Notify.alert('renderer.main.alerts.update_check_unconfirmed');
       }
     });
 
@@ -1567,8 +1663,9 @@ function registerMenuActions() {
 function bindPresetSelection() {
   presetsCombobox.update({ onChange: async () => {
     if (!guardUserAction('preset-change')) return;
+    let result;
     try {
-      await wpmControls.handlePresetSelectionChange({
+      result = await wpmControls.handlePresetSelectionChange({
         settingsSnapshot: settingsCache,
         language: idiomaActual,
         electronAPI: window.electronAPI,
@@ -1576,6 +1673,15 @@ function bindPresetSelection() {
       });
     } finally {
       syncPresetActionButtons();
+    }
+    if (!result?.persistenceFailure) return;
+    const restored = result.persistenceFailure === 'restored';
+    try {
+      window.Notify.toast(restored
+        ? 'renderer.main.alerts.preset_selection_restored'
+        : 'renderer.main.alerts.preset_selection_persistence_failed', { duration: restored ? 'short' : 'long' });
+    } catch (error) {
+      log.error('Preset selection persistence notice failed:', error);
     }
   } });
 }
@@ -1598,13 +1704,12 @@ function bindSpeedControls() {
 // =============================================================================
 // Clipboard and text-apply helpers
 // =============================================================================
-async function readClipboardText({ tooLargeKey, unavailableKey }) {
+async function readClipboardText() {
   const readClipboard = getOptionalElectronMethod('readClipboard', {
     unavailableMessage: 'readClipboard unavailable; clipboard action skipped.'
   });
   if (!readClipboard) {
-    if (unavailableKey) window.Notify.alert(unavailableKey);
-    return { ok: false, unavailable: true };
+    return { ok: false };
   }
 
   const res = await readClipboard();
@@ -1613,7 +1718,6 @@ async function readClipboardText({ tooLargeKey, unavailableKey }) {
   }
   if (res.ok === false) {
     if (res.tooLarge === true) {
-      window.Notify.alert(tooLargeKey);
       return { ok: false, tooLarge: true };
     }
     if (typeof res.error !== 'string') {
@@ -1883,164 +1987,151 @@ async function handleTextExtractionPicker() {
 
 async function handleTextExtractionAbort() {
   if (!guardUserAction('text-extraction-abort', { allowDuringProcessing: true })) return;
+  let accepted = false;
   try {
     const requestTextExtractionAbort = getOptionalElectronMethod('requestTextExtractionAbort', {
       unavailableMessage: 'requestTextExtractionAbort unavailable; abort action skipped.'
     });
-    if (!requestTextExtractionAbort) {
-      if (!textExtractionEntry.isTerminationAttempt()) window.Notify.alert('renderer.text_extraction.alerts.abort_error');
-      return;
-    }
-
-    const result = await requestTextExtractionAbort({
-      source: 'main_window',
-      reason: 'user_abort_button',
-    });
-    if (!result || result.ok !== true) {
-      if (result && result.code === 'NOT_ACTIVE' && result.state) {
+    if (requestTextExtractionAbort) {
+      const result = await requestTextExtractionAbort({
+        source: 'main_window',
+        reason: 'user_abort_button',
+      });
+      if (result?.ok === true) {
+        textExtractionStatusUi.beginAbortFinalization();
+        if (result.state) {
+          textExtractionStatusUi.applyProcessingModeState(result.state, { source: 'abort_response' });
+        }
+        syncMainInteractionLockUi();
+        accepted = true;
+      } else if (result?.code === 'NOT_ACTIVE' && result.state) {
         textExtractionStatusUi.applyProcessingModeState(result.state, { source: 'abort_not_active' });
         return;
+      } else {
+        log.error('text extraction abort failed:', result);
       }
-      log.error('text extraction abort failed:', result);
-      if (!textExtractionEntry.isTerminationAttempt()) window.Notify.alert('renderer.text_extraction.alerts.abort_error');
-      return;
     }
-
-    textExtractionStatusUi.beginAbortFinalization();
-    if (result.state) {
-      textExtractionStatusUi.applyProcessingModeState(result.state, { source: 'abort_response' });
-    }
-    syncMainInteractionLockUi();
-    if (!textExtractionEntry.isTerminationAttempt()) window.Notify.alert('renderer.text_extraction.alerts.cancellation_requested');
   } catch (error) {
     log.error('Error handling text extraction abort:', error);
-    if (!textExtractionEntry.isTerminationAttempt()) window.Notify.alert('renderer.text_extraction.alerts.abort_error');
+  }
+  if (textExtractionEntry.isTerminationAttempt()) return;
+  if (accepted) {
+    window.Notify.toast('renderer.text_extraction.alerts.cancellation_requested');
+  } else {
+    window.Notify.alert('renderer.text_extraction.alerts.abort_error');
   }
 }
 
 // =============================================================================
 // Current text actions
 // =============================================================================
-// Clipboard overwrite/append use the canonical apply path so truncation, persistence, and shared notifications stay consistent across entry points.
-async function handleClipboardOverwrite() {
-  if (!guardUserAction('clipboard-overwrite')) return;
+async function handleClipboardApply(mode) {
+  if (!guardUserAction(`clipboard-${mode}`)) return;
+  const failureKey = mode === 'overwrite'
+    ? 'renderer.main.alerts.overwrite_clipboard_error'
+    : 'renderer.main.alerts.append_clipboard_error';
+  let noticeKey = failureKey;
+  let duration;
   try {
-    const read = await readClipboardText({
-      tooLargeKey: 'renderer.main.alerts.clipboard_too_large',
-      unavailableKey: 'renderer.main.alerts.overwrite_clipboard_error'
-    });
-    if (!read.ok) return;
-    const clip = read.text;
-    const repeatCount = currentTextSelectorSection.getClipboardRepeatCount();
-    const applyResult = await applyTextViaCanonicalPath({
-      mode: 'overwrite',
-      textToApply: clip,
-      repeatCount,
-    });
-    if (!applyResult || applyResult.ok !== true) {
-      if (applyResult && applyResult.code === 'PAYLOAD_TOO_LARGE') {
-        window.Notify.alert('renderer.main.alerts.apply_too_large');
-      } else {
-        window.Notify.alert('renderer.main.alerts.overwrite_clipboard_error');
+    const read = await readClipboardText();
+    if (read.tooLarge) {
+      noticeKey = 'renderer.main.alerts.clipboard_too_large';
+      duration = 'long';
+    } else if (read.ok) {
+      const applyResult = await applyTextViaCanonicalPath({
+        mode,
+        textToApply: read.text,
+        repeatCount: currentTextSelectorSection.getClipboardRepeatCount(),
+      });
+      if (applyResult && applyResult.ok === true) {
+        assertCurrentTextSubscription();
+        if (!applyResult.truncated) return;
+        noticeKey = 'renderer.main.alerts.apply_truncated';
+        duration = 'long';
+      } else if (applyResult && applyResult.code === 'PAYLOAD_TOO_LARGE') {
+        noticeKey = 'renderer.main.alerts.apply_too_large';
+        duration = 'long';
+      } else if (mode === 'append' && applyResult && applyResult.code === 'TEXT_LIMIT') {
+        noticeKey = 'renderer.main.alerts.append_text_limit';
+        duration = 'short';
       }
-      return;
-    }
-    assertCurrentTextSubscription();
-    if (applyResult.truncated) {
-      window.Notify.alert('renderer.main.alerts.apply_truncated');
     }
   } catch (error) {
-    log.error('clipboard error:', error);
-    window.Notify.alert('renderer.main.alerts.overwrite_clipboard_error');
+    log.error('Clipboard text application failed:', mode, error);
+  }
+
+  try {
+    if (duration) window.Notify.toast(noticeKey, { duration });
+    else window.Notify.alert(noticeKey);
+  } catch (error) {
+    log.error('Clipboard text application notice failed:', mode, noticeKey, error);
   }
 }
 
-async function handleClipboardAppend() {
-  if (!guardUserAction('clipboard-append')) return;
+async function requestSecondaryWindow(open, actionId) {
   try {
-    const read = await readClipboardText({
-      tooLargeKey: 'renderer.main.alerts.clipboard_too_large',
-      unavailableKey: 'renderer.main.alerts.append_clipboard_error'
-    });
-    if (!read.ok) return;
-    const clip = read.text;
-    const repeatCount = currentTextSelectorSection.getClipboardRepeatCount();
-    const applyResult = await applyTextViaCanonicalPath({
-      mode: 'append',
-      textToApply: clip,
-      repeatCount,
-    });
-    if (!applyResult || applyResult.ok !== true) {
-      if (applyResult && applyResult.code === 'PAYLOAD_TOO_LARGE') {
-        window.Notify.alert('renderer.main.alerts.apply_too_large');
-      } else if (applyResult && applyResult.code === 'TEXT_LIMIT') {
-        window.Notify.alert('renderer.main.alerts.append_text_limit');
-      } else {
-        window.Notify.alert('renderer.main.alerts.append_clipboard_error');
-      }
+    return await open();
+  } catch (error) {
+    log.error('Secondary window request could not be confirmed:', actionId, error);
+    return null;
+  }
+}
+
+function reportWindowRequestBlock(actionId, reason) {
+  if (textExtractionEntry.isTerminationAdmitted()) return true;
+  if (reason === 'processing_mode' || reason === 'current_text_pending') {
+    maybeNotifyProcessingLock(actionId, reason);
+    return true;
+  }
+  return reason === 'pre_ready' || reason === 'termination' || reason === 'reading_test_session';
+}
+
+function reportWindowOpenFailure(result, actionId, failureKey, unconfirmedKey) {
+  if (textExtractionEntry.isTerminationAdmitted()) return;
+  if (result?.ok === false) {
+    if (result.code === 'BLOCKED' && reportWindowRequestBlock(actionId, result.reason)) return;
+    if (result.code === 'TERMINAL_OWNER' || result.code === 'SUPERSEDED') return;
+    if (result.code === 'OPEN_FAILED') {
+      window.Notify.alert(failureKey);
       return;
     }
-    assertCurrentTextSubscription();
-    if (applyResult.truncated) {
-      window.Notify.alert('renderer.main.alerts.apply_truncated');
-    }
-  } catch (error) {
-    log.error('An error occurred while pasting the clipboard:', error);
-    window.Notify.alert('renderer.main.alerts.append_clipboard_error');
   }
+  log.warn('Could not confirm secondary window opening:', actionId, result);
+  window.Notify.alert(unconfirmedKey);
 }
 
 async function handleOpenEditor() {
   if (!guardUserAction('open-editor')) return;
-  showEditorLoader();
-  try {
-    const openEditor = getOptionalElectronMethod('openEditor', {
-      unavailableMessage: 'openEditor unavailable; Text Editor launch skipped.'
-    });
-    if (!openEditor) {
-      hideEditorLoader();
-      return;
-    }
-    const result = await openEditor();
-    if (!result || typeof result.ok !== 'boolean') {
-      log.error('open-editor result invalid:', result);
-      hideEditorLoader();
-      return;
-    }
-    if (result.ok !== true) {
-      log.error('open-editor failed:', result);
-      hideEditorLoader();
-      return;
-    }
-    if (result.launchDisposition === 'reused-visible') {
-      hideEditorLoader();
-      return;
-    }
-    if (result.launchDisposition !== 'first-show-pending') {
-      log.error('open-editor returned unsupported launchDisposition:', result);
-      hideEditorLoader();
-    }
-  } catch (error) {
-    log.error('Error opening Text Editor:', error);
-    hideEditorLoader();
+  const openEditor = getOptionalElectronMethod('openEditor', {
+    unavailableMessage: 'openEditor unavailable; Text Editor launch skipped.'
+  });
+  if (!openEditor) {
+    window.Notify.toast('renderer.main.alerts.editor_open_unavailable', { duration: 'long' });
+    return;
   }
+
+  showEditorLoader();
+  const result = await requestSecondaryWindow(openEditor, 'open-editor');
+  if (result?.ok === true && result.launchDisposition === 'first-show-pending') return;
+  hideEditorLoader();
+  if (result?.ok === true && result.launchDisposition === 'reused-visible') return;
+  reportWindowOpenFailure(result, 'open-editor',
+    'renderer.main.alerts.editor_open_failed', 'renderer.main.alerts.editor_open_unconfirmed');
 }
 
 async function handleOpenTextTimeCalculator() {
   if (!guardUserAction('text-time-calculator')) return;
-  try {
-    const openTextTimeCalculator = getOptionalElectronMethod('openTextTimeCalculator', {
-      unavailableMessage: 'openTextTimeCalculator unavailable; calculator launch skipped.',
-    });
-    if (!openTextTimeCalculator) return;
-
-    const result = await openTextTimeCalculator();
-    if (!result || result.ok !== true) {
-      log.error('text-time-calculator open failed:', result);
-    }
-  } catch (error) {
-    log.error('Error opening text-time calculator:', error);
+  const openCalculator = getOptionalElectronMethod('openTextTimeCalculator', {
+    unavailableMessage: 'openTextTimeCalculator unavailable; calculator launch skipped.',
+  });
+  if (!openCalculator) {
+    window.Notify.toast('renderer.main.alerts.calculator_open_unavailable', { duration: 'long' });
+    return;
   }
+  const result = await requestSecondaryWindow(openCalculator, 'text-time-calculator');
+  if (result?.ok === true) return;
+  reportWindowOpenFailure(result, 'text-time-calculator',
+    'renderer.main.alerts.calculator_open_failed', 'renderer.main.alerts.calculator_open_unconfirmed');
 }
 
 async function handleClearText() {
@@ -2079,7 +2170,7 @@ async function handleLoadSnapshot() {
   try {
     await loadSnapshot();
   } catch (error) {
-    log.error('Error loading snapshot:', error);
+    log.error('Snapshot load action failed:', error);
   }
 }
 
@@ -2096,7 +2187,7 @@ async function handleSaveSnapshot() {
   try {
     await saveSnapshot({ canPresent: () => !isIndependentModalAdmissionBlocked() });
   } catch (error) {
-    log.error('Error saving snapshot:', error);
+    log.error('Snapshot save action failed:', error);
   }
 }
 
@@ -2104,15 +2195,22 @@ async function handleSaveSnapshot() {
 // Task Editor entrypoints
 // =============================================================================
 function handleTaskOpenResult(res, { mode } = {}) {
-  if (!res || res.ok === false) {
-    const code = res && res.code ? res.code : 'READ_FAILED';
+  if (res?.ok !== true) {
+    const code = res?.ok === false && typeof res.code === 'string' ? res.code : 'READ_FAILED';
     if (code === 'CANCELLED' || code === 'CONFIRM_DENIED') return;
     if (code === 'PATH_OUTSIDE_TASKS') {
-      window.Notify.alert('renderer.tasks.alerts.task_path_outside');
+      window.Notify.toast('renderer.tasks.alerts.task_path_outside', { duration: 'long' });
       return;
     }
     if (code === 'INVALID_JSON' || code === 'INVALID_SCHEMA') {
-      window.Notify.alert('renderer.tasks.alerts.task_invalid_file');
+      window.Notify.toast('renderer.tasks.alerts.task_invalid_file', { duration: 'long' });
+      return;
+    }
+    if (code === 'ROWS_TOO_MANY') {
+      window.Notify.toast('renderer.tasks.alerts.task_file_row_limit', {
+        duration: 'long',
+        params: { limit: AppConstants.TASK_LIST_MAX_ROWS },
+      });
       return;
     }
     window.Notify.alert(mode === 'load'
@@ -2127,35 +2225,30 @@ async function openTaskEditorForMode(mode, { unavailableMessage } = {}) {
     unavailableMessage,
   });
   if (!openTaskEditor) {
-    window.Notify.alert('renderer.tasks.alerts.task_unavailable');
+    window.Notify.toast('renderer.tasks.alerts.task_unavailable', { duration: 'long' });
     return;
   }
-  const res = await openTaskEditor(mode);
+  let res;
+  try {
+    res = await openTaskEditor(mode);
+  } catch (error) {
+    log.error('Task Editor open request could not be confirmed:', mode, error);
+  }
   handleTaskOpenResult(res, { mode });
 }
 
 async function handleNewTask() {
   if (!guardUserAction('task-new')) return;
-  try {
-    await openTaskEditorForMode('new', {
-      unavailableMessage: 'openTaskEditor unavailable; new-task action skipped.'
-    });
-  } catch (error) {
-    log.error('Error opening Task Editor (new):', error);
-    window.Notify.alert('renderer.tasks.alerts.task_open_error');
-  }
+  await openTaskEditorForMode('new', {
+    unavailableMessage: 'openTaskEditor unavailable; new-task action skipped.'
+  });
 }
 
 async function handleLoadTask() {
   if (!guardUserAction('task-load')) return;
-  try {
-    await openTaskEditorForMode('load', {
-      unavailableMessage: 'openTaskEditor unavailable; load-task action skipped.'
-    });
-  } catch (error) {
-    log.error('Error opening Task Editor (load):', error);
-    window.Notify.alert('renderer.tasks.alerts.task_load_error');
-  }
+  await openTaskEditorForMode('load', {
+    unavailableMessage: 'openTaskEditor unavailable; load-task action skipped.'
+  });
 }
 
 // =============================================================================
@@ -2210,21 +2303,46 @@ async function handleOpenReadingSpeedTest() {
 // =============================================================================
 // Renderer actions request modal or dialog work through electronAPI; this file handles returned outcomes.
 async function openPresetModalFromMain(payload) {
-  if (!window.electronAPI || typeof window.electronAPI.openPresetModal !== 'function') {
-    log.warn('openPresetModal unavailable in electronAPI; preset-modal action skipped.');
-    window.Notify.alert('renderer.presets.alerts.unavailable');
+  const openPresetModal = getOptionalElectronMethod('openPresetModal', {
+    unavailableMessage: 'openPresetModal unavailable; preset-modal action skipped.'
+  });
+  if (!openPresetModal) {
+    window.Notify.toast('renderer.presets.alerts.unavailable', { duration: 'long' });
     return;
   }
 
+  let result;
   try {
-    const res = await window.electronAPI.openPresetModal(payload);
-    if (!res || res.ok === false) {
-      log.error('Preset modal open failed:', res);
-      window.Notify.alert('renderer.presets.alerts.open_error');
-    }
+    result = await openPresetModal(payload);
   } catch (error) {
     log.error('Error opening preset modal:', error);
+  }
+  if (result?.ok !== true) {
+    if (result !== undefined) log.error('Preset modal open failed:', result);
     window.Notify.alert('renderer.presets.alerts.open_error');
+  }
+}
+
+async function requestPresetMutation(method, reason, ...args) {
+  const request = getOptionalElectronMethod(method, {
+    unavailableMessage: `${method} unavailable; ${reason} skipped.`
+  });
+  let result;
+  if (request) {
+    try {
+      result = await request(...args);
+    } catch (error) {
+      log.error('Preset mutation request failed:', reason, error);
+    }
+  }
+  return result;
+}
+
+async function reconcilePresetMutation(result, reason) {
+  try {
+    await enqueuePresetReconciliation(result, reason);
+  } catch (error) {
+    log.error('Confirmed preset mutation reconciliation failed:', reason, error);
   }
 }
 
@@ -2236,87 +2354,53 @@ function bindPresetActions() {
 
   btnEditPreset.addEventListener('click', async () => {
     if (!guardUserAction('preset-edit')) return;
-    try {
-      const selectedName = presetsCombobox.getValue();
-      if (!selectedName) {
-        log.warn('Preset edit requested without a selected preset; action skipped.');
-        syncPresetActionButtons();
-        return;
-      }
-
-      const preset = wpmControls.getAllPresets().find(p => p.name === selectedName);
-      if (!preset) {
-        window.Notify.alert('renderer.presets.alerts.not_found');
-        return;
-      }
-
-      const payload = { wpm: wpmControls.getWpm(), mode: 'edit', preset: preset };
-      log.debug('openPresetModal payload:', payload);
-      await openPresetModalFromMain(payload);
-    } catch (error) {
-      log.error('Error preparing edit preset modal payload:', error);
-      window.Notify.alert('renderer.presets.alerts.open_error');
+    const selectedName = presetsCombobox.getValue();
+    if (!selectedName) {
+      log.warn('Preset edit requested without a selected preset; action skipped.');
+      syncPresetActionButtons();
+      return;
     }
+    const preset = wpmControls.getAllPresets().find(p => p.name === selectedName);
+    if (!preset) {
+      window.Notify.toast('renderer.presets.alerts.not_found', { duration: 'long' });
+      return;
+    }
+    await openPresetModalFromMain({ wpm: wpmControls.getWpm(), mode: 'edit', preset });
   });
 
   btnDeletePreset.addEventListener('click', async () => {
     if (!guardUserAction('preset-delete')) return;
-    try {
-      const name = presetsCombobox.getValue() || null;
-      if (!name) {
-        log.warn('Preset delete requested without a selected preset; action skipped.');
-        syncPresetActionButtons();
-        return;
-      }
-      const requestDeletePreset = getOptionalElectronMethod('requestDeletePreset', {
-        unavailableMessage: 'requestDeletePreset unavailable; preset-delete action skipped.'
-      });
-      if (!requestDeletePreset) {
-        window.Notify.alert('renderer.presets.alerts.delete_error');
-        return;
-      }
-      const res = await requestDeletePreset(name);
-
-      if (res && res.ok) {
-        await enqueuePresetReconciliation(res, 'preset delete');
-        return;
-      } else {
-        if (res && res.code === 'CANCELLED') {
-          return;
-        }
-        log.error('Error deleting preset:', res && res.error ? res.error : res);
-        window.Notify.alert('renderer.presets.alerts.delete_error');
-      }
-    } catch (error) {
-      log.error('Error in deletion request:', error);
-      window.Notify.alert('renderer.presets.alerts.delete_error');
+    const name = presetsCombobox.getValue();
+    if (!name) {
+      log.warn('Preset delete requested without a selected preset; action skipped.');
+      syncPresetActionButtons();
+      return;
     }
+    const result = await requestPresetMutation('requestDeletePreset', 'preset delete', name);
+    if (result?.ok === true) {
+      await reconcilePresetMutation(result, 'preset delete');
+      return;
+    }
+    if (result?.code === 'CANCELLED') return;
+    if (result !== undefined) log.error('Preset delete failed:', result);
+    window.Notify.toast(result?.code === 'DEFAULT_CATALOG_UNAVAILABLE'
+      ? 'renderer.presets.alerts.catalog_operation_unavailable'
+      : 'renderer.presets.alerts.delete_error', { duration: 'long' });
   });
 
   btnResetDefaultPresets.addEventListener('click', async () => {
     if (!guardUserAction('preset-reset-defaults')) return;
-    try {
-      const requestRestoreDefaults = getOptionalElectronMethod('requestRestoreDefaults', {
-        unavailableMessage: 'requestRestoreDefaults unavailable; presets restore action skipped.'
-      });
-      if (!requestRestoreDefaults) {
-        window.Notify.alert('renderer.presets.alerts.restore_error');
-        return;
-      }
-      const res = await requestRestoreDefaults();
-
-      if (res && res.ok) {
-        await enqueuePresetReconciliation(res, 'preset restore');
-        return;
-      } else {
-        if (res && res.code === 'CANCELLED') {
-          return;
-        }
-        log.error('Error restoring presets:', res && res.error ? res.error : res);
-        window.Notify.alert('renderer.presets.alerts.restore_error');
-      }
-    } catch (error) {
-      log.error('Error in restoring request:', error);
+    const result = await requestPresetMutation('requestRestoreDefaults', 'preset restore');
+    if (result?.ok === true) {
+      await reconcilePresetMutation(result, 'preset restore');
+      window.Notify.toast('renderer.presets.alerts.restore_success');
+      return;
+    }
+    if (result?.code === 'CANCELLED') return;
+    if (result !== undefined) log.error('Preset restore failed:', result);
+    if (result?.code === 'DEFAULT_CATALOG_UNAVAILABLE') {
+      window.Notify.toast('renderer.presets.alerts.catalog_operation_unavailable', { duration: 'long' });
+    } else {
       window.Notify.alert('renderer.presets.alerts.restore_error');
     }
   });
@@ -2339,14 +2423,15 @@ const initCronoController = () => {
       tToggle: cronoToggleButton,
       tReset: cronoResetButton,
       realWpmDisplay,
+      realWpmUnavailable: document.getElementById('realWpmUnavailable'),
       toggleVF,
     },
     electronAPI: window.electronAPI,
-    contarTexto,
+    onWindowRequestBlocked: reportWindowRequestBlock,
     obtenerSeparadoresDeNumeros,
     formatearNumero,
     getLanguageId: () => idiomaActual,
-    getCurrentText: () => getCurrentTextValue(),
+    getCurrentCount: currentTextRuntime.getCurrentCount,
     getSettingsCache: () => settingsCache,
     playIconName: icons.playIconName,
     pauseIconName: icons.pauseIconName
@@ -2395,8 +2480,8 @@ function startRendererBootstrap() {
     currentTextSelectorSection.bindActions({
       onTextExtraction: handleTextExtractionPicker,
       onTextExtractionAbort: handleTextExtractionAbort,
-      onOverwriteClipboard: handleClipboardOverwrite,
-      onAppendClipboard: handleClipboardAppend,
+      onOverwriteClipboard: () => handleClipboardApply('overwrite'),
+      onAppendClipboard: () => handleClipboardApply('append'),
       onOpenEditor: handleOpenEditor,
       onClearText: handleClearText,
       onLoadSnapshot: handleLoadSnapshot,
@@ -2422,7 +2507,7 @@ function startRendererBootstrap() {
     log.info('Main Window renderer startup: initial IPC subscriptions and UI listeners registered.');
   } catch (error) {
     log.error('Required renderer preparation failed:', error);
-    reportRequiredRendererStartupFailure('required-initialization', error);
+    reportRequiredRendererStartupFailure('required-initialization', error, log);
     return;
   }
   runStartupOrchestrator();

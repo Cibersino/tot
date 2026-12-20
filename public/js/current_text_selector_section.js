@@ -428,7 +428,7 @@
         } catch (error) {
           log.error('Preview spoiler setting persistence failed; restoring previous value:', error);
           setPreviewSpoilerEnabled(previousEnabled);
-          window.Notify.toast('renderer.main.alerts.preview_spoiler_persistence_failed', { duration: 'long' });
+          window.Notify.toast('renderer.main.alerts.preview_spoiler_persistence_failed');
         } finally {
           previewSpoilerSavePending = false;
           applyPreviewSpoilerToggleControlState();

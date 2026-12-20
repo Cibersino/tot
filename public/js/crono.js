@@ -7,9 +7,10 @@
 // Renderer-side stopwatch helpers and controller.
 // Responsibilities:
 // - Adapt shared stopwatch time utilities for renderer formatting and manual input.
-// - Compute real WPM from elapsed time and current text.
-// - Apply received stopwatch state to the main renderer UI.
-// - Coordinate Floating Stopwatch bridge calls and post-open state refresh.
+// - Apply authoritative stopwatch state broadcasts to the Main Renderer UI.
+// - Calculate Real WPM from authoritative elapsed time and CurrentTextRuntime's word count.
+// - Retain the numeric Real WPM measurement for language and number-format changes.
+// - Request Floating Stopwatch window opens and closes through the bridge.
 // - Expose controller wiring and stopwatch helpers to renderer consumers.
 
 (() => {
@@ -35,7 +36,7 @@
   } = stopwatchTimeUtils;
 
   // =============================================================================
-  // Stopwatch formatting and WPM helpers
+  // Stopwatch time formatting and parsing
   // =============================================================================
   function formatCrono(ms) {
     return formatStopwatchMs(ms);
@@ -43,46 +44,6 @@
 
   function parseCronoInput(input) {
     return parseStopwatchInput(input);
-  }
-
-  async function actualizarVelocidadRealFromElapsed({
-    ms,
-    currentText,
-    contarTexto,
-    obtenerSeparadoresDeNumeros,
-    formatearNumero,
-    languageId,
-    settingsCache,
-    realWpmDisplay
-  }) {
-    const secondsTotal = (ms || 0) / 1000;
-    const stats = contarTexto(currentText);
-    const words = stats?.palabras || 0;
-    if (words > 0 && secondsTotal > 0) {
-      const realWpm = (words / secondsTotal) * 60;
-      const { separadorMiles, separadorDecimal } = await obtenerSeparadoresDeNumeros(
-        languageId,
-        settingsCache
-      );
-      const velocidadFormateada = formatearNumero(realWpm, separadorMiles, separadorDecimal);
-      if (realWpmDisplay) realWpmDisplay.textContent = `${velocidadFormateada} WPM`;
-      return realWpm;
-    }
-    if (realWpmDisplay) realWpmDisplay.innerHTML = '&nbsp;';
-    return 0;
-  }
-
-  function clearRealWpmDisplay(realWpmDisplay) {
-    if (realWpmDisplay) realWpmDisplay.innerHTML = '&nbsp;';
-  }
-
-  async function safeRecomputeRealWpm(payload) {
-    try {
-      return await actualizarVelocidadRealFromElapsed(payload);
-    } catch (error) {
-      log.error('Real WPM update failed (ignored):', error);
-      return 0;
-    }
   }
 
   // =============================================================================
@@ -98,12 +59,6 @@
   function setToggleChecked(toggleVF, isChecked) {
     if (!toggleVF) return;
     toggleVF.checked = !!isChecked;
-  }
-
-  function uiResetCrono({ cronoDisplay, realWpmDisplay, tToggle, playIconName = 'play' }) {
-    if (cronoDisplay) cronoDisplay.value = '00:00:00';
-    clearRealWpmDisplay(realWpmDisplay);
-    applyToggleIcon(tToggle, playIconName);
   }
 
   function restoreDisplayValue(cronoDisplay, displayValue) {
@@ -122,81 +77,47 @@
   // Floating Stopwatch bridge
   // =============================================================================
 
-  async function openFlotante({
-    electronAPI,
-    toggleVF,
-    cronoDisplay,
-    cronoEditing,
-    tToggle,
-    setElapsedRunning,
-    playIconName = 'play',
-    pauseIconName = 'pause'
-  }) {
-    if (!electronAPI || typeof electronAPI.openFlotanteWindow !== 'function') {
-      log.warn('openFlotanteWindow unavailable; Floating Stopwatch request ignored');
+  async function requestFloatingWindow({ electronAPI, toggleVF, onWindowRequestBlocked }, opening) {
+    const method = opening ? 'openFlotanteWindow' : 'closeFlotanteWindow';
+    const action = opening ? 'flotante-open' : 'flotante-close';
+    if (typeof electronAPI?.[method] !== 'function') {
+      log.warn(`${method} unavailable; Floating Stopwatch request skipped.`);
       setToggleChecked(toggleVF, false);
-      return null;
+      window.Notify.toast('renderer.main.alerts.floating_window_unavailable', { duration: 'long' });
+      return false;
     }
+
+    let result;
     try {
-      const openResult = await electronAPI.openFlotanteWindow();
-      if (!openResult || openResult.ok !== true) {
-        const failureCode = openResult && typeof openResult.error === 'string'
-          ? openResult.error
-          : 'UNKNOWN_FAILURE';
-        throw new Error(`[crono] Floating Stopwatch open failed: ${failureCode}`);
-      }
-      setToggleChecked(toggleVF, true);
-
-      if (typeof electronAPI.getCronoState !== 'function') {
-        log.warn('getCronoState unavailable; direct stopwatch refresh skipped after Floating Stopwatch open');
-        return null;
-      }
-
-      try {
-        const state = await electronAPI.getCronoState();
-        if (!state) {
-          log.warn('getCronoState returned no state; direct stopwatch refresh skipped after Floating Stopwatch open');
-          return null;
-        }
-
-        const elapsed = typeof state.elapsed === 'number' ? state.elapsed : 0;
-        const running = !!state.running;
-        if (setElapsedRunning) setElapsedRunning(elapsed, running);
-        if (cronoDisplay && !cronoEditing) {
-          cronoDisplay.value = state.display || formatCrono(elapsed);
-        }
-        applyToggleIcon(tToggle, running ? pauseIconName : playIconName);
-        return { elapsed, running, display: cronoDisplay ? cronoDisplay.value : state.display };
-      } catch (error) {
-        log.warn('Floating Stopwatch post-open state refresh failed (ignored):', error);
-        return null;
-      }
+      result = await electronAPI[method]();
     } catch (error) {
-      log.error('Floating Stopwatch open failed:', error);
-      setToggleChecked(toggleVF, false);
-      return null;
+      log.error('Floating Stopwatch request could not be confirmed:', action, error);
     }
+
+    setToggleChecked(toggleVF, opening && result?.ok === true);
+    if (result?.ok === true) return true;
+
+    if (result?.ok === false) {
+      if (result.code === 'BLOCKED' && onWindowRequestBlocked?.(action, result.reason)) return false;
+      if (result.code === 'TERMINAL_OWNER' || result.code === 'SUPERSEDED') return false;
+      if (result.code === (opening ? 'OPEN_FAILED' : 'CLOSE_FAILED')) {
+        window.Notify.toast(opening ? 'renderer.main.alerts.floating_open_failed'
+          : 'renderer.main.alerts.floating_close_failed', { duration: 'long' });
+        return false;
+      }
+    }
+    log.warn('Unconfirmed Floating Stopwatch request:', action, result);
+    window.Notify.toast(opening ? 'renderer.main.alerts.floating_open_unconfirmed'
+      : 'renderer.main.alerts.floating_close_unconfirmed', { duration: 'long' });
+    return false;
   }
 
-  async function closeFlotante({ electronAPI, toggleVF }) {
-    if (!electronAPI || typeof electronAPI.closeFlotanteWindow !== 'function') {
-      log.warn('closeFlotanteWindow unavailable; Floating Stopwatch close request ignored');
-      setToggleChecked(toggleVF, false);
-      return;
-    }
-    try {
-      const closeResult = await electronAPI.closeFlotanteWindow();
-      if (!closeResult || closeResult.ok !== true) {
-        const failureCode = closeResult && typeof closeResult.error === 'string'
-          ? closeResult.error
-          : 'UNKNOWN_FAILURE';
-        log.warn('Floating Stopwatch close request was not accepted (ignored):', failureCode);
-      }
-    } catch (error) {
-      log.error('Floating Stopwatch close request failed (ignored):', error);
-    } finally {
-      setToggleChecked(toggleVF, false);
-    }
+  function openFlotante(options) {
+    return requestFloatingWindow(options, true);
+  }
+
+  async function closeFlotante({ electronAPI, toggleVF, onWindowRequestBlocked }) {
+    await requestFloatingWindow({ electronAPI, toggleVF, onWindowRequestBlocked }, false);
   }
 
   // =============================================================================
@@ -256,7 +177,7 @@
       }
       if (result && result.status === 'accepted') return msRounded;
       if (result && result.status === 'rejected') {
-        window.Notify.toast('renderer.main.alerts.crono_edit_rejected', { duration: 'long' });
+        window.Notify.toast('renderer.main.alerts.crono_edit_rejected');
         return null;
       }
       log.warn('Manual elapsed edit outcome could not be confirmed:', result);
@@ -265,73 +186,8 @@
     }
 
     log.warn('[crono] setCronoElapsed unavailable; manual elapsed edit ignored');
-    window.Notify.toast('renderer.main.alerts.crono_edit_rejected', { duration: 'long' });
+    window.Notify.toast('renderer.main.alerts.crono_edit_unavailable', { duration: 'long' });
     return null;
-  }
-
-  // =============================================================================
-  // Stopwatch state application
-  // =============================================================================
-  function handleCronoState({
-    state,
-    cronoDisplay,
-    cronoEditing,
-    tToggle,
-    realWpmDisplay,
-    currentText,
-    contarTexto,
-    obtenerSeparadoresDeNumeros,
-    formatearNumero,
-    languageId,
-    settingsCache,
-    prevRunning = false,
-    lastComputedElapsedForWpm = null,
-    playIconName = 'play',
-    pauseIconName = 'pause'
-  }) {
-    const newElapsed = typeof state?.elapsed === 'number' ? state.elapsed : 0;
-    const newRunning = !!state?.running;
-
-    if (cronoDisplay) {
-      cronoDisplay.disabled = newRunning;
-      if (newRunning) setCronoDisplayInvalidState(cronoDisplay, false);
-    }
-
-    if (cronoDisplay && !cronoEditing) {
-      cronoDisplay.value = state?.display || formatCrono(newElapsed);
-    }
-
-    applyToggleIcon(tToggle, newRunning ? pauseIconName : playIconName);
-
-    let updatedLast = lastComputedElapsedForWpm;
-    const becamePaused = prevRunning === true && newRunning === false;
-    const shouldRefreshStoppedWpm = !newRunning
-      && (becamePaused || updatedLast === null || updatedLast !== newElapsed);
-    if (shouldRefreshStoppedWpm) {
-      void safeRecomputeRealWpm({
-        ms: newElapsed,
-        currentText,
-        contarTexto,
-        obtenerSeparadoresDeNumeros,
-        formatearNumero,
-        languageId,
-        settingsCache,
-        realWpmDisplay
-      });
-      updatedLast = newElapsed;
-    }
-
-    if (!newRunning && newElapsed === 0 && !cronoEditing) {
-      uiResetCrono({ cronoDisplay, realWpmDisplay, tToggle, playIconName });
-      updatedLast = 0;
-    }
-
-    return {
-      elapsed: newElapsed,
-      running: newRunning,
-      prevRunning: newRunning,
-      lastComputedElapsedForWpm: updatedLast
-    };
   }
 
   // =============================================================================
@@ -340,13 +196,13 @@
   function createController(options = {}) {
     const elements = options.elements || {};
     const electronAPI = options.electronAPI || null;
+    const { onWindowRequestBlocked } = options;
 
     const deps = {
-      contarTexto: options.contarTexto,
       obtenerSeparadoresDeNumeros: options.obtenerSeparadoresDeNumeros,
       formatearNumero: options.formatearNumero,
       getLanguageId: typeof options.getLanguageId === 'function' ? options.getLanguageId : () => null,
-      getCurrentText: typeof options.getCurrentText === 'function' ? options.getCurrentText : () => '',
+      getCurrentCount: options.getCurrentCount,
       getSettingsCache: typeof options.getSettingsCache === 'function' ? options.getSettingsCache : () => null,
     };
 
@@ -355,8 +211,8 @@
 
     let elapsed = 0;
     let running = false;
-    let prevRunning = false;
-    let lastComputedElapsedForWpm = null;
+    let hasObservedState = false;
+    let measurement = null;
     let cronoEditing = false;
     let baselineDisplay = null;
     let bound = false;
@@ -381,99 +237,78 @@
       applyToggleIcon(elements.tToggle, running ? pauseIconName : playIconName);
     };
 
-    const updateDeps = (next = {}) => {
-      if (next.contarTexto) deps.contarTexto = next.contarTexto;
-      if (next.obtenerSeparadoresDeNumeros) deps.obtenerSeparadoresDeNumeros = next.obtenerSeparadoresDeNumeros;
-      if (next.formatearNumero) deps.formatearNumero = next.formatearNumero;
-      if (typeof next.getLanguageId === 'function') deps.getLanguageId = next.getLanguageId;
-      if (typeof next.getCurrentText === 'function') deps.getCurrentText = next.getCurrentText;
-      if (typeof next.getSettingsCache === 'function') deps.getSettingsCache = next.getSettingsCache;
+    const showRealWpm = (value = '', unavailable = false) => {
+      if (elements.realWpmDisplay) elements.realWpmDisplay.textContent = value || '\u00a0';
+      if (elements.realWpmUnavailable) elements.realWpmUnavailable.hidden = !unavailable;
     };
 
-    const getWpmDependencies = () => ({
-      contarTexto: deps.contarTexto,
-      obtenerSeparadoresDeNumeros: deps.obtenerSeparadoresDeNumeros,
-      formatearNumero: deps.formatearNumero,
-      languageId: deps.getLanguageId(),
-      settingsCache: deps.getSettingsCache()
-    });
+    const formatRealWpm = () => {
+      measurement.suspended = false;
+      try {
+        const { separadorMiles, separadorDecimal } = deps.obtenerSeparadoresDeNumeros(
+          deps.getLanguageId(),
+          deps.getSettingsCache()
+        );
+        showRealWpm(deps.formatearNumero(measurement.wpm, separadorMiles, separadorDecimal) + ' WPM');
+      } catch (error) {
+        log.error('Real WPM formatting failed:', error);
+        showRealWpm('', true);
+      }
+    };
+
+    const updateRealWpm = ({ paused = false, formatOnly = false } = {}) => {
+      if (!hasObservedState) return;
+      const { stats, inputVersion, failed } = deps.getCurrentCount();
+      const words = stats?.palabras;
+      if (measurement && (measurement.inputVersion !== inputVersion || failed
+        || (stats && measurement.words !== words) || !(elapsed > 0))) {
+        measurement = null;
+      }
+      if (!(words > 0) || !(elapsed > 0)) {
+        if (measurement) measurement.suspended = true;
+        showRealWpm('', failed && !running && elapsed > 0);
+        return;
+      }
+
+      if (!formatOnly && !running && (paused || !measurement || measurement.elapsed !== elapsed)) {
+        measurement = {
+          inputVersion,
+          words,
+          elapsed,
+          wpm: (words / (elapsed / 1000)) * 60,
+          suspended: false,
+        };
+        formatRealWpm();
+      } else if (measurement && (formatOnly || measurement.suspended)) {
+        formatRealWpm();
+      } else if (!measurement) {
+        showRealWpm();
+      }
+    };
 
     const handleState = (state) => {
-      const nextState = handleCronoState({
-        state,
-        cronoDisplay: elements.cronoDisplay,
-        cronoEditing,
-        tToggle: elements.tToggle,
-        realWpmDisplay: elements.realWpmDisplay,
-        currentText: deps.getCurrentText(),
-        ...getWpmDependencies(),
-        prevRunning,
-        lastComputedElapsedForWpm,
-        playIconName,
-        pauseIconName
-      });
-      if (nextState) {
-        elapsed = nextState.elapsed;
-        running = nextState.running;
-        updateToggleName();
-        prevRunning = nextState.prevRunning;
-        lastComputedElapsedForWpm = nextState.lastComputedElapsedForWpm;
+      const wasRunning = running;
+      const previousElapsed = elapsed;
+      const firstState = !hasObservedState;
+      hasObservedState = true;
+      elapsed = typeof state?.elapsed === 'number' ? state.elapsed : 0;
+      running = !!state?.running;
+      const { cronoDisplay, tToggle } = elements;
+      if (cronoDisplay) {
+        cronoDisplay.disabled = running;
+        if (running) setCronoDisplayInvalidState(cronoDisplay, false);
+        if (!cronoEditing) cronoDisplay.value = state?.display || formatCrono(elapsed);
       }
-    };
+      applyToggleIcon(tToggle, running ? pauseIconName : playIconName);
+      updateToggleName();
 
-    const handleTextChange = async (previousText, nextText) => {
-      try {
-        // NOTE: previousText is currently only used for the strict equality guard below.
-        if (previousText === nextText) return;
-
-        if (!nextText) {
-          // Real WPM is text-derived; clearing its source leaves stopwatch state intact.
-          clearRealWpmDisplay(elements.realWpmDisplay);
-          lastComputedElapsedForWpm = null;
-          return;
-        }
-
-        if (running) return;
-
-        if (!(typeof elapsed === 'number' && elapsed > 0)) return;
-        if (!deps.contarTexto || !deps.obtenerSeparadoresDeNumeros || !deps.formatearNumero) return;
-
-        await safeRecomputeRealWpm({
-          ms: elapsed,
-          currentText: nextText,
-          ...getWpmDependencies(),
-          realWpmDisplay: elements.realWpmDisplay
-        });
-        lastComputedElapsedForWpm = elapsed;
-      } catch (error) {
-        log.error('Text-change stopwatch update failed (ignored):', error);
+      if (firstState || elapsed === 0 || (!running && (wasRunning || previousElapsed !== elapsed))) {
+        updateRealWpm({ paused: wasRunning && !running });
       }
-    };
-
-    const openFlotanteWindow = async () => {
-      const openResult = await openFlotante({
-        electronAPI,
-        toggleVF: elements.toggleVF,
-        cronoDisplay: elements.cronoDisplay,
-        cronoEditing,
-        tToggle: elements.tToggle,
-        setElapsedRunning: (elapsedVal, runningVal) => {
-          elapsed = elapsedVal;
-          running = runningVal;
-          updateToggleName();
-        },
-        playIconName,
-        pauseIconName
-      });
-      if (openResult && typeof openResult.elapsed === 'number') {
-        lastComputedElapsedForWpm = openResult.elapsed;
-        prevRunning = running;
-      }
-      return openResult;
     };
 
     const closeFlotanteWindow = async () => {
-      await closeFlotante({ electronAPI, toggleVF: elements.toggleVF });
+      await closeFlotante({ electronAPI, toggleVF: elements.toggleVF, onWindowRequestBlocked });
     };
 
     const bind = () => {
@@ -517,7 +352,7 @@
           setToggleChecked(elements.toggleVF, wantOpen);
 
           if (wantOpen) {
-            await openFlotanteWindow();
+            await openFlotante({ electronAPI, toggleVF: elements.toggleVF, onWindowRequestBlocked });
           } else {
             await closeFlotanteWindow();
           }
@@ -578,15 +413,13 @@
     return {
       bind,
       handleState,
-      handleTextChange,
+      handleCountChange: () => updateRealWpm(),
+      refreshNumberFormatting: () => updateRealWpm({ formatOnly: true }),
       updateIcons,
       updateToggleNames,
-      updateDeps,
       getState: () => ({
         elapsed,
         running,
-        prevRunning,
-        lastComputedElapsedForWpm,
         cronoEditing
       })
     };
@@ -598,12 +431,9 @@
   window.RendererCrono = {
     formatCrono,
     parseCronoInput,
-    actualizarVelocidadRealFromElapsed,
-    uiResetCrono,
     openFlotante,
     closeFlotante,
     applyManualTime,
-    handleCronoState,
     createController
   };
 })();

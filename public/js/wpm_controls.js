@@ -283,7 +283,7 @@
       };
     }
 
-    function buildPresetFlowResult(previousState, presets, catalogFailure = 'none') {
+    function buildPresetFlowResult(previousState, presets, catalogFailure) {
       return {
         catalogFailure,
         presets,
@@ -354,7 +354,7 @@
         const { resolvePresetSelection } = getRendererPresetsBridge();
         const reloadResult = await reloadPresetsList({ settingsSnapshot, language, electronAPI });
         stateBeforeReloadReset = reloadResult.stateBeforeReset;
-        const selected = await resolvePresetSelection({
+        const { preset: selected } = await resolvePresetSelection({
           list: allPresetsCache,
           settings: settingsSnapshot,
           language,
@@ -418,7 +418,7 @@
           );
         }
         const neutralSettings = createPresetSelectionSettings(settingsSnapshot);
-        const selected = await resolvePresetSelection({
+        const { preset: selected } = await resolvePresetSelection({
           list: updated,
           settings: neutralSettings,
           language,
@@ -462,7 +462,7 @@
         const { resolvePresetSelection } = getRendererPresetsBridge();
         const previousPresetName = currentPresetName;
         const settingsOverride = createPresetSelectionSettings(settingsSnapshot);
-        const selected = await resolvePresetSelection({
+        const result = await resolvePresetSelection({
           list: allPresetsCache,
           settings: settingsOverride,
           language,
@@ -470,15 +470,15 @@
           previousPresetName,
           combobox: presetsCombobox,
           presetDescription,
-          electronAPI,
-          notifyOnPersistenceFailure: true
+          electronAPI
         });
+        const { preset: selected } = result;
         if (selected) {
           const previousWpm = wpm;
           applyPresetSelection(selected);
           notifyWpmChanged(previousWpm, onWpmChanged, selected);
         }
-        return selected;
+        return result;
       } catch (error) {
         log.error('Preset selection change failed:', error);
         return null;

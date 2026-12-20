@@ -423,10 +423,9 @@ Estados de revisión recomendados:
         // [PROTEGIDO] `toT`
       },
       "termination_failure_message": {
-        "es": "toT no pudo terminar de cerrarse. Revisa tu trabajo e inténtalo de nuevo. El Editor de tareas que autorizaste cerrar puede haberse cerrado ya.",
-        "en": "toT could not finish closing. Please check your work and try again. A Task Editor you approved closing may already have closed."
-        // [PROPÓSITO] Aviso de que la aplicación no terminó de cerrarse y se puede revisar el trabajo antes de reintentar. El Editor de Tareas solo puede haber cerrado ya si se autorizó su cierre; no afirmar que haya cerrado ni que se hayan guardado o perdido cambios.
-        // [CONCEPTO_APP] Editor de Tareas
+        "es": "toT no pudo terminar de cerrarse. Es posible que algunas ventanas ya se hayan cerrado o que algunas operaciones se hayan cancelado. Revisa tu trabajo antes de volver a intentarlo.",
+        "en": "toT could not finish closing. Some windows may already have closed or some operations may have been cancelled. Check your work before trying again."
+        // [PROPÓSITO] La aplicación no terminó de cerrarse. Puede haber cerrado ventanas o cancelado operaciones antes del fallo. Pedir que se revise el trabajo sin afirmar qué ventanas u operaciones se vieron afectadas ni que se hayan guardado o perdido cambios.
         // [PROTEGIDO] `toT`
       },
       "continue_button": {
@@ -504,8 +503,8 @@ Estados de revisión recomendados:
         // [PROTEGIDO] `.json`
       },
       "task_delete_confirm": {
-        "es": "¿Eliminar la tarea \"{name}\"?",
-        "en": "Delete the task \"{name}\"?"
+        "es": "¿Eliminar la tarea \"{name}\"? Se vaciará la tarea abierta y se descartarán sus cambios sin guardar.",
+        "en": "Delete the task \"{name}\"? This will clear the open task and discard any unsaved changes."
         // [CONCEPTO_APP] tarea
       },
       "task_discard_changes_confirm": {
@@ -601,10 +600,20 @@ Estados de revisión recomendados:
         // [CONCEPTO_APP] preset de velocidad de lectura
       },
       "restore_defaults_confirm": {
-        "es": "¿Restaurar presets por defecto (generales y para el idioma \"{lang}\")? Esto revertirá las eliminaciones y los cambios realizados sobre presets por defecto del idioma activo. Los presets personalizados no se verán afectados.",
-        "en": "Restore default presets (general and language \"{lang}\")? This will restore removed default presets and revert changes to default presets for the active language. Custom presets will not be affected."
-        /// [PROPÓSITO] Confirmación para restaurar presets por defecto generales y del idioma activo, recuperando defaults eliminados o revirtiendo cambios hechos sobre esos presets.
+        "es": "¿Restaurar los presets por defecto generales y del idioma \"{lang}\"? Se recuperarán los presets por defecto eliminados y se quitarán los personalizados que los sustituyen. Se conservarán los demás presets personalizados.",
+        "en": "Restore the general and \"{lang}\" default presets? Removed defaults will be restored, and custom presets that replace defaults will be removed. Other custom presets will be kept."
+        // [PROPÓSITO] Confirma la restauración y distingue qué presets personalizados se eliminan y cuáles se conservan.
         // [CONCEPTO_APP] preset de velocidad de lectura
+      },
+      "create_preset_overwrite_confirm": {
+        "es": "Ya existe un preset personalizado llamado \"{name}\". ¿Sobrescribirlo con los valores del formulario?",
+        "en": "A custom preset named \"{name}\" already exists. Overwrite it with the values in the form?"
+        // [PROPÓSITO] Decisión nativa al crear un preset cuyo nombre coincide con otro personalizado.
+      },
+      "edit_preset_overwrite_confirm": {
+        "es": "¿Reemplazar \"{name}\" con los valores del formulario y sobrescribir el preset personalizado \"{target}\"?",
+        "en": "Replace \"{name}\" with the values in the form and overwrite the custom preset \"{target}\"?"
+        // [PROPÓSITO] Una sola decisión nativa autoriza el reemplazo del original y la sobrescritura de otro preset.
       },
       "edit_preset_confirm": {
         "es": "¿Reemplazar \"{name}\" por el preset actual?",
@@ -634,8 +643,14 @@ Estados de revisión recomendados:
         "en": "toT is up to date (version {local})."
       },
       "update_failed_message": {
-        "es": "toT no pudo buscar actualizaciones. Comprueba tu conexión e inténtalo de nuevo.",
-        "en": "toT could not check for updates. Check your connection and try again."
+        "es": "toT no pudo buscar actualizaciones. Inténtalo de nuevo.",
+        "en": "toT could not check for updates. Try again."
+        // [PROPÓSITO] Resultado nativo de una búsqueda manual fallida, incluso por versiones inválidas.
+      },
+      "update_download_open_failed_message": {
+        "es": "No se pudo abrir la página de descarga de la actualización.",
+        "en": "The update download page could not be opened."
+        // [PROPÓSITO] La búsqueda ya encontró una actualización y se autorizó la apertura. El fallo es de esa apertura.
       },
       "interface_problem_title": {
         "es": "Problema con la interfaz",
@@ -655,6 +670,11 @@ Estados de revisión recomendados:
         "es": "La ventana de la prueba de lectura no pudo recibir los datos necesarios para este paso. La ventana se cerrará.",
         "en": "The reading test window could not receive the data needed for this step. The window will close."
         // [PROPÓSITO] Diálogo nativo cuando la ventana de resultados o preguntas de la prueba de lectura no puede establecer la recepción de sus datos iniciales; se intenta cerrar esa ventana. No afirma que se hayan perdido la medición o respuestas ya admitidas.
+      },
+      "reading_test_questions_notify_failure_message": {
+        "es": "La ventana de preguntas de la prueba de lectura no pudo establecer el servicio de notificaciones necesario. La ventana se cerrará.",
+        "en": "The reading test questions window could not establish its required notification service. The window will close."
+        // [PROPÓSITO] Diálogo nativo cuando la ventana de preguntas no puede establecer la comunicación necesaria con el usuario; se intenta cerrar esa ventana. No indica que se hayan perdido resultados previos ni que se cierre toda la prueba.
       },
       "window_problem_title": {
         "es": "Problema con la ventana",
@@ -932,6 +952,11 @@ Estados de revisión recomendados:
           "es": "Velocidad:",
           "en": "Speed:"
           // [CONCEPTO_APP] Cronómetro; velocidad de lectura
+        },
+        "speed_unavailable": {
+          "es": "Velocidad no disponible",
+          "en": "Speed unavailable"
+          // [PROPÓSITO] Estado integrado si falla el cálculo o la presentación de la velocidad real.
         }
       },
       "processing": {
@@ -1241,7 +1266,7 @@ Estados de revisión recomendados:
           "es": "El texto fue truncado para ajustarse al límite de la app.",
           "en": "The text was truncated to fit the app limit."
           // [PROPÓSITO] Informa que la operación sobre el texto actual se completó, pero el texto final quedó recortado para ajustarse al límite del texto actual admitido por la app.
-          // [CONCEPTO_APP] texto actual; reemplazar texto actual; agregar al texto actual; repeticiones de pegado; extracción de texto
+          // [CONCEPTO_APP] texto actual; reemplazar texto actual; agregar al texto actual; repeticiones de pegado; extracción de texto; snapshot de texto
         },
         "append_text_limit": {
           "es": "No se puede agregar el texto: ya se alcanzó el tamaño máximo.",
@@ -1289,10 +1314,15 @@ Estados de revisión recomendados:
           // [CONCEPTO_APP] modo de conteo
         },
         "preset_selection_persistence_failed": {
-          "es": "No se pudo guardar el preset seleccionado.",
-          "en": "The selected preset could not be saved."
-          // [PROPÓSITO] Informa que una selección voluntaria de preset fue rechazada al no poder persistirse.
+          "es": "Se mantiene el nuevo preset seleccionado, pero no se pudo confirmar que se guardara la selección.",
+          "en": "The new preset remains selected, but saving the selection could not be confirmed."
+          // [PROPÓSITO] La nueva selección está aplicada y su persistencia no quedó confirmada.
           // [CONCEPTO_APP] preset de velocidad de lectura
+        },
+        "preset_selection_restored": {
+          "es": "Se ha restablecido el preset anterior. No se pudo confirmar que se guardara la nueva selección.",
+          "en": "The previous preset was restored. Saving the new selection could not be confirmed."
+          // [PROPÓSITO] La interfaz ya restituyó la selección anterior.
         },
         "preview_spoiler_persistence_failed": {
           "es": "No se pudo guardar la preferencia de ocultar el segmento final de la vista previa. Se mantiene el valor anterior.",
@@ -1310,11 +1340,82 @@ Estados de revisión recomendados:
           "en": "The stopwatch time change could not be confirmed. The displayed time reflects the last known stopwatch state."
           // [PROPÓSITO] Informa que no se conoce el resultado de una edición manual; no afirma que se haya rechazado.
         },
+        "current_text_results_terminal": {
+          "es": "No se pudieron mostrar los resultados del texto actual. toT intentará cerrarse.",
+          "en": "The current text results could not be displayed. toT will try to close."
+          // [PROPÓSITO] Explica que no se pudieron presentar los resultados del texto actual y que se solicitará el cierre ordinario de la aplicación.
+        },
+        "crono_edit_unavailable": {
+          "es": "La edición del tiempo del cronómetro no está disponible.",
+          "en": "Editing the stopwatch time is unavailable."
+          // [PROPÓSITO] La edición manual del tiempo no puede iniciarse en el contexto actual.
+        },
         "spellcheck_availability_failed": {
           "es": "No se pudo determinar la disponibilidad del corrector ortográfico.",
           "en": "Spellcheck availability could not be determined."
           // [PROPÓSITO] Distingue un error inesperado de determinación de la indisponibilidad ordinaria del corrector.
           // [CONCEPTO_APP] corrector ortográfico
+        },
+        "editor_open_unavailable": {
+          "es": "No está disponible la apertura del Editor de Texto.",
+          "en": "Opening the Text Editor is unavailable."
+        },
+        "editor_open_failed": {
+          "es": "No se pudo abrir el Editor de Texto.",
+          "en": "The Text Editor could not be opened."
+        },
+        "editor_open_unconfirmed": {
+          "es": "No se pudo confirmar la apertura del Editor de Texto.",
+          "en": "Opening the Text Editor could not be confirmed."
+          // [PROPÓSITO] Se desconoce el resultado de la solicitud de apertura.
+        },
+        "calculator_open_unavailable": {
+          "es": "No está disponible la apertura de la calculadora rápida.",
+          "en": "Opening the quick calculator is unavailable."
+        },
+        "calculator_open_failed": {
+          "es": "No se pudo abrir la calculadora rápida.",
+          "en": "The quick calculator could not be opened."
+        },
+        "calculator_open_unconfirmed": {
+          "es": "No se pudo confirmar la apertura de la calculadora rápida.",
+          "en": "Opening the quick calculator could not be confirmed."
+        },
+        "floating_window_unavailable": {
+          "es": "No está disponible el control del Cronómetro Flotante.",
+          "en": "The Floating Stopwatch window control is unavailable."
+        },
+        "floating_open_failed": {
+          "es": "No se pudo abrir el Cronómetro Flotante.",
+          "en": "The Floating Stopwatch could not be opened."
+        },
+        "floating_open_unconfirmed": {
+          "es": "No se pudo confirmar la apertura del Cronómetro Flotante.",
+          "en": "Opening the Floating Stopwatch could not be confirmed."
+        },
+        "floating_close_failed": {
+          "es": "No se pudo solicitar el cierre del Cronómetro Flotante.",
+          "en": "The Floating Stopwatch close request failed."
+          // [PROPÓSITO] Falló la solicitud de cierre. No describe el estado de la ventana.
+        },
+        "floating_close_unconfirmed": {
+          "es": "No se pudo confirmar la solicitud de cierre del Cronómetro Flotante.",
+          "en": "The Floating Stopwatch close request could not be confirmed."
+          // [PROPÓSITO] Se desconoce si se aceptó la solicitud de cierre.
+        },
+        "update_check_unavailable": {
+          "es": "La búsqueda de actualizaciones no está disponible.",
+          "en": "Checking for updates is unavailable."
+        },
+        "update_check_request_failed": {
+          "es": "No se pudo realizar la solicitud de búsqueda de actualizaciones.",
+          "en": "Could not request an update check."
+          // [PROPÓSITO] La solicitud manual falló antes de que el propietario nativo se hiciera cargo de comunicar un resultado.
+        },
+        "update_check_unconfirmed": {
+          "es": "No se pudo confirmar el resultado de la búsqueda de actualizaciones.",
+          "en": "The update check result could not be confirmed."
+          // [PROPÓSITO] Se desconoce el resultado. No atribuirlo a la conexión o a la ausencia de actualizaciones.
         },
         "current_text_recount_locked": {
           "es": "Los resultados del texto actual todavía se están recalculando. Las interacciones de la ventana principal quedan bloqueadas hasta que se asiente el último reconteo.",
@@ -1325,30 +1426,25 @@ Estados de revisión recomendados:
         },
         "wip": {
           "design_skins": {
-            "es": "WIP: Aquí se abrirá el selector de skins en una futura versión.",
-            "en": "WIP: The skins selector will open here in a future version."
-            // [PROTEGIDO] `WIP`
+            "es": "El selector de skins no está disponible en esta versión.",
+            "en": "The skins selector is unavailable in this version."
           },
           "floating_stopwatch": {
-            "es": "WIP: Aquí se abrirá la configuración del Cronómetro Flotante en una futura versión.",
-            "en": "WIP: Floating Stopwatch settings will open here in a future version."
+            "es": "La configuración del Cronómetro Flotante no está disponible en esta versión.",
+            "en": "Floating Stopwatch settings are unavailable in this version."
             // [CONCEPTO_APP] Cronómetro Flotante
-            // [PROTEGIDO] `WIP`
           },
           "fonts": {
-            "es": "WIP: Aquí se abrirá el selector de fuentes en una futura versión.",
-            "en": "WIP: The fonts selector will open here in a future version."
-            // [PROTEGIDO] `WIP`
+            "es": "El selector de fuentes no está disponible en esta versión.",
+            "en": "The font selector is unavailable in this version."
           },
           "colors": {
-            "es": "WIP: Aquí se abrirá el selector de colores en una futura versión.",
-            "en": "WIP: The colors selector will open here in a future version."
-            // [PROTEGIDO] `WIP`
+            "es": "El selector de colores no está disponible en esta versión.",
+            "en": "The color selector is unavailable in this version."
           },
           "shortcuts": {
-            "es": "WIP: Aquí se abrirá el selector de atajos del teclado en una futura versión.",
-            "en": "WIP: The keyboard shortcuts selector will open here in a future version."
-            // [PROTEGIDO] `WIP`
+            "es": "La configuración de atajos de teclado no está disponible en esta versión.",
+            "en": "Keyboard shortcut settings are unavailable in this version."
           }
         }
       }
@@ -2146,8 +2242,18 @@ Estados de revisión recomendados:
         "precondition_blocked": {
           "es": "Para iniciar la extracción, cierra todas las ventanas secundarias y detén el cronómetro.",
           "en": "To start text extraction, close all secondary windows and stop the stopwatch."
-          // [PROPÓSITO] Alerta de bloqueo preventivo antes de iniciar extracción por ventanas secundarias abiertas o cronómetro no restablecido a 0.
+          // [PROPÓSITO] Bloqueo de inicio cuando hay ventanas secundarias abiertas y el cronómetro está en marcha.
           // [CONCEPTO_APP] extracción de texto; Cronómetro; ventanas secundarias
+        },
+        "precondition_windows_open": {
+          "es": "Para iniciar la extracción, cierra todas las ventanas secundarias.",
+          "en": "To start text extraction, close all secondary windows."
+          // [PROPÓSITO] La única barrera es que hay ventanas secundarias abiertas.
+        },
+        "precondition_stopwatch_running": {
+          "es": "Para iniciar la extracción, detén el cronómetro.",
+          "en": "To start text extraction, stop the stopwatch."
+          // [PROPÓSITO] La única barrera es que el cronómetro está en marcha.
         },
         "precondition_error": {
           "es": "Ocurrió un error al revisar las precondiciones de extracción.",
@@ -2175,6 +2281,11 @@ Estados de revisión recomendados:
           "es": "Cancelación solicitada. Por favor, espera a que termine.",
           "en": "Cancellation requested. Please wait for it to finish."
           // [CONCEPTO_APP] extracción de texto
+        },
+        "cancellation_pending_locked": {
+          "es": "Espera a que termine la cancelación de la extracción antes de volver a intentarlo.",
+          "en": "Wait for extraction cancellation to finish before trying again."
+          // [PROPÓSITO] Motivo de rechazo de otra actuación mientras termina la cancelación.
         },
         "cancellation_complete": {
           "es": "La cancelación terminó.",
@@ -2217,10 +2328,30 @@ Estados de revisión recomendados:
           // [CONCEPTO_APP] PDF fuente; ruta OCR
           // [PROTEGIDO] `PDF`; `OCR`
         },
+        "picker_error": {
+          "es": "No se pudo seleccionar el archivo para la extracción de texto.",
+          "en": "Could not select the file for text extraction."
+          // [PROPÓSITO] Fallo o resultado no confirmado del selector de archivos de extracción.
+        },
+        "batch_report_copied": {
+          "es": "Se copió el informe de extracción.",
+          "en": "Extraction report copied."
+          // [PROPÓSITO] La copia del informe al portapapeles se completó.
+        },
+        "batch_report_copy_failed": {
+          "es": "No se pudo copiar el informe de extracción.",
+          "en": "Could not copy the extraction report."
+          // [PROPÓSITO] Falló la copia del informe al portapapeles.
+        },
+        "batch_snapshot_folder_failed": {
+          "es": "No se pudo abrir la carpeta de snapshots de texto.",
+          "en": "Could not open the text snapshots folder."
+          // [PROPÓSITO] Falló o no se confirmó la apertura de la carpeta solicitada desde el informe.
+        },
         "generated_pdf_reveal_failed": {
-          "es": "No se pudo mostrar el PDF guardado. Revisa si el archivo sigue existiendo.",
-          "en": "The saved PDF could not be revealed. Check whether the file still exists."
-          // [PROPÓSITO] Alerta cuando no se puede mostrar la carpeta de un PDF generado guardado.
+          "es": "No se pudo mostrar la ubicación del PDF guardado en el explorador de archivos.",
+          "en": "Could not show the saved PDF’s location in the file manager."
+          // [PROPÓSITO] La solicitud de mostrar la ubicación del PDF guardado no se completó o no se pudo confirmar.
           // [CONCEPTO_APP] PDF generado; PDF guardado
           // [PROTEGIDO] `PDF`
         },
@@ -2249,6 +2380,16 @@ Estados de revisión recomendados:
           "es": "Ocurrió un error al aplicar el texto extraído.",
           "en": "An error occurred while applying extracted text."
           // [CONCEPTO_APP] extracción de texto; texto actual
+        },
+        "apply_result_too_large": {
+          "es": "La extracción produjo texto, pero el resultado es demasiado grande para incorporarlo al texto actual.",
+          "en": "Extraction produced text, but the result is too large to apply to the current text."
+          // [PROPÓSITO] Rechazo por tamaño al incorporar el resultado de una extracción individual.
+        },
+        "apply_result_append_limit": {
+          "es": "La extracción produjo texto, pero no se pudo agregar porque el texto actual alcanzó el límite de tamaño.",
+          "en": "Extraction produced text, but it could not be appended because the current text has reached its size limit."
+          // [PROPÓSITO] Rechazo por falta de capacidad al añadir el resultado de una extracción individual.
         },
         "batch_tags_error": {
           "es": "No se pudo abrir el editor de etiquetas del lote.",
@@ -2383,16 +2524,31 @@ Estados de revisión recomendados:
             // [CONCEPTO_APP] Google OCR; token local OCR
             // [PROTEGIDO] `Google OCR`
           },
+          "disconnect_revocation_unconfirmed": {
+            "es": "No se pudo completar o confirmar la revocación de Google OCR. Se conservó el estado local de inicio de sesión.",
+            "en": "Google OCR revocation could not be completed or confirmed. The local sign-in state was kept."
+            // [PROPÓSITO] La desconexión no alcanzó el borrado local.
+          },
+          "disconnect_local_cleanup_failed": {
+            "es": "Se revocó la autorización de Google OCR, pero no se pudo eliminar el estado local de inicio de sesión.",
+            "en": "Google OCR authorization was revoked, but the local sign-in state could not be removed."
+            // [PROPÓSITO] La revocación se completó antes de que fallara el borrado local.
+          },
+          "disconnect_outcome_unknown": {
+            "es": "No se pudo confirmar el resultado de la desconexión de Google OCR.",
+            "en": "The outcome of the Google OCR disconnection could not be confirmed."
+            // [PROPÓSITO] La respuesta no permite establecer el resultado de la desconexión.
+          },
           "disconnect_failed": {
-            "es": "La desconexión de Google OCR falló. El estado guardado de inicio de sesión no fue eliminado.",
-            "en": "Google OCR disconnect failed. The saved sign-in state was not removed."
+            "es": "No se pudo desconectar Google OCR.",
+            "en": "Could not disconnect Google OCR."
             // [CONCEPTO_APP] Google OCR; token local OCR
             // [PROTEGIDO] `Google OCR`
           },
           "operation_in_progress": {
             "es": "Ya hay una activación o desconexión de Google OCR en curso. Espera a que termine y vuelve a intentarlo.",
             "en": "A Google OCR activation or disconnection is already in progress. Wait for it to finish, then try again."
-            // [PROPÓSITO] Alerta cuando una solicitud de activación o desconexión se rechaza porque otra de esas operaciones sigue en curso; la persona debe volver a intentarlo.
+            // [PROPÓSITO] Solicitud de activación o desconexión rechazada porque otra operación de conexión de OCR sigue en curso.
             // [CONCEPTO_APP] Google OCR
             // [PROTEGIDO] `Google OCR`
           },
@@ -3172,8 +3328,8 @@ Estados de revisión recomendados:
           // [CONCEPTO_APP] snapshot de texto; texto actual
         },
         "save_error": {
-          "es": "No se pudo guardar el snapshot de texto.",
-          "en": "Could not save the text snapshot."
+          "es": "No se pudo confirmar que el snapshot de texto se haya guardado.",
+          "en": "Could not confirm that the text snapshot was saved."
           // [CONCEPTO_APP] snapshot de texto; texto actual
         },
         "load_success": {
@@ -3191,21 +3347,20 @@ Estados de revisión recomendados:
           "en": "The text snapshot must be inside the snapshots folder."
           // [CONCEPTO_APP] snapshot de texto
         },
-        "truncated": {
-          "es": "El snapshot de texto excedía el tamaño máximo y fue truncado.",
-          "en": "Text snapshot exceeded the maximum size and was truncated."
-          // [PROPÓSITO] El texto contenido por el snapshot fue aplicado al texto actual, pero fue truncado al superar el límite admitido por la app.
-          // [CONCEPTO_APP] snapshot de texto; texto actual
-        },
         "unavailable": {
           "es": "La función de snapshots de texto no está disponible.",
           "en": "Text snapshot functionality is unavailable."
           // [CONCEPTO_APP] snapshot de texto
         },
+        "catalog_load_error": {
+          "es": "No se pudo cargar el catálogo de etiquetas de snapshot de texto.",
+          "en": "Could not load the text snapshot tag catalog."
+          // [PROPÓSITO] Fallo de carga del catálogo antes de presentar el selector o gestor de etiquetas.
+        },
         "catalog_update_error": {
           "es": "No se pudieron actualizar las etiquetas de snapshot de texto.",
           "en": "Could not update text snapshot tags."
-          // [PROPÓSITO] Error al persistir o refrescar el catálogo visible de etiquetas usado por snapshots y unidades de extracción por lotes.
+          // [PROPÓSITO] Error al guardar cambios del catálogo de etiquetas, incluso si hay un cierre o una confirmación pendiente.
           // [CONCEPTO_APP] etiquetas de snapshot de texto; unidad de extracción por lotes
         }
       }
@@ -3590,6 +3745,21 @@ Estados de revisión recomendados:
           // [PROPÓSITO] Biblioteca de lecturas no tiene filas que mostrar, ya sea porque no hay filas guardadas o porque no hay coincidencias de búsqueda.
           // [CONCEPTO_APP] biblioteca de lecturas
         },
+        "loading": {
+          "es": "Cargando la biblioteca de lecturas…",
+          "en": "Loading the reading library…"
+          // [PROPÓSITO] Estado integrado mientras se consulta la lista.
+        },
+        "unavailable": {
+          "es": "No se pudo actualizar la biblioteca de lecturas. Vuelve a abrirla para intentarlo de nuevo.",
+          "en": "Could not refresh the reading library. Reopen it to try again."
+          // [PROPÓSITO] La lista no está disponible y no puede usarse como vigente.
+        },
+        "deleted_refresh_error": {
+          "es": "Se eliminó la lectura, pero no se pudo actualizar la biblioteca. Vuelve a abrirla para intentarlo de nuevo.",
+          "en": "The reading was deleted, but the library could not be refreshed. Reopen it to try again."
+          // [PROPÓSITO] Se confirmó el borrado antes de que fallara la consulta.
+        },
         "library_row_load": {
           "es": "Cargar lectura en la tarea",
           "en": "Load reading to the task"
@@ -3651,8 +3821,8 @@ Estados de revisión recomendados:
           // [CONCEPTO_APP] tarea
         },
         "task_save_error": {
-          "es": "No se pudo guardar la tarea.",
-          "en": "Could not save the task."
+          "es": "No se pudo confirmar que se haya guardado la tarea.",
+          "en": "Could not confirm that the task was saved."
           // [CONCEPTO_APP] tarea
         },
         "task_save_success": {
@@ -3661,14 +3831,32 @@ Estados de revisión recomendados:
           // [CONCEPTO_APP] tarea
         },
         "task_delete_error": {
-          "es": "No se pudo eliminar la tarea.",
-          "en": "Could not delete the task."
+          "es": "No se pudo confirmar que se haya eliminado la tarea.",
+          "en": "Could not confirm that the task was deleted."
           // [CONCEPTO_APP] tarea
         },
         "task_delete_unavailable": {
           "es": "No hay una tarea guardada para eliminar.",
           "en": "No saved task to delete."
           // [CONCEPTO_APP] tarea
+        },
+        "task_add_row_limit": {
+          "es": "La tarea admite hasta {limit} filas. No se añadió ninguna de las filas solicitadas.",
+          "en": "A task can contain up to {limit} rows. None of the requested rows were added."
+          // [PROPÓSITO] Rechazo íntegro antes de añadir filas a la tarea.
+          // [PROTEGIDO] `{limit}`
+        },
+        "task_save_row_limit": {
+          "es": "No se guardó la tarea porque contiene más de {limit} filas.",
+          "en": "The task was not saved because it contains more than {limit} rows."
+          // [PROPÓSITO] Rechazo del guardado por el límite canónico de filas.
+          // [PROTEGIDO] `{limit}`
+        },
+        "task_file_row_limit": {
+          "es": "No se cargó la tarea porque el archivo contiene más de {limit} filas.",
+          "en": "The task was not loaded because the file contains more than {limit} rows."
+          // [PROPÓSITO] Rechazo de un archivo de tarea que supera el límite canónico de filas.
+          // [PROTEGIDO] `{limit}`
         },
         "task_invalid_file": {
           "es": "Archivo de tarea inválido.",
@@ -3708,14 +3896,19 @@ Estados de revisión recomendados:
           // [PROPÓSITO] Error del flujo de picker local de archivos para tareas, ya sea desde la toolbar batch o desde la selección por fila.
           // [CONCEPTO_APP] fila de lectura
         },
-        "library_load_error": {
-          "es": "No se pudo cargar la lectura en la tarea.",
-          "en": "Could not load the reading to the task."
-          // [CONCEPTO_APP] biblioteca de lecturas
+        "library_capacity": {
+          "es": "No se pudo guardar la lectura. La biblioteca alcanzó o supera su capacidad máxima.",
+          "en": "Could not save the reading. The library is at or over its capacity limit."
+          // [PROPÓSITO] Tanto el rechazo de una adición como la indisponibilidad de un archivo que supera el límite.
+        },
+        "library_entry_missing": {
+          "es": "La lectura ya no está en la biblioteca.",
+          "en": "The reading is already absent from the library."
+          // [PROPÓSITO] El borrado no operó porque Main constató que la lectura ya no existía.
         },
         "library_save_error": {
-          "es": "No se pudo guardar la lectura en la biblioteca.",
-          "en": "Could not save the reading to the library."
+          "es": "No se pudo confirmar que la lectura se haya guardado en la biblioteca.",
+          "en": "Could not confirm that the reading was saved to the library."
           // [CONCEPTO_APP] biblioteca de lecturas; fila de lectura
         },
         "library_save_success": {
@@ -3724,8 +3917,8 @@ Estados de revisión recomendados:
           // [CONCEPTO_APP] biblioteca de lecturas; fila de lectura
         },
         "library_delete_error": {
-          "es": "No se pudo eliminar la lectura de la biblioteca.",
-          "en": "Could not delete the reading from the library."
+          "es": "No se pudo confirmar que la lectura se haya eliminado de la biblioteca.",
+          "en": "Could not confirm that the reading was deleted from the library."
           // [CONCEPTO_APP] biblioteca de lecturas; fila de lectura
         },
         "column_layout_save_error": {
@@ -3743,6 +3936,16 @@ Estados de revisión recomendados:
           "en": "The selected text snapshot is invalid."
           // [CONCEPTO_APP] snapshot de texto; fila de lectura
         },
+        "snapshot_select_error": {
+          "es": "No se pudo seleccionar el snapshot de texto.",
+          "en": "Could not select the text snapshot."
+          // [PROPÓSITO] Fallo del selector de snapshots para asociar a una fila.
+        },
+        "snapshot_load_unconfirmed": {
+          "es": "No se pudo confirmar que el snapshot se haya cargado como texto actual.",
+          "en": "Could not confirm that the snapshot was loaded as the current text."
+          // [PROPÓSITO] Respuesta perdida o no interpretable al cargar el snapshot asociado a una fila.
+        },
         "snapshot_read_error": {
           "es": "No se pudo leer el snapshot de texto seleccionado.",
           "en": "Could not read the selected text snapshot."
@@ -3755,6 +3958,21 @@ Estados de revisión recomendados:
         "link_missing": {
           "es": "Archivo no encontrado.",
           "en": "File not found."
+        },
+        "link_unavailable": {
+          "es": "No está disponible la apertura de enlaces o archivos desde las filas.",
+          "en": "Opening links or files from task rows is unavailable."
+          // [PROPÓSITO] Indisponibilidad del método de apertura para una fila.
+        },
+        "link_open_unconfirmed": {
+          "es": "No se pudo confirmar la apertura del enlace o archivo.",
+          "en": "Could not confirm that the link or file opened."
+          // [PROPÓSITO] Resultado no confirmado tras entregar la solicitud al bridge.
+        },
+        "link_trust_unconfirmed": {
+          "es": "No se pudo confirmar que se guardara la confianza en este host.",
+          "en": "Could not confirm that trust for this host was saved."
+          // [PROPÓSITO] Fallo de persistencia de una preferencia de confianza explícita, independiente de la apertura.
         },
         "link_error": {
           "es": "Error al abrir enlace o ruta local.",
@@ -3851,6 +4069,16 @@ Estados de revisión recomendados:
           // [PROPÓSITO] Introducción completa del flujo guiado; explica inicio con Cronómetro Flotante, preguntas opcionales y creación posterior de preset.
           // [CONCEPTO_APP] Test de velocidad de lectura; Cronómetro Flotante; pool del test; preset de velocidad de lectura; Editor de Texto
           // [PROTEGIDO] `▶`; `⏸`; `⏹`
+        },
+        "pool_refreshing": {
+          "es": "Actualizando los archivos del pool…",
+          "en": "Refreshing the test pool…"
+          // [PROPÓSITO] Estado integrado durante una operación o una nueva consulta del pool.
+        },
+        "pool_unavailable": {
+          "es": "No se pudo actualizar el pool. Cierra y vuelve a abrir este diálogo para volver a consultar los archivos.",
+          "en": "The test pool could not be refreshed. Close and reopen this dialog to check the files again."
+          // [PROPÓSITO] Estado integrado que sustituye datos cuya vigencia no pudo establecerse.
         },
         "eligible_count": {
           "es": "Archivos elegibles:",
@@ -3955,6 +4183,16 @@ Estados de revisión recomendados:
           }
         },
         "import": {
+          "summary_with_details": {
+            "es": "{summary}\n\n{details}",
+            "en": "{summary}\n\n{details}"
+            // [PROPÓSITO] Compone un solo aviso con el resumen localizado y los detalles localizados de los fallos posteriores.
+          },
+          "pool_refresh_failed": {
+            "es": "Tampoco se pudo actualizar la lista de archivos del pool en pantalla.",
+            "en": "The on-screen list of test files could not be refreshed."
+            // [PROPÓSITO] La consulta posterior de la vista falló. El resultado de importación sigue aplicándose.
+          },
           "import_summary": {
             "es": "Importación finalizada.\nImportados: {imported}.\nDuplicados omitidos: {skippedDuplicates}.\nValidaciones fallidas: {failedValidation}.\nEntradas de archivo comprimido fallidas: {failedArchiveEntries}.\nEscrituras fallidas: {failedWrites}.",
             "en": "Import finished.\nImported: {imported}.\nSkipped duplicates: {skippedDuplicates}.\nFailed validation: {failedValidation}.\nFailed archive entries: {failedArchiveEntries}.\nFailed writes: {failedWrites}."
@@ -4048,6 +4286,21 @@ Estados de revisión recomendados:
           "en": "Reading speed result"
           // [CONCEPTO_APP] Test de velocidad de lectura
         },
+        "pending": {
+          "es": "Esperando el resultado…",
+          "en": "Waiting for the result…"
+          // [PROPÓSITO] La ventana está abierta y todavía no ha recibido los datos de la medición.
+        },
+        "invalid": {
+          "es": "No se pudo mostrar un resultado válido del test.",
+          "en": "A valid test result is unavailable."
+          // [PROPÓSITO] Los datos recibidos no permiten presentar una medición válida.
+        },
+        "preset_adjustment": {
+          "es": "Para crear un preset se usará inicialmente {presetWpm} WPM, dentro del intervalo permitido.",
+          "en": "The preset will start at {presetWpm} WPM, within the allowed range."
+          // [PROPÓSITO] Acompaña al resultado medido cuando se ha ajustado el valor inicial del preset.
+        },
         "measured_wpm": {
           "es": "WPM medidos",
           "en": "Measured WPM"
@@ -4084,10 +4337,49 @@ Estados de revisión recomendados:
           // [CONCEPTO_APP] Test de velocidad de lectura
         },
         "precondition_blocked": {
-          "es": "El test de velocidad de lectura solo puede iniciarse desde un estado estable de la app. Cierra las ventanas secundarias y asegúrate de que el cronómetro esté detenido.",
-          "en": "The reading speed test can only start from a steady app state. Close secondary windows and make sure the stopwatch is stopped."
-          // [PROPÓSITO] Alerta de bloqueo preventivo del test por estado no estable de la app.
-          // [CONCEPTO_APP] Test de velocidad de lectura; Cronómetro; ventanas secundarias
+          "es": "El test de velocidad de lectura no está disponible mientras haya otra operación en curso.",
+          "en": "The reading speed test is unavailable while another operation is in progress."
+          // [PROPÓSITO] Rechazo de admisión por otra operación activa, incluida la terminación.
+        },
+        "secondary_windows_open": {
+          "es": "Cierra las ventanas secundarias para iniciar el test de velocidad de lectura.",
+          "en": "Close the secondary windows to start the reading speed test."
+          // [PROPÓSITO] Condición de admisión específica por ventanas abiertas.
+        },
+        "stopwatch_not_reset": {
+          "es": "Para iniciar el test, el cronómetro debe estar detenido y en cero.",
+          "en": "To start the test, the stopwatch must be stopped and at zero."
+          // [PROPÓSITO] Condición de admisión específica del cronómetro.
+        },
+        "pool_reset_success": {
+          "es": "Se restableció el pool del test.",
+          "en": "The test pool was reset."
+          // [PROPÓSITO] El restablecimiento se confirmó aunque pueda fallar la consulta posterior.
+        },
+        "pool_reset_failed": {
+          "es": "El restablecimiento del pool del test no se completó correctamente.",
+          "en": "The test pool reset did not complete successfully."
+          // [PROPÓSITO] Fallo informado por Main. No certifica el estado previo del archivo.
+        },
+        "pool_reset_unconfirmed": {
+          "es": "No se pudo confirmar si se restableció el pool del test.",
+          "en": "The test pool reset could not be confirmed."
+          // [PROPÓSITO] No se recibió un resultado válido del restablecimiento.
+        },
+        "pool_import_unconfirmed": {
+          "es": "No se pudo confirmar el resultado de la importación de archivos de test.",
+          "en": "The test file import result could not be confirmed."
+          // [PROPÓSITO] No se recibió un resultado válido de la importación.
+        },
+        "bundled_visibility_restored": {
+          "es": "No se pudo guardar el cambio. Se restableció el valor anterior de visibilidad de los tests incorporados.",
+          "en": "The change could not be saved. The previous visibility setting for built-in tests was restored."
+          // [PROPÓSITO] La consulta posterior confirmó el valor anterior tras el fallo.
+        },
+        "bundled_visibility_unconfirmed": {
+          "es": "No se pudo confirmar que se guardara el cambio de visibilidad de los tests incorporados.",
+          "en": "Saving the visibility setting for built-in tests could not be confirmed."
+          // [PROPÓSITO] Falló o se perdió la escritura y no se afirma la restitución del valor anterior.
         },
         "pool_error": {
           "es": "Ocurrió un error al revisar el pool del test de velocidad de lectura.",
@@ -4111,6 +4403,21 @@ Estados de revisión recomendados:
           // [PROPÓSITO] Alerta específica de inicio del test con texto actual vacío.
           // [CONCEPTO_APP] Test de velocidad de lectura; texto actual
         },
+        "finish_failed_before_measurement": {
+          "es": "No se pudo finalizar el test ni calcular la velocidad de lectura.",
+          "en": "The test could not finish, and the reading speed could not be calculated."
+          // [PROPÓSITO] Excepción de finalización antes de obtener una medición.
+        },
+        "finish_failed_after_measurement": {
+          "es": "Se calculó la velocidad de lectura, pero el test no pudo completar los pasos restantes.",
+          "en": "The reading speed was calculated, but the test could not complete its remaining steps."
+          // [PROPÓSITO] Excepción de finalización después de obtener una medición.
+        },
+        "cancelled_pool_used": {
+          "es": "Se canceló el test. El archivo del pool ya se había marcado como usado y seguirá así.",
+          "en": "The test was cancelled. The pool file was already marked as used and will remain used."
+          // [PROPÓSITO] Cancelación voluntaria durante la medición de un texto del pool.
+        },
         "result_invalid": {
           "es": "El resultado del test no pudo convertirse en un WPM válido. El flujo terminó sin abrir la ventana de preset.",
           "en": "The test result could not be converted into a valid WPM. The flow ended without opening the preset window."
@@ -4124,8 +4431,8 @@ Estados de revisión recomendados:
           // [CONCEPTO_APP] Test de velocidad de lectura
         },
         "preset_unavailable": {
-          "es": "No se pudo abrir la ventana de preset después del test.",
-          "en": "The preset window could not be opened after the test."
+          "es": "Se calculó la velocidad de lectura, pero no se pudo abrir la ventana de preset. Si anotaste el resultado, puedes crear un preset desde la ventana principal.",
+          "en": "The reading speed was calculated, but the preset window could not open. If you noted the result, you can create a preset from the main window."
           // [CONCEPTO_APP] Test de velocidad de lectura; preset de velocidad de lectura
         },
         "questions_unavailable": {
@@ -4174,6 +4481,11 @@ Estados de revisión recomendados:
           "es": "Editar preset",
           "en": "Edit preset"
           // [CONCEPTO_APP] preset de velocidad de lectura
+        },
+        "reading_test_adjustment": {
+          "es": "El test midió {measuredWpm} WPM. El valor inicial del preset se ajustó a {presetWpm} WPM para respetar el intervalo permitido.",
+          "en": "The test measured {measuredWpm} WPM. The starting preset value was adjusted to {presetWpm} WPM to fit the allowed range."
+          // [PROPÓSITO] Explica el ajuste junto al WPM inicial de un preset originado en Reading Test.
         },
         "heading_new": {
           "es": "Crear nuevo preset",
@@ -4246,14 +4558,29 @@ Estados de revisión recomendados:
           // [CONCEPTO_APP] preset de velocidad de lectura
         },
         "open_folder_error": {
-          "es": "Ocurrió un error al intentar abrir la carpeta de presets.",
-          "en": "An error occurred while trying to open the presets folder."
+          "es": "No se pudo confirmar la apertura de la carpeta de presets por defecto.",
+          "en": "Could not confirm whether the default presets folder opened."
           // [CONCEPTO_APP] preset de velocidad de lectura
         },
         "open_default_folder_failed": {
           "es": "No se pudo abrir la carpeta de presets por defecto.",
           "en": "Could not open the default presets folder."
           // [CONCEPTO_APP] preset de velocidad de lectura
+        },
+        "catalog_operation_unavailable": {
+          "es": "No se pudo realizar la operación porque el catálogo de presets por defecto no está disponible.",
+          "en": "The operation could not proceed because the default preset catalog is unavailable."
+          // [PROPÓSITO] Una solicitud concreta de eliminar o restaurar fue rechazada.
+        },
+        "restore_success": {
+          "es": "Se restauraron los presets por defecto.",
+          "en": "Default presets were restored."
+          // [PROPÓSITO] Main confirmó la restauración.
+        },
+        "save_context_changed": {
+          "es": "El preset o su ámbito de idioma cambió durante la confirmación. Revisa el formulario e inténtalo de nuevo.",
+          "en": "The preset or its language scope changed during confirmation. Review the form and try again."
+          // [PROPÓSITO] El formulario se conserva y la autorización anterior no se aplicó.
         },
         "catalog_load_partial": {
           "es": "No se pudieron cargar uno o más archivos del catálogo de presets por defecto. toT continuará con los presets por defecto disponibles y con cualquier preset personalizado que se haya podido recibir. El preset seleccionado o el WPM pueden diferir de la configuración.",
@@ -4282,11 +4609,13 @@ Estados de revisión recomendados:
         "name_empty": {
           "es": "El nombre no puede estar vacío.",
           "en": "Name cannot be empty."
+          // [PROPÓSITO] Error integrado junto al campo de nombre en el formulario de preset.
           // [CONCEPTO_APP] preset de velocidad de lectura
         },
         "wpm_invalid": {
           "es": "WPM debe ser un número entre {min} y {max}.",
           "en": "WPM must be a number between {min} and {max}."
+          // [PROPÓSITO] Error integrado junto al campo de WPM en el formulario de preset.
           // [CONCEPTO_APP] preset de velocidad de lectura; velocidad de lectura
           // [PROTEGIDO] `WPM`
         },
@@ -4338,8 +4667,8 @@ Estados de revisión recomendados:
       },
       "alerts": {
         "modal_open_blocked": {
-          "es": "La ventana de la extensión del navegador no puede abrirse ahora mismo.",
-          "en": "The browser extension window cannot be opened right now."
+          "es": "Termina o cierra el diálogo o la operación actual y vuelve a intentar abrir la ventana de la extensión.",
+          "en": "Finish or close the current dialog or operation, then try opening the extension window again."
           // [CONCEPTO_APP] extensión del navegador
         }
       }
@@ -4393,9 +4722,9 @@ Estados de revisión recomendados:
           // [PROPÓSITO] Bloquea cuando se intenta abrir un documento en una ruta local no admitida por la app. No debería suceder normalmente.
         },
         "missing": {
-          "es": "Documento no encontrado",
-          "en": "Document not found"
-          // [PROPÓSITO] Informa cuando se intenta abrir un documento en una ruta local y no la encuentra.
+          "es": "Documento no disponible",
+          "en": "Document unavailable"
+          // [PROPÓSITO] No se puede abrir un documento de la aplicación porque no se encontró o no está disponible en el entorno de desarrollo o en la plataforma actual.
         },
         "error": {
           "es": "Error al abrir documento",

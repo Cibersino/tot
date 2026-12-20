@@ -150,7 +150,6 @@ const api = {
     sendCronoToggle: () => ipcRenderer.send('crono-toggle'),
     sendCronoReset: () => ipcRenderer.send('crono-reset'),
     setCronoElapsed: (ms) => ipcRenderer.invoke('crono-set-elapsed', ms),
-    getCronoState: () => ipcRenderer.invoke('crono-get-state'),
     onCronoState: (cb) => subscribeIsolated(
         'crono-state', cb, 'onCronoState callback error:', 'removeListener error (crono-state):'
     ),
@@ -189,7 +188,7 @@ const api = {
     // Startup handshake
     sendStartupRendererCoreReady: () => ipcRenderer.send('startup:renderer-core-ready'),
     reportRendererStartupFailure: (payload) => ipcRenderer.send('startup:renderer-failed', payload),
-    reportRendererI18nFailure: (payload) => ipcRenderer.send('renderer-i18n-failed', payload),
+    reportRendererTerminalFailure: (payload) => ipcRenderer.send('renderer-terminal-failed', payload),
     onStartupReady: (cb) => subscribeIsolated(
         'startup:ready', () => cb(), 'startup:ready callback error:', 'removeListener error (startup:ready):'
     ),

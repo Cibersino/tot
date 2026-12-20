@@ -28,12 +28,14 @@ function createHarness({
   startFromSelectedFilesImpl = null,
   startSyntheticSingleFileHeavySplitImpl = null,
   maybeRecoverTextExtractionOcrSetupAndRetryImpl = null,
+  alertImpl = null,
 } = {}) {
   let capturedSingleFileHeavyOptions = null;
   let capturedApplyPromptOptions = null;
   const applyPayloads = [];
   const notifications = [];
   const toasts = [];
+  const toastCalls = [];
   const warnings = [];
   const errors = [];
   let pdfOptionsPromptCount = 0;
@@ -61,9 +63,11 @@ function createHarness({
       Notify: {
         alert(key) {
           notifications.push(key);
+          alertImpl?.(key);
         },
-        toast(key) {
+        toast(key, options) {
           toasts.push(key);
+          toastCalls.push({ key, options });
         },
         async promptTextExtractionPdfOptions(options) {
           pdfOptionsPromptCount += 1;
@@ -311,6 +315,7 @@ function createHarness({
     notifications,
     errors,
     toasts,
+    toastCalls,
     getCapturedSingleFileHeavyOptions() {
       return capturedSingleFileHeavyOptions;
     },
@@ -482,7 +487,10 @@ test('picker preflight stops before native file selection when preconditions rej
   assert.equal(harness.getCheckTextExtractionPreconditionsCallCount(), 1);
   assert.equal(harness.getOpenTextExtractionPickerCallCount(), 0);
   assert.equal(harness.entry.isOperationActive(), false);
-  assert.deepEqual(harness.notifications, ['renderer.text_extraction.alerts.precondition_blocked']);
+  assert.deepEqual(harness.toastCalls.map(({ key, options }) => [key, options.duration]), [
+    ['renderer.text_extraction.alerts.precondition_blocked', 'long'],
+  ]);
+  assert.deepEqual(harness.notifications, []);
 });
 
 test('picker rechecks preconditions after selection before inspecting the file', async () => {
@@ -513,7 +521,24 @@ test('picker rechecks preconditions after selection before inspecting the file',
   assert.equal(harness.getOpenTextExtractionPickerCallCount(), 1);
   assert.equal(harness.getInspectTextExtractionSelectedFileCallCount(), 0);
   assert.equal(harness.getExecutePreparedTextExtractionCallCount(), 0);
-  assert.deepEqual(harness.notifications, ['renderer.text_extraction.alerts.precondition_blocked']);
+  assert.deepEqual(harness.toasts, ['renderer.text_extraction.alerts.precondition_blocked']);
+});
+
+test('picker failure uses a long notice and cancellation stays silent', async () => {
+  for (const failure of [false, true]) {
+    const harness = createHarness({
+      openTextExtractionPickerImpl() {
+        if (failure) throw new Error('picker failed');
+        return { ok: true, canceled: true };
+      },
+    });
+    await harness.entry.startFromPicker();
+    assert.deepEqual(harness.notifications, []);
+    assert.deepEqual(harness.toastCalls.map(({ key, options }) => [key, options.duration]),
+      failure ? [['renderer.text_extraction.alerts.picker_error', 'long']] : []);
+    assert.equal(harness.getInspectTextExtractionSelectedFileCallCount(), 0);
+    assert.equal(harness.entry.isOperationActive(), false);
+  }
 });
 
 test('dropped-file admission begins before asynchronous path resolution', async () => {
@@ -1269,8 +1294,8 @@ test('single-file cancellation finishes abort finalization only after execution 
   assert.equal(harness.isAbortFinalizationActive(), false);
   assert.equal(harness.getSyncMainInteractionLockUiCallCount(), 1);
   assert.deepEqual(
-    harness.notifications,
-    ['renderer.text_extraction.alerts.cancellation_complete']
+    harness.toastCalls.map(({ key, options }) => [key, options.duration]),
+    [['renderer.text_extraction.alerts.cancellation_complete', 'long']]
   );
   assert.equal(harness.entry.isOperationActive(), false);
 
@@ -1337,8 +1362,11 @@ test('individual execution distinguishes an active lock, prepared invalidation a
   for (const [result, alert] of cases) {
     const harness = createHarness({ executePreparedTextExtractionResult: result });
     await harness.entry.startFromFilePath({ filePath: 'C:\\docs\\book.pdf', source: 'test' });
-    assert.deepEqual(harness.notifications, [`renderer.text_extraction.alerts.${alert}`]);
-    assert.deepEqual(harness.toasts, []);
+    const key = `renderer.text_extraction.alerts.${alert}`;
+    const toast = alert !== 'execution_error';
+    assert.deepEqual(harness.notifications, toast ? [] : [key]);
+    assert.deepEqual(harness.toastCalls.map(({ key, options }) => [key, options.duration]),
+      toast ? [[key, 'long']] : []);
     assert.equal(harness.getExecutePreparedTextExtractionCallCount(), 1);
   }
 });
@@ -1365,7 +1393,10 @@ test('individual preparation distinguishes a fingerprint read failure from an IP
   for (const [preparation, alert] of cases) {
     const harness = createHarness({ requestPreparedImportResult: { preparation } });
     await harness.entry.startFromFilePath({ filePath: 'C:\\docs\\book.pdf', source: 'test' });
-    assert.deepEqual(harness.notifications, [`renderer.text_extraction.alerts.${alert}`]);
+    const key = `renderer.text_extraction.alerts.${alert}`;
+    assert.deepEqual(harness.notifications, alert === 'prepare_error' ? [key] : []);
+    assert.deepEqual(harness.toastCalls.map(({ key, options }) => [key, options.duration]),
+      alert === 'prepare_error' ? [] : [[key, 'long']]);
     assert.equal(harness.getExecutePreparedTextExtractionCallCount(), 0);
   }
 });
@@ -1402,11 +1433,35 @@ test('an invalid successful native result reports native execution failure witho
   assert.deepEqual(harness.getApplyPayloads(), []);
 });
 
+test('single-file successful truncation uses a long toast unless termination is in progress', async () => {
+  for (const { truncated, termination } of [
+    { truncated: true, termination: false },
+    { truncated: false, termination: false },
+    { truncated: true, termination: true },
+  ]) {
+    let harness;
+    harness = createHarness({
+      executePreparedTextExtractionResult: { ok: true, result: { state: 'success', text: 'Text', textApplicability: 'applicable' } },
+      applyChoice: { mode: 'overwrite', repetitions: 1 },
+      applyTextViaCanonicalPathImpl() {
+        if (termination) harness.entry.beginTerminationAttempt();
+        return { ok: true, truncated };
+      },
+    });
+    await harness.entry.startFromFilePath({ filePath: 'C:\\docs\\book.pdf', source: 'test' });
+    assert.equal(harness.getApplyPayloads().length, 1);
+    assert.deepEqual(harness.notifications, []);
+    assert.deepEqual(JSON.parse(JSON.stringify(harness.toastCalls)), truncated && !termination ? [{
+      key: 'renderer.main.alerts.apply_truncated', options: { duration: 'long' },
+    }] : []);
+  }
+});
+
 test('actual text application failures keep their distinct notifications', async () => {
   const cases = [
     ['SET_CURRENT_TEXT_FAILED', 'renderer.text_extraction.alerts.apply_error'],
-    ['PAYLOAD_TOO_LARGE', 'renderer.main.alerts.apply_too_large'],
-    ['TEXT_LIMIT', 'renderer.main.alerts.append_text_limit'],
+    ['PAYLOAD_TOO_LARGE', 'renderer.text_extraction.alerts.apply_result_too_large'],
+    ['TEXT_LIMIT', 'renderer.text_extraction.alerts.apply_result_append_limit'],
   ];
   for (const [code, key] of cases) {
     const harness = createHarness({
@@ -1439,6 +1494,20 @@ test('thrown preparation, execution and application calls retain stage-specific 
   await applicationHarness.entry.startFromFilePath({ filePath: 'C:\\docs\\book.pdf', source: 'test' });
   assert.equal(applicationHarness.getApplyPayloads().length, 1);
   assert.deepEqual(applicationHarness.notifications, ['renderer.text_extraction.alerts.apply_error']);
+});
+
+test('a failed extraction application alert does not report a start failure', async () => {
+  const harness = createHarness({
+    executePreparedTextExtractionResult: { ok: true, result: { state: 'success', text: 'Text', textApplicability: 'applicable' } },
+    applyChoice: { mode: 'overwrite', repetitions: 1 },
+    applyTextViaCanonicalPathImpl() { throw new Error('apply failed'); },
+    alertImpl() { throw new Error('notification failed'); },
+  });
+  await harness.entry.startFromFilePath({ filePath: 'C:\\docs\\book.pdf', source: 'test' });
+  assert.equal(harness.getApplyPayloads().length, 1);
+  assert.deepEqual(harness.notifications, ['renderer.text_extraction.alerts.apply_error']);
+  assert.match(harness.errors[0][0], /text application failed unexpectedly/);
+  assert.match(harness.errors[1][0], /text application notice failed/);
 });
 
 test('single-file entry shows the OCR image-upload alert without opening the heavy-PDF modal', async () => {

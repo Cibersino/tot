@@ -21,7 +21,7 @@
   if (!window.RendererI18n || typeof window.RendererI18n.tRenderer !== 'function') {
     throw new Error('[reading-speed-test] RendererI18n unavailable; cannot continue');
   }
-  const { tRenderer } = window.RendererI18n;
+  const { tRenderer, msgRenderer } = window.RendererI18n;
 
   const filtersCore = window.ReadingTestFiltersCore || null;
   if (!filtersCore
@@ -133,7 +133,8 @@
   let poolExhausted = false;
   let entryEmptyState = 'none';
   let currentTextAvailable = false;
-  let showBundledEntries = true;
+  let showBundledEntries = null;
+  let poolAvailability = 'unavailable';
   let stabilizing = false;
   let introExpanded = false;
   let initialized = false;
@@ -270,7 +271,7 @@
     checkbox.checked = !!optionState.checked;
     checkbox.disabled = stabilizing || !optionState.enabled || isSessionActive();
     checkbox.addEventListener('change', () => {
-      if (stabilizing || isSessionActive()) return;
+      if (stabilizing || isSessionActive() || poolAvailability !== 'available') return;
       const nextSelection = collectNextSelection(category, optionState.value, checkbox.checked);
       void stabilizeSelection(nextSelection);
     });
@@ -284,7 +285,9 @@
   }
 
   function renderCategorySection(category, sectionEl, headingEl, optionsEl) {
-    const optionStates = sortOptionsForDisplay(category, filterState.options[category] || []);
+    const optionStates = poolAvailability === 'available'
+      ? sortOptionsForDisplay(category, filterState.options[category] || [])
+      : [];
     headingEl.textContent = getCategoryDisplayLabel(category);
     optionsEl.innerHTML = '';
 
@@ -300,11 +303,19 @@
   }
 
   function renderEligibleCount() {
+    eligibleCount.hidden = poolAvailability !== 'available';
     eligibleCountLabel.textContent = tRenderer('renderer.reading_test.entry.eligible_count');
-    eligibleCountNumber.textContent = String(filterState.eligibleCount);
+    eligibleCountNumber.textContent = eligibleCount.hidden ? '' : String(filterState.eligibleCount);
   }
 
   function renderWarningBox() {
+    if (poolAvailability !== 'available') {
+      warningBox.hidden = false;
+      warningBox.textContent = tRenderer(poolAvailability === 'refreshing'
+        ? 'renderer.reading_test.entry.pool_refreshing'
+        : 'renderer.reading_test.entry.pool_unavailable');
+      return;
+    }
     if (entryEmptyState === 'pool_exhausted' && poolExhausted) {
       warningBox.hidden = false;
       warningBox.textContent = tRenderer('renderer.reading_test.entry.pool_exhausted_message');
@@ -343,7 +354,8 @@
     const showBundledHelp = tRenderer('renderer.reading_test.entry.help.show_bundled_entries');
     showBundledDescription.textContent = showBundledHelp;
     showBundledLabel.setAttribute('data-tot-tooltip', showBundledHelp);
-    showBundledCheckbox.checked = showBundledEntries;
+    showBundledCheckbox.checked = showBundledEntries === true;
+    showBundledCheckbox.indeterminate = showBundledEntries === null;
     getMoreFilesLink.textContent = tRenderer('renderer.reading_test.entry.get_more_files');
     const getMoreFilesHelp = tRenderer('renderer.reading_test.entry.help.get_more_files');
     getMoreFilesDescription.textContent = getMoreFilesHelp;
@@ -371,10 +383,10 @@
     renderCategorySection('difficulty', difficultySection, difficultyHeading, difficultyOptions);
 
     const entryActionsDisabled = stabilizing || isSessionActive();
-    showBundledCheckbox.disabled = entryActionsDisabled;
+    showBundledCheckbox.disabled = entryActionsDisabled || showBundledEntries === null;
     importButton.disabled = entryActionsDisabled;
     resetButton.disabled = entryActionsDisabled;
-    btnStart.disabled = entryActionsDisabled || filterState.eligibleCount < 1;
+    btnStart.disabled = entryActionsDisabled || poolAvailability !== 'available' || filterState.eligibleCount < 1;
     btnStartCurrentText.disabled = entryActionsDisabled || !currentTextAvailable;
 
     modal.dataset.stabilizing = stabilizing ? 'true' : 'false';
@@ -384,42 +396,15 @@
   // Entry data and initial session state
   // =============================================================================
   function refreshPoolEntriesFromResult(result) {
-    if (!isPayloadObject(result) || typeof result.ok !== 'boolean') {
-      log.error('Reading-test entry-flow result invalid:', result);
-      window.Notify.alert('renderer.reading_test.alerts.pool_error');
-      return false;
-    }
-    if (result.ok !== true) {
-      window.Notify.alert(
-        typeof result.guidanceKey === 'string'
-          ? result.guidanceKey
-          : 'renderer.reading_test.alerts.pool_error'
-      );
-      return false;
-    }
-    if (typeof result.canOpen !== 'boolean') {
-      log.error('Reading-test entry-flow result missing canOpen flag:', result);
-      window.Notify.alert('renderer.reading_test.alerts.pool_error');
-      return false;
-    }
-    if (!result.canOpen) {
-      window.Notify.alert(
-        typeof result.guidanceKey === 'string'
-          ? result.guidanceKey
-          : 'renderer.reading_test.alerts.precondition_blocked'
-      );
-      return false;
-    }
+    if (result?.ok !== true || result.canOpen !== true) return false;
     if (!Array.isArray(result.entries)
       || typeof result.poolExhausted !== 'boolean'
       || typeof result.currentTextAvailable !== 'boolean'
       || typeof result.showBundledEntries !== 'boolean'
       || typeof result.entryEmptyState !== 'string') {
       log.error('Reading-test entry-flow success payload invalid:', result);
-      window.Notify.alert('renderer.reading_test.alerts.pool_error');
       return false;
     }
-
     poolExhausted = result.poolExhausted;
     entryEmptyState = result.entryEmptyState;
     currentTextAvailable = result.currentTextAvailable;
@@ -429,23 +414,34 @@
     return true;
   }
 
-  async function requestEntryData() {
-    const getEntryData = readElectronMethod('getReadingTestEntryData');
-    if (!getEntryData) {
-      log.warn(
-        'getReadingTestEntryData unavailable; reading speed test entry flow skipped.'
-      );
-      window.Notify.alert('renderer.reading_test.alerts.unavailable');
-      return null;
-    }
-
+  async function requestResult(request, action) {
     try {
-      return await getEntryData();
+      const result = await request();
+      if (isPayloadObject(result) && typeof result.ok === 'boolean') return result;
+      log.error('Reading-test request returned an invalid result:', action, result);
     } catch (error) {
-      log.error('Reading-test entry data request failed:', error);
-      window.Notify.alert('renderer.reading_test.alerts.pool_error');
-      return null;
+      log.error('Reading-test request failed:', action, error);
     }
+    return null;
+  }
+
+  const entryDenialCodes = new Set([
+    'TERMINATION_ACTIVE', 'SESSION_ACTIVE', 'PROCESSING_ACTIVE', 'PRECONDITION_BLOCKED', 'STOPWATCH_NOT_READY',
+    'NO_MATCHING_FILES', 'VISIBLE_EMPTY_BUNDLED_HIDDEN', 'CURRENT_TEXT_EMPTY',
+  ]);
+
+  function reportEntryFailure(result, failureKey) {
+    const guidanceKey = typeof result?.guidanceKey === 'string' ? result.guidanceKey : null;
+    if (entryDenialCodes.has(result?.code)) {
+      window.Notify.toast(guidanceKey || 'renderer.reading_test.alerts.precondition_blocked', { duration: 'long' });
+    } else {
+      window.Notify.alert(guidanceKey || failureKey);
+    }
+  }
+
+  function reportUnavailable(method) {
+    log.warn('Reading-test action unavailable; bridge method missing:', method);
+    window.Notify.toast('renderer.reading_test.alerts.unavailable', { duration: 'long' });
   }
 
   async function syncInitialSessionState() {
@@ -472,42 +468,37 @@
     }
   }
 
-  async function refreshEntryDataAfterPoolMutation() {
-    const result = await requestEntryData();
-    if (!result) return false;
-    if (!await refreshPoolEntriesFromResult(result)) {
-      return false;
-    }
-    render();
-    return true;
-  }
-
   async function openEntryFlow() {
-    if (stabilizing || isSessionActive()) return;
+    if (stabilizing || isSessionActive() || isModalOpen()) return;
     if (!stateSubscriptionEstablished || !noticeSubscriptionEstablished) {
-      window.Notify.alert('renderer.reading_test.alerts.unavailable');
+      window.Notify.toast('renderer.reading_test.alerts.unavailable', { duration: 'long' });
+      return;
+    }
+    const getEntryData = readElectronMethod('getReadingTestEntryData');
+    if (!getEntryData) {
+      reportUnavailable('getReadingTestEntryData');
       return;
     }
 
-    const result = await requestEntryData();
-    if (!result) return;
-
-    if (isSessionActive() || !canOpenEntry()) {
-      window.Notify.toast('renderer.main.alerts.modal_action_blocked', { duration: 'long' });
-      return;
+    setStabilizing(true);
+    let result;
+    try {
+      result = await requestResult(getEntryData, 'open entry');
+    } finally {
+      setStabilizing(false);
     }
-
-    if (!await refreshPoolEntriesFromResult(result)) {
-      return;
-    }
-
     if (isSessionActive() || !canOpenEntry()) {
       window.Notify.toast('renderer.main.alerts.modal_action_blocked', { duration: 'long' });
       return;
     }
 
     selection = filtersCore.normalizeSelection({});
-    rebuildFilterState();
+    if (!refreshPoolEntriesFromResult(result)) {
+      reportEntryFailure(result, 'renderer.reading_test.alerts.pool_error');
+      return;
+    }
+
+    poolAvailability = 'available';
     render();
     setModalVisible(true);
     window.Notify.activateModalFocus(modal, {
@@ -519,140 +510,138 @@
   // =============================================================================
   // Pool management and session start actions
   // =============================================================================
+  async function refreshEntryAfterMutation() {
+    if (!isModalOpen()) return null;
+    const getEntryData = readElectronMethod('getReadingTestEntryData');
+    if (!getEntryData) {
+      log.warn('Reading-test pool refresh unavailable; getReadingTestEntryData missing.');
+      return 'unavailable';
+    }
+    const result = await requestResult(getEntryData, 'refresh pool');
+    if (!isModalOpen()) return null;
+    if (typeof result?.currentTextAvailable === 'boolean') {
+      currentTextAvailable = result.currentTextAvailable;
+    }
+    try {
+      if (refreshPoolEntriesFromResult(result)) return 'available';
+    } catch (error) {
+      log.error('Reading-test pool presentation could not apply the refreshed data:', error);
+    }
+    log.warn('Reading-test pool refresh did not establish availability:', result?.code);
+    return 'unavailable';
+  }
+
+  async function performPoolMutation(request, action) {
+    const previousAvailability = poolAvailability;
+    poolAvailability = 'refreshing';
+    setStabilizing(true);
+    try {
+      const result = await requestResult(request, action);
+      if (result?.ok === true && result.canceled === true) {
+        poolAvailability = previousAvailability;
+        return { result, refresh: null };
+      }
+      // Keep pool-dependent actions closed until the separate read settles.
+      const refresh = await refreshEntryAfterMutation();
+      if (refresh !== 'available') {
+        showBundledEntries = result?.ok === true && typeof result.showBundledEntries === 'boolean'
+          ? result.showBundledEntries
+          : null;
+      }
+      poolAvailability = refresh || 'unavailable';
+      return { result, refresh };
+    } finally {
+      setStabilizing(false);
+    }
+  }
+
   async function handleResetPool() {
-    if (stabilizing || isSessionActive()) return;
-
-    const confirmed = window.Notify.confirm(
-      'renderer.reading_test.entry.reset_confirm'
-    );
-    if (!confirmed) return;
-
+    if (!isModalOpen() || stabilizing || isSessionActive()) return;
     const resetPool = readElectronMethod('resetReadingTestPool');
     if (!resetPool) {
-      log.warn(
-        'resetReadingTestPool unavailable; pool reset skipped.'
-      );
-      window.Notify.alert('renderer.reading_test.alerts.unavailable');
+      reportUnavailable('resetReadingTestPool');
+      return;
+    }
+    if (!window.Notify.confirm('renderer.reading_test.entry.reset_confirm')) return;
+
+    const { result } = await performPoolMutation(resetPool, 'reset pool');
+    if (result?.ok === true) {
+      window.Notify.toast('renderer.reading_test.alerts.pool_reset_success');
+    } else {
+      window.Notify.alert(result?.ok === false
+        ? 'renderer.reading_test.alerts.pool_reset_failed'
+        : 'renderer.reading_test.alerts.pool_reset_unconfirmed');
+    }
+  }
+
+  const importCountFields = ['imported', 'skippedDuplicates', 'failedValidation', 'failedArchiveEntries', 'failedWrites'];
+
+  function notifyImportSummary(result, refresh) {
+    const params = Object.fromEntries(importCountFields.map((field) => [field, result?.[field]]));
+    if (result?.ok !== true || !Object.values(params).every((count) => Number.isInteger(count) && count >= 0)) {
+      window.Notify.alert(result?.ok === false
+        ? 'renderer.reading_test.alerts.pool_import_failed'
+        : 'renderer.reading_test.alerts.pool_import_unconfirmed');
       return;
     }
 
-    setStabilizing(true);
-
-    try {
-      const result = await resetPool();
-      if (!await refreshPoolEntriesFromResult(result)) {
-        setStabilizing(false);
-        closeModal();
-        return;
-      }
-    } catch (error) {
-      log.error('Reading-test pool reset failed:', error);
-      window.Notify.alert('renderer.reading_test.alerts.pool_error');
+    const summaryKey = 'renderer.reading_test.entry.import.import_summary';
+    const filesFailed = params.failedValidation > 0 || params.failedArchiveEntries > 0 || params.failedWrites > 0;
+    if (!filesFailed && result.stateCleanupFailed !== true) {
+      window.Notify.toast(summaryKey, { duration: 'long', params });
+      return;
     }
 
-    setStabilizing(false);
-  }
-
-  function notifyImportSummary(result) {
-    if (!result || result.ok !== true || result.canceled) return;
-
-    window.Notify.toast('renderer.reading_test.entry.import.import_summary', {
-      duration: 'long',
-      params: {
-        imported: Number(result.imported) || 0,
-        skippedDuplicates: Number(result.skippedDuplicates) || 0,
-        failedValidation: Number(result.failedValidation) || 0,
-        failedArchiveEntries: Number(result.failedArchiveEntries) || 0,
-        failedWrites: Number(result.failedWrites) || 0,
-      },
-    });
+    const details = [];
+    if (result.stateCleanupFailed === true) {
+      details.push(tRenderer('renderer.reading_test.alerts.pool_import_state_cleanup_failed'));
+    }
+    if (refresh === 'unavailable') {
+      details.push(tRenderer('renderer.reading_test.entry.import.pool_refresh_failed'));
+    }
+    if (details.length) {
+      window.Notify.alert('renderer.reading_test.entry.import.summary_with_details', {
+        summary: msgRenderer(summaryKey, params),
+        details: details.join('\n'),
+      });
+    } else {
+      window.Notify.alert(summaryKey, params);
+    }
   }
 
   async function handleImportFiles() {
-    if (stabilizing || isSessionActive()) return;
-
-    const importReadingTestPoolFiles = readElectronMethod('importReadingTestPoolFiles');
-    if (!importReadingTestPoolFiles) {
-      log.warn(
-        'importReadingTestPoolFiles unavailable; reading-test pool import skipped.'
-      );
-      window.Notify.alert('renderer.reading_test.alerts.unavailable');
+    if (!isModalOpen() || stabilizing || isSessionActive()) return;
+    const importFiles = readElectronMethod('importReadingTestPoolFiles');
+    if (!importFiles) {
+      reportUnavailable('importReadingTestPoolFiles');
       return;
     }
 
-    setStabilizing(true);
-
-    try {
-      const result = await importReadingTestPoolFiles();
-      if (!isPayloadObject(result) || typeof result.ok !== 'boolean') {
-        setStabilizing(false);
-        log.error('Reading-test pool import result invalid:', result);
-        window.Notify.alert('renderer.reading_test.alerts.pool_import_failed');
-        return;
-      }
-
-      if (result.ok !== true) {
-        setStabilizing(false);
-        window.Notify.alert(
-          typeof result.guidanceKey === 'string'
-            ? result.guidanceKey
-            : 'renderer.reading_test.alerts.pool_import_failed'
-        );
-        return;
-      }
-
-      if (result.canceled) {
-        setStabilizing(false);
-        return;
-      }
-
-      // UI refresh may still be pending after unlocking; main rechecks start preconditions and pool eligibility on every start request.
-      setStabilizing(false);
-      await refreshEntryDataAfterPoolMutation();
-      notifyImportSummary(result);
-      if (result.partialSuccess === true && typeof result.warningGuidanceKey === 'string') {
-        window.Notify.alert(result.warningGuidanceKey);
-      }
-    } catch (error) {
-      setStabilizing(false);
-      log.error('Reading-test pool import failed unexpectedly:', error);
-      window.Notify.alert('renderer.reading_test.alerts.pool_import_failed');
-    }
+    const { result, refresh } = await performPoolMutation(importFiles, 'import pool files');
+    if (result?.ok === true && result.canceled === true) return;
+    notifyImportSummary(result, refresh);
   }
 
   async function handleShowBundledEntriesChanged() {
-    if (stabilizing || isSessionActive()) return;
-
+    if (!isModalOpen() || stabilizing || isSessionActive() || showBundledEntries === null) return;
     const setShowBundledEntries = readElectronMethod('setReadingTestShowBundledEntries');
     if (!setShowBundledEntries) {
-      log.warn(
-        'setReadingTestShowBundledEntries unavailable; reading-test bundled visibility toggle skipped.'
-      );
-      window.Notify.alert('renderer.reading_test.alerts.unavailable');
       render();
+      reportUnavailable('setReadingTestShowBundledEntries');
       return;
     }
 
-    const previousShowBundledEntries = showBundledEntries;
-    const nextShowBundledEntries = showBundledCheckbox.checked;
-    showBundledEntries = nextShowBundledEntries;
-    setStabilizing(true);
+    const previous = showBundledEntries;
+    const next = showBundledCheckbox.checked;
+    showBundledEntries = null;
+    const { result, refresh } = await performPoolMutation(() => setShowBundledEntries(next), 'set bundled visibility');
+    if (result?.ok === true && typeof result.showBundledEntries === 'boolean') return;
 
-    try {
-      const result = await setShowBundledEntries(nextShowBundledEntries);
-      if (!await refreshPoolEntriesFromResult(result)) {
-        showBundledEntries = previousShowBundledEntries;
-        setStabilizing(false);
-        render();
-        return;
-      }
-    } catch (error) {
-      showBundledEntries = previousShowBundledEntries;
-      log.error('Reading-test bundled visibility update failed:', error);
-      window.Notify.alert('renderer.reading_test.alerts.pool_error');
+    if (result?.ok === false && refresh === 'available' && showBundledEntries === previous) {
+      window.Notify.toast('renderer.reading_test.alerts.bundled_visibility_restored');
+    } else {
+      window.Notify.toast('renderer.reading_test.alerts.bundled_visibility_unconfirmed', { duration: 'long' });
     }
-
-    setStabilizing(false);
   }
 
   async function handleOpenDriveFolder(event) {
@@ -660,71 +649,51 @@
       event.preventDefault();
     }
     const result = await window.ResourceOpeners.openExternalUrl(window.electronAPI, getMoreFilesLink.href);
-    if (!result.ok) window.Notify.alert(result.notificationKey);
+    if (!result.ok) window.Notify.toast(result.notificationKey, { duration: 'long' });
   }
 
   async function runStartReadingTest(startReadingTest, payload) {
     setStabilizing(true);
-
+    let result;
+    let poolFailureShown = false;
     try {
-      const result = await startReadingTest(payload);
+      result = await requestResult(() => startReadingTest(payload), 'start test');
+      if (payload.sourceMode === 'pool' && result?.ok === false && result.poolUnavailable === true && isModalOpen()) {
+        poolAvailability = 'unavailable';
+        showBundledEntries = null;
+        poolFailureShown = true;
+      }
+    } finally {
       setStabilizing(false);
-
-      if (!isPayloadObject(result) || typeof result.ok !== 'boolean') {
-        log.error('Reading-test start result invalid:', result);
-        window.Notify.alert('renderer.reading_test.alerts.start_failed');
-        return;
-      }
-      if (result.ok !== true) {
-        window.Notify.alert(
-          typeof result.guidanceKey === 'string'
-            ? result.guidanceKey
-            : 'renderer.reading_test.alerts.start_failed'
-        );
-        return;
-      }
-
+    }
+    if (result?.ok === true) {
       closeModal();
-    } catch (error) {
-      setStabilizing(false);
-      log.error('Reading-test start failed unexpectedly:', error);
-      window.Notify.alert('renderer.reading_test.alerts.start_failed');
+    } else if (!poolFailureShown) {
+      reportEntryFailure(result, 'renderer.reading_test.alerts.start_failed');
     }
   }
 
   async function handleStart() {
-    if (!stateSubscriptionEstablished || !noticeSubscriptionEstablished) return;
-    if (stabilizing || isSessionActive() || filterState.eligibleCount < 1) return;
-
-    if (currentTextAvailable) {
-      const confirmed = window.Notify.confirm(
-        'renderer.reading_test.entry.start_random_confirm'
-      );
-      if (!confirmed) return;
-    }
+    if (!isModalOpen() || !stateSubscriptionEstablished || !noticeSubscriptionEstablished) return;
+    if (stabilizing || isSessionActive() || poolAvailability !== 'available' || filterState.eligibleCount < 1) return;
 
     const startReadingTest = readElectronMethod('startReadingTest');
     if (!startReadingTest) {
-      log.warn(
-        'startReadingTest unavailable; reading speed test start skipped.'
-      );
-      window.Notify.alert('renderer.reading_test.alerts.unavailable');
+      reportUnavailable('startReadingTest');
       return;
     }
+    if (currentTextAvailable && !window.Notify.confirm('renderer.reading_test.entry.start_random_confirm')) return;
 
     await runStartReadingTest(startReadingTest, { sourceMode: 'pool', selection });
   }
 
   async function handleStartCurrentText() {
-    if (!stateSubscriptionEstablished || !noticeSubscriptionEstablished) return;
+    if (!isModalOpen() || !stateSubscriptionEstablished || !noticeSubscriptionEstablished) return;
     if (stabilizing || isSessionActive() || !currentTextAvailable) return;
 
     const startReadingTest = readElectronMethod('startReadingTest');
     if (!startReadingTest) {
-      log.warn(
-        'startReadingTest unavailable; current-text reading speed test start skipped.'
-      );
-      window.Notify.alert('renderer.reading_test.alerts.unavailable');
+      reportUnavailable('startReadingTest');
       return;
     }
 
@@ -776,7 +745,7 @@
     const type = typeof notice.type === 'string' ? notice.type : 'info';
     const params = isPayloadObject(notice.params) ? notice.params : {};
     if (type === 'info') {
-      window.Notify.toast(notice.key, { duration: 'long', params });
+      window.Notify.toast(notice.key, { duration: notice.duration === 'short' ? 'short' : 'long', params });
       return;
     }
     window.Notify.alert(notice.key, params);

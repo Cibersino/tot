@@ -106,6 +106,10 @@ function createDomHarness(requiredIds, queryElements = {}) {
     elements[id] = createElement(id);
   });
   if (elements.readingTestResultSummary) {
+    for (const name of ['Status', 'WpmMetric', 'PresetAdjustment']) {
+      const id = `readingTestResult${name}`;
+      elements[id] = createElement(id);
+    }
     for (const name of ['Elapsed', 'Words']) {
       const metric = createElement(`readingTestResult${name}Metric`);
       const label = createElement(`readingTestResult${name}Label`);
@@ -184,10 +188,11 @@ function createBaseWindow() {
         }
       },
       tRenderer(key) { return translations[key] || key; },
-      msgRenderer(key) {
+      msgRenderer(key, params) {
         if (key === 'renderer.reading_test.questions.random_value') {
           return 'Random probability: {percentage}';
         }
+        if (key === 'renderer.reading_test.result.preset_adjustment') return `Preset: ${params.presetWpm} WPM`;
         return key;
       },
       renderLocalizedLabelWithInvariantValue(element, { labelText, valueText }) {
@@ -252,6 +257,7 @@ test('reading-test questions focuses the first answer and uses Continue when no 
   let onInitData = null;
   const window = {
     ...createBaseWindow(),
+    Notify: { alert() {} },
     ReadingTestQuestionsCore: questionsCore,
     readingTestQuestionsAPI: {
       async getSettings() {
@@ -263,7 +269,7 @@ test('reading-test questions focuses the first answer and uses Continue when no 
       onSettingsChanged() {
         return () => {};
       },
-      reportRendererI18nFailure() {},
+      reportRendererTerminalFailure() {},
     },
   };
 
@@ -305,6 +311,7 @@ test('reading-test result exposes measured and summary metrics as descriptions',
   const value = doc.getElementById('readingTestResultWpmValue');
   assert.equal(label.tagName, 'dt');
   assert.equal(value.tagName, 'dd');
+  assert.equal(value.textContent.trim(), '');
   assert.equal(label.parentNode.tagName, 'dl');
   assert.equal(label.parentNode.parentNode.getAttribute('aria-live'), 'polite');
   assert.equal(doc.getElementById('readingTestResultSummary').tagName, 'dl');
@@ -312,6 +319,7 @@ test('reading-test result exposes measured and summary metrics as descriptions',
     assert.equal(doc.getElementById(`readingTestResult${name}Label`).tagName, 'dt');
     assert.equal(doc.getElementById(`readingTestResult${name}Value`).parentNode.tagName, 'dd');
     assert.equal(doc.getElementById(`readingTestResult${name}Value`).getAttribute('dir'), 'ltr');
+    assert.equal(doc.getElementById(`readingTestResult${name}Value`).textContent.trim(), '');
   }
 });
 
@@ -341,18 +349,23 @@ test('reading-test result focuses Continue after result data renders', async () 
         onSettingsChanged = handler;
         return () => {};
       },
-      reportRendererI18nFailure() {},
+      reportRendererTerminalFailure() {},
     },
   };
 
   runRendererScript('../../../public/reading_test_result.js', window, dom.document);
   dom.start();
+  await flushAsyncWork();
+  assert.equal(dom.elements.readingTestResultStatus.textContent, 'renderer.reading_test.result.pending');
+  assert.equal(dom.elements.readingTestResultWpmMetric.hidden, true);
   onInitData({ measuredWpm: 240, elapsedMs: 60000, wordCount: 240 });
   await flushAsyncWork();
 
   assert.equal(dom.elements.readingTestResultWpmValue.textContent, '240');
   assert.equal(dom.elements.readingTestResultElapsedValue.textContent, '00:01:00');
   assert.equal(dom.elements.readingTestResultWordsValue.textContent, '240');
+  assert.equal(dom.elements.readingTestResultStatus.hidden, true);
+  assert.equal(dom.elements.readingTestResultPresetAdjustment.hidden, true);
   assert.equal(dom.elements.readingTestResultElapsedMetric.dir, 'ltr');
   assert.equal(dom.elements.readingTestResultWordsMetric.dir, 'ltr');
   assert.equal(dom.getActiveElement(), dom.elements.readingTestResultContinue);
@@ -376,6 +389,27 @@ test('reading-test result focuses Continue after result data renders', async () 
   assert.equal(dom.elements.readingTestResultWordsMetric.dir, 'rtl');
   assert.equal(dom.elements.readingTestResultElapsedValue.textContent, '00:01:00');
   assert.equal(dom.elements.readingTestResultWordsValue.textContent, '240');
+
+  onInitData({ measuredWpm: 9.4, elapsedMs: 60000, wordCount: 9, adjustedPresetWpm: 10 });
+  await flushAsyncWork();
+  assert.equal(dom.elements.readingTestResultWpmValue.textContent, '9');
+  assert.equal(dom.elements.readingTestResultPresetAdjustment.textContent, 'Preset: 10 WPM');
+  assert.equal(dom.elements.readingTestResultPresetAdjustment.hidden, false);
+
+  onInitData({ measuredWpm: 700.6, elapsedMs: 60000, wordCount: 701, adjustedPresetWpm: 700 });
+  await flushAsyncWork();
+  assert.equal(dom.elements.readingTestResultWpmValue.textContent, '701');
+  assert.equal(dom.elements.readingTestResultPresetAdjustment.textContent, 'Preset: 700 WPM');
+
+  onInitData({ measuredWpm: null, elapsedMs: 60000, wordCount: 701, adjustedPresetWpm: 700 });
+  await flushAsyncWork();
+  assert.equal(dom.elements.readingTestResultStatus.textContent, 'renderer.reading_test.result.invalid');
+  assert.equal(dom.elements.readingTestResultStatus.hidden, false);
+  assert.equal(dom.elements.readingTestResultWpmValue.textContent, '');
+  assert.equal(dom.elements.readingTestResultWpmMetric.hidden, true);
+  assert.equal(dom.elements.readingTestResultSummaryRegion.hidden, true);
+  assert.equal(dom.elements.readingTestResultPresetAdjustment.hidden, true);
+  assert.equal(dom.getActiveElement(), dom.elements.readingTestResultContinue);
 });
 
 test('reading-test result preserves canonical Chinese application IDs during settings transitions', async () => {
@@ -415,7 +449,7 @@ test('reading-test result preserves canonical Chinese application IDs during set
         onSettingsChanged = handler;
         return () => {};
       },
-      reportRendererI18nFailure() {},
+      reportRendererTerminalFailure() {},
     },
   };
 
@@ -490,7 +524,7 @@ test('reading-test result terminates when the required settings aggregate is una
       onSettingsChanged(handler) {
         onSettingsChanged = handler;
       },
-      reportRendererI18nFailure() {
+      reportRendererTerminalFailure() {
         reporterCalls += 1;
       },
     },
@@ -555,7 +589,7 @@ test('reading-test result ignores init after settings-listener registration thro
       onSettingsChanged() {
         throw registrationError;
       },
-      reportRendererI18nFailure() {
+      reportRendererTerminalFailure() {
         reporterCalls += 1;
       },
     },
@@ -615,7 +649,7 @@ test('reading-test result ignores init after its registration throws', async () 
       onSettingsChanged() {
         settingsListenerRegistrations += 1;
       },
-      reportRendererI18nFailure(payload) {
+      reportRendererTerminalFailure(payload) {
         assert.equal(payload.kind, 'init-listener');
         reporterCalls += 1;
       },
@@ -667,7 +701,7 @@ test('reading-test result closes locally when its required DOM contract is unava
       onSettingsChanged() {
         settingsSubscriptions += 1;
       },
-      reportRendererI18nFailure() {},
+      reportRendererTerminalFailure() {},
     },
     close() {
       closeCalls += 1;
@@ -728,7 +762,7 @@ test('reading-test result treats an init render transition failure as recoverabl
       onSettingsChanged() {
         return () => {};
       },
-      reportRendererI18nFailure() {
+      reportRendererTerminalFailure() {
         reporterCalls += 1;
       },
     },
@@ -788,7 +822,7 @@ test('reading-test result stops queued init and settings work after terminal i18
         onSettingsChanged = handler;
         return () => {};
       },
-      reportRendererI18nFailure() {
+      reportRendererTerminalFailure() {
         reporterCalls += 1;
       },
     },
@@ -863,7 +897,7 @@ test('reading-test result preserves its established language and formatting afte
         onSettingsChanged = handler;
         return () => {};
       },
-      reportRendererI18nFailure() {},
+      reportRendererTerminalFailure() {},
     },
   };
 

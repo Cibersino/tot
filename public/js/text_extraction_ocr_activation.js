@@ -130,18 +130,21 @@
       return activationResult;
     }
 
-    if (activationResult && activationResult.ok === true) {
-      if (!(deps && deps.isTerminationAttempt())) window.Notify.alert(mapMenuActivationAlertKey(activationResult));
-      return activationResult;
-    }
-
     if (activationResult
       && activationResult.state === 'cancelled'
       && activationResult.code === 'ocr_activation_disclosure_declined') {
       return activationResult;
     }
 
-    if (!(deps && deps.isTerminationAttempt())) window.Notify.alert(mapMenuActivationAlertKey(activationResult));
+    if (!(deps && deps.isTerminationAttempt())) {
+      const key = mapMenuActivationAlertKey(activationResult);
+      const code = activationResult?.code;
+      if (code === 'ocr_operation_in_progress' || code === 'credentials_missing' || code === 'credentials_invalid') {
+        window.Notify.toast(key, { duration: 'long' });
+      } else {
+        window.Notify.alert(key);
+      }
+    }
     return activationResult || {
       ok: false,
       state: 'failure',

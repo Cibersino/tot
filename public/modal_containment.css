@@ -1,0 +1,4 @@
+/* Notify marks the active modal; preserve its ancestor path and shared toasts. */
+body:has([data-notify-modal-top]) :not([data-notify-modal-top]):not([data-notify-modal-top] *):not(:has([data-notify-modal-top])):not(#totToastContainer):not(#totToastContainer *) {
+  interactivity: inert;
+}

@@ -343,7 +343,7 @@ function openResultWindow(resultInfo, options = {}) {
     try {
       win = navigationProtection.createWindow(BrowserWindow, {
         width: 420,
-        height: 320,
+        height: 352,
         parent: mainWin,
         modal: true,
         resizable: false,

@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="toasts.css" />
   <link rel="stylesheet" href="buttons.css" />
   <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="modal_containment.css" />
 </head>
 
 <body tabindex="-1">
@@ -393,7 +394,10 @@
           type="text"
           value="00:00:00"
         />
-        <output class="realwpm"><span id="realWpmLabel">Velocidad:</span><br /><span id="realWpmDisplay">&nbsp;</span></output>
+        <output class="realwpm">
+          <span id="realWpmLabel">Velocidad:</span><br />
+          <span id="realWpmDisplay">&nbsp;</span><span id="realWpmUnavailable" hidden></span>
+        </output>
       </div>
       <div class="crono-controls">
         <button

@@ -697,6 +697,32 @@ test('pool state defaults showBundledEntries to true and persists false across w
   assert.deepEqual(reloadedState.entries, {});
 });
 
+test('failed visibility persistence is observable and a readable state still reports its actual value', (t) => {
+  const tempDir = makeTempDir();
+  const stateFilePath = path.join(tempDir, 'reading_test_pool_state.json');
+  writeJson(stateFilePath, { showBundledEntries: true, entries: {} });
+  t.mock.method(fs, 'renameSync', () => { throw new Error('replacement failed'); });
+
+  const result = readingTestPool.setShowBundledEntries(false, { stateFilePath });
+  assert.equal(result.ok, false);
+  assert.equal(result.code, 'WRITE_FAILED');
+  assert.equal(readingTestPool.loadPoolState({ stateFilePath }).showBundledEntries, true);
+});
+
+test('an unreadable state cannot verify entry availability or be overwritten by a visibility request', () => {
+  const tempDir = makeTempDir();
+  const snapshotsRootDir = path.join(tempDir, 'snapshots');
+  const stateFilePath = path.join(tempDir, 'reading_test_pool_state.json');
+  fs.mkdirSync(path.join(snapshotsRootDir, readingTestPool.POOL_DIR_NAME), { recursive: true });
+  fs.writeFileSync(stateFilePath, '{');
+
+  const unavailable = { ok: false, code: 'POOL_STATE_UNAVAILABLE' };
+  assert.deepEqual(readingTestPool.listPoolEntries({ snapshotsRootDir, stateFilePath }), unavailable);
+  assert.deepEqual(readingTestPool.setShowBundledEntries(false, { stateFilePath }), unavailable);
+  assert.deepEqual(readingTestPool.resetPoolUsageState({ stateFilePath }), unavailable);
+  assert.equal(fs.readFileSync(stateFilePath, 'utf8'), '{');
+});
+
 test('entry state updates and reset preserve showBundledEntries', () => {
   const tempDir = makeTempDir();
   const stateFilePath = path.join(tempDir, 'reading_test_pool_state.json');
@@ -734,24 +760,26 @@ test('markPoolEntryUsed returns WRITE_FAILED when verified pool-state persistenc
   assert.match(String(markInfo.message || ''), /directory|eperm|eisdir/i);
 });
 
-test('clearImportedPoolEntriesState returns WRITE_FAILED when imported-entry cleanup persistence fails', () => {
+test('clearImportedPoolEntriesState returns WRITE_FAILED when imported-entry cleanup persistence fails', (t) => {
   const tempDir = makeTempDir();
-  const stateFilePath = tempDir;
+  const stateFilePath = path.join(tempDir, 'reading_test_pool_state.json');
   const snapshotsRootDir = path.join(tempDir, 'snapshots');
   const runtimeFilePath = path.join(
     snapshotsRootDir,
     readingTestPool.POOL_DIR_NAME,
     'starter.json'
   );
+  writeJson(stateFilePath, { showBundledEntries: true, entries: {} });
   writeJson(runtimeFilePath, createSnapshotData({ text: 'Imported entry.' }));
   const context = readingTestPool.resolvePoolContext({ snapshotsRootDir, stateFilePath });
   assert.equal(context.ok, true);
 
+  t.mock.method(fs, 'renameSync', () => { throw new Error('replacement failed'); });
   const clearInfo = readingTestPool.clearImportedPoolEntriesState(['starter.json'], { context });
 
   assert.equal(clearInfo.ok, false);
   assert.equal(clearInfo.code, 'WRITE_FAILED');
-  assert.match(String(clearInfo.message || ''), /directory|eperm|eisdir/i);
+  assert.match(clearInfo.message, /replacement failed/);
 });
 
 test('startup prune removes stale state entries but leaves existing unmanaged files intact', () => {

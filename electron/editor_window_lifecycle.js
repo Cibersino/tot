@@ -422,7 +422,6 @@ function createController({ editorState, showStartupFailureDisclosure = null }) 
   }
 
   function handleOpenEditor({
-    guardOpenEditor,
     editorWin,
     mainWin,
     createEditorWindow,
@@ -430,10 +429,6 @@ function createController({ editorState, showStartupFailureDisclosure = null }) 
     getStartupState,
     logContext,
   }) {
-    if (typeof guardOpenEditor === 'function' && guardOpenEditor() !== true) {
-      return { ok: false, error: 'not ready' };
-    }
-
     // A fresh ordinary Editor needs its state to choose its first presentation.
     const resolvedStartupState = isAliveWindow(editorWin)
       ? null
@@ -442,25 +437,32 @@ function createController({ editorState, showStartupFailureDisclosure = null }) 
       ? 'maximized'
       : 'reduced';
 
-    const openResult = ensureEditorWindowOpen({
-      editorWin,
-      mainWin,
-      createEditorWindow,
-      options: {
-        deferShow: true,
-        waitForBasePresentationReady: true,
-        startupOwner: 'ordinary',
-        initialPresentationMode,
-        startupState: isPlainObject(resolvedStartupState) ? resolvedStartupState : null,
-      },
-      logContext,
-    });
+    let openResult;
+    try {
+      openResult = ensureEditorWindowOpen({
+        editorWin,
+        mainWin,
+        createEditorWindow,
+        options: {
+          deferShow: true,
+          waitForBasePresentationReady: true,
+          startupOwner: 'ordinary',
+          initialPresentationMode,
+          startupState: isPlainObject(resolvedStartupState) ? resolvedStartupState : null,
+        },
+        logContext,
+      });
+    } catch (error) {
+      if (error?.editorStartupLifecycle?.cause === 'EDITOR_STARTUP_CREATE_FAILED'
+        && error.editorStartupLifecycle.disclosure === 'main-native') {
+        return { ok: false, code: 'TERMINAL_OWNER', cause: error.editorStartupLifecycle.cause };
+      }
+      throw error;
+    }
 
-    if (!openResult || openResult.ok !== true) {
-      return {
-        ok: false,
-        error: openResult && openResult.error ? String(openResult.error) : 'open-editor failed',
-      };
+    if (openResult.ok === false) {
+      // The active startup cycle belongs to a different workflow.
+      return { ok: false, code: 'SUPERSEDED', cause: openResult.error };
     }
 
     return {

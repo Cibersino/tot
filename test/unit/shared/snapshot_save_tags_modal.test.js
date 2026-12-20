@@ -33,6 +33,13 @@ function createElement(id, tagName = 'div') {
   const listeners = new Map();
   const attributes = {};
   const children = [];
+  function clearChildren() {
+    children.forEach((child) => {
+      if (child.contains(activeElementRef)) activeElementRef = null;
+      child.parentNode = null;
+    });
+    children.splice(0, children.length);
+  }
 
   const classValues = new Set();
   const element = {
@@ -49,6 +56,11 @@ function createElement(id, tagName = 'div') {
     className: '',
     dataset: {},
     parentNode: null,
+    get isConnected() {
+      let root = this;
+      while (root.parentNode) root = root.parentNode;
+      return root._documentRoot === true;
+    },
     style: {},
     _children: children,
     get children() {
@@ -65,14 +77,14 @@ function createElement(id, tagName = 'div') {
     },
     set textContent(value) {
       textContent = String(value);
-      children.splice(0, children.length);
+      clearChildren();
     },
     get innerHTML() {
       return textContent;
     },
     set innerHTML(value) {
       textContent = String(value || '');
-      children.splice(0, children.length);
+      clearChildren();
     },
     appendChild(child) {
       if (!child) return child;
@@ -84,7 +96,7 @@ function createElement(id, tagName = 'div') {
       nodes.forEach((node) => this.appendChild(node));
     },
     replaceChildren(...nodes) {
-      children.splice(0, children.length);
+      clearChildren();
       nodes.forEach((node) => this.appendChild(node));
     },
     addEventListener(type, handler) {
@@ -196,6 +208,7 @@ function createHarness({
   setSnapshotTagPreferencesImpl = null,
   includeSnapshotTagPreferencesBridge = true,
   missingElementIds = [],
+  deferTimers = false,
 } = {}) {
   activeElementRef = null;
 
@@ -245,6 +258,13 @@ function createHarness({
     snapshotTagManagerModalDone: createElement('snapshotTagManagerModalDone', 'button'),
     snapshotTagManagerModalClose: createElement('snapshotTagManagerModalClose', 'button'),
   };
+  Object.values(elements).forEach((element) => { element._documentRoot = true; });
+  elements.snapshotTagManagerModal.append(
+    elements.snapshotTagManagerModalContent,
+    elements.snapshotTagManagerModalClose,
+    elements.snapshotTagManagerModalDone
+  );
+  const pendingTimers = [];
   missingElementIds.forEach((id) => {
     delete elements[id];
   });
@@ -318,6 +338,8 @@ function createHarness({
     window: {
       TextExtractionEntry: { isTerminationAttempt: () => terminationAttempt },
       Notify: {
+        isTopModal(modal) { return modalFocusStack[modalFocusStack.length - 1] === modal; },
+        focusWithoutScroll(element) { if (!element) return false; element.focus({ preventScroll: true }); return activeElementRef === element; },
         activateModalFocus(modal, { initialFocus }) {
           modalOpeners.set(modal, activeElementRef);
           if (!modalFocusStack.includes(modal)) modalFocusStack.push(modal);
@@ -458,7 +480,8 @@ function createHarness({
     console,
     setTimeout(handler) {
       if (typeof handler === 'function') {
-        handler();
+        if (deferTimers) pendingTimers.push(handler);
+        else handler();
       }
       return 0;
     },
@@ -534,6 +557,10 @@ function createHarness({
 
   return {
     elements,
+    notify: sandbox.window.Notify,
+    flushTimers() {
+      pendingTimers.splice(0).forEach((handler) => handler());
+    },
     translations,
     applyTranslations: sandbox.window.SnapshotSaveTagsModal.applyTranslations,
     prompt(...args) {
@@ -584,6 +611,42 @@ test('an extraction tag prompt loading at termination stays cancelled after Task
   resolvePreferences({ ok: true, snapshotTags: snapshotTagCatalog.createEmptySnapshotTagPreferences() });
   assert.equal(await prompt, null);
   assert.notEqual(harness.elements.snapshotSaveTagsModal.getAttribute('aria-hidden'), 'false');
+});
+
+test('invalidated tag preference reads never open a child or disclose an obsolete failure', async () => {
+  for (const failure of [false, true]) {
+    let finishRead;
+    const read = new Promise((resolve) => { finishRead = resolve; });
+    let admitted = true;
+    const harness = createHarness({ getSnapshotTagPreferencesImpl: () => read });
+    const prompt = harness.promptTags({ canPresent: () => admitted });
+    admitted = false;
+    finishRead(failure ? { ok: false } : { ok: true, snapshotTags: {} });
+    assert.equal(await prompt, null);
+    assert.notEqual(harness.elements.snapshotSaveTagsModal.getAttribute('aria-hidden'), 'false');
+    assert.deepEqual(harness.notifications, []);
+    if (failure) assert.ok(harness.diagnostics.some((entry) => entry.level === 'error'));
+  }
+});
+
+test('an invalidated tag read does not replace a subsequent prompt or its draft', async () => {
+  const reads = [];
+  const harness = createHarness({ getSnapshotTagPreferencesImpl: () => new Promise((resolve) => reads.push(resolve)) });
+  let admitted = true;
+  const oldPrompt = harness.promptTags({ canPresent: () => admitted, copy: { titleKey: 'old.title' } });
+  admitted = false;
+  const nextPrompt = harness.promptTags({ copy: { titleKey: 'new.title' } });
+  const preferences = { ok: true, snapshotTags: snapshotTagCatalog.createEmptySnapshotTagPreferences() };
+  reads[1](preferences);
+  await flushMicrotasks();
+  await flushMicrotasks();
+  harness.elements.snapshotSaveTagsLanguageInput.value = 'new draft';
+  reads[0](preferences);
+  assert.equal(await oldPrompt, null);
+  assert.equal(harness.elements.snapshotSaveTagsLanguageInput.value, 'new draft');
+  assert.equal(harness.elements.snapshotSaveTagsModal.getAttribute('aria-hidden'), 'false');
+  harness.elements.snapshotSaveTagsModalCancel.dispatch('click');
+  assert.equal(await nextPrompt, null);
 });
 
 test('a late rejected snapshot save leaves the active tags prompt and its draft intact', async () => {
@@ -681,9 +744,9 @@ test('snapshot tag prompt cancels without a mutation baseline after a non-ok pre
   assert.equal(await harness.promptManager({ initialPreferences: null }), null);
   assert.deepEqual(harness.getSavedPreferences(), []);
   assert.deepEqual(harness.notifications, [
-    'renderer.snapshots.alerts.catalog_update_error',
-    'renderer.snapshots.alerts.catalog_update_error',
-    'renderer.snapshots.alerts.catalog_update_error',
+    'renderer.snapshots.alerts.catalog_load_error',
+    'renderer.snapshots.alerts.catalog_load_error',
+    'renderer.snapshots.alerts.catalog_load_error',
   ]);
 });
 
@@ -703,8 +766,8 @@ test('missing snapshot-tag preference bridge cancels each prompt without fabrica
   assert.equal(bridgeWarnings.length, 2);
   assert.deepEqual(harness.getSavedPreferences(), []);
   assert.deepEqual(harness.notifications, [
-    'renderer.snapshots.alerts.catalog_update_error',
-    'renderer.snapshots.alerts.catalog_update_error',
+    'renderer.snapshots.alerts.catalog_load_error',
+    'renderer.snapshots.alerts.catalog_load_error',
   ]);
 });
 
@@ -1524,6 +1587,79 @@ test('snapshot tag manager translation refresh preserves draft focus and leaves 
 
   harness.elements.snapshotTagManagerModalDone.dispatch('click');
   await managerPromise;
+});
+
+test('snapshot manager recovers after reconstructed draft focus fails and preserves surviving focus', async () => {
+  const harness = createHarness();
+  const manager = harness.promptManager({ initialPreferences: null });
+  await flushMicrotasks();
+  harness.findInManagerByText('New tag').dispatch('click');
+  const oldDraft = harness.findInManagerByClassName('snapshot-tag-manager-draft-input');
+  oldDraft.focus();
+  const originalFocus = harness.notify.focusWithoutScroll;
+  harness.notify.focusWithoutScroll = (element) => element.className === 'snapshot-tag-manager-draft-input' ? false : originalFocus(element);
+  harness.applyTranslations();
+  assert.equal(oldDraft.isConnected, false);
+  assert.equal(harness.getActiveElement(), harness.elements.snapshotTagManagerModalClose);
+  harness.elements.snapshotTagManagerModalDone.focus();
+  harness.applyTranslations();
+  assert.equal(harness.getActiveElement(), harness.elements.snapshotTagManagerModalDone);
+  harness.elements.snapshotTagManagerModalDone.dispatch('click');
+  await manager;
+});
+
+test('snapshot manager ignores deferred focus for a detached reconstructed draft', async () => {
+  const harness = createHarness({ deferTimers: true });
+  const manager = harness.promptManager({ initialPreferences: null });
+  await flushMicrotasks();
+  harness.findInManagerByText('New tag').dispatch('click');
+  const stale = harness.findInManagerByClassName('snapshot-tag-manager-draft-input');
+  assert.equal(stale.isConnected, true);
+  harness.applyTranslations();
+  assert.equal(stale.isConnected, false);
+  const close = harness.elements.snapshotTagManagerModalClose;
+  assert.equal(harness.getActiveElement(), close);
+  let attempts = 0;
+  stale.focus = () => { attempts += 1; };
+  harness.flushTimers();
+  assert.equal(attempts, 0);
+  assert.equal(harness.getActiveElement(), close);
+  harness.elements.snapshotTagManagerModalDone.dispatch('click');
+  await manager;
+});
+
+test('snapshot manager recovers a new draft reconstructed before its deferred focus', async () => {
+  const harness = createHarness({ deferTimers: true });
+  const manager = harness.promptManager({ initialPreferences: null });
+  await flushMicrotasks();
+  const newTag = harness.findInManagerByText('New tag');
+  newTag.focus();
+  newTag.dispatch('click');
+  const stale = harness.findInManagerByClassName('snapshot-tag-manager-draft-input');
+  assert.equal(harness.getActiveElement(), null);
+  harness.applyTranslations();
+  const current = harness.findInManagerByClassName('snapshot-tag-manager-draft-input');
+  assert.notEqual(current, stale);
+  assert.equal(stale.isConnected, false);
+  harness.flushTimers();
+  assert.ok(harness.getActiveElement() === current, 'the reconstructed draft should receive focus');
+  harness.elements.snapshotTagManagerModalDone.dispatch('click');
+  await manager;
+});
+
+test('snapshot manager recovers when deferred draft focus fails after the opener was replaced', async () => {
+  const harness = createHarness({ deferTimers: true });
+  const manager = harness.promptManager({ initialPreferences: null });
+  await flushMicrotasks();
+  const newTag = harness.findInManagerByText('New tag');
+  newTag.focus();
+  newTag.dispatch('click');
+  const originalFocus = harness.notify.focusWithoutScroll;
+  harness.notify.focusWithoutScroll = (element) => element.className === 'snapshot-tag-manager-draft-input' ? false : originalFocus(element);
+  harness.flushTimers();
+  assert.equal(harness.getActiveElement(), harness.elements.snapshotTagManagerModalClose);
+  harness.elements.snapshotTagManagerModalDone.dispatch('click');
+  await manager;
 });
 
 test('snapshot tag manager renders the restore action as a reset icon with its hidden-default count', async () => {

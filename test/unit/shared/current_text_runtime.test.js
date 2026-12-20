@@ -74,6 +74,7 @@ async function flushAsyncWork() {
 function createHarness({
   readingDurationUtils = createReadingDurationUtils(),
   resolveCurrentTextProcessing = async () => ({ ok: true }),
+  alert = () => {},
 } = {}) {
   const warnings = [];
   const errors = [];
@@ -81,7 +82,10 @@ function createHarness({
   const resolveCalls = [];
   const countCalls = [];
   const standalonePendingCalls = [];
-  const separatorQueue = [];
+  let separatorError = null;
+  const terminalReports = [];
+  let unavailableError = null;
+  let countError = null;
   const separatorLanguageIds = [];
   let separatorCalls = 0;
   const elements = {
@@ -146,13 +150,15 @@ function createHarness({
           };
         },
       },
+      Notify: { alert },
       FormatUtils: {
-        async obtenerSeparadoresDeNumeros(requestedLanguageId, settings) {
+        obtenerSeparadoresDeNumeros(requestedLanguageId, settings) {
           separatorCalls += 1;
           separatorLanguageIds.push(requestedLanguageId);
-          if (separatorQueue.length > 0) {
-            const resolver = separatorQueue.shift();
-            return resolver(settings);
+          if (separatorError) {
+            const error = separatorError;
+            separatorError = null;
+            throw error;
           }
           const preferenceScopeIds = {
             es: 'es',
@@ -183,7 +189,10 @@ function createHarness({
           if (key === 'renderer.main.selector_empty') return emptyPreviewText;
           if (key === 'renderer.main.results.time_label') return 'Time';
           if (key === 'renderer.main.results.value_pending') return '[pending]';
-          if (key === 'renderer.main.results.value_unavailable') return '[unavailable]';
+          if (key === 'renderer.main.results.value_unavailable') {
+            if (unavailableError) throw unavailableError;
+            return '[unavailable]';
+          }
           return key;
         },
         msgRenderer(key, params = {}) {
@@ -219,6 +228,8 @@ function createHarness({
 
   const api = sandbox.window.CurrentTextRuntime;
   api.configure({
+    onCountChanged() {},
+    reportTerminalPresentationFailure() { terminalReports.push('current-text-presentation'); },
     currentTextSelectorSection: {
       renderPreview(text, { emptyText } = {}) {
         previewCalls.push({
@@ -239,6 +250,7 @@ function createHarness({
     countText(text, options) {
       const normalizedText = String(text || '');
       countCalls.push({ text: normalizedText, options });
+      if (countError) throw countError;
       return {
         conEspacios: normalizedText.length,
         sinEspacios: normalizedText.replace(/\s/g, '').length,
@@ -295,6 +307,9 @@ function createHarness({
       return defaultCountLocaleRequests;
     },
     standalonePendingCalls,
+    terminalReports,
+    failUnavailablePresentation(error) { unavailableError = error; },
+    failCounting(error) { countError = error; },
     setCountContext(nextContext) {
       countContext = { ...countContext, ...nextContext };
     },
@@ -313,9 +328,7 @@ function createHarness({
     setWpm(nextWpm) {
       wpm = nextWpm;
     },
-    queueSeparatorResolver(resolver) {
-      separatorQueue.push(resolver);
-    },
+    failNextSeparatorLookup(error) { separatorError = error; },
   };
 }
 
@@ -406,7 +419,7 @@ test('standalone full refresh enters pending before deferred recount starts and 
   assert.equal(harness.elements.selectorSection.getAttribute('aria-busy'), 'false');
 });
 
-test('display-only refreshes queue behind a standalone full refresh before counting starts', async () => {
+test('a scheduled standalone recount includes display settings and WPM changed before counting starts', async () => {
   const harness = createHarness();
 
   harness.api.handleCurrentTextUpdated({ text: 'uno dos tres' });
@@ -420,6 +433,8 @@ test('display-only refreshes queue behind a standalone full refresh before count
     },
   });
   harness.api.requestStatsDisplayRefresh('formatting change');
+  harness.setWpm(60);
+  harness.api.requestTimeOnlyRefresh('WPM change');
 
   assert.equal(harness.countCalls.length, 1);
   assert.equal(
@@ -431,6 +446,7 @@ test('display-only refreshes queue behind a standalone full refresh before count
 
   assert.equal(harness.countCalls.length, 2);
   assert.equal(harness.elements.resChars.textContent, '12[ ;]');
+  assert.equal(harness.elements.resTime.textContent, 'Time|0h 0m 3s');
 });
 
 test('standalone full refresh failure clears pending and leaves degraded values visible', async () => {
@@ -438,7 +454,7 @@ test('standalone full refresh failure clears pending and leaves degraded values 
 
   harness.api.handleCurrentTextUpdated({ text: 'uno dos tres' });
   await flushAsyncWork();
-  harness.queueSeparatorResolver(() => Promise.reject(new Error('separator failure')));
+  harness.failNextSeparatorLookup(new Error('separator failure'));
   harness.api.requestDerivedRefresh('mode toggle');
 
   await flushAsyncWork();
@@ -457,33 +473,34 @@ test('standalone full refresh failure clears pending and leaves degraded values 
     '[unavailable]'
   );
   assert.equal(harness.errors.length > 0, true);
+
+  harness.api.requestDerivedRefresh('retry with current settings');
+  await flushAsyncWork();
+
+  assert.equal(harness.standalonePendingCalls.at(-1).state.active, false);
+  assert.equal(harness.elements.resChars.textContent, '12[.,]');
 });
 
-test('superseded standalone full refresh keeps the newer recount pending until it settles', async () => {
+test('replacing a scheduled standalone recount before its timer runs releases only the replacement', async () => {
   const harness = createHarness();
-  const firstSeparators = createDeferred();
-  const secondSeparators = createDeferred();
-
   harness.api.handleCurrentTextUpdated({ text: 'uno dos tres' });
   await flushAsyncWork();
 
-  harness.queueSeparatorResolver(() => firstSeparators.promise);
   harness.api.requestDerivedRefresh('first mode toggle');
-  await flushAsyncWork();
-  assert.equal(harness.standalonePendingCalls.at(-1).state.active, true);
-
-  harness.queueSeparatorResolver(() => secondSeparators.promise);
+  const firstState = harness.standalonePendingCalls.at(-1).state;
+  harness.setCountContext({ modoConteo: 'preciso', idioma: 'es-419' });
   harness.api.requestDerivedRefresh('second mode toggle');
-  await flushAsyncWork();
-  assert.equal(harness.standalonePendingCalls.at(-1).state.active, true);
+  const replacementState = harness.standalonePendingCalls.at(-1).state;
 
-  firstSeparators.resolve({ separadorMiles: '.', separadorDecimal: ',' });
-  await flushAsyncWork();
-  assert.equal(harness.standalonePendingCalls.at(-1).state.active, true);
+  assert.equal(replacementState.active, true);
+  assert.ok(replacementState.ownerSequence > firstState.ownerSequence);
+  assert.equal(harness.elements.resChars.textContent, '[pending]');
 
-  secondSeparators.resolve({ separadorMiles: '.', separadorDecimal: ',' });
   await flushAsyncWork();
+
   assert.equal(harness.standalonePendingCalls.at(-1).state.active, false);
+  assert.equal(harness.standalonePendingCalls.filter(({ state }) => !state.active).length, 1);
+  assert.deepEqual(harness.countCalls.map(({ options }) => options.modoConteo), ['simple', 'preciso']);
 });
 
 test('current-text processing takeover releases standalone full-refresh pending state', async () => {
@@ -604,14 +621,15 @@ test('current-text runtime rejects malformed authoritative text before it can be
 
   harness.api.handleCurrentTextUpdated({ text: 'uno dos' });
   await flushAsyncWork();
-  const textBeforeFailure = harness.api.getCurrentText();
   const timeBeforeFailure = harness.elements.resTime.textContent;
 
   assert.throws(
     () => harness.api.handleCurrentTextUpdated({ text: false }),
     /current-text-updated requires an object with string text/
   );
-  assert.equal(harness.api.getCurrentText(), textBeforeFailure);
+  await flushAsyncWork();
+  assert.equal(harness.elements.preview.textContent, 'uno dos');
+  assert.equal(harness.countCalls.length, 1);
   assert.equal(harness.elements.resTime.textContent, timeBeforeFailure);
 });
 
@@ -620,13 +638,15 @@ test('current-text runtime validates request IDs through the live update path', 
 
   harness.api.handleCurrentTextUpdated({ text: 'uno dos', requestId: 7 });
   await flushAsyncWork();
-  assert.equal(harness.api.getCurrentText(), 'uno dos');
+  assert.equal(harness.elements.preview.textContent, 'uno dos');
 
   assert.throws(
     () => harness.api.handleCurrentTextUpdated({ text: 'tres cuatro', requestId: '8' }),
     /requestId must be a positive safe integer/
   );
-  assert.equal(harness.api.getCurrentText(), 'uno dos');
+  await flushAsyncWork();
+  assert.equal(harness.elements.preview.textContent, 'uno dos');
+  assert.equal(harness.countCalls.length, 1);
 });
 
 test('current-text runtime rejects malformed processing state without replacing canonical state', () => {
@@ -651,17 +671,9 @@ test('current-text runtime rejects malformed processing state without replacing 
   assert.doesNotThrow(() => harness.api.applyCurrentTextProcessingState(canonicalState));
 });
 
-test('stats_display requests queue behind an in-flight standalone full derive when stats are not ready yet', async () => {
+test('a time-only refresh in the same turn preserves the preceding stats display refresh', () => {
   const harness = createHarness();
-  const deferredSeparators = createDeferred();
-
-  harness.queueSeparatorResolver((capturedSettings) => deferredSeparators.promise.then(() => ({
-    separadorMiles: capturedSettings.numberFormattingByScope.es.separadorMiles,
-    separadorDecimal: capturedSettings.numberFormattingByScope.es.separadorDecimal,
-  })));
-
   harness.api.handleCurrentTextUpdated({ text: 'uno dos tres' });
-  assert.equal(harness.countCalls.length, 1);
 
   harness.setSettingsCache({
     numberFormattingByScope: {
@@ -670,24 +682,17 @@ test('stats_display requests queue behind an in-flight standalone full derive wh
     },
   });
   harness.api.requestStatsDisplayRefresh('number formatting change');
-
-  deferredSeparators.resolve();
-  await flushAsyncWork();
+  harness.setWpm(60);
+  harness.api.requestTimeOnlyRefresh('WPM change');
 
   assert.equal(harness.countCalls.length, 1);
   assert.equal(harness.elements.resChars.textContent, '12[ ;]');
   assert.equal(harness.elements.resWords.textContent, '3[ ;]');
+  assert.equal(harness.elements.resTime.textContent, 'Time|0h 0m 3s');
 });
 
-test('stats_display merges into pending current-text settling without an extra preview rerender', async () => {
+test('deferred startup settlement uses display settings changed before kickoff', async () => {
   const harness = createHarness();
-  const deferredSeparators = createDeferred();
-
-  harness.queueSeparatorResolver(() => deferredSeparators.promise.then(() => ({
-    separadorMiles: '.',
-    separadorDecimal: ',',
-  })));
-
   harness.api.syncBootstrapState({
     initialText: 'uno dos tres',
     processingState: {
@@ -700,13 +705,19 @@ test('stats_display merges into pending current-text settling without an extra p
   });
 
   const previewCallsBefore = harness.previewCalls.length;
-  harness.api.requestStatsDisplayRefresh('pending merge');
+  harness.setSettingsCache({
+    numberFormattingByScope: { es: { separadorMiles: ' ', separadorDecimal: ';' } },
+  });
+  harness.api.requestStatsDisplayRefresh('formatting change');
   assert.equal(harness.previewCalls.length, previewCallsBefore);
   assert.equal(harness.countCalls.length, 0);
 
   harness.api.startDeferredBootstrapSettle();
-  deferredSeparators.resolve();
   await flushAsyncWork();
+
+  assert.equal(harness.countCalls.length, 1);
+  assert.equal(harness.elements.resChars.textContent, '12[ ;]');
+  assert.deepEqual(harness.resolveCalls, [{ requestId: 1, ok: true }]);
 });
 
 test('syncBootstrapState with active startup pending installs placeholders without starting settle inline', async () => {
@@ -775,7 +786,7 @@ test('deferred bootstrap settle cancels silently when startup request is no long
   });
   harness.api.applyCurrentTextProcessingState({
     active: false,
-    requestId: 0,
+    requestId: 1,
     sinceEpochMs: null,
     source: '',
     action: '',
@@ -807,27 +818,17 @@ test('non-startup current-text pending paths still settle without deferred boots
   assert.equal(harness.countCalls.length, 1);
 });
 
-test('terminal presentation fencing preserves successful settlement of admitted current-text work', async () => {
+test('terminal presentation fencing preserves settlement of deferred startup current-text work', async () => {
   const harness = createHarness();
-  const deferredSeparators = createDeferred();
-  harness.queueSeparatorResolver(() => deferredSeparators.promise.then(() => ({
-    separadorMiles: '.',
-    separadorDecimal: ',',
-  })));
-
-  harness.api.applyCurrentTextProcessingState({
-    active: true,
-    requestId: 3,
-    sinceEpochMs: Date.now(),
-    source: 'main',
-    action: 'overwrite',
+  harness.api.syncBootstrapState({
+    initialText: 'uno dos tres',
+    processingState: { active: true, requestId: 3, sinceEpochMs: 1, source: 'main', action: 'initial_load' },
   });
-  harness.api.handleCurrentTextUpdated({ text: 'uno dos tres', requestId: 3 });
   const previewCallsBeforeTerminal = harness.previewCalls.length;
   const charsBeforeTerminal = harness.elements.resChars.textContent;
   harness.api.setTerminalPresentationUnavailable();
+  harness.api.startDeferredBootstrapSettle();
 
-  deferredSeparators.resolve();
   await flushAsyncWork();
 
   assert.deepEqual(harness.resolveCalls, [{ requestId: 3, ok: true }]);
@@ -850,8 +851,7 @@ test('terminal Runtime processes a later authoritative active request with its m
   harness.api.handleCurrentTextUpdated({ text: 'cuatro cinco', requestId: 4 });
   await flushAsyncWork();
 
-  assert.equal(harness.api.getCurrentText(), 'cuatro cinco');
-  assert.equal(harness.countCalls.length, 1);
+  assert.deepEqual(harness.countCalls.map(({ text }) => text), ['cuatro cinco']);
   assert.deepEqual(harness.resolveCalls, [{ requestId: 4, ok: true }]);
   assert.equal(harness.previewCalls.length, 0);
   assert.equal(harness.elements.resChars.textContent, '');
@@ -859,8 +859,7 @@ test('terminal Runtime processes a later authoritative active request with its m
 
 test('terminal presentation fencing preserves genuine current-text failure settlement', async () => {
   const harness = createHarness();
-  const deferredSeparators = createDeferred();
-  harness.queueSeparatorResolver(() => deferredSeparators.promise);
+  harness.failNextSeparatorLookup(new Error('separator failure'));
   harness.api.setTerminalPresentationUnavailable();
 
   harness.api.applyCurrentTextProcessingState({
@@ -871,7 +870,6 @@ test('terminal presentation fencing preserves genuine current-text failure settl
     action: 'overwrite',
   });
   harness.api.handleCurrentTextUpdated({ text: 'seis siete', requestId: 5 });
-  deferredSeparators.reject(new Error('separator failure'));
   await flushAsyncWork();
 
   assert.deepEqual(harness.resolveCalls, [{ requestId: 5, ok: false }]);
@@ -879,61 +877,195 @@ test('terminal presentation fencing preserves genuine current-text failure settl
   assert.equal(harness.elements.resChars.textContent, '');
 });
 
-test('stale queued standalone follow-up does not leak into a later successful full derive', async () => {
-  const harness = createHarness();
-  const firstDeferredSeparators = createDeferred();
-
-  harness.queueSeparatorResolver(() => firstDeferredSeparators.promise.then(() => ({
-    separadorMiles: '.',
-    separadorDecimal: ',',
-  })));
-
-  harness.api.handleCurrentTextUpdated({ text: 'uno dos tres' });
-  assert.equal(harness.separatorCalls, 1);
-
-  harness.setSettingsCache({
-    numberFormattingByScope: {
-      es: { separadorMiles: ' ', separadorDecimal: ';' },
-      en: { separadorMiles: ',', separadorDecimal: '.' },
-    },
+function beginTextRequest(harness, requestId, text) {
+  harness.api.applyCurrentTextProcessingState({
+    active: true, requestId, sinceEpochMs: 1, source: 'main', action: 'overwrite',
   });
-  harness.api.requestStatsDisplayRefresh('queued under obsolete derive');
+  harness.api.handleCurrentTextUpdated({ text, requestId });
+}
 
-  harness.api.handleCurrentTextUpdated({ text: 'cuatro cinco' });
+function publishInactive(harness, requestId) {
+  return harness.api.applyCurrentTextProcessingState({
+    active: false, requestId, sinceEpochMs: null, source: '', action: '',
+  });
+}
+
+for (const failed of [false, true]) {
+  for (const inactiveFirst of [false, true]) {
+    test(`hands off one full refresh after ${failed ? 'failed' : 'successful'} settlement, inactive first: ${inactiveFirst}`, async () => {
+      const response = createDeferred();
+      const requestSent = createDeferred();
+      const harness = createHarness({
+        resolveCurrentTextProcessing(payload) {
+          requestSent.resolve(payload.ok);
+          return response.promise;
+        },
+      });
+      if (failed) harness.failNextSeparatorLookup(new Error('formatting failed'));
+      beginTextRequest(harness, 1, 'uno dos tres');
+      assert.equal(await requestSent.promise, !failed);
+      assert.equal(harness.api.getCurrentCount().stats.palabras, 3);
+
+      harness.setCountContext({ modoConteo: 'preciso', idioma: 'es-419' });
+      harness.api.requestTimeOnlyRefresh('preset');
+      harness.api.requestDerivedRefresh('count mode');
+      harness.api.requestStatsDisplayRefresh('separators');
+      assert.equal(harness.api.getCurrentCount().stats, null);
+      assert.equal(harness.countCalls.length, 1);
+
+      if (inactiveFirst) {
+        publishInactive(harness, 1);
+        await flushAsyncWork();
+        assert.equal(harness.countCalls.length, 2);
+      }
+      response.resolve({ ok: true });
+      await flushAsyncWork();
+      publishInactive(harness, 1);
+      await flushAsyncWork();
+      assert.equal(harness.countCalls.length, 2);
+      assert.equal(harness.countCalls[1].options.modoConteo, 'preciso');
+      assert.equal(harness.elements.resWords.textContent, '3[.,]');
+      assert.deepEqual(harness.resolveCalls, [{ requestId: 1, ok: !failed }]);
+    });
+  }
+}
+
+test('an indeterminate resolver response keeps the partial follow-up until authoritative inactivity', async () => {
+  const response = createDeferred();
+  const harness = createHarness({ resolveCurrentTextProcessing: () => response.promise });
+  beginTextRequest(harness, 1, 'uno dos');
   await flushAsyncWork();
-
-  assert.equal(harness.separatorCalls, 2);
-  assert.equal(harness.elements.resChars.textContent, '12[ ;]');
-
-  firstDeferredSeparators.resolve();
+  harness.setSettingsCache({ numberFormattingByScope: { es: { separadorMiles: ' ', separadorDecimal: ';' } } });
+  harness.api.requestStatsDisplayRefresh('separators');
+  harness.api.requestTimeOnlyRefresh('preset');
+  response.resolve({ ok: false, code: 'UNCONFIRMED' });
   await flushAsyncWork();
+  assert.equal(harness.elements.resWords.textContent, '2[.,]');
+  assert.equal(harness.resolveCalls.length, 1);
 
-  assert.equal(harness.separatorCalls, 2);
+  publishInactive(harness, 1);
+  await flushAsyncWork();
+  assert.equal(harness.elements.resWords.textContent, '2[ ;]');
+  assert.equal(harness.countCalls.length, 1);
+  assert.equal(harness.standalonePendingCalls.length, 0);
+  assert.equal(harness.resolveCalls.length, 1);
 });
 
-test('failed queued standalone follow-up does not leak into a later successful full derive', async () => {
+test('a newer authoritative request consumes current settings without duplicating an old follow-up', async () => {
+  const response = createDeferred();
+  const harness = createHarness({
+    resolveCurrentTextProcessing: ({ requestId }) => requestId === 1 ? response.promise : { ok: true },
+  });
+  beginTextRequest(harness, 1, 'uno dos');
+  await flushAsyncWork();
+  harness.setCountContext({ modoConteo: 'preciso', idioma: 'es-419' });
+  harness.api.requestDerivedRefresh('count mode');
+
+  harness.api.applyCurrentTextProcessingState({
+    active: true, requestId: 2, sinceEpochMs: 1, source: 'main', action: 'overwrite',
+  });
+  assert.equal(publishInactive(harness, 1), false);
+  assert.equal(harness.api.getCurrentCount().stats, null);
+  harness.api.handleCurrentTextUpdated({ text: 'uno dos tres', requestId: 2 });
+  await flushAsyncWork();
+  assert.equal(harness.elements.resWords.textContent, '3[.,]');
+  response.resolve({ ok: true });
+  await flushAsyncWork();
+  assert.equal(harness.countCalls.length, 2);
+  assert.deepEqual(harness.resolveCalls.map(({ requestId }) => requestId), [1, 2]);
+  assert.equal(harness.standalonePendingCalls.length, 0);
+});
+
+test('a formatting failure keeps the count usable while blocking partial results refreshes', async () => {
   const harness = createHarness();
-  const failedSeparators = createDeferred();
-
-  harness.queueSeparatorResolver(() => failedSeparators.promise);
-
-  harness.api.handleCurrentTextUpdated({ text: 'uno dos tres' });
+  harness.failNextSeparatorLookup(new Error('formatting failed'));
+  beginTextRequest(harness, 1, 'uno dos');
+  await flushAsyncWork();
+  assert.equal(harness.api.getCurrentCount().stats.palabras, 2);
+  assert.equal(harness.elements.resWords.textContent, '[unavailable]');
+  harness.api.requestStatsDisplayRefresh('separators');
+  harness.api.requestTimeOnlyRefresh('preset');
+  await flushAsyncWork();
+  assert.equal(harness.elements.resWords.textContent, '[unavailable]');
   assert.equal(harness.separatorCalls, 1);
 
-  harness.setSettingsCache({
-    numberFormattingByScope: {
-      es: { separadorMiles: ' ', separadorDecimal: ';' },
-      en: { separadorMiles: ',', separadorDecimal: '.' },
-    },
+  harness.api.requestDerivedRefresh('full refresh');
+  await flushAsyncWork();
+  assert.equal(harness.elements.resWords.textContent, '2[.,]');
+  assert.equal(harness.countCalls.length, 2);
+});
+
+test('a display-only formatting failure leaves time-only refresh eligible', async () => {
+  const harness = createHarness();
+  harness.api.handleCurrentTextUpdated({ text: 'uno dos' });
+  await flushAsyncWork();
+  const previousTime = harness.elements.resTime.textContent;
+  harness.failNextSeparatorLookup(new Error('display formatting failed'));
+  harness.api.requestStatsDisplayRefresh('separators');
+  await flushAsyncWork();
+  harness.setWpm(60);
+  harness.api.requestTimeOnlyRefresh('preset');
+  assert.notEqual(harness.elements.resTime.textContent, previousTime);
+  assert.equal(harness.countCalls.length, 1);
+  assert.deepEqual(harness.terminalReports, []);
+});
+
+for (const authoritative of [true, false]) {
+  test(`partial results application followed by failed degradation reports the current ${authoritative ? 'authoritative' : 'standalone'} owner`, async () => {
+    const firstError = new Error('derived application failed');
+    const degradedError = new Error('unavailable presentation failed');
+    const alertError = new Error('alert failed');
+    const notices = [];
+    const harness = createHarness({
+      alert(key) {
+        assert.deepEqual(harness.terminalReports, []);
+        notices.push(key);
+        throw alertError;
+      },
+    });
+    if (!authoritative) {
+      harness.api.handleCurrentTextUpdated({ text: 'uno dos' });
+      await flushAsyncWork();
+    }
+    const writes = [];
+    let charsText = harness.elements.resChars.textContent;
+    Object.defineProperty(harness.elements.resChars, 'textContent', {
+      get() { return charsText; },
+      set(value) {
+        if (value === '[pending]') {
+          charsText = value;
+          return;
+        }
+        writes.push([value, harness.elements.resWords.textContent]);
+        throw value === '[unavailable]' ? degradedError : firstError;
+      },
+    });
+    if (authoritative) beginTextRequest(harness, 1, 'uno dos');
+    else harness.api.requestDerivedRefresh('recount');
+    await flushAsyncWork();
+
+    assert.deepEqual(writes, [['7[.,]', '2[.,]'], ['[unavailable]', '[unavailable]']]);
+    assert.equal(harness.elements.resChars.textContent, '[pending]');
+    assert.equal(harness.api.getCurrentCount().stats.palabras, 2);
+    assert.deepEqual(harness.errors.map(([, error]) => error), [firstError, degradedError, alertError]);
+    assert.deepEqual(notices, ['renderer.main.alerts.current_text_results_terminal']);
+    assert.deepEqual(harness.terminalReports, ['current-text-presentation']);
+    assert.deepEqual(harness.resolveCalls, []);
+    if (!authoritative) assert.equal(harness.standalonePendingCalls.at(-1).state.active, true);
   });
-  harness.api.requestStatsDisplayRefresh('queued under failed derive');
+}
 
-  failedSeparators.reject(new Error('separator failure'));
+test('a count failure followed by failed degradation publishes no fabricated count or settlement', async () => {
+  const harness = createHarness();
+  const countError = new Error('count unavailable');
+  const presentationError = new Error('unavailable presentation failed');
+  harness.failCounting(countError);
+  harness.failUnavailablePresentation(presentationError);
+  beginTextRequest(harness, 1, 'uno dos');
   await flushAsyncWork();
-
-  harness.api.handleCurrentTextUpdated({ text: 'cuatro cinco' });
-  await flushAsyncWork();
-
-  assert.equal(harness.separatorCalls, 2);
-  assert.equal(harness.elements.resChars.textContent, '12[ ;]');
+  assert.equal(harness.api.getCurrentCount().stats, null);
+  assert.equal(harness.api.getCurrentCount().failed, true);
+  assert.deepEqual(harness.errors.map(([, error]) => error), [countError, presentationError]);
+  assert.deepEqual(harness.terminalReports, ['current-text-presentation']);
+  assert.deepEqual(harness.resolveCalls, []);
 });

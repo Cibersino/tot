@@ -8,6 +8,7 @@ const vm = require('node:vm');
 const { EventEmitter } = require('node:events');
 const { DOMParser } = require('@xmldom/xmldom');
 const taskEditorLifecycle = require('../../../electron/task_editor_window_lifecycle');
+const applicationTermination = require('../../../electron/application_termination');
 const menuBuilder = require('../../../electron/menu_builder');
 const { createStopwatchTimeUtils } = require('../../../public/js/lib/stopwatch_time_core');
 const { createTaskDurationUtils } = require('../../../public/js/lib/task_duration_core');
@@ -47,6 +48,7 @@ function createHarness(options = {}) {
   const terminalReporterThrows = options.terminalReporterThrows === true;
   let activeElement = null;
   let onInit = null;
+  let onRequestClose = null;
   let onSettingsChanged = null;
   let resolveTranslationsLoaded = null;
   const translationsLoaded = new Promise((resolve) => {
@@ -56,6 +58,8 @@ function createHarness(options = {}) {
   const documentListeners = new Map();
   const windowListeners = new Map();
   const notifications = [];
+  const toastCalls = [];
+  const alertCalls = [];
   const errorLogs = [];
   const warningLogs = [];
   const dirtyStateCalls = [];
@@ -69,7 +73,7 @@ function createHarness(options = {}) {
   let nextInitId = 1;
   let openTaskLinkResult = { ok: true };
   let selectedTaskRowSnapshotResult = { ok: false, code: 'CANCELLED' };
-  let taskRowSnapshotLoadResult = { ok: true };
+  let taskRowSnapshotLoadResult = { ok: true, truncated: false };
   let taskFileSelectionResult = { ok: false, code: 'CANCELLED' };
   let libraryListResult = { ok: true, items: [] };
   let taskRowSnapshotInspectionResult = {
@@ -100,6 +104,11 @@ function createHarness(options = {}) {
       maxLength: 0,
       parentNode: null,
       fallbackFocus: null,
+      get isConnected() {
+        let root = this;
+        while (root.parentNode) root = root.parentNode;
+        return root._documentRoot === true;
+      },
       get _children() {
         return children;
       },
@@ -129,6 +138,10 @@ function createHarness(options = {}) {
       },
       set innerHTML(value) {
         textContent = String(value || '');
+        children.forEach((child) => {
+          if (child.contains(activeElement)) activeElement = null;
+          child.parentNode = null;
+        });
         children.splice(0, children.length);
       },
       appendChild(child) {
@@ -211,12 +224,13 @@ function createHarness(options = {}) {
     'snapshotDetailsConfirmCurrentTimeValue', 'snapshotDetailsConfirmEstimateLabel',
     'snapshotDetailsConfirmEstimateValue', 'snapshotDetailsConfirmWpmLabel',
     'snapshotDetailsConfirmWpmValue', 'libraryModal', 'libraryBackdrop', 'libraryClose',
-    'libraryList', 'libraryEmpty', 'libraryTitle', 'librarySearchLabel',
+    'libraryList', 'libraryEmpty', 'libraryStatus', 'libraryTitle', 'librarySearchLabel',
     'librarySearchInput', 'includeCommentModal', 'includeCommentBackdrop',
     'includeCommentClose', 'includeCommentYes', 'includeCommentNo',
     'includeCommentCancel', 'includeCommentTitle', 'includeCommentText',
   ];
   const elements = Object.fromEntries(ids.map((id) => [id, createElement(id)]));
+  Object.values(elements).forEach((element) => { element._documentRoot = true; });
   [
     ['thTexto', 'thTextoLabel'],
     ['thTiempo', 'thTiempoLabel'],
@@ -285,6 +299,7 @@ function createHarness(options = {}) {
       WPM_MAX: 700,
       SNAPSHOT_SOURCE_COMMENT_MAX_CHARS: 65_536,
       TASK_NAME_MAX_CHARS: 100,
+      TASK_LIST_MAX_ROWS: require('../../../electron/constants_main').TASK_LIST_MAX_ROWS,
       TASK_ROW_TEXT_MAX_CHARS: 1000,
       TASK_ROW_COMMENT_MAX_CHARS: 1200,
       TASK_ROW_LINK_MAX_CHARS: 1000,
@@ -345,17 +360,26 @@ function createHarness(options = {}) {
       },
     },
     Notify: {
+      isTopModal(modal) { return Array.from(modalOpeners.keys()).at(-1) === modal; },
       activateModalFocus(modal, { initialFocus }) {
         modalOpeners.set(modal, activeElement);
         initialFocus.focus();
       },
-      deactivateModalFocus(modal) {
-        const opener = modalOpeners.get(modal);
-        modalOpeners.delete(modal);
-        if (opener) opener.focus();
+      deactivateModalFocus(modal, { restorationTarget = null } = {}) {
+        const opener = restorationTarget || modalOpeners.get(modal);
+        const entries = Array.from(modalOpeners.keys());
+        const index = entries.indexOf(modal);
+        if (index < 0) return;
+        entries.slice(index).forEach((entry) => modalOpeners.delete(entry));
+        if (opener && opener.isConnected) opener.focus();
       },
-      confirm() { return true; },
-      toast(key) { notifications.push(key); },
+      confirm(key) { return options.onCloseConfirm ? options.onCloseConfirm(key) : true; },
+      alert(key, params) { notifications.push(key); alertCalls.push({ key, params }); },
+      toast(key, toastOptions) {
+        notifications.push(key);
+        toastCalls.push({ key, options: toastOptions });
+        options.onToast?.(key);
+      },
     },
     TaskEditorColumnLayout: options.taskEditorColumnLayout === undefined
       ? {
@@ -365,7 +389,7 @@ function createHarness(options = {}) {
             async initialize() {
               if (bootstrapProbe) bootstrapProbe.columnLayoutInitializeCalls += 1;
             },
-            cancelActiveResize() {},
+            cancelActiveResize() { if (options.onCancelActiveResize) options.onCancelActiveResize(); },
           };
         },
       }
@@ -385,7 +409,7 @@ function createHarness(options = {}) {
       onRequestClose(handler) {
         if (bootstrapProbe) bootstrapProbe.bridgeSubscriptions.push('onRequestClose');
         if (options.failCloseListenerRegistration) throw new Error('close listener registration failed');
-        void handler;
+        onRequestClose = handler;
       },
       onSettingsChanged(handler) {
         if (bootstrapProbe) bootstrapProbe.bridgeSubscriptions.push('onSettingsChanged');
@@ -401,6 +425,7 @@ function createHarness(options = {}) {
       },
       respondToClose(payload) {
         closeResponseCalls.push(payload);
+        if (options.onCloseResponse) options.onCloseResponse(payload);
       },
       async saveTaskList() {
         return {
@@ -436,9 +461,13 @@ function createHarness(options = {}) {
       async getColumnLayout() { return { ok: true, record: null }; },
       async saveColumnLayout() { return { ok: true }; },
       async listLibrary() { return libraryListResult; },
+      ...options.taskEditorApiOverrides,
     },
   };
 
+  if (options.missingNotify === 'object') delete window.Notify;
+  else if (options.missingNotify) window.Notify[options.missingNotify] = null;
+  if (options.missingTerminalReporter) delete window.taskEditorAPI.reportTerminalState;
   const sandbox = { window, document, console, setTimeout, clearTimeout };
   vm.createContext(sandbox);
   const source = fs.readFileSync(
@@ -492,14 +521,18 @@ function createHarness(options = {}) {
   }
 
   return {
+    taskEditorRoot,
     elements,
     dirtyStateCalls,
     terminalStateCalls,
     closeResponseCalls,
+    requestClose() { return onRequestClose(); },
     findByIcon,
     findByIconIn,
     findInputByHeaderId,
     notifications,
+    toastCalls,
+    alertCalls,
     errorLogs,
     warningLogs,
     savedLibraryEntries,
@@ -588,6 +621,25 @@ function createHarness(options = {}) {
     },
   };
 }
+
+test('Task Editor reports missing Notify as no-draft and keeps interaction unavailable', () => {
+  for (const missingNotify of ['object', 'alert', 'toast', 'confirm', 'activateModalFocus', 'deactivateModalFocus', 'isTopModal']) {
+    for (const reporterMode of ['available', 'missing', 'throws']) {
+      const probe = { bridgeSubscriptions: [], elementListeners: [], windowListeners: [], columnLayoutCreateCalls: 0, columnLayoutInitializeCalls: 0 };
+      const harness = createHarness({ missingNotify, bootstrapProbe: probe,
+        missingTerminalReporter: reporterMode === 'missing', terminalReporterThrows: reporterMode === 'throws' });
+      assert.equal(harness.taskEditorRoot.getAttribute('inert') !== null, true);
+      assert.deepEqual(probe.bridgeSubscriptions, []);
+      assert.deepEqual(probe.elementListeners, []);
+      assert.equal(harness.terminalStateCalls.length, reporterMode === 'missing' ? 0 : 1);
+      if (reporterMode !== 'missing') {
+        assert.equal(harness.terminalStateCalls[0].kind, 'bootstrap-notify');
+        assert.equal(harness.terminalStateCalls[0].phase, 'no-draft');
+        assert.equal(harness.terminalStateCalls[0].dirty, null);
+      }
+    }
+  }
+});
 
 test('Task Editor fails fast before wiring when TaskEditorColumnLayout is unavailable or invalid', () => {
   const scenarios = [
@@ -736,6 +788,129 @@ test('Task Editor reports a no-draft outcome if later listener registration fail
     kind: 'bootstrap-contract', phase: 'no-draft', initId: null, dirty: null,
   }]);
   assert.deepEqual(harness.dirtyStateCalls, []);
+});
+
+for (const failurePoint of ['clean resize', 'dirty resize', 'dirty confirmation']) {
+  test(`Task Editor denies close after ${failurePoint} fails and permits a later retry`, async () => {
+    const failure = new Error(`${failurePoint} failed`);
+    let fail = true;
+    let confirmCalls = 0;
+    const harness = createHarness({
+      onCancelActiveResize() {
+        if (fail && failurePoint.endsWith('resize')) throw failure;
+      },
+      onCloseConfirm(key) {
+        assert.equal(key, 'renderer.tasks.alerts.close_unsaved');
+        confirmCalls += 1;
+        if (fail && failurePoint === 'dirty confirmation') throw failure;
+        return true;
+      },
+    });
+    await harness.initializeRow();
+    if (failurePoint.startsWith('dirty')) {
+      harness.elements.taskNameInput.value = 'Edited task';
+      harness.elements.taskNameInput.dispatch('input');
+    }
+
+    harness.requestClose();
+    assert.deepEqual(JSON.parse(JSON.stringify(harness.closeResponseCalls)), [{ kind: 'normal', allow: false }]);
+    assert.ok(harness.errorLogs.some((entry) => entry[1] === failure));
+    assert.equal(confirmCalls, failurePoint === 'dirty confirmation' ? 1 : 0);
+
+    fail = false;
+    harness.requestClose();
+    assert.deepEqual(JSON.parse(JSON.stringify(harness.closeResponseCalls)), [
+      { kind: 'normal', allow: false }, { kind: 'normal', allow: true },
+    ]);
+    assert.equal(confirmCalls, failurePoint === 'clean resize' ? 0 : failurePoint === 'dirty resize' ? 1 : 2);
+  });
+}
+
+test('Task Editor close retains a negative or non-affirmative confirmation', async () => {
+  for (const decision of [false, undefined]) {
+    const harness = createHarness({ onCloseConfirm: () => decision });
+    await harness.initializeRow();
+    harness.elements.taskNameInput.value = 'Edited task';
+    harness.elements.taskNameInput.dispatch('input');
+    harness.requestClose();
+    assert.deepEqual(JSON.parse(JSON.stringify(harness.closeResponseCalls)), [{ kind: 'normal', allow: false }]);
+  }
+});
+
+test('Task Editor terminal close bypasses ordinary preparation and decision', async () => {
+  const harness = createHarness({
+    terminalTransitionLanguage: 'es',
+    onCancelActiveResize() { assert.fail('terminal close must not prepare ordinary close'); },
+    onCloseConfirm() { assert.fail('terminal close must not acquire an ordinary decision'); },
+  });
+  await harness.initializeRow();
+  harness.elements.taskNameInput.value = 'Edited task';
+  harness.elements.taskNameInput.dispatch('input');
+  await harness.queueSettings({ language: 'es' });
+  await harness.waitForTaskSemanticWork();
+  harness.requestClose();
+  assert.deepEqual(JSON.parse(JSON.stringify(harness.closeResponseCalls)), [{
+    kind: 'terminal', phase: 'initialized', initId: 1, dirty: true,
+  }]);
+});
+
+test('Task Editor does not retry an ambiguous close-response transport failure', async () => {
+  const failure = new Error('response transport failed');
+  const harness = createHarness({ onCloseResponse() { throw failure; } });
+  await harness.initializeRow();
+  harness.requestClose();
+  assert.deepEqual(JSON.parse(JSON.stringify(harness.closeResponseCalls)), [{ kind: 'normal', allow: true }]);
+  assert.ok(harness.warningLogs.some((entry) => entry[1] === failure));
+});
+
+test('Task close failure settles Main and releases application termination for a later attempt', async () => {
+  const actions = [];
+  const failure = new Error('confirmation failed');
+  let fail = true;
+  let harness;
+  const task = new EventEmitter();
+  task.isDestroyed = () => false;
+  task.webContents = { send() { harness.requestClose(); } };
+  const lifecycle = taskEditorLifecycle.createController({
+    dialog: { async showMessageBox() { throw new Error('unexpected terminal dialog'); } },
+    getSelectedLanguage: () => 'en',
+  });
+  lifecycle.attachWindow(task);
+  harness = createHarness({
+    onCloseConfirm() { if (fail) throw failure; return false; },
+    onCloseResponse(payload) { lifecycle.handleCloseResponse({ sender: task.webContents }, payload); },
+  });
+  await harness.initializeRow();
+  harness.elements.taskNameInput.value = 'Edited task';
+  harness.elements.taskNameInput.dispatch('input');
+
+  const main = { isDestroyed: () => false };
+  const termination = applicationTermination.createController({
+    isReady: () => true,
+    getMainWindow: () => main,
+    getTaskWindow: () => task,
+    requestTaskClose: () => lifecycle.requestNativeClose(main),
+    extractionCommand: async (command) => { actions.push(command); },
+    abortExtraction: () => assert.fail('denied close must not abort extraction'),
+    terminateReadingTest: () => assert.fail('denied close must not terminate the test'),
+    getDependentWindows: () => [],
+    setInteractionHeld: (held) => { actions.push(held ? 'hold' : 'release-hold'); },
+    quit: () => assert.fail('denied close must not quit'),
+    reportFailure: () => assert.fail('denied close is not a termination failure'),
+    log: { error() {} },
+  });
+  const closeEvent = () => ({ preventDefault() {} });
+  termination.handleEvent(closeEvent());
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(actions, ['begin', 'release-hold', 'release']);
+  assert.equal(harness.closeResponseCalls.length, 1);
+  assert.ok(harness.errorLogs.some((entry) => entry[1] === failure));
+
+  fail = false;
+  termination.handleEvent(closeEvent());
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(actions, ['begin', 'release-hold', 'release', 'begin', 'release-hold', 'release']);
+  assert.equal(harness.closeResponseCalls.length, 2);
 });
 
 test('Task Editor retains the current dirty draft identity in an initialized terminal report', async () => {
@@ -1005,7 +1180,8 @@ test('Task Editor reports a malformed successful library response instead of ren
   harness.elements.btnTaskLoadLibrary.dispatch('click');
   await new Promise((resolve) => setImmediate(resolve));
 
-  assert.deepEqual(harness.notifications, ['renderer.tasks.alerts.library_load_error']);
+  assert.deepEqual(harness.notifications, []);
+  assert.equal(harness.elements.libraryStatus.textContent, 'renderer.tasks.biblioteca.unavailable');
   assert.equal(harness.elements.libraryEmpty.hidden, true);
 });
 
@@ -1046,9 +1222,214 @@ test('Task Editor rejects malformed optional library fields before they can beco
   harness.elements.btnTaskLoadLibrary.dispatch('click');
   await new Promise((resolve) => setImmediate(resolve));
 
-  assert.deepEqual(harness.notifications, ['renderer.tasks.alerts.library_load_error']);
+  assert.deepEqual(harness.notifications, []);
+  assert.equal(harness.elements.libraryStatus.textContent, 'renderer.tasks.biblioteca.unavailable');
   assert.equal(harness.elements.taskTableBody._children.length, 0);
   assert.equal(harness.findByIconIn(harness.elements.libraryList, 'task-row-load'), null);
+});
+
+test('Task Editor library ignores a superseded load and invalidates its actions after deletion', async () => {
+  const harness = createHarness({
+    taskEditorApiOverrides: { async deleteLibraryEntry() { return { ok: true }; } },
+  });
+  await harness.initializeRow();
+  const elements = harness.elements;
+  const entry = { texto: 'Current reading', tiempoSeconds: 60, enlace: '' };
+  let finishOldLoad;
+  harness.setLibraryListResult(new Promise((resolve) => { finishOldLoad = resolve; }));
+  elements.btnTaskLoadLibrary.dispatch('click');
+  assert.equal(elements.libraryStatus.textContent, 'renderer.tasks.biblioteca.loading');
+  assert.equal(elements.libraryEmpty.hidden, true);
+  elements.libraryClose.dispatch('click');
+  harness.setLibraryListResult({ ok: true, items: [entry] });
+  elements.btnTaskLoadLibrary.dispatch('click');
+  await new Promise((resolve) => setImmediate(resolve));
+  const loadButton = harness.findByIconIn(elements.libraryList, 'task-row-load');
+  assert.ok(loadButton);
+  finishOldLoad({ ok: true, items: [] });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(harness.findByIconIn(elements.libraryList, 'task-row-load'), loadButton);
+
+  harness.setLibraryListResult({ ok: false, code: 'READ_FAILED' });
+  const deleteButton = harness.findByIconIn(elements.libraryList, 'trash');
+  deleteButton.focus();
+  deleteButton.dispatch('click');
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(elements.libraryStatus.textContent, 'renderer.tasks.biblioteca.deleted_refresh_error');
+  assert.equal(elements.libraryEmpty.hidden, true);
+  assert.equal(harness.getActiveElement(), elements.librarySearchInput);
+  elements.librarySearchInput.dispatch('input');
+  assert.equal(harness.findByIconIn(elements.libraryList, 'task-row-load'), null);
+  loadButton.dispatch('click');
+  assert.equal(elements.taskTableBody._children.length, 1);
+  assert.deepEqual(harness.notifications, []);
+
+  elements.libraryClose.dispatch('click');
+  harness.setLibraryListResult({ ok: true, items: [] });
+  elements.btnTaskLoadLibrary.dispatch('click');
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(elements.libraryStatus.textContent, '');
+  assert.equal(elements.libraryEmpty.hidden, false);
+});
+
+test('Task Editor revalidates the library after deletion read or write failure', async () => {
+  for (const code of ['READ_FAILED', 'WRITE_FAILED']) {
+    const harness = createHarness({
+      taskEditorApiOverrides: { async deleteLibraryEntry() { return { ok: false, code }; } },
+    });
+    await harness.initializeRow();
+    const elements = harness.elements;
+    harness.setLibraryListResult({ ok: true, items: [{ texto: 'Old reading', tiempoSeconds: 60, enlace: '' }] });
+    elements.btnTaskLoadLibrary.dispatch('click');
+    await new Promise((resolve) => setImmediate(resolve));
+    const oldLoad = harness.findByIconIn(elements.libraryList, 'task-row-load');
+    assert.ok(oldLoad);
+
+    let finishRefresh;
+    harness.setLibraryListResult(new Promise((resolve) => { finishRefresh = resolve; }));
+    harness.findByIconIn(elements.libraryList, 'trash').dispatch('click');
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(elements.libraryStatus.textContent, 'renderer.tasks.biblioteca.loading', code);
+    assert.equal(harness.findByIconIn(elements.libraryList, 'task-row-load'), null);
+    oldLoad.dispatch('click');
+    assert.equal(elements.taskTableBody._children.length, 1);
+
+    if (code === 'READ_FAILED') {
+      finishRefresh({ ok: false, code });
+    } else {
+      finishRefresh({ ok: true, items: [{ texto: 'Current reading', tiempoSeconds: 90, enlace: '' }] });
+    }
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(elements.libraryEmpty.hidden, true);
+    if (code === 'READ_FAILED') {
+      assert.equal(elements.libraryStatus.textContent, 'renderer.tasks.biblioteca.unavailable');
+      assert.equal(harness.findByIconIn(elements.libraryList, 'task-row-load'), null);
+    } else {
+      assert.equal(elements.libraryStatus.textContent, '');
+      harness.findByIconIn(elements.libraryList, 'task-row-load').dispatch('click');
+      assert.equal(elements.taskTableBody._children.length, 2);
+    }
+  }
+});
+
+test('Task Editor keeps its current library after declining deletion', async () => {
+  const harness = createHarness({
+    taskEditorApiOverrides: { async deleteLibraryEntry() { return { ok: false, code: 'CONFIRM_DENIED' }; } },
+  });
+  await harness.initializeRow();
+  const elements = harness.elements;
+  harness.setLibraryListResult({ ok: true, items: [{ texto: 'Reading', tiempoSeconds: 60, enlace: '' }] });
+  elements.btnTaskLoadLibrary.dispatch('click');
+  await new Promise((resolve) => setImmediate(resolve));
+  const load = harness.findByIconIn(elements.libraryList, 'task-row-load');
+  assert.ok(load);
+  harness.setLibraryListResult({ ok: false, code: 'READ_FAILED' });
+  harness.findByIconIn(elements.libraryList, 'trash').dispatch('click');
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(harness.findByIconIn(elements.libraryList, 'task-row-load'), load);
+  assert.equal(elements.libraryStatus.textContent, '');
+  assert.deepEqual(harness.notifications, []);
+});
+
+test('Task Editor refreshes an already absent library entry and reports library save capacity', async () => {
+  const harness = createHarness({
+    taskEditorApiOverrides: {
+      async deleteLibraryEntry() { return { ok: false, code: 'NOT_FOUND' }; },
+      async saveLibraryEntry() { return { ok: false, code: 'LIBRARY_TOO_LARGE' }; },
+    },
+  });
+  await harness.initializeRow();
+  const elements = harness.elements;
+  harness.setLibraryListResult({ ok: true, items: [{ texto: 'Reading', tiempoSeconds: 60, enlace: '' }] });
+  elements.btnTaskLoadLibrary.dispatch('click');
+  await new Promise((resolve) => setImmediate(resolve));
+  harness.setLibraryListResult({ ok: true, items: [] });
+  harness.findByIconIn(elements.libraryList, 'trash').dispatch('click');
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(harness.notifications, ['renderer.tasks.alerts.library_entry_missing']);
+  assert.equal(elements.libraryEmpty.hidden, false);
+
+  elements.libraryClose.dispatch('click');
+  harness.findByIcon('task-row-save').dispatch('click');
+  elements.includeCommentNo.dispatch('click');
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(elements.includeCommentModal.getAttribute('aria-hidden'), 'true');
+  assert.deepEqual(harness.alertCalls.map(({ key }) => key), ['renderer.tasks.alerts.library_capacity']);
+});
+
+test('Task Editor admits exactly the task row limit and rejects each over-limit addition intact', async () => {
+  const { TASK_LIST_MAX_ROWS: limit } = require('../../../electron/constants_main');
+  const constants = { window: {} };
+  vm.runInNewContext(fs.readFileSync(path.resolve(__dirname, '../../../public/js/constants.js'), 'utf8'), constants);
+  assert.equal(constants.window.AppConstants.TASK_LIST_MAX_ROWS, limit);
+  let fileCount = 3;
+  const harness = createHarness({
+    taskEditorApiOverrides: {
+      async selectTaskFiles() {
+        return { ok: true, filePaths: Array.from({ length: fileCount }, (_, index) => `C:/file${index}.txt`) };
+      },
+    },
+  });
+  const row = { texto: 'Reading', tiempoSeconds: 0, percentComplete: 0, enlace: '', comentario: '', snapshotRelPath: '' };
+  await harness.initializeTask({
+    sourcePath: 'task.json',
+    task: { meta: createTaskMeta(), rows: Array.from({ length: limit - 2 }, () => row) },
+  });
+  const elements = harness.elements;
+  const dirtyCalls = harness.dirtyStateCalls.length;
+  elements.btnTaskAddFiles.dispatch('click');
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(elements.taskTableBody._children.length, limit - 2);
+  assert.equal(harness.dirtyStateCalls.length, dirtyCalls);
+
+  fileCount = 2;
+  elements.btnTaskAddFiles.dispatch('click');
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(elements.taskTableBody._children.length, limit);
+  const acceptedDirtyCalls = harness.dirtyStateCalls.length;
+  elements.btnTaskAddRow.dispatch('click');
+  harness.setLibraryListResult({ ok: true, items: [{ texto: 'Library row', tiempoSeconds: 60, enlace: '' }] });
+  elements.btnTaskLoadLibrary.dispatch('click');
+  await new Promise((resolve) => setImmediate(resolve));
+  harness.findByIconIn(elements.libraryList, 'task-row-load').dispatch('click');
+  assert.equal(elements.taskTableBody._children.length, limit);
+  assert.equal(elements.libraryModal.getAttribute('aria-hidden'), 'false');
+  assert.equal(harness.dirtyStateCalls.length, acceptedDirtyCalls);
+  assert.deepEqual(harness.toastCalls.map(({ key, options }) => [key, options.duration, options.params.limit]),
+    Array.from({ length: 3 }, () => ['renderer.tasks.alerts.task_add_row_limit', 'long', limit]));
+});
+
+test('Task Editor distinguishes task save rejections and uncertain results without clearing the draft', async () => {
+  for (const [response, expected, duration] of [
+    [{ ok: false, code: 'ROWS_TOO_MANY' }, 'task_save_row_limit'],
+    [{ ok: false, code: 'INVALID_SCHEMA' }, 'task_invalid_rows'],
+    [{ ok: false, code: 'PATH_OUTSIDE_TASKS' }, 'task_path_outside', 'long'],
+    [{ ok: true, path: 'saved.json' }, 'task_save_error'],
+    [null, 'task_save_error'],
+  ]) {
+    const harness = createHarness({
+      taskEditorApiOverrides: {
+        async saveTaskList() {
+          if (!response) throw new Error('reply lost');
+          return response;
+        },
+      },
+    });
+    await harness.initializeRow();
+    const input = harness.elements.taskNameInput;
+    input.value = 'Edited task';
+    input.dispatch('input');
+    const dirtyCalls = harness.dirtyStateCalls.length;
+    harness.elements.btnTaskSave.dispatch('click');
+    await new Promise((resolve) => setImmediate(resolve));
+    const key = 'renderer.tasks.alerts.' + expected;
+    assert.deepEqual(harness.alertCalls.map(({ key }) => key), duration ? [] : [key]);
+    assert.deepEqual(harness.toastCalls.map(({ key, options }) => [key, options.duration]),
+      duration ? [[key, duration]] : []);
+    assert.equal(input.value, 'Edited task');
+    assert.equal(harness.elements.taskTableBody._children.length, 1);
+    assert.equal(harness.dirtyStateCalls.length, dirtyCalls);
+  }
 });
 
 test('Task Editor localizes native field prompts and limits the comment field', async () => {
@@ -1428,6 +1809,24 @@ test('Task Editor selects a local file directly when snapshot-source inspection 
   assert.equal(invalidSnapshotLinkInput.value, 'C:\\Books\\replacement.pdf');
 });
 
+test('Task Editor reports each successful snapshot load once and uses a long toast for truncation', async () => {
+  const harness = createHarness();
+  await harness.initializeRow({ snapshotRelPath: '/snapshot.json' });
+  for (const result of [
+    { ok: true, truncated: true },
+    { ok: true, truncated: false },
+    { ok: false, code: 'CONFIRM_DENIED', truncated: true },
+  ]) {
+    harness.setTaskRowSnapshotLoadResult(result);
+    harness.findByIcon('task-text-snapshot-load').dispatch('click');
+    await new Promise((resolve) => setImmediate(resolve));
+  }
+  assert.deepEqual(harness.snapshotLoadCalls, ['/snapshot.json', '/snapshot.json', '/snapshot.json']);
+  assert.deepEqual(JSON.parse(JSON.stringify(harness.toastCalls)), [{
+    key: 'renderer.main.alerts.apply_truncated', options: { duration: 'long' },
+  }, { key: 'renderer.snapshots.alerts.load_success' }]);
+});
+
 test('Task Editor trusts snapshot cancellation codes only from canonical failure responses', async () => {
   const malformedSelectionHarness = createHarness();
   await malformedSelectionHarness.initializeRow();
@@ -1438,7 +1837,7 @@ test('Task Editor trusts snapshot cancellation codes only from canonical failure
 
   assert.deepEqual(
     malformedSelectionHarness.notifications,
-    ['renderer.tasks.alerts.library_load_error']
+    ['renderer.tasks.alerts.snapshot_select_error']
   );
   assert.deepEqual(JSON.parse(JSON.stringify(malformedSelectionHarness.warningLogs)), [[
     'selectTaskRowSnapshot failed:',
@@ -1461,14 +1860,9 @@ test('Task Editor trusts snapshot cancellation codes only from canonical failure
   await new Promise((resolve) => setImmediate(resolve));
 
   assert.deepEqual(malformedLoadHarness.snapshotLoadCalls, ['/snapshot.json']);
-  assert.deepEqual(malformedLoadHarness.notifications, ['renderer.tasks.alerts.link_error']);
+  assert.deepEqual(malformedLoadHarness.alertCalls.map(({ key }) => key), ['renderer.tasks.alerts.snapshot_load_unconfirmed']);
   assert.deepEqual(JSON.parse(JSON.stringify(malformedLoadHarness.warningLogs)), [[
-    'loadTaskRowSnapshot failed:',
-    {
-      code: 'READ_FAILED',
-      snapshotRelPath: '/snapshot.json',
-      response: { code: 'CANCELLED' },
-    },
+    'Could not confirm the row snapshot load result:', { code: 'CANCELLED' },
   ]]);
 
   const codeLessLoadHarness = createHarness();
@@ -1478,14 +1872,9 @@ test('Task Editor trusts snapshot cancellation codes only from canonical failure
   await new Promise((resolve) => setImmediate(resolve));
 
   assert.deepEqual(codeLessLoadHarness.snapshotLoadCalls, ['/snapshot.json']);
-  assert.deepEqual(codeLessLoadHarness.notifications, ['renderer.tasks.alerts.link_error']);
+  assert.deepEqual(codeLessLoadHarness.alertCalls.map(({ key }) => key), ['renderer.tasks.alerts.snapshot_load_unconfirmed']);
   assert.deepEqual(JSON.parse(JSON.stringify(codeLessLoadHarness.warningLogs)), [[
-    'loadTaskRowSnapshot failed:',
-    {
-      code: 'READ_FAILED',
-      snapshotRelPath: '/snapshot.json',
-      response: { ok: false },
-    },
+    'Could not confirm the row snapshot load result:', { ok: false },
   ]]);
 
   const deniedLoadHarness = createHarness();
@@ -1497,6 +1886,103 @@ test('Task Editor trusts snapshot cancellation codes only from canonical failure
   assert.deepEqual(deniedLoadHarness.snapshotLoadCalls, ['/snapshot.json']);
   assert.deepEqual(deniedLoadHarness.notifications, []);
   assert.deepEqual(deniedLoadHarness.warningLogs, []);
+});
+
+test('Task Editor restores the rebuilt comment control after snapshot changes', async () => {
+  for (const mode of ['clear', 'without-details', 'translation-before-save', 'apply', 'keep', 'escape']) {
+    const harness = createHarness();
+    const row = { texto: 'Text', tiempoSeconds: 60, percentComplete: 0, enlace: '', comentario: 'Comment', snapshotRelPath: mode === 'clear' ? '/old.json' : '' };
+    await harness.initializeTask({ sourcePath: 'task.json', task: { meta: createTaskMeta(), rows: [{ ...row, texto: 'Another reading', snapshotRelPath: '' }, row] } });
+    const original = harness.findByIconIn(harness.elements.taskTableBody._children[1], 'task-comment');
+    original.focus();
+    original.dispatch('click');
+    if (mode === 'clear') {
+      harness.elements.commentSnapshotClear.dispatch('click');
+    } else {
+      harness.setSelectedTaskRowSnapshotResult({ ok: true, snapshotRelPath: '/selected.json' });
+      if (mode !== 'without-details' && mode !== 'translation-before-save') {
+        harness.setTaskRowSnapshotInspectionResult({ ok: true, name: null, sourceComment: null, estimatedSeconds: 120, wpm: 200 });
+      }
+      harness.elements.commentSnapshotSelect.dispatch('click');
+      await new Promise((resolve) => setImmediate(resolve));
+    }
+    if (mode === 'translation-before-save') await harness.queueSettings({ language: 'es' });
+    harness.elements.commentSave.dispatch('click');
+    await new Promise((resolve) => setImmediate(resolve));
+    if (mode === 'apply') harness.elements.snapshotDetailsConfirmApply.dispatch('click');
+    if (mode === 'keep') harness.elements.snapshotDetailsConfirmKeep.dispatch('click');
+    if (mode === 'escape') harness.dispatchWindow('keydown', { key: 'Escape' });
+    const replacement = harness.findByIconIn(harness.elements.taskTableBody._children[1], 'task-comment');
+    assert.notEqual(replacement, original, mode);
+    assert.equal(original.isConnected, false, mode);
+    assert.equal(harness.getActiveElement() === replacement, true, mode);
+    assert.equal(harness.elements.commentModal.getAttribute('aria-hidden'), 'true', mode);
+    assert.equal(harness.elements.snapshotDetailsConfirmModal.getAttribute('aria-hidden'), 'true', mode);
+  }
+});
+
+test('Task Editor preserves surviving openers when saving or cancelling a comment', async () => {
+  for (const mode of ['comment-only', 'cancel', 'surviving-opener']) {
+    const harness = createHarness();
+    await harness.initializeRow();
+    const comment = harness.findByIcon('task-comment');
+    const opener = mode === 'surviving-opener' ? harness.elements.btnTaskAddRow : comment;
+    opener.focus();
+    comment.dispatch('click');
+    if (mode === 'cancel') {
+      harness.elements.commentCancel.dispatch('click');
+    } else {
+      if (mode === 'surviving-opener') {
+        harness.setSelectedTaskRowSnapshotResult({ ok: true, snapshotRelPath: '/selected.json' });
+        harness.elements.commentSnapshotSelect.dispatch('click');
+        await new Promise((resolve) => setImmediate(resolve));
+      } else {
+        harness.elements.commentInput.value = 'Updated comment';
+      }
+      harness.elements.commentSave.dispatch('click');
+      await new Promise((resolve) => setImmediate(resolve));
+    }
+    assert.equal(harness.getActiveElement(), opener, mode);
+  }
+});
+
+for (const mode of ['save', 'cancel', 'escape']) {
+  test(`Task Editor restores a detached comment opener after translation and ${mode}`, async () => {
+    const harness = createHarness();
+    await harness.initializeRow({ snapshotRelPath: '/unchanged.json' });
+    const original = harness.findByIcon('task-comment');
+    original.focus();
+    original.dispatch('click');
+    harness.elements.commentInput.value = 'Updated comment';
+    await harness.queueSettings({ language: 'es' });
+    const rebuilt = harness.findByIcon('task-comment');
+    assert.equal(original.isConnected, false, mode);
+    assert.notEqual(rebuilt, original, mode);
+    if (mode === 'save') harness.elements.commentSave.dispatch('click');
+    if (mode === 'cancel') harness.elements.commentCancel.dispatch('click');
+    if (mode === 'escape') harness.dispatchWindow('keydown', { key: 'Escape' });
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(harness.findByIcon('task-comment'), rebuilt, `${mode}: no later rebuild`);
+    assert.equal(harness.getActiveElement() === rebuilt, true, mode);
+    assert.equal(harness.elements.commentModal.getAttribute('aria-hidden'), 'true', mode);
+    assert.deepEqual(harness.snapshotInspectionCalls, [], mode);
+    rebuilt.dispatch('click');
+    assert.equal(harness.elements.commentInput.value, mode === 'save' ? 'Updated comment' : 'Comment', mode);
+    harness.elements.commentCancel.dispatch('click');
+  });
+}
+
+test('Task Editor preserves a connected outside opener after a translation rebuild', async () => {
+  const harness = createHarness();
+  await harness.initializeRow();
+  const opener = harness.elements.btnTaskAddRow;
+  opener.focus();
+  harness.findByIcon('task-comment').dispatch('click');
+  await harness.queueSettings({ language: 'es' });
+  const rebuilt = harness.findByIcon('task-comment');
+  harness.elements.commentCancel.dispatch('click');
+  assert.equal(harness.findByIcon('task-comment'), rebuilt);
+  assert.equal(harness.getActiveElement(), opener);
 });
 
 test('Task Editor applies the changed snapshot estimate only after confirmation', async () => {
@@ -2024,6 +2510,24 @@ test('Task Editor Link failures use invalid state only for correctable link valu
     'renderer.tasks.alerts.link_blocked',
     'renderer.tasks.alerts.link_error',
   ]);
+});
+
+test('Task Editor keeps the link and trust outcomes independent when the trust toast fails', async () => {
+  const harness = createHarness({
+    onToast(key) {
+      if (key === 'renderer.tasks.alerts.link_trust_unconfirmed') throw new Error('notice failed');
+    },
+  });
+  await harness.initializeRow({ enlace: 'https://example.test/' });
+  harness.setOpenTaskLinkResult({ ok: false, code: 'OPEN_FAILED', trustPersisted: false });
+  harness.findByIcon('open-target').dispatch('click');
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(harness.openTaskLinkCalls, ['https://example.test/']);
+  assert.deepEqual(harness.toastCalls.map(({ key, options }) => [key, options.duration]), [
+    ['renderer.tasks.alerts.link_trust_unconfirmed', 'long'],
+    ['renderer.tasks.alerts.link_error', 'long'],
+  ]);
+  assert.equal(harness.findInputByHeaderId('thEnlace').getAttribute('aria-invalid'), 'false');
 });
 
 test('Task Editor time and percentage inputs show invalid chrome while editing and restore canonical values', async () => {
