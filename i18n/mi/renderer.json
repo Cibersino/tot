@@ -121,6 +121,7 @@
         "update_check_request_failed": "Kāore i taea te tono kia tirohia ngā whakahōutanga.",
         "update_check_unconfirmed": "Kāore i taea te whakaū i te hua o te tirotiro whakahōutanga.",
         "current_text_recount_locked": "Kei te tātai anō tonu ngā hua o te kuputuhi onāianei. Ka maukati ngā pāhekoheko o te matapihi matua kia whakatau rā anō te tātaitanga hou.",
+        "current_text_results_terminal": "Kāore i taea te whakaatu i ngā hua o te kuputuhi onāianei. Ka ngana a toT ki te kati.",
         "wip": {
           "design_skins": "Kāore te kaikōwhiri skins i te wātea i tēnei putanga.",
           "floating_stopwatch": "Kāore ngā tautuhinga matawā mānu i te wātea i tēnei putanga.",

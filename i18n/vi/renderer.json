@@ -121,6 +121,7 @@
         "update_check_request_failed": "Không thể gửi yêu cầu kiểm tra cập nhật.",
         "update_check_unconfirmed": "Không thể xác nhận kết quả kiểm tra cập nhật.",
         "current_text_recount_locked": "Kết quả của văn bản hiện tại vẫn đang được tính lại. Tương tác với cửa sổ chính bị khóa cho đến khi lần tính lại mới nhất ổn định.",
+        "current_text_results_terminal": "Không thể hiển thị kết quả của văn bản hiện tại. toT sẽ cố gắng tự đóng.",
         "wip": {
           "design_skins": "Bộ chọn giao diện không khả dụng trong phiên bản này.",
           "floating_stopwatch": "Cài đặt đồng hồ bấm giờ nổi không khả dụng trong phiên bản này.",

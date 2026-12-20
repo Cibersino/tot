@@ -121,6 +121,7 @@
         "update_check_request_failed": "Ezin izan da eguneratzeak bilatzeko eskaera egin.",
         "update_check_unconfirmed": "Ezin izan da eguneratzeen bilaketaren emaitza egiaztatu.",
         "current_text_recount_locked": "Uneko testuaren emaitzak oraindik berriz kalkulatzen ari dira. Leiho nagusiko interakzioak blokeatuta egongo dira azken berriz kalkulua egonkortu arte.",
+        "current_text_results_terminal": "Ezin izan dira uneko testuaren emaitzak erakutsi. toT ixten saiatuko da.",
         "wip": {
           "design_skins": "Azal hautatzailea ez dago erabilgarri bertsio honetan.",
           "floating_stopwatch": "Kronometro flotatzailearen ezarpenak ez daude erabilgarri bertsio honetan.",

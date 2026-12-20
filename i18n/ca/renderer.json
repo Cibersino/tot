@@ -121,6 +121,7 @@
         "update_check_request_failed": "No s’ha pogut sol·licitar la cerca d’actualitzacions.",
         "update_check_unconfirmed": "No s’ha pogut confirmar el resultat de la cerca d’actualitzacions.",
         "current_text_recount_locked": "Els resultats del text actual encara s’estan recalculant. Les interaccions de la finestra principal queden bloquejades fins que s’estabilitzi l’últim recompte.",
+        "current_text_results_terminal": "No s’han pogut mostrar els resultats del text actual. toT intentarà tancar-se.",
         "wip": {
           "design_skins": "El selector de skins no està disponible en aquesta versió.",
           "floating_stopwatch": "La configuració del Cronòmetre flotant no està disponible en aquesta versió.",

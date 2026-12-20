@@ -121,6 +121,7 @@
         "update_check_request_failed": "无法请求检查更新。",
         "update_check_unconfirmed": "无法确认更新检查的结果。",
         "current_text_recount_locked": "当前文本结果仍在重新计算。在最新重新计数稳定之前，主窗口交互将被锁定。",
+        "current_text_results_terminal": "无法显示当前文本的结果。toT 将尝试关闭。",
         "wip": {
           "design_skins": "此版本中无法使用皮肤选择器。",
           "floating_stopwatch": "此版本中无法使用悬浮秒表设置。",

@@ -121,6 +121,7 @@
         "update_check_request_failed": "Yo pa t kapab mande rechèch mizajou a.",
         "update_check_unconfirmed": "Yo pa t kapab konfime rezilta rechèch mizajou a.",
         "current_text_recount_locked": "Rezilta tèks aktyèl la toujou ap rekalkile. Entèraksyon fenèt prensipal la bloke jiskaske dènye rekalkil la estabilize.",
+        "current_text_results_terminal": "Yo pa t kapab montre rezilta tèks aktyèl la. toT ap eseye fèmen.",
         "wip": {
           "design_skins": "Selektè skins la pa disponib nan vèsyon sa a.",
           "floating_stopwatch": "Paramèt kwonomèt flòtan an pa disponib nan vèsyon sa a.",

@@ -121,6 +121,7 @@
         "update_check_request_failed": "Akukwazanga ukucela ukuhlolwa kwezibuyekezo.",
         "update_check_unconfirmed": "Akukwazanga ukuqinisekiswa komphumela wokuhlola izibuyekezo.",
         "current_text_recount_locked": "Imiphumela yombhalo wamanje isabalwa kabusha. Ukusebenzisana kwewindi elikhulu kukhiyiwe kuze kuzinze ukubalwa kabusha kwakamuva.",
+        "current_text_results_terminal": "Imiphumela yombhalo wamanje ayikwazanga ukuboniswa. I-toT izozama ukuvala uhlelo.",
         "wip": {
           "design_skins": "Isikhethi sezindikimba asitholakali kule nguqulo.",
           "floating_stopwatch": "Izilungiselelo zesibali-sikhathi esintantayo azitholakali kule nguqulo.",

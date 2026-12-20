@@ -121,6 +121,7 @@
         "update_check_request_failed": "Die Suche nach Updates konnte nicht angefordert werden.",
         "update_check_unconfirmed": "Das Ergebnis der Suche nach Updates konnte nicht bestätigt werden.",
         "current_text_recount_locked": "Die Ergebnisse des aktuellen Texts werden noch neu berechnet. Interaktionen im Hauptfenster bleiben gesperrt, bis die neueste Neuberechnung stabil ist.",
+        "current_text_results_terminal": "Die Ergebnisse des aktuellen Texts konnten nicht angezeigt werden. toT wird versuchen, sich zu schließen.",
         "wip": {
           "design_skins": "Die Skin-Auswahl ist in dieser Version nicht verfügbar.",
           "floating_stopwatch": "Die Einstellungen der schwebenden Stoppuhr sind in dieser Version nicht verfügbar.",

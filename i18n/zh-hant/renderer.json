@@ -121,6 +121,7 @@
         "update_check_request_failed": "無法要求檢查更新。",
         "update_check_unconfirmed": "無法確認更新檢查的結果。",
         "current_text_recount_locked": "目前文字結果仍在重新計算。在最新重新計數穩定之前，主視窗互動會被鎖定。",
+        "current_text_results_terminal": "無法顯示目前文字的結果。toT 將嘗試關閉。",
         "wip": {
           "design_skins": "此版本無法使用介面主題選擇器。",
           "floating_stopwatch": "此版本無法使用浮動碼錶設定。",

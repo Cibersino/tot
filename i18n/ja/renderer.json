@@ -121,6 +121,7 @@
         "update_check_request_failed": "アップデート確認を要求できませんでした。",
         "update_check_unconfirmed": "アップデート確認の結果を確認できませんでした。",
         "current_text_recount_locked": "現在のテキストの結果はまだ再計算中です。最新の再計算が安定するまでメインウィンドウの操作はロックされます。",
+        "current_text_results_terminal": "現在のテキストの結果を表示できませんでした。toT は終了を試みます。",
         "wip": {
           "design_skins": "このバージョンではスキンセレクターを利用できません。",
           "floating_stopwatch": "このバージョンではフローティングストップウォッチの設定を利用できません。",

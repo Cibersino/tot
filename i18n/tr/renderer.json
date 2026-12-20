@@ -121,6 +121,7 @@
         "update_check_request_failed": "Güncelleme denetimi istenemedi.",
         "update_check_unconfirmed": "Güncelleme denetiminin sonucu doğrulanamadı.",
         "current_text_recount_locked": "Geçerli metin sonuçları hâlâ yeniden hesaplanıyor. En son yeniden hesaplama sabitlenene kadar ana pencere etkileşimleri kilitli kalır.",
+        "current_text_results_terminal": "Geçerli metnin sonuçları gösterilemedi. toT kapanmayı deneyecek.",
         "wip": {
           "design_skins": "Tema seçici bu sürümde kullanılamıyor.",
           "floating_stopwatch": "Yüzen kronometre ayarları bu sürümde kullanılamıyor.",

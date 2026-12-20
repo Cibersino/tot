@@ -121,6 +121,7 @@
         "update_check_request_failed": "La demande de recherche de mises à jour a échoué.",
         "update_check_unconfirmed": "Le résultat de la recherche de mises à jour n’a pas pu être confirmé.",
         "current_text_recount_locked": "Les résultats du texte actuel sont encore en cours de recalcul. Les interactions de la fenêtre principale restent verrouillées jusqu’à la stabilisation du dernier recalcul.",
+        "current_text_results_terminal": "Les résultats du texte actuel n’ont pas pu être affichés. toT va essayer de se fermer.",
         "wip": {
           "design_skins": "Le sélecteur de skins est indisponible dans cette version.",
           "floating_stopwatch": "Les paramètres du Chronomètre flottant sont indisponibles dans cette version.",

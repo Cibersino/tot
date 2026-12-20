@@ -121,6 +121,7 @@
         "update_check_request_failed": "Dem no fit request update check.",
         "update_check_unconfirmed": "Dem no fit confirm di result of di update check.",
         "current_text_recount_locked": "Current-text results still dey recalculate. Main-window interactions dey locked until di latest recount settle.",
+        "current_text_results_terminal": "Dem no fit show di current text results. toT go try to close.",
         "wip": {
           "design_skins": "Di skins selector no dey available for dis version.",
           "floating_stopwatch": "Floating Stopwatch settings no dey available for dis version.",

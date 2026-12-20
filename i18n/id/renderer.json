@@ -121,6 +121,7 @@
         "update_check_request_failed": "Tidak dapat meminta pemeriksaan pembaruan.",
         "update_check_unconfirmed": "Hasil pemeriksaan pembaruan tidak dapat dikonfirmasi.",
         "current_text_recount_locked": "Hasil teks saat ini masih dihitung ulang. Interaksi jendela utama dikunci sampai penghitungan ulang terbaru stabil.",
+        "current_text_results_terminal": "Hasil teks saat ini tidak dapat ditampilkan. toT akan mencoba menutup aplikasi.",
         "wip": {
           "design_skins": "Pemilih skin tidak tersedia dalam versi ini.",
           "floating_stopwatch": "Pengaturan Stopwatch Mengambang tidak tersedia dalam versi ini.",

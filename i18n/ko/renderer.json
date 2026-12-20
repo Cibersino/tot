@@ -121,6 +121,7 @@
         "update_check_request_failed": "업데이트 확인을 요청할 수 없습니다.",
         "update_check_unconfirmed": "업데이트 확인 결과를 확인할 수 없습니다.",
         "current_text_recount_locked": "현재 텍스트 결과가 아직 다시 계산 중입니다. 최신 재계산이 안정될 때까지 메인 창 상호작용이 잠깁니다.",
+        "current_text_results_terminal": "현재 텍스트의 결과를 표시하지 못했습니다. toT가 종료를 시도합니다.",
         "wip": {
           "design_skins": "이 버전에서는 스킨 선택기를 사용할 수 없습니다.",
           "floating_stopwatch": "이 버전에서는 플로팅 스톱워치 설정을 사용할 수 없습니다.",

@@ -121,6 +121,7 @@
         "update_check_request_failed": "Det gick inte att begära en sökning efter uppdateringar.",
         "update_check_unconfirmed": "Resultatet av sökningen efter uppdateringar kunde inte bekräftas.",
         "current_text_recount_locked": "Resultaten för den aktuella texten beräknas fortfarande om. Interaktioner i huvudfönstret är låsta tills den senaste omberäkningen har stabiliserats.",
+        "current_text_results_terminal": "Resultaten för den aktuella texten kunde inte visas. toT kommer att försöka stängas.",
         "wip": {
           "design_skins": "Val av skins är inte tillgängligt i den här versionen.",
           "floating_stopwatch": "Inställningar för det flytande stoppuret är inte tillgängliga i den här versionen.",

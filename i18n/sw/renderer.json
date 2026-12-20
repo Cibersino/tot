@@ -121,6 +121,7 @@
         "update_check_request_failed": "Haikuwezekana kuomba ukaguzi wa masasisho.",
         "update_check_unconfirmed": "Matokeo ya ukaguzi wa masasisho hayakuweza kuthibitishwa.",
         "current_text_recount_locked": "Matokeo ya maandishi ya sasa bado yanakokotolewa upya. Matendo katika dirisha kuu yamezuiwa hadi hesabu ya hivi karibuni ikamilike.",
+        "current_text_results_terminal": "Matokeo ya maandishi ya sasa hayakuweza kuonyeshwa. toT itajaribu kujifunga.",
         "wip": {
           "design_skins": "Kiteuzi cha mwonekano hakipatikani katika toleo hili.",
           "floating_stopwatch": "Mipangilio ya Kipima Muda Kinachoelea haipatikani katika toleo hili.",
