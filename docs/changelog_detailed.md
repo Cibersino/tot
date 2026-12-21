@@ -106,9 +106,11 @@ Reglas:
 - Kiswahili (`sw`) se incorpora como idioma raíz distribuido: el selector de idioma muestra su autónimo, los bundles main/renderer/formato numérico entran al paquete y los tags de snapshot lo reconocen como idioma predeterminado.
 - Selector de idioma (Issue #365): la búsqueda admite nombres alternativos en español e inglés, variantes útiles y romanizaciones seleccionadas, con coincidencia parcial insensible a mayúsculas/minúsculas y diacríticos latinos y equivalencia canónica Unicode. Se conservan la búsqueda por ID, los autónimos, el orden, la selección canónica y el shell bilingüe de arranque y recuperación.
 - Reading Test mantiene Questions y Result como consumers vivos de `settings-updated` durante toda la vida real de sus `BrowserWindow`; el cambio de idioma conserva respuestas, resultado y estado de sesión.
+- toT migra a Electron 45.8.2 y requiere macOS 13 Ventura o posterior en Apple Silicon. Sobrescribir y añadir desde el portapapeles conservan su comportamiento con la lectura asíncrona del nuevo runtime.
 
 ### Agregado
 
+- `npm run electron:provision` instala la distribución local de Electron y ejecuta su binario con `--version` para verificar la versión fijada en el lockfile.
 - Autoría HTML: `tools_local/coding_rules/html_authoring_policy.md` establece la policy v1.0 ratificada, con criterios de estructura documental, elementos interactivos, enlaces y navegación, estados nativos y ARIA, spellcheck y autoría estática/dinámica. Incluye la comunicación accesible de resultados y estados según su función, sin prescribir un mecanismo universal de anuncios. La distribución normativa se revisa junto con Accessibility Semantics, Focus, and Visual Tooltip Policy v1.1 e i18n Language Policy v1.2.
 - Apertura de recursos y protección de navegación:
   - `public/js/resource_openers.js` incorpora `window.ResourceOpeners`, con dos operaciones explícitas de apertura externa y de documentos de aplicación. Centraliza solicitud, validación del resultado, diagnóstico y selección de la clave de fallo, sin adquirir el proveedor del preload por su cuenta ni presentar notificaciones.
@@ -178,6 +180,7 @@ Reglas:
 
 ### Cambiado
 
+- Electron se fija en `45.8.2`. El flujo de CI aprovisiona el binario después de `npm ci` y antes de las pruebas unitarias. El arranque desde código fuente admite la descarga en el primer uso.
 - Comunicación de resultados y notificaciones:
   - las guardas de procesamiento, reconteo y cancelación pendiente de Main usan toasts largos; las funciones de menú aún no disponibles usan toasts normales. Los fallos de apertura de enlaces de Main e Info y de la carpeta de presets se comunican sin bloquear la interacción;
   - la carga de snapshots distingue éxito completo y truncamiento mediante un único toast; los fallos genéricos de carga y guardado usan alerta. Los avisos de truncamiento de texto usan duración larga; los rechazos ordinarios de adición usan duración normal;
@@ -411,6 +414,7 @@ Reglas:
 
 ### Arreglado
 
+- Los botones de sobrescribir y añadir desde el portapapeles quedan temporalmente deshabilitados durante la lectura y aplicación del texto. Una lectura anterior que tarde en completarse ya no puede deshacer una operación posterior de portapapeles.
 - Autoría HTML / visibilidad e interacción:
   - CSS respeta `hidden` en las secciones de filtros de Reading Test sin opciones, la cuadrícula de intervalo de páginas de Batch Planning y las acciones de revelación de PDF generado de Heavy PDF, sin perder el layout visible correspondiente;
   - «Obtener más archivos» de Reading Test deja de quedar bloqueado por las operaciones del pool o de la sesión: abrir la carpeta externa no modifica esos estados;
@@ -564,6 +568,7 @@ Reglas:
 
 ### Migración
 
+- La distribución macOS arm64 requiere Ventura 13 o posterior. En un checkout nuevo, ejecutar `npm run electron:provision` después de `npm ci` antes de las pruebas o de una comprobación que requiera el binario local.
 - Idioma, presets y formato numérico: el almacenamiento adopta los campos por scope del grafo. No se convierten ni interpretan configuraciones con formas o IDs ajenos al contrato actual; una instalación que los conserve debe volver a seleccionar idioma y reconstruir sus preferencias con la aplicación.
 - Text Editor / preferencias: corte de ownership sin migración ni compatibilidad legacy. El modelo canónico trata `spellcheckEnabled` y `editorFontSizePx` como campos de `config/editor_state.json` desde el inicio; valores heredados de `user_settings.json` no determinan el comportamiento del Editor.
 - Tags de snapshots (Issue #339): corte de compatibilidad sin migración automática. En el documento canónico, toda categoría `language`, `type` o `difficulty` presente dentro de `tags` debe contener un array no vacío, incluso si tiene un único valor. Los snapshots previos con categorías escalares o arrays vacíos son inválidos bajo la validación normal; no se convierten, reparan, deduplican ni reinterpretan al cargar o importar. Los archivos externos al repositorio que se quieran conservar deben adaptarse fuera de la app; los recursos bundled del repositorio se actualizan al formato canónico.
@@ -573,6 +578,7 @@ Reglas:
 
 ### Contratos tocados
 
+- `clipboard-read-text` espera la lectura nativa y vuelve a verificar que el solicitante siga siendo la ventana Main activa. Conserva las respuestas IPC existentes y comprueba de nuevo la admisión en el renderer antes de aplicar el texto.
 - Resultados de operaciones:
   - `open-editor`, `text-time-calculator-open`, `flotante-open` y `flotante-close` distinguen los bloqueos, fallos de solicitud y resultados asignados al ciclo nativo. La aceptación de apertura de Calculator no confirma su carga posterior; la aceptación de cierre del flotante no confirma el evento `closed`;
   - `check-for-updates` devuelve `disposition: 'native-owner' | 'request-failed' | 'suppressed'`; el resultado identifica quién tiene a cargo la comunicación o si se suprimió;
