@@ -44,13 +44,12 @@
 ### Usuarios finales
 
 * **Windows (build portable)**: Windows 10/11 (64-bit).
-* **macOS (DMG arm64)**: Macs con Apple Silicon.
+* **macOS (DMG arm64)**: Macs con Apple Silicon y macOS 13 Ventura o posterior.
 * **Linux (AppImage x86_64)**: distribuciones Linux x86_64 compatibles con AppImage.
 
 ### Desarrolladores (ejecutar desde el código fuente)
 
-* Node.js 18+ (recomendado: LTS actual)
-* npm (incluido con Node.js)
+* Entorno de desarrollo validado: Node.js 24.11.1 y npm 11.14.1.
 
 ---
 
@@ -141,6 +140,8 @@ cd tot
 npm install
 npm start
 ```
+
+Electron descarga su binario en el primer inicio. Para instalarlo y verificarlo antes de ejecutar las pruebas, usa `npm run electron:provision` después de instalar las dependencias.
 
 ## Generar build portable (Windows x64)
 
@@ -249,13 +250,12 @@ MIT — ver [`LICENSE`](LICENSE).
 ### End users
 
 * **Windows (portable build)**: Windows 10/11 (64-bit).
-* **macOS (arm64 DMG)**: Apple Silicon Macs.
+* **macOS (arm64 DMG)**: Apple Silicon Macs running macOS 13 Ventura or later.
 * **Linux (x86_64 AppImage)**: Linux x86_64 distributions compatible with AppImage.
 
 ### Developers (run from source)
 
-* Node.js 18+ (recommended: current LTS)
-* npm (bundled with Node.js)
+* Validated development toolchain is Node.js 24.11.1 and npm 11.14.1.
 
 ---
 
@@ -346,6 +346,8 @@ cd tot
 npm install
 npm start
 ```
+
+Electron downloads its binary on first launch. To install and verify the binary before running tests, use `npm run electron:provision` after installing dependencies.
 
 ## Build portable package (Windows x64)
 

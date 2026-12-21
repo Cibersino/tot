@@ -29,6 +29,8 @@ Para abrir la app:
 
 *MAC*
 
+toT requiere un Mac con Apple Silicon y macOS 13 Ventura o posterior.
+
 Si ya usabas una versión anterior de toT en Aplicaciones, cierra la app y
 elimina esa copia anterior antes de reemplazarla.
 
@@ -94,6 +96,8 @@ To open the app:
 5. Then click "Run anyway".
 
 *MAC*
+
+toT requires an Apple Silicon Mac running macOS 13 Ventura or later.
 
 If you already use an older version of toT in Applications, close the app
 and remove that previous copy before replacing it.

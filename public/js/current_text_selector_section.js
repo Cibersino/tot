@@ -8,6 +8,7 @@
 // - Own main-window selector controls, local state, and DOM listener wiring.
 // - Render the current-text preview with direction-safe text fragments.
 // - Normalize clipboard-repeat input and expose its value to apply flows.
+// - Keep clipboard buttons unavailable during an admitted clipboard action.
 // - Apply translated selector names, descriptions, and visual-tooltip values.
 // - Keep the preview-spoiler control unavailable when persistence, locking, or saving requires it.
 // - Expose the selector surface consumed by renderer orchestration.
@@ -59,10 +60,9 @@
   const previewSpoilerDescription = document.getElementById('previewSpoilerDescription');
   const btnTextExtractionAbort = document.getElementById('btnTextExtractionAbort');
 
+  const clipboardButtons = [btnOverwriteClipboard, btnAppendClipboard].filter(Boolean);
   const selectorControls = [
     btnTextExtraction,
-    btnOverwriteClipboard,
-    btnAppendClipboard,
     clipboardRepeatInput,
     btnEdit,
     btnEmptyMain,
@@ -79,6 +79,7 @@
   // =============================================================================
   let actionsBound = false;
   let selectorInteractionLocked = false;
+  let clipboardApplyPending = false;
   let editorLaunchPending = false;
   let lastPreviewText = '';
   let lastPreviewEmptyText = '';
@@ -94,6 +95,11 @@
   function setControlInteractionLocked(element, locked) {
     if (!element) return;
     element.disabled = locked;
+  }
+
+  function applyClipboardControlState() {
+    const locked = selectorInteractionLocked || clipboardApplyPending;
+    clipboardButtons.forEach((button) => setControlInteractionLocked(button, locked));
   }
 
   function applyEditControlState() {
@@ -276,12 +282,25 @@
 
   // Action wiring helpers
 
+  async function runClipboardAction(handler) {
+    if (clipboardApplyPending) return;
+    clipboardApplyPending = true;
+    applyClipboardControlState();
+    try {
+      await handler();
+    } finally {
+      clipboardApplyPending = false;
+      applyClipboardControlState();
+    }
+  }
+
   function bindRequiredAction(element, actionName, handler) {
     if (!element) return;
     if (typeof handler !== 'function') {
       throw new Error(`[current-text-selector-section] Invalid handler for ${actionName}`);
     }
-    element.addEventListener('click', handler);
+    const onClick = clipboardButtons.includes(element) ? () => runClipboardAction(handler) : handler;
+    element.addEventListener('click', onClick);
   }
 
   function bindRequiredChangeAction(element, actionName, handler) {
@@ -445,6 +464,7 @@
       if (control === btnEdit || control === previewSpoilerToggle) return;
       setControlInteractionLocked(control, selectorInteractionLocked);
     });
+    applyClipboardControlState();
     applyEditControlState();
     applyPreviewSpoilerToggleControlState();
   }

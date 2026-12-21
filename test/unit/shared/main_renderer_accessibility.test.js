@@ -3584,6 +3584,25 @@ test('main renderer accepts clipboard text only from an explicit successful enve
   assert.equal(canonicalHarness.errors.length, 0);
 });
 
+test('clipboard apply respects a processing lock acquired during the read', async () => {
+  const pendingRead = Promise.withResolvers();
+  const notices = [];
+  let locked = false;
+  const harness = await createRendererHarness({
+    electronMethodOverrides: { readClipboard: () => pendingRead.promise },
+    statusUiOverrides: { isProcessingModeActive: () => locked },
+    notifyOverrides: { toast(key) { notices.push(key); } },
+  });
+
+  const action = harness.selectorActions.onOverwriteClipboard();
+  locked = true;
+  pendingRead.resolve({ ok: true, text: 'clipboard text' });
+  await action;
+
+  assert.deepEqual(harness.textApplyCalls, []);
+  assert.deepEqual(notices, ['renderer.text_extraction.alerts.processing_locked']);
+});
+
 test('processing lock rejects menu actions and explains the current cause in one long toast', async () => {
   for (const [cause, key] of [
     ['isProcessingModeActive', 'renderer.text_extraction.alerts.processing_locked'],

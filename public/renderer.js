@@ -2026,7 +2026,8 @@ async function handleTextExtractionAbort() {
 // Current text actions
 // =============================================================================
 async function handleClipboardApply(mode) {
-  if (!guardUserAction(`clipboard-${mode}`)) return;
+  const actionId = `clipboard-${mode}`;
+  if (!guardUserAction(actionId)) return;
   const failureKey = mode === 'overwrite'
     ? 'renderer.main.alerts.overwrite_clipboard_error'
     : 'renderer.main.alerts.append_clipboard_error';
@@ -2038,6 +2039,7 @@ async function handleClipboardApply(mode) {
       noticeKey = 'renderer.main.alerts.clipboard_too_large';
       duration = 'long';
     } else if (read.ok) {
+      if (!guardUserAction(actionId)) return;
       const applyResult = await applyTextViaCanonicalPath({
         mode,
         textToApply: read.text,
