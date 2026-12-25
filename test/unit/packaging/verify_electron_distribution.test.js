@@ -29,11 +29,11 @@ function createInstallation(t) {
   fs.writeFileSync(path.join(dist, 'version'), version);
   fs.writeFileSync(executable, 'Not a runnable binary', { mode: 0o755 });
 
-  function verify(runExecutable) {
+  function verify(runExecutable, platform = process.platform) {
     const filename = path.join(tools, 'verify_electron_distribution.js');
     const requireFixture = createRequire(filename);
     const env = { electron_run_as_node: '1', TOT_VERIFIER_FIXTURE: 'retained' };
-    const host = { env };
+    const host = { env, platform };
     const messages = [];
     const errors = [];
     const run = t.mock.fn(runExecutable);
@@ -105,6 +105,20 @@ test('verifier requires clean termination even when the binary reports the locke
     const result = verify(() => ({ ...outcome, stdout: `v${version}` }));
     assert.equal(result.exitCode, 1);
     assert.match(result.errors[0], /Electron --version failed/);
+    assert.deepEqual(result.messages, []);
+  }
+});
+
+test('verifier gives cold Linux launches more time and still rejects timeouts', (t) => {
+  const { verify } = createInstallation(t);
+  for (const [platform, seconds] of [['linux', 90], ['win32', 10], ['darwin', 10]]) {
+    const result = verify(() => ({
+      error: Object.assign(new Error('spawnSync ETIMEDOUT'), { code: 'ETIMEDOUT' }),
+      stdout: `v${version}`,
+    }), platform);
+    assert.equal(result.run.mock.calls[0].arguments[2].timeout, seconds * 1000);
+    assert.equal(result.exitCode, 1);
+    assert.deepEqual(result.errors, [`Electron distribution verification failed: Electron --version timed out after ${seconds} seconds.`]);
     assert.deepEqual(result.messages, []);
   }
 });

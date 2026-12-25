@@ -181,6 +181,7 @@ Reglas:
 ### Cambiado
 
 - Electron se fija en `45.8.2`. El flujo de CI aprovisiona el binario después de `npm ci` y antes de las pruebas unitarias. El arranque desde código fuente admite la descarga en el primer uso.
+- El entorno de desarrollo y CI de Windows usa Node.js 26.15.1 y npm 12.2.3. La instalación aplica `--strict-allow-scripts` y deniega explícitamente los scripts de `sharp` y `electron-winstaller`.
 - Comunicación de resultados y notificaciones:
   - las guardas de procesamiento, reconteo y cancelación pendiente de Main usan toasts largos; las funciones de menú aún no disponibles usan toasts normales. Los fallos de apertura de enlaces de Main e Info y de la carpeta de presets se comunican sin bloquear la interacción;
   - la carga de snapshots distingue éxito completo y truncamiento mediante un único toast; los fallos genéricos de carga y guardado usan alerta. Los avisos de truncamiento de texto usan duración larga; los rechazos ordinarios de adición usan duración normal;
@@ -415,6 +416,8 @@ Reglas:
 ### Arreglado
 
 - Los botones de sobrescribir y añadir desde el portapapeles quedan temporalmente deshabilitados durante la lectura y aplicación del texto. Una lectura anterior que tarde en completarse ya no puede deshacer una operación posterior de portapapeles.
+- La verificación del binario de Electron en Linux permite hasta 90 segundos para completar la primera ejecución de `--version`.
+- El AppImage de Linux x64 desempaqueta libvips junto al binding de sharp para que la normalización local de imágenes pueda cargar la biblioteca distribuida.
 - Autoría HTML / visibilidad e interacción:
   - CSS respeta `hidden` en las secciones de filtros de Reading Test sin opciones, la cuadrícula de intervalo de páginas de Batch Planning y las acciones de revelación de PDF generado de Heavy PDF, sin perder el layout visible correspondiente;
   - «Obtener más archivos» de Reading Test deja de quedar bloqueado por las operaciones del pool o de la sesión: abrir la carpeta externa no modifica esos estados;

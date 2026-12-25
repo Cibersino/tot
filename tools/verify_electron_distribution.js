@@ -31,12 +31,17 @@ try {
   for (const key of Object.keys(env)) {
     if (key.toUpperCase() === 'ELECTRON_RUN_AS_NODE') delete env[key];
   }
+  // The first Linux launch can take tens of seconds after extraction on WSL.
+  const timeoutMs = process.platform === 'linux' ? 90000 : 10000;
   const reported = spawnSync(executablePath, ['--version'], {
     env,
     encoding: 'utf8',
-    timeout: 10000,
+    timeout: timeoutMs,
     windowsHide: true,
   });
+  if (reported.error?.code === 'ETIMEDOUT') {
+    throw new Error(`Electron --version timed out after ${timeoutMs / 1000} seconds.`);
+  }
   if (reported.error) throw reported.error;
   if (reported.status !== 0) {
     throw new Error(`Electron --version failed (${reported.signal || `exit ${reported.status}`}).`);

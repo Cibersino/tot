@@ -20,6 +20,10 @@
   "author": "Cibersino",
   "license": "MIT",
   "type": "commonjs",
+  "allowScripts": {
+    "sharp": false,
+    "electron-winstaller": false
+  },
   "devDependencies": {
     "depcheck": "^1.4.7",
     "electron": "45.8.2",
@@ -39,7 +43,8 @@
       "**/node_modules/@img/sharp-win32-x64/**/*",
       "**/node_modules/@img/sharp-darwin-x64/**/*",
       "**/node_modules/@img/sharp-darwin-arm64/**/*",
-      "**/node_modules/@img/sharp-linux-x64/**/*"
+      "**/node_modules/@img/sharp-linux-x64/**/*",
+      "**/node_modules/@img/sharp-libvips-linux-x64/**/*"
     ],
     "directories": {
       "output": "build-output",

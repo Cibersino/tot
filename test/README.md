@@ -14,7 +14,7 @@ This repo currently uses the Node built-in test runner for the stable automated 
 
 ## Scripts
 
-In a fresh checkout, run `npm ci` followed by `npm run electron:provision` before the unit or smoke suite. The provisioning command installs the locked Electron binary, runs it directly with `--version`, and checks the result against the lockfile.
+On Windows x64, use Node.js 26.15.1 and npm 12.2.3 and install with `npm ci --strict-allow-scripts` to match CI. On other development hosts, install the locked dependencies with `npm ci`. Run `npm run electron:provision` before the unit or smoke suite. This command runs the installed Electron binary with `--version` and checks the result against the lockfile.
 
 * `npm test` - runs the stable baseline suite
 * `npm run test:unit` - runs the same unit baseline directly
