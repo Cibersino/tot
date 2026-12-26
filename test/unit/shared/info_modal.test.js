@@ -430,7 +430,7 @@ test('InfoModal projects cached About hydration across refresh and reacquires it
   assert.equal(harness.aboutElements.get('#appRuntimeVersions').textContent, 'N/A');
   assert.equal(
     harness.aboutElements.get('#sharpRuntimePackageName').textContent,
-    '@img/sharp-<plataforma>-<arquitectura>@0.34.4'
+    '@img/sharp-<plataforma>-<arquitectura>@0.35.6'
   );
   assert.equal(harness.aboutElements.get('#sharpRuntimeLicenseRow').hidden, true);
   assert.equal(harness.aboutElements.get('#sharpRuntimeNoticeRow').hidden, true);

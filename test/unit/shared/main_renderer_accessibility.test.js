@@ -3202,7 +3202,11 @@ test('main markup reaches primary controls before the fixed brand-link actions',
 
 test('main landmark contains primary controls while dialogs and branding remain outside', () => {
   const markup = fs.readFileSync(path.resolve(__dirname, '../../../public/index.html'), 'utf8');
-  const doc = new DOMParser({ errorHandler: { warning: () => {} } }).parseFromString(markup, 'text/html');
+  const doc = new DOMParser({
+    onError(level, message) {
+      if (level !== 'warning') console.error(message);
+    },
+  }).parseFromString(markup, 'text/html');
   const main = Array.from(doc.getElementsByTagName('main'))
     .find((element) => element.getAttribute('class') === 'app-container');
   const dialogs = Array.from(doc.getElementsByTagName('div'))

@@ -306,7 +306,11 @@ test('reading-test questions focuses the first answer and uses Continue when no 
 
 test('reading-test result exposes measured and summary metrics as descriptions', () => {
   const html = fs.readFileSync(path.resolve(__dirname, '../../../public/reading_test_result.html'), 'utf8');
-  const doc = new DOMParser({ errorHandler: { warning: () => {} } }).parseFromString(html, 'text/html');
+  const doc = new DOMParser({
+    onError(level, message) {
+      if (level !== 'warning') console.error(message);
+    },
+  }).parseFromString(html, 'text/html');
   const label = doc.getElementById('readingTestResultWpmLabel');
   const value = doc.getElementById('readingTestResultWpmValue');
   assert.equal(label.tagName, 'dt');

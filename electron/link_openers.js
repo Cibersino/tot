@@ -46,6 +46,10 @@ const APP_DOC_FILES = Object.freeze({
   'privacy-policy': 'PRIVACY.md',
 });
 const APP_DOC_PUBLIC_FILES = Object.freeze({
+  'third-party-license-index': {
+    relativePath: path.join('public', 'third_party_licenses', 'INDEX.txt'),
+    tempName: 'tot_INDEX.txt',
+  },
   'license-baskervville': {
     relativePath: path.join('public', 'third_party_licenses', 'LICENSE_Baskervville_OFL.txt'),
     tempName: 'tot_LICENSE_Baskervville_OFL.txt',
@@ -58,13 +62,17 @@ const APP_DOC_PUBLIC_FILES = Object.freeze({
     ),
     tempName: 'tot_LICENSE_googleapis_171.4.0.txt',
   },
+  'license-qs': {
+    relativePath: path.join('public', 'third_party_licenses', 'LICENSE_qs_6.17.2.txt'),
+    tempName: 'tot_LICENSE_qs_6.17.2.txt',
+  },
   'license-text-extraction-docx': {
     relativePath: path.join(
       'public',
       'third_party_licenses',
-      'LICENSE_mammoth_1.11.0.txt'
+      'LICENSE_mammoth_1.13.1.txt'
     ),
-    tempName: 'tot_LICENSE_mammoth_1.11.0.txt',
+    tempName: 'tot_LICENSE_mammoth_1.13.1.txt',
   },
   'license-text-extraction-pdf': {
     relativePath: path.join(
@@ -102,9 +110,21 @@ const APP_DOC_PUBLIC_FILES = Object.freeze({
     relativePath: path.join(
       'public',
       'third_party_licenses',
-      'LICENSE_sharp_0.34.4.txt'
+      'LICENSE_sharp_0.35.6.txt'
     ),
-    tempName: 'tot_LICENSE_sharp_0.34.4.txt',
+    tempName: 'tot_LICENSE_sharp_0.35.6.txt',
+  },
+  'license-semver': {
+    relativePath: path.join('public', 'third_party_licenses', 'LICENSE_semver_7.8.6.txt'),
+    tempName: 'tot_LICENSE_semver_7.8.6.txt',
+  },
+  'license-libvips-lgpl': {
+    relativePath: path.join('public', 'third_party_licenses', 'LICENSE_libvips_LGPL-3.0.txt'),
+    tempName: 'tot_LICENSE_libvips_LGPL-3.0.txt',
+  },
+  'license-libvips-gpl': {
+    relativePath: path.join('public', 'third_party_licenses', 'LICENSE_libvips_GPL-3.0.txt'),
+    tempName: 'tot_LICENSE_libvips_GPL-3.0.txt',
   },
   'license-text-extraction-jp2-decoder': {
     relativePath: path.join(
@@ -134,92 +154,30 @@ const APP_DOC_PUBLIC_FILES = Object.freeze({
     relativePath: path.join(
       'public',
       'third_party_licenses',
-      'LICENSE_@xmldom_xmldom_0.8.13.txt'
+      'LICENSE_@xmldom_xmldom.txt'
     ),
-    tempName: 'tot_LICENSE_@xmldom_xmldom_0.8.13.txt',
+    tempName: 'tot_LICENSE_@xmldom_xmldom.txt',
   },
   'license-reading-test-zip-import': {
     relativePath: path.join(
       'public',
       'third_party_licenses',
-      'LICENSE_adm-zip_0.5.16.txt'
+      'LICENSE_adm-zip_0.6.1.txt'
     ),
-    tempName: 'tot_LICENSE_adm-zip_0.5.16.txt',
+    tempName: 'tot_LICENSE_adm-zip_0.6.1.txt',
   },
 });
-const IMAGE_PROCESSING_RUNTIME_DOC_KEYS = new Set([
-  'license-text-extraction-image-processing-runtime',
-  'license-text-extraction-image-processing-win32',
-]);
-const IMAGE_PROCESSING_RUNTIME_NOTICE_DOC_KEYS = new Set([
-  'notice-text-extraction-image-processing-runtime',
-]);
-const IMAGE_PROCESSING_RUNTIME_PUBLIC_FILES = Object.freeze({
-  'win32:x64': {
+const IMAGE_PROCESSING_RUNTIME_TARGETS = new Set(['win32:x64', 'darwin:x64', 'darwin:arm64', 'linux:x64']);
+const IMAGE_PROCESSING_RUNTIME_DOCS = Object.freeze({
+  'license-text-extraction-image-processing-runtime': APP_DOC_PUBLIC_FILES['license-text-extraction-image-processing'],
+  'license-text-extraction-image-processing-win32': APP_DOC_PUBLIC_FILES['license-text-extraction-image-processing'],
+  'notice-text-extraction-image-processing-runtime': {
     relativePath: path.join(
       'public',
       'third_party_licenses',
-      'LICENSE_@img_sharp-win32-x64_0.34.4.txt'
+      'NOTICE_sharp_0.35.6_bundled_components.txt'
     ),
-    tempName: 'tot_LICENSE_@img_sharp-win32-x64_0.34.4.txt',
-  },
-  'darwin:x64': {
-    relativePath: path.join(
-      'public',
-      'third_party_licenses',
-      'LICENSE_@img_sharp-darwin-x64_0.34.4.txt'
-    ),
-    tempName: 'tot_LICENSE_@img_sharp-darwin-x64_0.34.4.txt',
-  },
-  'darwin:arm64': {
-    relativePath: path.join(
-      'public',
-      'third_party_licenses',
-      'LICENSE_@img_sharp-darwin-arm64_0.34.4.txt'
-    ),
-    tempName: 'tot_LICENSE_@img_sharp-darwin-arm64_0.34.4.txt',
-  },
-  'linux:x64': {
-    relativePath: path.join(
-      'public',
-      'third_party_licenses',
-      'LICENSE_@img_sharp-linux-x64_0.34.4.txt'
-    ),
-    tempName: 'tot_LICENSE_@img_sharp-linux-x64_0.34.4.txt',
-  },
-});
-const IMAGE_PROCESSING_RUNTIME_NOTICE_PUBLIC_FILES = Object.freeze({
-  'win32:x64': {
-    relativePath: path.join(
-      'public',
-      'third_party_licenses',
-      'NOTICE_@img_sharp-win32-x64_0.34.4.txt'
-    ),
-    tempName: 'tot_NOTICE_@img_sharp-win32-x64_0.34.4.txt',
-  },
-  'darwin:x64': {
-    relativePath: path.join(
-      'public',
-      'third_party_licenses',
-      'NOTICE_@img_sharp-darwin-x64_0.34.4.txt'
-    ),
-    tempName: 'tot_NOTICE_@img_sharp-darwin-x64_0.34.4.txt',
-  },
-  'darwin:arm64': {
-    relativePath: path.join(
-      'public',
-      'third_party_licenses',
-      'NOTICE_@img_sharp-darwin-arm64_0.34.4.txt'
-    ),
-    tempName: 'tot_NOTICE_@img_sharp-darwin-arm64_0.34.4.txt',
-  },
-  'linux:x64': {
-    relativePath: path.join(
-      'public',
-      'third_party_licenses',
-      'NOTICE_@img_sharp-linux-x64_0.34.4.txt'
-    ),
-    tempName: 'tot_NOTICE_@img_sharp-linux-x64_0.34.4.txt',
+    tempName: 'tot_NOTICE_sharp_0.35.6_bundled_components.txt',
   },
 });
 
@@ -265,29 +223,8 @@ async function openBundledPublicDoc(app, shell, rawKey, relativePath, tempName) 
   return openPathWithLog(shell, rawKey, tempPath);
 }
 
-function getImageProcessingRuntimeKey(platform = process.platform, arch = process.arch) {
-  const normalizedPlatform = typeof platform === 'string' ? platform.trim() : '';
-  const normalizedArch = typeof arch === 'string' ? arch.trim() : '';
-  if (!normalizedPlatform || !normalizedArch) {
-    return '';
-  }
-  return `${normalizedPlatform}:${normalizedArch}`;
-}
-
-function getImageProcessingRuntimePublicDoc(platform = process.platform, arch = process.arch) {
-  const runtimeKey = getImageProcessingRuntimeKey(platform, arch);
-  if (!runtimeKey) {
-    return null;
-  }
-  return IMAGE_PROCESSING_RUNTIME_PUBLIC_FILES[runtimeKey] || null;
-}
-
-function getImageProcessingRuntimeNoticePublicDoc(platform = process.platform, arch = process.arch) {
-  const runtimeKey = getImageProcessingRuntimeKey(platform, arch);
-  if (!runtimeKey) {
-    return null;
-  }
-  return IMAGE_PROCESSING_RUNTIME_NOTICE_PUBLIC_FILES[runtimeKey] || null;
+function isImageProcessingRuntimeTarget() {
+  return IMAGE_PROCESSING_RUNTIME_TARGETS.has(`${process.platform}:${process.arch}`);
 }
 
 async function getAppDocAvailability(app, rawKey) {
@@ -296,22 +233,11 @@ async function getAppDocAvailability(app, rawKey) {
     return { ok: false, available: false, reason: 'blocked' };
   }
 
-  if (IMAGE_PROCESSING_RUNTIME_DOC_KEYS.has(normalizedKey)) {
-    const runtimeDoc = getImageProcessingRuntimePublicDoc(process.platform, process.arch);
-    if (!runtimeDoc) {
+  if (Object.hasOwn(IMAGE_PROCESSING_RUNTIME_DOCS, normalizedKey)) {
+    if (!isImageProcessingRuntimeTarget()) {
       return { ok: true, available: false, reason: 'not_available_on_platform' };
     }
-    const srcPath = path.join(app.getAppPath(), runtimeDoc.relativePath);
-    const available = await fileExists(srcPath);
-    return { ok: true, available, reason: available ? '' : 'not_found' };
-  }
-
-  if (IMAGE_PROCESSING_RUNTIME_NOTICE_DOC_KEYS.has(normalizedKey)) {
-    const runtimeNoticeDoc = getImageProcessingRuntimeNoticePublicDoc(process.platform, process.arch);
-    if (!runtimeNoticeDoc) {
-      return { ok: true, available: false, reason: 'not_available_on_platform' };
-    }
-    const srcPath = path.join(app.getAppPath(), runtimeNoticeDoc.relativePath);
+    const srcPath = path.join(app.getAppPath(), IMAGE_PROCESSING_RUNTIME_DOCS[normalizedKey].relativePath);
     const available = await fileExists(srcPath);
     return { ok: true, available, reason: available ? '' : 'not_found' };
   }
@@ -399,35 +325,19 @@ function registerLinkIpc({ ipcMain, app, shell }) {
         return { ok: false, reason: 'not_found' };
       }
 
-      if (IMAGE_PROCESSING_RUNTIME_DOC_KEYS.has(rawKey)) {
-        const runtimeDoc = getImageProcessingRuntimePublicDoc(process.platform);
-        if (!runtimeDoc) {
+      if (Object.hasOwn(IMAGE_PROCESSING_RUNTIME_DOCS, rawKey)) {
+        if (!isImageProcessingRuntimeTarget()) {
           log.warn('open-app-doc not available on current platform:', rawKey, process.platform);
           return { ok: false, reason: 'not_available_on_platform' };
         }
 
+        const runtimeDoc = IMAGE_PROCESSING_RUNTIME_DOCS[rawKey];
         return openBundledPublicDoc(
           app,
           shell,
           rawKey,
           runtimeDoc.relativePath,
           runtimeDoc.tempName
-        );
-      }
-
-      if (IMAGE_PROCESSING_RUNTIME_NOTICE_DOC_KEYS.has(rawKey)) {
-        const runtimeNoticeDoc = getImageProcessingRuntimeNoticePublicDoc(process.platform);
-        if (!runtimeNoticeDoc) {
-          log.warn('open-app-doc not available on current platform:', rawKey, process.platform);
-          return { ok: false, reason: 'not_available_on_platform' };
-        }
-
-        return openBundledPublicDoc(
-          app,
-          shell,
-          rawKey,
-          runtimeNoticeDoc.relativePath,
-          runtimeNoticeDoc.tempName
         );
       }
 

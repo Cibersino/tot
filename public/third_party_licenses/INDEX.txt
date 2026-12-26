@@ -1,0 +1,67 @@
+toT third-party document index
+
+This index identifies the components and assets covered by the files in this directory. npm names and versions identify the published source packages. The repository lockfile records the archive locations for the installed dependencies. The release legal baseline records the inventory and verification of each final artifact.
+
+Fonts
+
+Baskervville (SIL OFL 1.1)
+  Assets: public/fonts/Baskervville-VariableFont_wght.ttf and public/fonts/Baskervville-Italic-VariableFont_wght.ttf
+  Source: https://github.com/anrt-type/ANRT-Baskervville
+  LICENSE_Baskervville_OFL.txt
+
+Document parsing and import
+
+@xmldom/xmldom@0.9.12 (direct dependency for EPUB) and @xmldom/xmldom@0.8.15 (through Mammoth), MIT
+  LICENSE_@xmldom_xmldom.txt
+
+adm-zip@0.6.1 (EPUB and Reading Test ZIP import), MIT
+  LICENSE_adm-zip_0.6.1.txt
+
+mammoth@1.13.1 (DOCX extraction), BSD-2-Clause
+  LICENSE_mammoth_1.13.1.txt
+
+pdfjs-dist@6.4.299 (PDF text extraction), Apache-2.0
+  LICENSE_pdfjs-dist_6.4.299.txt
+  NOTICE_pdfjs-dist_6.4.299_bundled_resources.txt (CMaps, ICC profiles, standard fonts and WASM, identified by upstream path)
+
+@napi-rs/canvas@1.0.11 (optional native canvas dependency of PDF.js), MIT
+  LICENSE_@napi-rs_canvas_1.0.11.txt
+
+pdf-lib@1.17.1 (PDF materialization), MIT
+  LICENSE_pdf-lib_1.17.1.txt
+
+Google Drive OCR client
+
+googleapis@171.4.0, Apache-2.0
+  LICENSE_googleapis_171.4.0.txt
+
+qs@6.17.2 (through googleapis-common@8.0.1), BSD-3-Clause
+  LICENSE_qs_6.17.2.txt
+
+Sharp image processing
+
+sharp@0.35.6 (JavaScript package), Apache-2.0
+  LICENSE_sharp_0.35.6.txt
+
+semver@7.8.6 (through Sharp), ISC
+  LICENSE_semver_7.8.6.txt
+
+Native Sharp and libvips providers by target
+  Windows x64: @img/sharp-win32-x64@0.35.6 includes libvips (Apache-2.0 AND LGPL-3.0-or-later).
+  Linux x64 (glibc): @img/sharp-linux-x64@0.35.6 (Apache-2.0) and @img/sharp-libvips-linux-x64@1.3.5 (LGPL-3.0-or-later).
+  macOS x64: @img/sharp-darwin-x64@0.35.6 (Apache-2.0) and @img/sharp-libvips-darwin-x64@1.3.5 (LGPL-3.0-or-later).
+  macOS arm64: @img/sharp-darwin-arm64@0.35.6 (Apache-2.0) and @img/sharp-libvips-darwin-arm64@1.3.5 (LGPL-3.0-or-later).
+
+  LICENSE_sharp_0.35.6.txt (shared Apache license for the four bindings and the JavaScript package)
+  NOTICE_sharp_0.35.6_bundled_components.txt (attribution, component terms, versions and upstream source references)
+  LICENSE_libvips_LGPL-3.0.txt and LICENSE_libvips_GPL-3.0.txt (GNU license texts accompanying libvips)
+
+Vendored JP2 OCR runtime
+
+@abasb75/jpeg2000-decoder@2.5.4-f (MIT, source npm package for dist/openjpegjs.js)
+  LICENSE_@abasb75_jpeg2000-decoder_2.5.4-f.txt
+
+OpenJPEG WASM runtime (BSD-2-Clause)
+  Shipped file: electron/text_extraction_platform/vendor/openjpeg_wasm_runtime.bundle.js
+  LICENSE_openjpeg_wasm_runtime.txt
+  PROVENANCE_openjpeg_wasm_runtime_vendor.txt (source package, upstream file, local wrapper and consumer)

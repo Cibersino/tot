@@ -43,6 +43,8 @@
       "**/node_modules/@img/sharp-win32-x64/**/*",
       "**/node_modules/@img/sharp-darwin-x64/**/*",
       "**/node_modules/@img/sharp-darwin-arm64/**/*",
+      "**/node_modules/@img/sharp-libvips-darwin-x64/**/*",
+      "**/node_modules/@img/sharp-libvips-darwin-arm64/**/*",
       "**/node_modules/@img/sharp-linux-x64/**/*",
       "**/node_modules/@img/sharp-libvips-linux-x64/**/*"
     ],
@@ -114,12 +116,12 @@
     }
   },
   "dependencies": {
-    "@xmldom/xmldom": "^0.8.13",
-    "adm-zip": "^0.5.16",
+    "@xmldom/xmldom": "^0.9.12",
+    "adm-zip": "^0.6.1",
     "googleapis": "^171.4.0",
-    "mammoth": "^1.11.0",
+    "mammoth": "^1.13.1",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "6.4.299",
-    "sharp": "^0.34.4"
+    "sharp": "^0.35.6"
   }
 }

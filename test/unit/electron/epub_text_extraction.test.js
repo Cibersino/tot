@@ -153,6 +153,32 @@ test('extractEpubText fails when container.xml is missing', async (t) => {
   );
 });
 
+test('extractEpubText classifies parser failures by the document being read', async (t) => {
+  const validPackage = buildOpf({
+    manifestItems: [{ id: 'chapter', href: 'chapter.xhtml' }],
+    spineIds: ['chapter'],
+  });
+  const invalidDocuments = [
+    {
+      archive: { containerXml: ' ', opfXml: validPackage },
+      code: 'EPUB_INVALID_CONTAINER_XML',
+    },
+    {
+      archive: { opfXml: '<package><manifest></package>' },
+      code: 'EPUB_INVALID_PACKAGE_DOCUMENT',
+    },
+    {
+      archive: { opfXml: validPackage, files: { 'OPS/chapter.xhtml': ' ' } },
+      code: 'EPUB_INVALID_CONTENT_DOCUMENT',
+    },
+  ];
+
+  for (const { archive, code } of invalidDocuments) {
+    const archivePath = createEpubArchive(t, archive);
+    await assert.rejects(() => extractEpubText(archivePath), { code });
+  }
+});
+
 test('extractEpubText fails when a spine target document is missing', async (t) => {
   const archivePath = createEpubArchive(t, {
     opfXml: buildOpf({

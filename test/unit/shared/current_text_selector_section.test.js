@@ -210,7 +210,11 @@ function bindSelectorActions(api, overrides = {}) {
 
 test('selector section heading and preview text keep their structure and update with language', () => {
   const html = fs.readFileSync(path.resolve(__dirname, '../../../public/index.html'), 'utf8');
-  const document = new DOMParser({ errorHandler: { warning: () => {} } }).parseFromString(html, 'text/html');
+  const document = new DOMParser({
+    onError(level, message) {
+      if (level !== 'warning') console.error(message);
+    },
+  }).parseFromString(html, 'text/html');
   const sectionTitle = document.getElementById('selector-section-title');
   const previewTitle = document.getElementById('text-preview-title');
   assert.equal(sectionTitle.tagName, 'h2');

@@ -415,6 +415,7 @@ Reglas:
 
 ### Arreglado
 
+- Remediación de dependencias de producción (`@xmldom/xmldom` 0.9.12, `adm-zip` 0.6.1, `mammoth` 1.13.1, `sharp` 0.35.6, `qs` 6.17.2 mediante Google APIs y `semver` 7.8.6 mediante sharp). EPUB adapta el callback del parser y conserva sus errores por documento. El DMG desempaqueta libvips junto al binding de sharp y «Acerca de» actualiza las licencias y avisos redistribuidos.
 - Los botones de sobrescribir y añadir desde el portapapeles quedan temporalmente deshabilitados durante la lectura y aplicación del texto. Una lectura anterior que tarde en completarse ya no puede deshacer una operación posterior de portapapeles.
 - La verificación del binario de Electron en Linux permite hasta 90 segundos para completar la primera ejecución de `--version`.
 - El AppImage de Linux x64 desempaqueta libvips junto al binding de sharp para que la normalización local de imágenes pueda cargar la biblioteca distribuida.
