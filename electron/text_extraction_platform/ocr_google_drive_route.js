@@ -34,7 +34,8 @@ const {
   isRetryableGoogleProviderRateLimit,
 } = require('./ocr_google_drive_provider_failure_classification');
 const { readGoogleOAuthCredentialsFile } = require('./ocr_google_drive_credentials_file');
-const { readEncryptedTokenFile } = require('./ocr_google_drive_token_storage');
+const { classifyTokenReadFailure, readEncryptedTokenFile } = require('./ocr_google_drive_token_storage');
+const { getTerminationSignal } = require('./ocr_google_drive_operation');
 const { normalizeImageForOcrUpload } = require('./ocr_image_normalization');
 const {
   buildGoogleOAuthClient,
@@ -50,14 +51,6 @@ const { getOcrSourceMimeTypeForExt } = require('./text_extraction_supported_form
 // =============================================================================
 // Constants / config
 // =============================================================================
-
-const INVALID_PERSISTED_TOKEN_CODES = new Set([
-  'empty_file',
-  'invalid_json',
-  'invalid_token_format',
-  'decrypt_failed',
-  'invalid_token_payload',
-]);
 
 const MAX_RATE_LIMIT_ATTEMPTS = 3;
 const BASE_RETRY_DELAY_MS = 300;
@@ -158,15 +151,15 @@ function buildPreflightResultWithError({
 }
 
 function classifyPersistedTokenReadFailure(tokenReadCode) {
-  const normalized = String(tokenReadCode || '').trim();
-  if (normalized === 'missing_file') {
+  const code = classifyTokenReadFailure(tokenReadCode);
+  if (code === 'ocr_activation_required') {
     return {
       code: 'ocr_activation_required',
       summary: 'OCR route failed before upload: activation is required.',
       message: 'OCR activation is required before running extraction.',
     };
   }
-  if (INVALID_PERSISTED_TOKEN_CODES.has(normalized)) {
+  if (code === 'ocr_token_state_invalid') {
     return {
       code: 'ocr_token_state_invalid',
       summary: 'OCR route failed before upload: saved token state is invalid.',
@@ -541,7 +534,7 @@ async function runGoogleDriveOcrRoute({
   }
 
   let credentialsJson = null;
-  let tokenJson = null;
+  let snapshot;
 
   const credentialsRead = readGoogleOAuthCredentialsFile(credentialsPath);
   if (!credentialsRead.ok) {
@@ -557,16 +550,31 @@ async function runGoogleDriveOcrRoute({
         reason: credentialsCode,
         credentialsReadCode: credentialsRead.code || 'invalid_shape',
         errorName: credentialsRead.errorName || '',
-        errorMessage: credentialsRead.errorMessage || '',
       },
     });
   }
   credentialsJson = credentialsRead.parsed;
 
+  const terminationSignal = getTerminationSignal();
+  const preflightAborted = () => terminationSignal.aborted || cancellationSignal?.aborted
+    || (typeof isAborted === 'function' && isAborted());
   try {
-    tokenJson = readEncryptedTokenFile(tokenPath);
+    ensureNotAborted(preflightAborted);
+    snapshot = await readEncryptedTokenFile(tokenPath);
+    ensureNotAborted(preflightAborted);
+    snapshot.assertCurrent();
   } catch (error) {
-    const tokenReadCode = String(error && error.code ? error.code : '');
+    if (preflightAborted()) {
+      return buildResultWithError({
+        state: 'cancelled',
+        summary: 'OCR route cancelled before upload.',
+        provenance,
+        code: 'aborted_by_user',
+        message: 'OCR extraction was cancelled by user.',
+        detailsSafeForLogs: { stage: 'preflight', reason: 'user_abort' },
+      });
+    }
+    const tokenReadCode = error?.code || 'token_read_failed';
     const tokenFailure = classifyPersistedTokenReadFailure(tokenReadCode);
     return buildPreflightResultWithError({
       summary: tokenFailure.summary,
@@ -581,7 +589,7 @@ async function runGoogleDriveOcrRoute({
     });
   }
 
-  const tokenState = describePersistedGoogleToken(tokenJson);
+  const tokenState = describePersistedGoogleToken(snapshot.tokenPayload);
   if (!tokenState.acceptablePersistedTokenShape) {
     return buildPreflightResultWithError({
       summary: 'OCR route failed before upload: saved token state is invalid.',
@@ -596,7 +604,7 @@ async function runGoogleDriveOcrRoute({
 
   let oauthClient = null;
   try {
-    oauthClient = buildGoogleOAuthClient(credentialsJson, tokenJson);
+    oauthClient = buildGoogleOAuthClient(credentialsJson, snapshot.tokenPayload);
   } catch (error) {
     return buildPreflightResultWithError({
       summary: 'OCR route failed before upload: OAuth client initialization failed.',
@@ -609,6 +617,8 @@ async function runGoogleDriveOcrRoute({
       },
     });
   }
+
+  snapshot.requestRotation?.(cancellationSignal);
 
   let drive = null;
   try {

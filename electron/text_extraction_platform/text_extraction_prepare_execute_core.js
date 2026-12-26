@@ -954,7 +954,8 @@ function resolvePrimaryAlertKey(routeKind, result) {
     if (code === 'quota_or_rate_limited') return 'renderer.text_extraction.alerts.ocr.quota_or_rate_limited';
     if (code === PROVIDER_API_DISABLED_CODE
       || code === 'auth_failed'
-      || code === 'ocr_unavailable') {
+      || code === 'ocr_unavailable'
+      || (code === 'platform_runtime_failed' && result?.error?.detailsSafeForLogs?.tokenReadCode)) {
       return 'renderer.text_extraction.alerts.ocr.unavailable';
     }
     return 'renderer.text_extraction.alerts.ocr.runtime_error';

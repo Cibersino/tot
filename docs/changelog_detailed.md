@@ -48,6 +48,8 @@ Reglas:
 
 ### Resumen de cambios
 
+- toT admite una sola instancia por perfil. Una apertura posterior solicita mostrar la ventana existente. Cada perfil independiente puede mantener su propia instancia y sus ventanas auxiliares.
+- Google OCR protege el token local mediante `safeStorage` asíncrono y reemplazo atómico. Cuando el sistema no puede ofrecer la protección requerida, OCR informa que no está disponible y conserva el token guardado.
 - Las notificaciones distinguen los rechazos de acciones, los resultados no confirmados y los fallos de ejecución; varias comunicaciones no decisorias pasan de alertas a toasts. La carga truncada de snapshots produce un único aviso.
 - Los presets solicitan consentimiento antes de sobrescribir otro personalizado; Reading Test y la biblioteca de Task Editor retiran información que no puede confirmarse como vigente.
 - Autoría HTML y accesibilidad: se revisan las estructuras semánticas de la ventana principal, sus modales y las ventanas auxiliares, con landmarks, jerarquías de encabezados, agrupaciones, métricas y relaciones nativas ajustados a su función. Se formalizan los criterios en HTML Authoring Policy v1.0, sin convertir la revisión en una certificación integral de accesibilidad.
@@ -580,6 +582,7 @@ Reglas:
 
 ### Migración
 
+- Google OCR en Linux requiere un almacén de claves compatible. Si el token está protegido por un formato rechazado, configure el almacén seguro y active Google OCR desde Preferencias para guardar una credencial nueva.
 - La distribución macOS arm64 requiere Ventura 13 o posterior. En un checkout nuevo, ejecutar `npm run electron:provision` después de `npm ci` antes de las pruebas o de una comprobación que requiera el binario local.
 - Idioma, presets y formato numérico: el almacenamiento adopta los campos por scope del grafo. No se convierten ni interpretan configuraciones con formas o IDs ajenos al contrato actual; una instalación que los conserve debe volver a seleccionar idioma y reconstruir sus preferencias con la aplicación.
 - Text Editor / preferencias: corte de ownership sin migración ni compatibilidad legacy. El modelo canónico trata `spellcheckEnabled` y `editorFontSizePx` como campos de `config/editor_state.json` desde el inicio; valores heredados de `user_settings.json` no determinan el comportamiento del Editor.
@@ -590,6 +593,9 @@ Reglas:
 
 ### Contratos tocados
 
+- Perfil de Electron: Main carga el estado de `userData` únicamente tras obtener el bloqueo de instancia. Las solicitudes posteriores solo afectan la presentación de una ventana y respetan el arranque y el cierre en curso.
+- `config/ocr_google_drive/token.json` conserva su objeto `{ "enc": "<base64>" }`. En Linux se acepta el formato `v11` del proveedor Freedesktop. La rotación de cifrado del mismo token conserva la identidad de la credencial para las lecturas en curso.
+- Los resultados de preparación, ejecución y activación de Google OCR distinguen `platform_runtime_failed` por almacenamiento indisponible de `ocr_token_state_invalid` por datos locales inválidos. La indisponibilidad no solicita reactivación automática. La desconexión elimina el archivo solo después de confirmar la revocación.
 - `clipboard-read-text` espera la lectura nativa y vuelve a verificar que el solicitante siga siendo la ventana Main activa. Conserva las respuestas IPC existentes y comprueba de nuevo la admisión en el renderer antes de aplicar el texto.
 - Resultados de operaciones:
   - `open-editor`, `text-time-calculator-open`, `flotante-open` y `flotante-close` distinguen los bloqueos, fallos de solicitud y resultados asignados al ciclo nativo. La aceptación de apertura de Calculator no confirma su carga posterior; la aceptación de cierre del flotante no confirma el evento `closed`;

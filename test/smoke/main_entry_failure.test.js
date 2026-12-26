@@ -51,12 +51,24 @@ function runProbe(scenario, userDataDir) {
       clearTimeout(timeout);
       reject(error);
     });
-    child.on('exit', (code, signal) => {
+    child.on('close', (code, signal) => {
       clearTimeout(timeout);
       resolve({ code, signal, stdout, stderr });
     });
   });
 }
+
+test('protected Main entry exits before evaluating Main when profile ownership is denied', async (t) => {
+  const userDataDir = createTestTempDir('main-entry-profile-owned');
+  t.after(() => fs.rmSync(userDataDir, { recursive: true, force: true }));
+
+  const result = await runProbe('profile-already-owned', userDataDir);
+  assert.equal(result.signal, null);
+  assert.equal(result.code, 0, result.stderr);
+  assert.match(result.stderr, /Application profile ownership was not acquired/);
+  assert.doesNotMatch(result.stderr, /forced synchronous Main entry load failure/);
+  assert.doesNotMatch(result.stdout, /TOT_MAIN_ENTRY_FAILURE_NOTICE_ATTEMPT/);
+});
 
 for (const scenario of ['notice-success', 'notice-failure']) {
   test(`protected Main entry exits with an error when the native notice ${scenario}`, async (t) => {

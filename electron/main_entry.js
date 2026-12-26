@@ -1,10 +1,10 @@
 // electron/main_entry.js
 'use strict';
 
-// This entry point deliberately owns only the synchronous evaluation boundary around main.js.
-// Later startup failures remain owned by main.js and retain their managed application-quit lifecycle.
+// Establish profile ownership before evaluating Main and its startup services.
 
 const { app, dialog } = require('electron');
+const path = require('path');
 
 const MAIN_ENTRY_FAILURE_TITLE = 'Problema de la aplicación';
 const MAIN_ENTRY_FAILURE_MESSAGE = 'No se pudo iniciar toT. La aplicación se cerrará.';
@@ -52,7 +52,18 @@ function handleMainLoadFailure(error) {
 }
 
 try {
-  require('./main');
+  if (process.env.TOT_SMOKE_TEST === '1') {
+    const smokeProfile = process.env.TOT_SMOKE_USER_DATA_DIR?.trim();
+    if (!smokeProfile) throw new Error('Smoke startup requires an isolated userData directory.');
+    app.setPath('userData', path.resolve(smokeProfile));
+  }
+
+  if (app.requestSingleInstanceLock()) {
+    require('./main');
+  } else {
+    writeEarlyDiagnostic('Application profile ownership was not acquired.');
+    app.exit(0);
+  }
 } catch (error) {
   handleMainLoadFailure(error);
 }

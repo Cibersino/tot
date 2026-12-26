@@ -25,9 +25,10 @@ function countFunctionCalls(source, functionName) {
   return [...source.matchAll(callPattern)].length;
 }
 
-function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferences, getSelectableLanguages = () => [], onSend = () => undefined, onQuit = () => undefined, processingController = null, extractionController = null, readingTestController = null, development = false, shortcutRegistered = true, windowDriver = null, initialLanguage = 'en', nativeDialogTexts = null, realTermination = false, additionalWindows = [] }) {
+function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferences, getSelectableLanguages = () => [], onSend = () => undefined, onQuit = () => undefined, processingController = null, extractionController = null, readingTestController = null, development = false, shortcutRegistered = true, windowDriver = null, initialLanguage = 'en', nativeDialogTexts = null, realTermination = false, additionalWindows = [], isTerminating = () => false, platform = 'win32' }) {
   const sentEvents = [];
   const listeners = new Map();
+  const appListeners = new Map();
   const handlers = new Map();
   const shortcuts = new Map();
   const warnings = [];
@@ -104,6 +105,11 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
     setMenu() {}
     show() { this.shown = true; }
     hide() { this.hidden = true; }
+    isVisible() { return !this.hidden; }
+    isMinimized() { return !!this.minimized; }
+    restore() { this.minimized = false; }
+    focus() { focusedWindow = this; this.focused = true; }
+    getChildWindows() { return []; }
     setAlwaysOnTop(value) { this.alwaysOnTop = value; }
     close() {
       if (!realTermination) return;
@@ -122,7 +128,7 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
   const app = {
     getAppPath: () => 'test-app-path',
     isPackaged: !development,
-    on: noop,
+    on: (event, handler) => appListeners.set(event, handler),
     quit: onQuit,
     whenReady: () => ({
       then: (callback) => {
@@ -192,7 +198,7 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
     }],
     ['./application_termination', realTermination
       ? require('../../../electron/application_termination')
-      : { createController: () => ({ handleEvent: noop, isHandedOff: () => false }) }],
+      : { createController: () => ({ handleEvent: noop, isHandedOff: () => false, isTerminating }) }],
     ['./application_termination_renderer_bridge', realTermination
       ? require('../../../electron/application_termination_renderer_bridge')
       : { createBridge: () => ({ send: noop }) }],
@@ -280,7 +286,7 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
     __filename: path.resolve(__dirname, '../../../electron/main.js'),
     clearInterval,
     console,
-    process: { env: {}, platform: 'win32' },
+    process: { env: {}, platform },
     require: (request) => {
       assert.ok(modules.has(request), `Unexpected main.js dependency: ${request}`);
       return modules.get(request);
@@ -295,6 +301,7 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
     decorateSettings: publicationOptions.decorateSettings,
     sentEvents,
     listeners,
+    appListeners,
     handlers,
     shortcuts,
     warnings,
@@ -1341,9 +1348,22 @@ test('configured settings publication dynamically contains spellcheck availabili
   }
 });
 
-test('Main Window lifecycle has no activation-based replacement generation', () => {
-  assert.doesNotMatch(mainSource, /app\.on\('activate'/);
-  assert.match(mainSource, /mainWin\.on\('closed',[\s\S]*?app\.quit\(\)/);
+test('instance activation restores the existing Main Window and respects termination', () => {
+  for (const [platform, event] of [['win32', 'second-instance'], ['darwin', 'activate']]) {
+    let terminating = true;
+    const harness = createMainDecoratorHarness({ platform, isTerminating: () => terminating });
+    const currentWindow = harness.getMainWindow();
+    harness.setFocusedWindow(platform === 'win32' ? currentWindow : null);
+    currentWindow.minimized = true;
+    harness.appListeners.get(event)();
+    assert.equal(currentWindow.minimized, true);
+
+    terminating = false;
+    harness.appListeners.get(event)();
+    assert.equal(harness.getMainWindow(), currentWindow);
+    assert.equal(currentWindow.minimized, false);
+    assert.equal(currentWindow.focused, true);
+  }
 });
 
 test('first-run Language Window startup disclosures explicitly use the default presentation language', () => {

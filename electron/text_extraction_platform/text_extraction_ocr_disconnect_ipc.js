@@ -39,10 +39,6 @@ function safeErrorName(error) {
   return String(error && error.name ? error.name : 'Error');
 }
 
-function safeErrorMessage(error) {
-  return String(error && error.message ? error.message : error || '');
-}
-
 function resolveDialogText(dialogTexts, key) {
   return menuBuilder.resolveDialogText(dialogTexts, key, {
     log,
@@ -128,6 +124,19 @@ async function confirmDisconnect(mainWin) {
   return !!(result && result.response === 0);
 }
 
+function buildCancellation(stage, request) {
+  return {
+    ok: false,
+    cancelled: true,
+    detailsSafeForLogs: {
+      stage,
+      cancelled: true,
+      source: request.source,
+      requestReason: request.reason,
+    },
+  };
+}
+
 async function revokeStoredToken({ tokenJson }) {
   const selected = selectPreferredRevocationToken(tokenJson);
   if (!selected.token) {
@@ -178,6 +187,8 @@ function registerIpc(ipcMain, { getWindows, resolvePaths } = {}) {
         });
       }
 
+      const terminationSignal = ocrOperation.getTerminationSignal();
+      if (terminationSignal.aborted) return buildCancellation('admission', request);
       releaseOperation = ocrOperation.begin();
       if (!releaseOperation) {
         log.warn('Google OCR disconnect ignored because another operation is in progress.');
@@ -202,10 +213,12 @@ function registerIpc(ipcMain, { getWindows, resolvePaths } = {}) {
         });
       }
 
-      let tokenJson = null;
+      let snapshot;
       try {
-        tokenJson = readEncryptedTokenFile(tokenPath);
+        snapshot = await readEncryptedTokenFile(tokenPath);
+        snapshot.assertCurrent();
       } catch (error) {
+        if (terminationSignal.aborted) return buildCancellation('token_read', request);
         const tokenReadCode = String(error && error.code ? error.code : '');
         if (tokenReadCode === 'missing_file') {
           log.info('text extraction OCR disconnect requested but no local token exists:', {
@@ -242,35 +255,29 @@ function registerIpc(ipcMain, { getWindows, resolvePaths } = {}) {
         });
       }
 
+      if (terminationSignal.aborted || mainWin.isDestroyed()) {
+        return buildCancellation('token_read', request);
+      }
       const confirmed = await confirmDisconnect(mainWin);
+      if (terminationSignal.aborted) return buildCancellation('confirm_disconnect', request);
       if (!confirmed) {
         log.info('text extraction OCR disconnect cancelled by user:', {
           source: request.source,
           reason: request.reason,
         });
-        return {
-          ok: false,
-          cancelled: true,
-          detailsSafeForLogs: {
-            stage: 'confirm_disconnect',
-            cancelled: true,
-            source: request.source,
-            requestReason: request.reason,
-          },
-        };
+        return buildCancellation('confirm_disconnect', request);
       }
 
       let revocation = null;
       try {
         revocation = await revokeStoredToken({
-          tokenJson,
+          tokenJson: snapshot.tokenPayload,
         });
       } catch (error) {
         log.warn('text extraction OCR disconnect blocked: token revocation failed.', {
           source: request.source,
           reason: request.reason,
           errorName: safeErrorName(error),
-          errorMessage: safeErrorMessage(error),
         });
         return buildFailure({
           alertKey: 'renderer.text_extraction.alerts.ocr.disconnect_revocation_unconfirmed',
@@ -278,7 +285,6 @@ function registerIpc(ipcMain, { getWindows, resolvePaths } = {}) {
             stage: 'token_revoke',
             reason: 'revoke_failed',
             errorName: safeErrorName(error),
-            errorMessage: safeErrorMessage(error),
             source: request.source,
             requestReason: request.reason,
           },
@@ -296,7 +302,6 @@ function registerIpc(ipcMain, { getWindows, resolvePaths } = {}) {
           reason: request.reason,
           revokedTokenKind,
           errorName: safeErrorName(error),
-          errorMessage: safeErrorMessage(error),
         });
         return buildFailure({
           alertKey: 'renderer.text_extraction.alerts.ocr.disconnect_local_cleanup_failed',
@@ -305,7 +310,6 @@ function registerIpc(ipcMain, { getWindows, resolvePaths } = {}) {
             reason: 'delete_failed',
             revokedTokenKind,
             errorName: safeErrorName(error),
-            errorMessage: safeErrorMessage(error),
             source: request.source,
             requestReason: request.reason,
           },
@@ -329,7 +333,6 @@ function registerIpc(ipcMain, { getWindows, resolvePaths } = {}) {
         detailsSafeForLogs: {
           stage: 'ipc_handler_failure',
           errorName: safeErrorName(error),
-          errorMessage: safeErrorMessage(error),
           source: request.source,
           requestReason: request.reason,
         },

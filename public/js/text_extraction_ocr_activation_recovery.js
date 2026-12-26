@@ -120,6 +120,9 @@
     if (code === 'ocr_activation_cancelled') {
       return 'renderer.text_extraction.alerts.ocr.activation_cancelled';
     }
+    if (safeResult.providerResult?.alertKey === 'renderer.text_extraction.alerts.ocr.unavailable') {
+      return 'renderer.text_extraction.alerts.ocr.unavailable';
+    }
     return 'renderer.text_extraction.alerts.ocr.activation_failed';
   }
 

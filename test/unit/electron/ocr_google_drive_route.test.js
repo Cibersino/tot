@@ -9,6 +9,7 @@ const http = require('http');
 const { google } = require('googleapis');
 const path = require('path');
 const { createTestTempDir } = require('../../helpers/test_temp_paths');
+const { classifyTokenReadFailure } = require('../../../electron/text_extraction_platform/ocr_google_drive_token_storage');
 
 const MODULE_PATH = path.resolve(
   __dirname,
@@ -20,6 +21,7 @@ function loadRouteModuleWithMocks({
   normalizeImageForOcrUpload = null,
   driveFilesOverrides = null,
   oauthClient = null,
+  readEncryptedTokenFile = async () => ({ tokenPayload: { access_token: 'token' }, assertCurrent() {} }),
 } = {}) {
   const logModulePath = path.resolve(__dirname, '../../../electron/log.js');
   const googleApisModulePath = require.resolve('googleapis');
@@ -125,9 +127,8 @@ function loadRouteModuleWithMocks({
     filename: tokenStorageModulePath,
     loaded: true,
     exports: {
-      readEncryptedTokenFile() {
-        return { access_token: 'token' };
-      },
+      readEncryptedTokenFile,
+      classifyTokenReadFailure,
     },
   };
   require.cache[oauthClientModulePath] = {
@@ -203,6 +204,34 @@ function loadRouteModuleWithMocks({
     restore,
   };
 }
+
+test('cancellation and storage unavailability during token preflight prevent OCR upload', async (t) => {
+  const dir = createTestTempDir('ocr-storage-preflight');
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const filePath = path.join(dir, 'source.png');
+  fs.writeFileSync(filePath, 'image');
+
+  for (const cancel of [true, false]) {
+    const controller = new AbortController();
+    const tokenRead = Promise.withResolvers();
+    let uploads = 0;
+    const { loadedModule, restore } = loadRouteModuleWithMocks({
+      readEncryptedTokenFile: () => tokenRead.promise,
+      driveFilesOverrides: { async create() { uploads += 1; } },
+    });
+    try {
+      const pending = loadedModule.runGoogleDriveOcrRoute({ filePath, cancellationSignal: controller.signal });
+      if (cancel) controller.abort();
+      tokenRead.reject(Object.assign(new Error('native storage failure'), { code: 'decryption_unavailable' }));
+      const result = await pending;
+      assert.equal(result.error.code, cancel ? 'aborted_by_user' : 'platform_runtime_failed');
+      assert.equal(result.error.detailsSafeForLogs.stage, 'preflight');
+      assert.equal(uploads, 0);
+    } finally {
+      restore();
+    }
+  }
+});
 
 test('cancellation interrupts OAuth refresh during export and leaves deletion usable', async (t) => {
   const tempDir = createTestTempDir('ocr-cancel-refresh');

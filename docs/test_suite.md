@@ -133,6 +133,7 @@ Current automated coverage maps back to this manual suite roughly as follows:
   * supports parts of `REG-PERSIST` by asserting startup tolerates the current persisted-settings schema
 * `test/smoke/main_entry_failure.test.js`
   * checks the protected Main entry response to injected synchronous load failures, including termination when the notice succeeds or fails
+  * checks that a launch denied profile ownership exits before evaluating Main
   * supports the startup failure boundary relevant to `SM-01`
 * `test/smoke/main_startup_failure.test.js`
   * exercises Main startup admission, managed termination, first-run fallback persistence/continuation, and renderer-startup event authorization through an Electron-process probe with simulated windows, dialogs, and renderer IPC
@@ -250,9 +251,8 @@ Current automated coverage maps back to this manual suite roughly as follows:
   * supports parts of `REG-IMPORT-08A`
 * `electron/text_extraction_platform/text_extraction_prepared_store.js`
   * supports parts of `REG-IMPORT/EXTRACT`
-* `electron/text_extraction_platform/ocr_google_drive_activation_state.js`
-  * supports parts of `SM-10`
-  * supports parts of `REG-OCR`
+* `test/unit/electron/ocr_google_drive_token_storage.test.js`
+  * uses synthetic credentials and scratch files to check async storage, provider policy, atomic replacement, rotation, cancellation, and setup failure classification
 * `electron/text_extraction_platform/ocr_google_drive_provider_failure.js`
   * supports parts of `REG-OCR`
 * `electron/text_extraction_platform/ocr_google_drive_provider_failure_classification.js`
@@ -1115,7 +1115,7 @@ Record each test as Pass/Fail. If Fail, file an issue and reference it in the ru
 
 #### REG-OCR-03 Token-invalid recovery path
 **Goal:** invalid saved OCR sign-in state produces recovery instead of a dead-end generic error.
-1. (Advanced) Corrupt or invalidate the saved OCR token state.
+1. In a disposable profile, make the saved token envelope syntactically invalid.
 2. Start an OCR-required text extraction run.
 
 **Expected:**
@@ -1134,6 +1134,17 @@ Record each test as Pass/Fail. If Fail, file an issue and reference it in the ru
 - The limit is enforced against the effective upload file, not only the original source file.
 - The existing `50 MB` oversized-input behavior remains reserved for PDFs and other non-image OCR inputs.
 - In batch, no dedicated alert or modal appears; the failure is reported through the existing final-report row for that file.
+
+#### REG-OCR-03B Unavailable secure token storage
+**Goal:** storage trouble leaves the saved connection state intact and keeps native extraction usable.
+1. In a disposable profile with a synthetic keyring-backed token, launch with the relevant keyring unavailable. On Linux, also exercise a keyring-free session that produces the weak `v10` format.
+2. Request an OCR-required extraction and check batch OCR availability. Observe the corresponding native route for a document with selectable text.
+3. Compare the token file with the original and retry after restoring the keyring and restarting the app.
+
+**Expected:**
+- OCR reports unavailability. It does not automatically ask the user to reconnect or alter the stored token.
+- Linux refuses weak or unverified ciphertext. Native extraction remains available where supported.
+- Once the matching OS key is available, local OCR validation can read the original token again.
 
 #### REG-OCR-04 Disconnect from Preferences
 **Goal:** the Preferences menu disconnect action revokes the saved sign-in state and reports the result clearly.
@@ -1966,6 +1977,16 @@ nonconforming persisted data without migration or repair.
 - Main close and explicit Quit use the same orderly termination path; Task refusal prevents termination, while approval closes dependent windows and exits the process.
 - Auxiliary close, minimize, and native Hide do not terminate the application. A Reading Test window may still perform its normal feature-specific cancellation.
 - Record platform and actual native behavior; automated simulations do not verify window-manager routing or remote cleanup.
+
+#### REG-LIFECYCLE-02 One active instance per profile
+**Goal:** a repeated launch preserves the active session and never starts a second Main for the same profile.
+1. Start toT in a disposable profile, minimize Main, and launch toT again with that profile. On Windows repeat with source and portable launches sharing the same effective profile.
+2. Repeat during first-run language selection and while the existing Main Window is handling a quit attempt. Confirm the second process cannot restart startup or change the quit decision.
+3. Quit the original process and reopen that profile. Launch another explicitly isolated profile in parallel.
+
+**Expected:**
+- The first process owns the profile until it exits. The second launch requests presentation of the existing window, subject to operating-system focus rules, and creates no second Main Window.
+- The same process can still open its ordinary auxiliary windows. Distinct profiles have independent ownership.
 
 ---
 

@@ -14,6 +14,9 @@ const originalLoad = Module._load;
 if (userDataDir) {
   actualElectron.app.setPath('userData', path.resolve(userDataDir));
 }
+if (scenario === 'profile-already-owned') {
+  actualElectron.app.requestSingleInstanceLock = () => false;
+}
 actualElectron.app.setAppPath(path.resolve(__dirname, '../..'));
 
 function emitMarker(name, detail = '') {

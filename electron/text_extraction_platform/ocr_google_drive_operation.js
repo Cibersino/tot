@@ -4,6 +4,7 @@
 'use strict';
 
 let active = false;
+let termination = new AbortController();
 
 function begin() {
   if (active) return null;
@@ -11,4 +12,22 @@ function begin() {
   return () => { active = false; };
 }
 
-module.exports = { begin };
+function getTerminationSignal() {
+  return termination.signal;
+}
+
+function admitTermination() {
+  termination.abort();
+}
+
+function releaseTermination() {
+  if (termination.signal.aborted) termination = new AbortController();
+}
+
+module.exports = {
+  begin,
+  isActive: () => active,
+  getTerminationSignal,
+  admitTermination,
+  releaseTermination,
+};
