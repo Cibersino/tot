@@ -180,6 +180,11 @@ Reglas:
 
 ### Cambiado
 
+- Toolchain de desarrollo: electron-builder pasa a 26.18.1 y el lockfile resuelve `cross-spawn` 7.1.2 y `tar` 7.5.24 dentro de los rangos de sus consumidores. Electron 45.8.2, Node.js 26.15.1, npm 12.2.3 y las denegaciones de scripts de instalación se mantienen.
+- Lint: ESLint 10.17.0 adopta `eslint.config.cjs` con el mismo alcance JavaScript, globals y reglas vigentes. `npm run lint` conserva las 21 advertencias preexistentes del bundle OpenJPEG.
+- Packaging Windows: el ZIP usa el `tar.exe` del sistema con encabezados UTF-8 y reemplaza el archivo al finalizar el reempaquetado. Conserva el layout `toT-<version>/toT-app/`, `INSTALL.txt` y la distribución sin firma.
+- Packaging Linux: el AppImage usa `toT` como nombre del ejecutable interno y conserva el nombre de distribución del artefacto.
+
 - Electron se fija en `45.8.2`. El flujo de CI aprovisiona el binario después de `npm ci` y antes de las pruebas unitarias. El arranque desde código fuente admite la descarga en el primer uso.
 - El entorno de desarrollo y CI de Windows usa Node.js 26.15.1 y npm 12.2.3. La instalación aplica `--strict-allow-scripts` y deniega explícitamente los scripts de `sharp` y `electron-winstaller`.
 - Comunicación de resultados y notificaciones:
@@ -415,6 +420,8 @@ Reglas:
 
 ### Arreglado
 
+- Seguridad de build: se resuelven los hallazgos críticos de `cross-spawn` y `tar`. El audit completo registra 11 hallazgos de desarrollo, cinco altos y seis moderados. `npm audit --omit=dev` registra cero hallazgos en Windows y WSL.
+- AppImage: el launcher actualizado evita componentes vacíos en la ruta de búsqueda de bibliotecas al arrancar sin `LD_LIBRARY_PATH` o al heredar un directorio absoluto.
 - Remediación de dependencias de producción (`@xmldom/xmldom` 0.9.12, `adm-zip` 0.6.1, `mammoth` 1.13.1, `sharp` 0.35.6, `qs` 6.17.2 mediante Google APIs y `semver` 7.8.6 mediante sharp). EPUB adapta el callback del parser y conserva sus errores por documento. El DMG desempaqueta libvips junto al binding de sharp y «Acerca de» actualiza las licencias y avisos redistribuidos.
 - Los botones de sobrescribir y añadir desde el portapapeles quedan temporalmente deshabilitados durante la lectura y aplicación del texto. Una lectura anterior que tarde en completarse ya no puede deshacer una operación posterior de portapapeles.
 - La verificación del binario de Electron en Linux permite hasta 90 segundos para completar la primera ejecución de `--version`.
@@ -556,6 +563,7 @@ Reglas:
 
 ### Removido
 
+- Se retiran Depcheck, Madge y Knip del grafo de desarrollo, al carecer de consumidores en los flujos de diagnóstico y mantenimiento revisados.
 - Lecturas y fallbacks obsoletos de Settings: se elimina `saveSettings()` como escritor genérico, la variante sin candidato de `saveSettingsStrict()`, las recargas runtime en los getters de Settings y Snapshot Tags y la recreación lateral de `user_settings.json` desde `text_state.js`. También desaparecen los objetos de preferencias fabricados para continuar ante el fallo del agregado requerido.
 - Se retira el aviso diferido `renderer.main.alerts.settings_payload_unavailable` asociado a esa continuación ficticia. La nueva advertencia `spellcheck-availability-failed` tiene una causa y un tratamiento independientes.
 - Arranque global: se eliminan `settleInitialCurrentTextProcessingForStartupFailure()`, su invocación en la disposición terminal y los caminos selectivos de captura sustituidos por la frontera común de preparación; no se incorpora otro protocolo de settlement o supervisión.
@@ -745,6 +753,12 @@ Reglas:
   - `window.taskEditorAPI.getColumnWidths()` / `saveColumnWidths(widths)` se sustituyen por `getColumnLayout()` / `saveColumnLayout(record)` sobre los canales existentes `task-columns-load` y `task-columns-save`;
   - `getColumnLayout()` devuelve `{ ok: true, record: { widths } }` o `{ ok: false, code: 'UNAUTHORIZED' | 'READ_FAILED' }`; `saveColumnLayout(record)` devuelve exactamente `{ ok: true }` o `{ ok: false, code: 'UNAUTHORIZED' | 'INVALID_SCHEMA' | 'WRITE_FAILED' }`;
   - `config/task_editor_state.json` contiene `{ maximized, reduced, columnWidths }`; `columnWidths` conserva los seis enteros seguros de `comentario`, `tiempo`, `percent`, `falta`, `enlace` y `acciones` dentro de sus mínimos y del máximo de `100000`. `texto` y el ancho del wrapper son estado derivado de runtime y no se persisten.
+
+### Issues conocidos
+
+- `tar` 7.5.24 conserva hallazgos de severidad alta en el grafo de empaquetado. Se acepta provisionalmente esta línea hasta que la cadena de dependencias admita `tar` 8. Se mantiene la revisión de seguridad de release.
+- Linux: `Sharp` 0.35.6 advierte de una posible incompatibilidad entre Electron y GLib ([Electron #46323](https://github.com/electron/electron/issues/46323)). Las pruebas automatizadas y manuales de extracción de texto y procesamiento de imágenes en WSL fueron satisfactorias. No se han constatado fallos funcionales atribuibles al conflicto. Queda pendiente la validación en Linux nativo.
+- Linux: el selector nativo de archivos de Electron 45.8.2 cancela la selección al hacer doble clic sobre un archivo o presionar Enter. El comportamiento se reprodujo en WSL tanto en toT como en una ejecución aislada de Electron y coincide con el defecto documentado en [Chromium #562509446](https://issues.chromium.org/issues/562509446). Como solución temporal, seleccionar el archivo y pulsar el botón Abrir.
 
 ### Notas
 
