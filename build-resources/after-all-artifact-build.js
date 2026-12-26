@@ -1,23 +1,20 @@
 "use strict";
 
 const fs = require("node:fs/promises");
-const os = require("node:os");
 const path = require("node:path");
 const { execFile } = require("node:child_process");
 const { promisify } = require("node:util");
-
-const { getPath7za, unlinkIfExists } = require("builder-util");
 
 const execFileAsync = promisify(execFile);
 const WINDOWS_APP_DIR_NAME = "toT-app";
 const INSTALL_DOC_FILE_NAME = "INSTALL.txt";
 
-async function run7za(args, cwd) {
-  const sevenZipPath = await getPath7za();
-  await execFileAsync(sevenZipPath, args, {
-    cwd,
-    windowsHide: true,
-  });
+function getWindowsTarPath() {
+  const windowsRoot = process.env.SystemRoot;
+  if (process.platform !== "win32" || !windowsRoot || !path.isAbsolute(windowsRoot)) {
+    throw new Error("[after-all-artifact-build] Wrapping the Windows ZIP requires the Windows system tar.exe.");
+  }
+  return path.join(windowsRoot, "System32", "tar.exe");
 }
 
 async function listDirectoryEntries(dirPath) {
@@ -70,7 +67,9 @@ async function hasDesiredWindowsZipLayout(sourceRoot) {
 }
 
 async function repackZipWithRootFolder(artifactPath, rootFolderName) {
-  const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "tot-artifact-root-"));
+  const tarPath = getWindowsTarPath();
+  const zipPath = path.resolve(artifactPath);
+  const tempRoot = await fs.mkdtemp(path.join(path.dirname(zipPath), ".tot-artifact-root-"));
   const extractDir = path.join(tempRoot, "extract");
   const stageDir = path.join(tempRoot, "stage");
   const wrappedDir = path.join(stageDir, rootFolderName);
@@ -85,7 +84,7 @@ async function repackZipWithRootFolder(artifactPath, rootFolderName) {
       throw new Error(`[after-all-artifact-build] Missing packaging install note: ${installDocSourcePath}`);
     }
 
-    await run7za(["x", "-bd", "-y", `-o${extractDir}`, artifactPath], tempRoot);
+    await execFileAsync(tarPath, ["-xf", zipPath, "-C", extractDir], { windowsHide: true });
 
     const topLevelEntries = await listDirectoryEntries(extractDir);
     const hasSingleRootFolder = (
@@ -116,11 +115,9 @@ async function repackZipWithRootFolder(artifactPath, rootFolderName) {
       );
     }
 
-    await unlinkIfExists(artifactPath);
-    await run7za(
-      ["a", "-bd", "-mx=7", "-mm=Deflate", "-mcu", artifactPath, rootFolderName],
-      stageDir
-    );
+    const repackedZip = path.join(tempRoot, "repacked.zip");
+    await execFileAsync(tarPath, ["--format=zip", "--options", "zip:hdrcharset=UTF-8", "-cf", repackedZip, "-C", stageDir, "--", rootFolderName], { windowsHide: true });
+    await fs.rename(repackedZip, zipPath);
   } finally {
     await removeDirectory(tempRoot);
   }

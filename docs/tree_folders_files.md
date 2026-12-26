@@ -277,7 +277,7 @@ tot/
 │ └── generate_renderer_icons.js   # {genera el registro runtime de SVGs funcionales del renderer}
 ├── website/                       # {sitio web de la app}
 ├── .editorconfig
-├── .eslintrc.cjs
+├── eslint.config.cjs
 ├── .gitattributes
 ├── .gitignore
 ├── CHANGELOG.md
