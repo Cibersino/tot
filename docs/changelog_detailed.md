@@ -53,7 +53,7 @@ Reglas:
 ### Fecha release y último commit
 
 - Fecha: `2026-12-27`
-- Último commit: `<TBD>`
+- Último commit: `bfb0cd51b2be0a2a4937728c2e7808fb1a504707`
 
 ### Resumen de cambios
 
