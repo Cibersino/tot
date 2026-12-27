@@ -107,6 +107,15 @@ function classifyCommonGoogleProviderFailure(parsedFailure = {}) {
     };
   }
 
+  // These authenticated Drive callers only use an OAuth grant to refresh a token.
+  if (statusCode === 400 && parsedFailure.oauthErrorCode === 'invalid_grant') {
+    return {
+      code: 'auth_failed',
+      matchedBy: 'oauth_invalid_grant',
+      reasonCode: parsedFailure.oauthErrorCode,
+    };
+  }
+
   if (statusCode === 401) {
     return {
       code: 'auth_failed',

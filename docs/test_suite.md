@@ -257,6 +257,9 @@ Current automated coverage maps back to this manual suite roughly as follows:
   * supports parts of `REG-OCR`
 * `electron/text_extraction_platform/ocr_google_drive_provider_failure_classification.js`
   * supports parts of `REG-OCR`
+* `test/unit/electron/ocr_google_drive_provider_failure_classification.test.js` and `test/unit/shared/text_extraction_ocr_refresh_recovery.test.js`
+  * exercise the string-valued OAuth `invalid_grant` response, distinguish it from other HTTP 400 failures, and verify authentication classification and recovery disclosure in individual and mixed batch extraction through a controlled transport; the saved synthetic token remains unchanged when disclosure is declined
+  * support `REG-OCR-04A`; they do not revoke a live Google authorization or verify a successful live sign-in
 * `electron/text_extraction_platform/ocr_google_drive_route.js`
   * supports parts of `SM-10`
   * supports parts of `REG-IMPORT-07`
@@ -379,6 +382,23 @@ Config is stored under Electron `app.getPath('userData')/config` and includes:
 3. Launch the app.
 
 Expected: language selection path should be reachable on first run (see FR-01).
+
+### 2.3 How to launch independent profiles (Windows, dev mode)
+
+To test a clean first run without changing existing user state, or to run independent instances concurrently:
+
+1. Keep the normal instance open if the test requires it.
+2. Open a separate PowerShell terminal at the repository root and launch toT with an explicit user-data directory:
+
+   ```powershell
+   npm start -- "--user-data-dir=$env:TEMP\toT-ocr-test"
+   ```
+
+3. Verify that a separate instance opens. With a previously unused directory, it should show first-run language selection.
+
+Use a different, unused directory for each additional clean profile. Reuse the same directory on subsequent launches when testing persistence. Launches using the same effective profile are subject to the single-instance lock.
+
+This procedure keeps the normal profile untouched by local test-state changes. Close the test instance before removing its disposable directory; do not remove the normal profile. Local profile isolation does not isolate remote Google OAuth authorizations (see [REG-OCR](#reg-ocr--activation-disconnect-and-ocr-specific-outcomes)).
 
 ---
 
@@ -1170,14 +1190,16 @@ Separate local profiles isolate saved token files. They can still share a Google
 - Confirm disconnect removes the saved OCR sign-in state and shows success feedback.
 - A later OCR run requires activation again.
 
-#### REG-OCR-04A Remote revocation with an intact local token (pending)
+#### REG-OCR-04A Remote revocation with an intact local token
 
-Run this case after the separate `invalid_grant` classification correction is implemented. Use a dedicated test authorization because disconnect revokes it for both instances.
+Automated tests exercise Google's HTTP 400 response with a string-valued `error: "invalid_grant"` through a controlled OAuth transport. They cover authentication classification and the disclosure in both extraction flows. Use a dedicated test authorization because disconnect affects both instances.
 
-1. Activate Google OCR in two disposable profiles with the same Google account and OAuth project. Verify an OCR extraction in each. Record a checksum of the saved token in the first profile without recording its contents.
+1. Launch two disposable profiles (on Windows, see [2.3](#23-how-to-launch-independent-profiles-windows-dev-mode)). Activate Google OCR in both with the same Google account and OAuth project. Verify an OCR extraction in each. Record a checksum of the saved token in the first profile without recording its contents.
 2. Confirm **Disconnect Google OCR** in the second instance. Keep the first profile and its saved token intact. Verify that its token file still matches the recorded checksum.
-3. In the first instance, start an OCR-only extraction and repeat with a mixed native/OCR batch. Allow for revocation propagation and, if an existing access token still works, wait for the app to need a refresh. Record the failure classification before accepting any sign-in prompt.
-4. Verify that the rejected refresh is treated as an authentication failure and offers the existing OCR disclosure. Cancel in the batch and verify that the same plan remains open and the saved token is unchanged. Accept recovery on a subsequent attempt and verify that OCR extraction resumes after successful sign-in.
+3. In the first instance, start an OCR-only individual extraction. Allow for revocation propagation and, if an existing access token still works, wait for the app to need a refresh. Verify that recovery is offered and record the `invalid_grant` rejection and resulting `auth_failed` classification. Cancel the disclosure without signing in, then repeat with a mixed native/OCR batch.
+4. Verify that the batch offers the existing OCR disclosure from Continue. Cancel and verify that the same plan remains open and the saved token is unchanged. Select Continue again, accept recovery and verify that both inputs are processed successfully after sign-in.
+
+**Recorded live validation (2026-12-26, Windows dev mode):** The maintainer reported that two instances with independent profiles (the normal profile and an additional test profile) both performed OCR before disconnecting the second. The first instance then offered activation for an individual image and a mixed image/text-file batch. Cancelling and retrying preserved the plan; reauthentication and processing both files succeeded. The functional recovery passed. Token checksums and direct inspection of the provider error and classification in logs were not performed in this live run; the controlled-transport tests cover those classification and token-preservation assertions with synthetic data.
 
 #### REG-OCR-05 Disconnect when not connected
 **Goal:** disconnect behaves safely when there is no saved OCR token.

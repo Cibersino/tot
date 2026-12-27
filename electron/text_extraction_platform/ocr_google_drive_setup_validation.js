@@ -118,6 +118,13 @@ function classifyApiFailure(parsedFailure) {
   }
 
   if (classification.code === 'auth_failed') {
+    if (classification.matchedBy === 'oauth_invalid_grant') {
+      return {
+        code: 'auth_failed',
+        issueSubtype: 'refresh_token_rejected',
+        reasonCode: classification.reasonCode,
+      };
+    }
     return {
       code: 'auth_failed',
       issueSubtype: classification.matchedBy === 'http_401'
@@ -193,6 +200,7 @@ async function probeGoogleDriveApiPath({ oauthClient, timeoutMs = DEFAULT_TIMEOU
       statusCode: 400,
       errorsReason: '',
       errorInfoReason: '',
+      oauthErrorCode: '',
       normalizedCategory: '',
       reasonConflict: false,
       providerMessage: 'OAuth client transporter is unavailable.',
@@ -239,6 +247,7 @@ async function probeGoogleDriveApiPath({ oauthClient, timeoutMs = DEFAULT_TIMEOU
       statusCode,
       errorsReason: '',
       errorInfoReason: '',
+      oauthErrorCode: '',
       normalizedCategory: '',
       reasonConflict: false,
       providerMessage: '',
@@ -254,6 +263,7 @@ async function probeGoogleDriveApiPath({ oauthClient, timeoutMs = DEFAULT_TIMEOU
         statusCode: 0,
         errorsReason: '',
         errorInfoReason: '',
+        oauthErrorCode: '',
         normalizedCategory: '',
         reasonConflict: false,
         providerMessage: 'request_timeout',
@@ -270,6 +280,7 @@ async function probeGoogleDriveApiPath({ oauthClient, timeoutMs = DEFAULT_TIMEOU
       statusCode: parsedFailure.statusCode,
       errorsReason: String(parsedFailure.errorsReason || ''),
       errorInfoReason: String(parsedFailure.errorInfoReason || ''),
+      oauthErrorCode: parsedFailure.oauthErrorCode,
       normalizedCategory: String(parsedFailure.normalizedCategory || ''),
       reasonConflict: !!parsedFailure.reasonConflict,
       providerMessage: parsedFailure.providerMessage,
@@ -465,11 +476,13 @@ async function validateGoogleDriveOcrSetup({
     statusCode: checks.apiStatusCode || 0,
     errorsReason: String((probeResult && probeResult.errorsReason) || ''),
     errorInfoReason: String((probeResult && probeResult.errorInfoReason) || ''),
+    oauthErrorCode: probeResult?.oauthErrorCode,
     normalizedCategory: String((probeResult && probeResult.normalizedCategory) || ''),
     reasonConflict: !!(probeResult && probeResult.reasonConflict),
     networkErrorCode: String((probeResult && probeResult.networkErrorCode) || ''),
   });
   checks.apiIssueSubtype = classification.issueSubtype;
+  if (classification.reasonCode) checks.apiReasonCode = classification.reasonCode;
 
   return buildFailureResult({
     code: classification.code,

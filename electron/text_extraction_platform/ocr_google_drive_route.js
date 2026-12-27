@@ -177,10 +177,6 @@ function parseProviderFailure(error) {
   return parseGoogleProviderFailure(error, toSafeErrorMessage(error));
 }
 
-function classifyCommonFailure(parsedFailure) {
-  return classifyCommonGoogleProviderFailure(parsedFailure).code;
-}
-
 function isRetryableRateLimit(parsedFailure) {
   return isRetryableGoogleProviderRateLimit(parsedFailure);
 }
@@ -405,7 +401,7 @@ async function runWithRateLimitRetry({ operationName, isAborted, isInterrupted, 
 }
 
 function buildFailureResult({ stage, provenance, parsedFailure, error }) {
-  const commonCode = classifyCommonFailure(parsedFailure);
+  const { code: commonCode, reasonCode } = classifyCommonGoogleProviderFailure(parsedFailure);
   if (commonCode) {
     let message = 'OCR extraction failed due to auth/quota/connectivity constraints.';
     if (commonCode === PROVIDER_API_DISABLED_CODE) {
@@ -425,7 +421,7 @@ function buildFailureResult({ stage, provenance, parsedFailure, error }) {
         {
           stage,
           statusCode: parsedFailure.statusCode,
-          reasonCode: String(parsedFailure.errorsReason || parsedFailure.errorInfoReason || ''),
+          reasonCode,
           errorsReason: String(parsedFailure.errorsReason || ''),
           errorInfoReason: String(parsedFailure.errorInfoReason || ''),
           providerStatus: String(parsedFailure.providerStatus || ''),
@@ -886,7 +882,7 @@ async function runGoogleDriveOcrRoute({
         const parsedCleanupFailure = parseProviderFailure(error);
         const cleanupCode = deleteInterrupted
           ? 'ocr_delete_outcome_unknown'
-          : (classifyCommonFailure(parsedCleanupFailure) || 'ocr_cleanup_failed');
+          : (classifyCommonGoogleProviderFailure(parsedCleanupFailure).code || 'ocr_cleanup_failed');
         cleanupWarnings.push({ origin: 'remote', warningCode: `cleanup:${cleanupCode}` });
         log.warn('OCR cleanup delete temp document failed (ignored):', {
           tempDocumentId,
