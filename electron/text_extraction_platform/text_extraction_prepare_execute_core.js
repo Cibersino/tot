@@ -32,6 +32,7 @@ const {
   inspectPdfFile,
   materializePdfPageSelectionInput,
   resolveProcessingInputFileName,
+  validatePdfPageSelectionRequest,
 } = require('./text_extraction_pdf_selection_pipeline');
 const {
   OCR_PROVIDER_LIMIT_BYTES,
@@ -50,20 +51,12 @@ const log = Log.get('text-extraction-prepare-execute-core');
 // IPC wrapper boundary helpers
 // =============================================================================
 
-function resolveInspectPayload(payload) {
-  const raw = payload && typeof payload === 'object' ? payload : {};
-  return {
-    filePath: typeof raw.filePath === 'string' ? raw.filePath.trim() : '',
-  };
-}
-
 function resolvePreparePayload(payload) {
   const raw = payload && typeof payload === 'object' ? payload : {};
   const planningMode = typeof raw.planningMode === 'string'
     ? raw.planningMode.trim().toLowerCase()
     : '';
   return {
-    filePath: typeof raw.filePath === 'string' ? raw.filePath.trim() : '',
     ocrLanguage: typeof raw.ocrLanguage === 'string' ? raw.ocrLanguage.trim() : '',
     planningMode: planningMode === 'batch' ? 'batch' : 'single',
     forceHeavySplitFullSource: raw.forceHeavySplitFullSource === true,
@@ -126,7 +119,7 @@ function isAuthorizedSender(event, mainWin, log, channelName) {
 // Shared file/setup metadata helpers
 // =============================================================================
 
-function getFileInfo(filePath) {
+function describeSourcePath(filePath) {
   const normalizedPath = typeof filePath === 'string' ? filePath.trim() : '';
   const resolvedPath = path.resolve(normalizedPath || '');
   const fileName = path.basename(resolvedPath);
@@ -136,22 +129,28 @@ function getFileInfo(filePath) {
   const sourceFileKind = sourceFileExt === 'pdf'
     ? 'pdf'
     : (sourceMimeType.startsWith('image/') ? 'image' : 'text_document');
-  let sourceFileSizeBytes = 0;
-  try {
-    const stats = fs.statSync(resolvedPath);
-    sourceFileSizeBytes = Number.isFinite(stats.size) ? Math.floor(stats.size) : 0;
-  } catch {
-    sourceFileSizeBytes = 0;
-  }
-
   return {
     filePath: normalizedPath,
     resolvedPath,
     fileName,
     sourceFileExt,
     sourceFileKind,
-    sourceFileSizeBytes,
+    sourceFileSizeBytes: 0,
   };
+}
+
+function withSourceFileSize(fileInfo) {
+  try {
+    const { size } = fs.statSync(fileInfo.resolvedPath);
+    if (Number.isFinite(size)) return { ...fileInfo, sourceFileSizeBytes: Math.floor(size) };
+  } catch {
+    // Unavailable source metadata is represented by the default size.
+  }
+  return fileInfo;
+}
+
+function getFileInfo(filePath) {
+  return withSourceFileSize(describeSourcePath(filePath));
 }
 
 function getRendererSafeFileInfo(fileInfo) {
@@ -677,10 +676,7 @@ async function resolvePdfPreparation({
     });
   }
 
-  const requestedExecutionScope = forceHeavySplitFullSource === true
-    ? { mode: 'all' }
-    : requestedPdfPageSelection;
-  const canonicalPdfPageSelection = canonicalizePdfPageSelection(requestedExecutionScope, {
+  const canonicalPdfPageSelection = canonicalizePdfPageSelection(requestedPdfPageSelection, {
     totalPages: pdfInspection.totalPages,
   });
   if (!canonicalPdfPageSelection.ok) {
@@ -877,32 +873,43 @@ async function prepareSelectedFile({
   generatedPdfArtifactPolicy,
   resolvePaths,
 }) {
-  const fileInfo = getFileInfo(filePath);
-  const nativeParser = getNativeParserForExt(fileInfo.sourceFileExt);
-  const driveSourceMimeType = getOcrSourceMimeTypeForExt(fileInfo.sourceFileExt);
+  const source = describeSourcePath(filePath);
+  const nativeParser = getNativeParserForExt(source.sourceFileExt);
+  const driveSourceMimeType = getOcrSourceMimeTypeForExt(source.sourceFileExt);
 
-  if (fileInfo.sourceFileKind === 'pdf') {
+  if (source.sourceFileKind === 'pdf') {
+    const scope = forceHeavySplitFullSource === true ? { mode: 'all' } : pdfPageSelection;
+    const validation = validatePdfPageSelectionRequest(scope);
+    if (!validation.ok) {
+      return buildPdfPrepareFailure({
+        fileInfo: source,
+        triageReason: 'pdf_page_selection_invalid',
+        error: validation.error,
+        processingInputFileName: source.fileName,
+      });
+    }
     return resolvePdfPreparation({
-      fileInfo,
+      fileInfo: withSourceFileSize(source),
       ocrLanguage,
       planningMode,
       forceHeavySplitFullSource,
-      requestedPdfPageSelection: pdfPageSelection,
+      requestedPdfPageSelection: validation.selection,
       requestedGeneratedPdfArtifactPolicy: generatedPdfArtifactPolicy,
       resolvePaths,
     });
   }
 
-  if (fileInfo.sourceFileKind === 'image' || (!nativeParser && driveSourceMimeType)) {
+  if (!nativeParser && !driveSourceMimeType) {
+    return buildUnsupportedFormatPrepareFailure(source);
+  }
+
+  const fileInfo = withSourceFileSize(source);
+  if (fileInfo.sourceFileKind === 'image' || !nativeParser) {
     return resolveNonPdfOcrPreparation({
       fileInfo,
       ocrLanguage,
       resolvePaths,
     });
-  }
-
-  if (!nativeParser) {
-    return buildUnsupportedFormatPrepareFailure(fileInfo);
   }
 
   return resolveNonPdfNativePreparation(fileInfo, ocrLanguage);
@@ -2167,7 +2174,6 @@ module.exports = {
   inspectSelectedFile,
   isAuthorizedSender,
   prepareSelectedFile,
-  resolveInspectPayload,
   resolvePreparedRoute,
   resolveExecutePayload,
   resolvePreparePayload,

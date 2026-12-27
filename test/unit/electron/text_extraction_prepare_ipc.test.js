@@ -4,7 +4,9 @@ process.env.TOT_LOG_LEVEL = 'silent';
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const path = require('node:path');
+const fileSelection = require('../../../electron/text_extraction_platform/text_extraction_file_selection');
 const {
   installElectronModuleMock,
 } = require('../../helpers/electron_module_mock');
@@ -23,6 +25,34 @@ function createIpcMainDouble() {
       return handlers.get(channel)(event, ...args);
     },
   };
+}
+
+function registerSelection(ipcMain, senderWin) {
+  senderWin.webContents.mainFrame = {};
+  const event = { sender: senderWin.webContents, senderFrame: senderWin.webContents.mainFrame };
+  const selection = fileSelection.createController({ getMainWindow: () => senderWin });
+  selection.registerIpc(ipcMain);
+  return {
+    event,
+    selection,
+    async select(filePath) {
+      const result = await ipcMain.invoke('text-extraction-claim-drop', event, [filePath]);
+      assert.equal(result.ok, true);
+      return { selectionId: result.selectionId, filePath: result.filePaths[0] };
+    },
+  };
+}
+
+function recordSourceOperations(t, ...paths) {
+  const calls = [];
+  for (const method of ['statSync', 'readFileSync', 'openSync']) {
+    const original = fs[method];
+    t.mock.method(fs, method, (filePath, ...args) => {
+      if (paths.includes(filePath)) calls.push(method);
+      return original(filePath, ...args);
+    });
+  }
+  return calls;
 }
 
 function loadPrepareIpcWithElectronMock(senderWin, coreOverrides = null) {
@@ -86,8 +116,10 @@ test('prepare IPC forwards PDF selection and generated artifact policy into prep
   t.after(restore);
 
   const ipcMain = createIpcMainDouble();
+  const { event, selection, select } = registerSelection(ipcMain, senderWin);
+  const selected = await select(path.resolve(__dirname, '../../fixtures/pdf/selectable_text_fixture_12_pages.pdf'));
   prepareIpc.registerIpc(ipcMain, {
-    getWindows: () => ({ mainWin: senderWin }),
+    selection,
     resolvePaths: () => ({
       credentialsPath: path.resolve(__dirname, '../../fixtures/missing-ocr-credentials.json'),
       tokenPath: path.resolve(__dirname, '../../fixtures/missing-ocr-token.json'),
@@ -100,9 +132,9 @@ test('prepare IPC forwards PDF selection and generated artifact policy into prep
 
   const result = await ipcMain.invoke(
     'text-extraction-prepare-selected-file',
-    { sender: senderWin.webContents },
+    event,
     {
-      filePath: path.resolve(__dirname, '../../../test/fixtures/pdf/selectable_text_fixture_12_pages.pdf'),
+      ...selected,
       ocrLanguage: 'es',
       planningMode: 'batch',
       pdfPageSelection: {
@@ -134,6 +166,14 @@ test('prepare IPC forwards PDF selection and generated artifact policy into prep
     mode: 'keep',
   });
   assert.equal(result.processingInputFileName, 'selectable_text_fixture_12_pages_pages_02_03.pdf');
+
+  const executeIpc = require('../../../electron/text_extraction_platform/text_extraction_execute_prepared_ipc');
+  const { createController } = require('../../../electron/text_extraction_platform/text_extraction_processing_mode_ipc');
+  executeIpc.registerIpc(ipcMain, { selection, resolvePaths: () => ({}), controller: createController() });
+  await ipcMain.invoke('text-extraction-release-selection', event, selected.selectionId);
+  const execution = await ipcMain.invoke('text-extraction-execute-prepared', event, { prepareId: result.prepareId });
+  assert.equal(execution.code, 'PREPARED_ID_INVALID');
+  assert.equal(execution.invalidReason, 'selection_ended');
 });
 
 test('prepare IPC reports an unreadable file when fingerprint acquisition fails', async (t) => {
@@ -141,14 +181,95 @@ test('prepare IPC reports an unreadable file when fingerprint acquisition fails'
   const { prepareIpc, restore } = loadPrepareIpcWithElectronMock(senderWin);
   t.after(restore);
   const ipcMain = createIpcMainDouble();
-  prepareIpc.registerIpc(ipcMain, { getWindows: () => ({ mainWin: senderWin }), resolvePaths: () => ({}) });
-  const result = await ipcMain.invoke('text-extraction-prepare-selected-file', { sender: senderWin.webContents }, {
-    filePath: path.resolve(__dirname, '../../fixtures/nonexistent-fingerprint-source.txt'),
-  });
+  const { event, selection, select } = registerSelection(ipcMain, senderWin);
+  prepareIpc.registerIpc(ipcMain, { selection, resolvePaths: () => ({}) });
+  const selected = await select(path.resolve(__dirname, '../../fixtures/nonexistent-fingerprint-source.txt'));
+  const result = await ipcMain.invoke('text-extraction-prepare-selected-file', event, selected);
   assert.equal(result.prepareFailed, true);
   assert.equal(result.error.code, 'unreadable_or_corrupt');
   assert.equal(result.error.detailsSafeForLogs.stage, 'prepare_fingerprint');
   assert.equal(result.primaryAlertKey, 'renderer.text_extraction.alerts.unreadable_or_corrupt');
+});
+
+test('prepare performs no source lookup for rejected callers or selections', async (t) => {
+  const senderWin = { isDestroyed: () => false, webContents: {} };
+  const filePath = path.resolve('approved-fixture.txt');
+  const sourceWork = recordSourceOperations(t, filePath);
+  const { prepareIpc, restore } = loadPrepareIpcWithElectronMock(senderWin, {
+    prepareSelectedFile() { sourceWork.push('prepare'); },
+  });
+  t.after(restore);
+  const ipcMain = createIpcMainDouble();
+  const { event, selection, select } = registerSelection(ipcMain, senderWin);
+  prepareIpc.registerIpc(ipcMain, { selection, resolvePaths: () => ({}) });
+
+  const selected = await select(filePath);
+  const prepare = (caller, request) => ipcMain.invoke('text-extraction-prepare-selected-file', caller, request);
+  assert.equal((await prepare({ ...event, senderFrame: {} }, selected)).code, 'UNAUTHORIZED');
+  assert.equal((await prepare(event, {})).code, 'INVALID_FILE_PATH');
+  assert.equal((await prepare(event, { filePath: selected.filePath })).code, 'INVALID_SELECTION');
+  await ipcMain.invoke('text-extraction-release-selection', event, selected.selectionId);
+  assert.equal((await prepare(event, selected)).code, 'INVALID_SELECTION');
+  assert.deepEqual(sourceWork, []);
+});
+
+test('prepare rejects unsupported extensions and invalid PDF page requests without accessing the source', async (t) => {
+  const senderWin = { isDestroyed: () => false, webContents: {} };
+  const { prepareIpc, restore } = loadPrepareIpcWithElectronMock(senderWin);
+  t.after(restore);
+  const ipcMain = createIpcMainDouble();
+  const { event, selection, select } = registerSelection(ipcMain, senderWin);
+  prepareIpc.registerIpc(ipcMain, { selection, resolvePaths: () => ({}) });
+
+  const pdf = path.resolve(__dirname, '../../fixtures/pdf/selectable_text_fixture_12_pages.pdf');
+  const unsupported = path.resolve('unsupported-fixture.bin');
+  const calls = recordSourceOperations(t, pdf, unsupported);
+  const selectedUnsupported = await select(unsupported);
+  const unsupportedResult = await ipcMain.invoke('text-extraction-prepare-selected-file', event, selectedUnsupported);
+  assert.equal(unsupportedResult.error.code, 'unsupported_format');
+
+  const selectedPdf = await select(pdf);
+  for (const [pdfPageSelection, reason] of [
+    [{ mode: 'invalid' }, 'invalid_mode'],
+    [{ mode: 'range', fromPage: 0, toPage: 3 }, 'non_integer_bounds'],
+    [{ mode: 'range', fromPage: 3, toPage: 2 }, 'from_page_after_to_page'],
+  ]) {
+    const result = await ipcMain.invoke('text-extraction-prepare-selected-file', event, {
+      ...selectedPdf,
+      pdfPageSelection,
+    });
+    assert.equal(result.error.code, 'pdf_page_selection_invalid');
+    assert.equal(result.error.detailsSafeForLogs.reason, reason);
+  }
+  assert.deepEqual(calls, []);
+});
+
+test('PDF inspection consults only the current authorized selection', async (t) => {
+  const inspectIpc = require('../../../electron/text_extraction_platform/text_extraction_pdf_inspect_ipc');
+  const senderWin = { isDestroyed: () => false, webContents: {} };
+  const ipcMain = createIpcMainDouble();
+  const { event, selection, select } = registerSelection(ipcMain, senderWin);
+  inspectIpc.registerIpc(ipcMain, { selection });
+  const inspect = (caller, request) => ipcMain.invoke('text-extraction-inspect-selected-file', caller, request);
+  const filePath = path.resolve(__dirname, '../../fixtures/pdf/selectable_text_fixture_12_pages.pdf');
+  const otherPath = path.resolve('other-fixture.pdf');
+  const calls = recordSourceOperations(t, filePath, otherPath);
+  const selected = await select(filePath);
+
+  assert.equal((await inspect({ ...event, senderFrame: {} }, selected)).code, 'UNAUTHORIZED');
+  assert.equal((await inspect(event, { filePath })).code, 'INVALID_SELECTION');
+  assert.equal((await inspect(event, { ...selected, filePath: otherPath })).code, 'INVALID_SELECTION');
+  assert.deepEqual(calls, []);
+
+  const result = await inspect(event, selected);
+  assert.equal(result.ok, true);
+  assert.equal(result.totalPages, 12);
+  assert.ok(calls.includes('readFileSync'));
+  const workCount = calls.length;
+
+  await select(otherPath);
+  assert.equal((await inspect(event, selected)).code, 'INVALID_SELECTION');
+  assert.equal(calls.length, workCount);
 });
 
 test('prepare IPC forwards forceHeavySplitFullSource into prepareSelectedFile and preserves it in the prepare result', async (t) => {
@@ -291,8 +412,9 @@ test('prepare IPC forwards forceHeavySplitFullSource into prepareSelectedFile an
   t.after(restore);
 
   const ipcMain = createIpcMainDouble();
+  const { event, selection, select } = registerSelection(ipcMain, senderWin);
   prepareIpc.registerIpc(ipcMain, {
-    getWindows: () => ({ mainWin: senderWin }),
+    selection,
     resolvePaths: () => ({
       credentialsPath: path.resolve(__dirname, '../../fixtures/missing-ocr-credentials.json'),
       tokenPath: path.resolve(__dirname, '../../fixtures/missing-ocr-token.json'),
@@ -305,9 +427,9 @@ test('prepare IPC forwards forceHeavySplitFullSource into prepareSelectedFile an
 
   const result = await ipcMain.invoke(
     'text-extraction-prepare-selected-file',
-    { sender: senderWin.webContents },
+    event,
     {
-      filePath: path.resolve(__dirname, '../../../test/fixtures/pdf/selectable_text_fixture_12_pages.pdf'),
+      ...await select(path.resolve(__dirname, '../../fixtures/pdf/selectable_text_fixture_12_pages.pdf')),
       ocrLanguage: 'es',
       planningMode: 'batch',
       forceHeavySplitFullSource: true,

@@ -216,15 +216,7 @@ async function inspectPdfFile({ fileInfo } = {}) {
   }
 }
 
-function canonicalizePdfPageSelection(requestedSelection, { totalPages } = {}) {
-  const safeTotalPages = toPositiveIntegerOrNull(totalPages);
-  if (!safeTotalPages) {
-    return {
-      ok: false,
-      error: buildPdfPageCountUnavailableError('prepare', 'missing_total_pages'),
-    };
-  }
-
+function validatePdfPageSelectionRequest(requestedSelection) {
   const rawSelection = requestedSelection && typeof requestedSelection === 'object'
     ? requestedSelection
     : {};
@@ -233,16 +225,7 @@ function canonicalizePdfPageSelection(requestedSelection, { totalPages } = {}) {
     : '';
 
   if (!requestedMode || requestedMode === 'all') {
-    return {
-      ok: true,
-      pdfPageSelection: {
-        mode: 'all',
-        fromPage: 1,
-        toPage: safeTotalPages,
-        selectedPageCount: safeTotalPages,
-        totalPages: safeTotalPages,
-      },
-    };
+    return { ok: true, selection: { mode: 'all' } };
   }
 
   if (requestedMode !== 'range') {
@@ -272,12 +255,26 @@ function canonicalizePdfPageSelection(requestedSelection, { totalPages } = {}) {
       error: buildPdfPageSelectionInvalidError('prepare', 'from_page_after_to_page', {
         fromPage,
         toPage,
-        totalPages: safeTotalPages,
       }),
     };
   }
 
-  if (fromPage < 1 || toPage > safeTotalPages) {
+  return { ok: true, selection: { mode: 'range', fromPage, toPage } };
+}
+
+function canonicalizePdfPageSelection(requestedSelection, { totalPages } = {}) {
+  const safeTotalPages = toPositiveIntegerOrNull(totalPages);
+  if (!safeTotalPages) {
+    return {
+      ok: false,
+      error: buildPdfPageCountUnavailableError('prepare', 'missing_total_pages'),
+    };
+  }
+
+  const validated = validatePdfPageSelectionRequest(requestedSelection);
+  if (!validated.ok) return validated;
+  const { mode, fromPage = 1, toPage = safeTotalPages } = validated.selection;
+  if (toPage > safeTotalPages) {
     return {
       ok: false,
       error: buildPdfPageSelectionInvalidError('prepare', 'bounds_out_of_range', {
@@ -291,7 +288,7 @@ function canonicalizePdfPageSelection(requestedSelection, { totalPages } = {}) {
   return {
     ok: true,
     pdfPageSelection: {
-      mode: 'range',
+      mode,
       fromPage,
       toPage,
       selectedPageCount: (toPage - fromPage) + 1,
@@ -523,6 +520,7 @@ module.exports = {
   inspectPdfFile,
   materializePdfPageSelectionInput,
   resolveProcessingInputFileName,
+  validatePdfPageSelectionRequest,
 };
 
 // =============================================================================

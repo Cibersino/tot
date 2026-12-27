@@ -7,7 +7,7 @@
 // Responsibilities:
 // - Own main-window drag/drop affordance for text extraction.
 // - Show a full-window drop target for file drags that pass the availability guard.
-// - Forward raw dropped files into the shared text extraction entry flow when allowed.
+// - Start the shared text extraction entry flow for an allowed file drop.
 // - Keep drag/drop availability aligned with renderer-level interaction guards.
 
 (() => {
@@ -110,12 +110,6 @@
     return Array.from(dt.types).includes('Files');
   }
 
-  function getDroppedFiles(event) {
-    const dt = event && event.dataTransfer;
-    if (!dt || !dt.files) return [];
-    return Array.from(dt.files);
-  }
-
   // =============================================================================
   // Window wiring
   // =============================================================================
@@ -166,30 +160,26 @@
   }
 
   async function onDrop(event) {
-    if (!hasFilePayload(event)) return;
+    if (!event.isTrusted || !hasFilePayload(event)) return;
     event.preventDefault();
     event.stopPropagation();
 
     const acceptDrop = canAcceptDrop();
-    const files = getDroppedFiles(event);
     resetDragState();
 
     if (!acceptDrop) {
       log.info('text extraction drop ignored because drag/drop is currently unavailable.');
       return;
     }
-    const { startFromDroppedFiles } = requireConfiguredDeps();
-    if (typeof startFromDroppedFiles !== 'function') {
-      log.error('startFromDroppedFiles dependency missing; cannot continue dropped text extraction flow.');
+    const { startFromDrop } = requireConfiguredDeps();
+    if (typeof startFromDrop !== 'function') {
+      log.error('startFromDrop dependency missing; cannot continue dropped text extraction flow.');
       if (!(deps && deps.isTerminationAttempt())) window.Notify.alert('renderer.text_extraction.alerts.start_error');
       return;
     }
 
     try {
-      await startFromDroppedFiles({
-        files,
-        source: 'drop',
-      });
+      await startFromDrop();
     } catch (error) {
       log.error('Dropped text extraction flow failed unexpectedly:', error);
       if (!(deps && deps.isTerminationAttempt())) window.Notify.alert('renderer.text_extraction.alerts.start_error');
@@ -203,7 +193,7 @@
     deps = {
       canAcceptDrop: null,
       isTerminationAttempt: () => false,
-      startFromDroppedFiles: null,
+      startFromDrop: null,
       ...nextDeps,
     };
     ensureOverlay();

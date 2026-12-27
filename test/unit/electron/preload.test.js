@@ -11,6 +11,8 @@ function loadMainPreload() {
   const removed = [];
   const invoked = [];
   const sent = [];
+  const listeners = new Map();
+  const expiryCallbacks = [];
   let exposedApi = null;
 
   const ipcRenderer = {
@@ -39,8 +41,8 @@ function loadMainPreload() {
           },
           ipcRenderer,
           webUtils: {
-            getPathForFile() {
-              return '';
+            getPathForFile(file) {
+              return file.backingPath ?? '';
             },
           },
         };
@@ -50,6 +52,14 @@ function loadMainPreload() {
     module: { exports: {} },
     exports: {},
     console,
+    window: {
+      addEventListener(type, listener, options) {
+        listeners.set(type, { listener, options });
+      },
+    },
+    setTimeout(callback) {
+      expiryCallbacks.push(callback);
+    },
   };
 
   vm.createContext(sandbox);
@@ -65,8 +75,37 @@ function loadMainPreload() {
     sent,
     subscriptions,
     removed,
+    listeners,
+    expiryCallbacks,
   };
 }
+
+test('the preload claims only paths captured from a trusted drop and clears them after use or expiry', () => {
+  const { exposedApi, invoked, listeners, expiryCallbacks } = loadMainPreload();
+  const { api } = exposedApi;
+  const { listener, options } = listeners.get('drop');
+  const backingPath = path.resolve('fixture.txt');
+  const dataTransfer = { files: [{ backingPath }, {}] };
+  assert.equal(options.capture, true);
+  assert.equal(api.getPathForFile, undefined);
+  assert.equal(api.claimTextExtractionDrop().code, 'NO_SELECTED_FILES');
+
+  listener({ isTrusted: false, dataTransfer });
+  assert.equal(api.claimTextExtractionDrop().code, 'NO_SELECTED_FILES');
+  assert.equal(invoked.length, 0);
+
+  listener({ isTrusted: true, dataTransfer });
+  api.claimTextExtractionDrop();
+  assert.equal(invoked[0].channel, 'text-extraction-claim-drop');
+  assert.deepEqual(Array.from(invoked[0].payload), [backingPath]);
+  assert.equal(api.claimTextExtractionDrop().code, 'NO_SELECTED_FILES');
+
+  listener({ isTrusted: true, dataTransfer });
+  expiryCallbacks[0]();
+  expiryCallbacks[1]();
+  assert.equal(api.claimTextExtractionDrop().code, 'NO_SELECTED_FILES');
+  assert.equal(invoked.length, 1);
+});
 
 test('main preload exposes editor first-show listener and removes the old editor-ready listener surface', () => {
   const { exposedApi } = loadMainPreload();

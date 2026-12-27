@@ -298,7 +298,7 @@ function createHarness({
   vm.runInContext(source, sandbox, { filename: 'public/js/text_extraction_batch_flow.js' });
 
   const batchFlow = sandbox.window.TextExtractionBatchFlow;
-  const operation = {};
+  const operation = { selectionId: 'batch-selection' };
   batchFlow.configure({
     ocrActivationRecovery: sandbox.window.TextExtractionOcrActivationRecovery || null,
     guardUserAction: guardUserActionImpl === undefined ? () => true : guardUserActionImpl,

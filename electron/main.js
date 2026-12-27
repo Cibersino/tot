@@ -82,6 +82,7 @@ const stopwatchMain = require('./stopwatch_main');
 const { registerLinkIpc } = require('./link_openers');
 
 // Text extraction platform
+const textExtractionFileSelection = require('./text_extraction_platform/text_extraction_file_selection');
 const textExtractionFilePickerIpc = require('./text_extraction_platform/text_extraction_file_picker_ipc');
 const textExtractionPreconditionsIpc = require('./text_extraction_platform/text_extraction_preconditions_ipc');
 const textExtractionProcessingModeIpc = require('./text_extraction_platform/text_extraction_processing_mode_ipc');
@@ -91,6 +92,9 @@ const textExtractionPdfInspectIpc = require('./text_extraction_platform/text_ext
 const textExtractionPrepareIpc = require('./text_extraction_platform/text_extraction_prepare_ipc');
 const textExtractionExecutePreparedIpc = require('./text_extraction_platform/text_extraction_execute_prepared_ipc');
 const textExtractionGeneratedPdfRevealIpc = require('./text_extraction_platform/text_extraction_generated_pdf_reveal_ipc');
+const textExtractionSelection = textExtractionFileSelection.createController({
+  getMainWindow: resolveMainWindow,
+});
 
 // Shared utilities
 const stopwatchTimeCore = require('../public/js/lib/stopwatch_time_core');
@@ -780,6 +784,7 @@ function createMainWindow() {
   });
 
   const createdMainWin = mainWin;
+  textExtractionSelection.attachWindow(createdMainWin);
   if (!initialStartupMainWin) {
     initialStartupMainWin = createdMainWin;
   }
@@ -2527,11 +2532,15 @@ app.whenReady().then(() => {
       isTerminationAdmitted: () => terminationInteractionHeld,
     });
 
+    startupRegistrationOperation = 'text-extraction file selection IPC registration';
+    textExtractionSelection.registerIpc(ipcMain);
+
     startupRegistrationOperation = 'text-extraction file-picker IPC registration';
     textExtractionFilePickerIpc.registerIpc(ipcMain, {
       getWindows: () => ({
         mainWin,
       }),
+      selection: textExtractionSelection,
     });
 
     startupRegistrationOperation = 'text-extraction preconditions IPC registration';
@@ -2560,24 +2569,18 @@ app.whenReady().then(() => {
 
     startupRegistrationOperation = 'text-extraction PDF inspection IPC registration';
     textExtractionPdfInspectIpc.registerIpc(ipcMain, {
-      getWindows: () => ({
-        mainWin,
-      }),
+      selection: textExtractionSelection,
     });
 
     startupRegistrationOperation = 'text-extraction preparation IPC registration';
     textExtractionPrepareIpc.registerIpc(ipcMain, {
-      getWindows: () => ({
-        mainWin,
-      }),
+      selection: textExtractionSelection,
       resolvePaths: () => resolveTextExtractionRuntimePaths(),
     });
 
     startupRegistrationOperation = 'text-extraction execution IPC registration';
     textExtractionExecutePreparedIpc.registerIpc(ipcMain, {
-      getWindows: () => ({
-        mainWin,
-      }),
+      selection: textExtractionSelection,
       resolvePaths: () => resolveTextExtractionRuntimePaths(),
       controller: textExtractionProcessingModeController,
       isTerminationAdmitted: () => terminationInteractionHeld,

@@ -16,12 +16,7 @@
 // =============================================================================
 
 const Log = require('../log');
-const {
-  getFileInfo,
-  inspectSelectedFile,
-  isAuthorizedSender,
-  resolveInspectPayload,
-} = require('./text_extraction_prepare_execute_core');
+const { inspectSelectedFile } = require('./text_extraction_prepare_execute_core');
 
 const log = Log.get('text-extraction-pdf-inspect-ipc');
 
@@ -29,38 +24,28 @@ const log = Log.get('text-extraction-pdf-inspect-ipc');
 // IPC registration / handler
 // =============================================================================
 
-function registerIpc(ipcMain, { getWindows } = {}) {
+function registerIpc(ipcMain, { selection } = {}) {
   if (!ipcMain || typeof ipcMain.handle !== 'function') {
     throw new Error('[text_extraction_pdf_inspect_ipc] registerIpc requires ipcMain');
   }
-  if (typeof getWindows !== 'function') {
-    throw new Error('[text_extraction_pdf_inspect_ipc] registerIpc requires getWindows()');
+  if (!selection) {
+    throw new Error('[text_extraction_pdf_inspect_ipc] registerIpc requires selection');
   }
 
-  const resolveMainWin = () => {
-    const windows = getWindows() || {};
-    return windows.mainWin || null;
-  };
-
   ipcMain.handle('text-extraction-inspect-selected-file', async (event, payload = {}) => {
-    const request = resolveInspectPayload(payload);
-
     try {
-      const mainWin = resolveMainWin();
-      if (!isAuthorizedSender(event, mainWin, log, 'text-extraction-inspect-selected-file')) {
-        return { ok: false, code: 'UNAUTHORIZED' };
-      }
-      if (!request.filePath) {
-        return { ok: false, code: 'INVALID_FILE_PATH' };
-      }
+      const selected = selection.resolveFile(event, payload);
+      if (!selected.ok) return selected;
 
-      const inspection = await inspectSelectedFile({ filePath: request.filePath });
+      const inspection = await inspectSelectedFile({ filePath: selected.filePath });
+      const liveSelection = selection.resolveFile(event, selected);
+      if (!liveSelection.ok) return liveSelection;
       if (!inspection || inspection.ok !== true) {
         log.error('text extraction PDF inspect returned unexpected shape:', inspection);
         return { ok: false, code: 'INSPECT_SHAPE_INVALID' };
       }
 
-      const fileInfo = getFileInfo(request.filePath);
+      const { fileInfo } = inspection;
       if (inspection.isPdf && inspection.error) {
         log.warn('text extraction PDF inspect failed:', {
           sourceFileExt: fileInfo.sourceFileExt,

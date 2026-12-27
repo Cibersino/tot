@@ -5,6 +5,7 @@ process.env.TOT_LOG_LEVEL = 'silent';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
+const fileSelection = require('../../../electron/text_extraction_platform/text_extraction_file_selection');
 const {
   installElectronModuleMock,
 } = require('../../helpers/electron_module_mock');
@@ -24,7 +25,7 @@ function createIpcMainDouble() {
   };
 }
 
-function loadPickerWithUnavailableSettings(dialogOptions) {
+function loadPicker(dialogOptions, { selectedPaths, settings } = {}) {
   const pickerModulePath = require.resolve('../../../electron/text_extraction_platform/text_extraction_file_picker_ipc');
   const settingsModulePath = require.resolve('../../../electron/settings');
   const fsStorageModulePath = require.resolve('../../../electron/fs_storage');
@@ -45,6 +46,7 @@ function loadPickerWithUnavailableSettings(dialogOptions) {
     dialog: {
       async showOpenDialog(_mainWin, options) {
         dialogOptions.push(options);
+        if (selectedPaths) return { canceled: false, filePaths: selectedPaths };
         return { canceled: true, filePaths: [] };
       },
     },
@@ -61,6 +63,7 @@ function loadPickerWithUnavailableSettings(dialogOptions) {
     loaded: true,
     exports: {
       getSettings() {
+        if (settings) return settings;
         throw new Error('settings unavailable');
       },
     },
@@ -103,11 +106,14 @@ function loadPickerWithUnavailableSettings(dialogOptions) {
 
 test('text-extraction picker rejects when the admitted settings cache is unavailable', async (t) => {
   const dialogOptions = [];
-  const { picker, senderWin, restore } = loadPickerWithUnavailableSettings(dialogOptions);
+  const { picker, senderWin, restore } = loadPicker(dialogOptions);
   t.after(restore);
 
   const ipcMain = createIpcMainDouble();
+  const selection = fileSelection.createController({ getMainWindow: () => senderWin });
+  senderWin.webContents.mainFrame = {};
   picker.registerIpc(ipcMain, {
+    selection,
     getWindows() {
       return { mainWin: senderWin };
     },
@@ -115,7 +121,7 @@ test('text-extraction picker rejects when the admitted settings cache is unavail
 
   const result = await ipcMain.invoke(
     'text-extraction-open-picker',
-    { sender: senderWin.webContents }
+    { sender: senderWin.webContents, senderFrame: senderWin.webContents.mainFrame }
   );
 
   assert.deepEqual(result, {
@@ -124,4 +130,29 @@ test('text-extraction picker rejects when the admitted settings cache is unavail
     error: 'Error: settings unavailable',
   });
   assert.deepEqual(dialogOptions, []);
+});
+
+test('the picker registers its native result with the same authority used for drops', async (t) => {
+  const filePath = path.resolve(__dirname, '../../fixtures/pdf/selectable_text_fixture_12_pages.pdf');
+  const dialogOptions = [];
+  const { picker, senderWin, restore } = loadPicker(dialogOptions, {
+    selectedPaths: [filePath],
+    settings: { language: 'es' },
+  });
+  t.after(restore);
+  const ipcMain = createIpcMainDouble();
+  const selection = fileSelection.createController({ getMainWindow: () => senderWin });
+  senderWin.webContents.mainFrame = {};
+  const event = { sender: senderWin.webContents, senderFrame: senderWin.webContents.mainFrame };
+  selection.registerIpc(ipcMain);
+  picker.registerIpc(ipcMain, { getWindows: () => ({ mainWin: senderWin }), selection });
+
+  const picked = await ipcMain.invoke('text-extraction-open-picker', event);
+  assert.equal(picked.ok, true);
+  assert.deepEqual(picked.filePaths, [filePath]);
+  assert.equal(selection.resolveFile(event, { selectionId: picked.selectionId, filePath }).ok, true);
+  assert.ok(dialogOptions[0].properties.includes('multiSelections'));
+
+  await ipcMain.invoke('text-extraction-release-selection', event, picked.selectionId);
+  assert.equal(selection.resolveFile(event, { selectionId: picked.selectionId, filePath }).code, 'INVALID_SELECTION');
 });

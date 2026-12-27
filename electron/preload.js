@@ -31,6 +31,36 @@ const subscribeIsolated = (channel, callback, callbackErrorMessage, removeErrorM
     return subscribeWithUnsub(channel, listener, removeErrorMessage);
 };
 
+let pendingTextExtractionDrop = null;
+window.addEventListener('drop', (event) => {
+    if (!event.isTrusted || !event.dataTransfer) return;
+    pendingTextExtractionDrop = null;
+
+    const paths = [];
+    for (const file of event.dataTransfer.files) {
+        try {
+            const filePath = webUtils.getPathForFile(file);
+            if (filePath) paths.push(filePath);
+        } catch {
+            // A failed path lookup does not grant access to this item.
+        }
+    }
+    if (!paths.length) return;
+
+    // The page can claim this capture once. Clear it if the drop is ignored.
+    pendingTextExtractionDrop = paths;
+    setTimeout(() => {
+        if (pendingTextExtractionDrop === paths) pendingTextExtractionDrop = null;
+    }, 0);
+}, { capture: true });
+
+function claimTextExtractionDrop() {
+    const paths = pendingTextExtractionDrop;
+    pendingTextExtractionDrop = null;
+    if (!paths) return { ok: false, code: 'NO_SELECTED_FILES' };
+    return ipcRenderer.invoke('text-extraction-claim-drop', paths);
+}
+
 const api = {
     onApplicationTerminationCommand: (callback) => {
         const listener = (_event, payload) => {
@@ -43,7 +73,8 @@ const api = {
     respondToApplicationTermination: (payload) => ipcRenderer.send('application-termination-response', payload),
     // Text extraction
     openTextExtractionPicker: () => ipcRenderer.invoke('text-extraction-open-picker'),
-    getPathForFile: (file) => webUtils.getPathForFile(file),
+    claimTextExtractionDrop,
+    releaseTextExtractionSelection: (selectionId) => ipcRenderer.invoke('text-extraction-release-selection', selectionId),
     checkTextExtractionPreconditions: () => ipcRenderer.invoke('text-extraction-check-preconditions'),
     inspectTextExtractionSelectedFile: (payload) => ipcRenderer.invoke('text-extraction-inspect-selected-file', payload),
     prepareTextExtractionOcrActivation: () => ipcRenderer.invoke('text-extraction-prepare-ocr-activation'),

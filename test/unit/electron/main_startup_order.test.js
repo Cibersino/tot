@@ -264,6 +264,9 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
   ]) {
     modules.set(request, noopModule);
   }
+  modules.set('./text_extraction_platform/text_extraction_file_selection', {
+    createController: () => ({ registerIpc: noop, attachWindow: noop }),
+  });
   modules.set('./presets_main', {
     registerIpc: noop,
     sanitizePresetInput: (preset) => require('../../../electron/presets_main').sanitizePresetInput(

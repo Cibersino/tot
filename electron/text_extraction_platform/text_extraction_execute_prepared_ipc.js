@@ -25,7 +25,6 @@ const {
 } = require('./text_extraction_prepared_store');
 const {
   executePreparedImport,
-  isAuthorizedSender,
   resolveExecutePayload,
   resolvePreparedRoute,
 } = require('./text_extraction_prepare_execute_core');
@@ -112,7 +111,7 @@ function warnInvalidPreparedIdAndBuildResponse(prepareId, reason, extraFields = 
 // =============================================================================
 
 async function handleExecutePrepared(event, payload = {}, {
-  resolveMainWin,
+  selection,
   resolvePaths,
   controller,
   isTerminationAdmitted = () => false,
@@ -120,8 +119,7 @@ async function handleExecutePrepared(event, payload = {}, {
   const request = resolveExecutePayload(payload);
 
   try {
-    const mainWin = resolveMainWin();
-    if (!isAuthorizedSender(event, mainWin, log, 'text-extraction-execute-prepared')) {
+    if (!selection.isAuthorized(event)) {
       return { ok: false, code: 'UNAUTHORIZED' };
     }
     if (isTerminationAdmitted()) return { ok: false, code: 'TERMINATION_ACTIVE' };
@@ -137,6 +135,11 @@ async function handleExecutePrepared(event, payload = {}, {
     }
 
     const preparedRecord = preparedLookup.record;
+    const selected = selection.resolveFile(event, {
+      selectionId: preparedRecord.selectionId,
+      filePath: preparedRecord.fileInfo.filePath,
+    });
+    if (!selected.ok) return warnInvalidPreparedIdAndBuildResponse(request.prepareId, 'selection_ended');
     const routeResolution = resolvePreparedRoute(preparedRecord, request.routePreference);
     if (!routeResolution.ok) {
       if (routeResolution.reason !== 'route_choice_required') {
@@ -165,7 +168,7 @@ async function handleExecutePrepared(event, payload = {}, {
 
     let currentFingerprint = null;
     try {
-      currentFingerprint = readSourceFileFingerprint(preparedRecord.fileInfo.filePath);
+      currentFingerprint = readSourceFileFingerprint(selected.filePath);
     } catch (error) {
       return warnInvalidPreparedIdAndBuildResponse(request.prepareId, 'fingerprint_read_failed', {
         errorMessage: String(error && error.message ? error.message : error || ''),
@@ -256,14 +259,13 @@ async function handleExecutePrepared(event, payload = {}, {
 // IPC registration
 // =============================================================================
 
-function registerIpc(ipcMain, { getWindows, resolvePaths, controller, isTerminationAdmitted = () => false } = {}) {
+function registerIpc(ipcMain, { selection, resolvePaths, controller, isTerminationAdmitted = () => false } = {}) {
   if (!ipcMain || typeof ipcMain.handle !== 'function') {
     log.error('[text_extraction_execute_prepared_ipc] registerIpc requires ipcMain');
     throw new Error('[text_extraction_execute_prepared_ipc] registerIpc requires ipcMain');
   }
-  if (typeof getWindows !== 'function') {
-    log.error('[text_extraction_execute_prepared_ipc] registerIpc requires getWindows()');
-    throw new Error('[text_extraction_execute_prepared_ipc] registerIpc requires getWindows()');
+  if (!selection) {
+    throw new Error('[text_extraction_execute_prepared_ipc] registerIpc requires selection');
   }
   if (typeof resolvePaths !== 'function') {
     log.error('[text_extraction_execute_prepared_ipc] registerIpc requires resolvePaths()');
@@ -279,17 +281,12 @@ function registerIpc(ipcMain, { getWindows, resolvePaths, controller, isTerminat
     throw new Error('[text_extraction_execute_prepared_ipc] registerIpc requires processing-mode controller');
   }
 
-  const resolveMainWin = () => {
-    const windows = getWindows() || {};
-    return windows.mainWin || null;
-  };
-
   try {
     ipcMain.handle('text-extraction-execute-prepared', (event, payload = {}) => handleExecutePrepared(
       event,
       payload,
       {
-        resolveMainWin,
+        selection,
         resolvePaths,
         controller,
         isTerminationAdmitted,

@@ -48,7 +48,6 @@ const {
   inspectSelectedFile,
   prepareSelectedFile,
   resolveExecutePayload,
-  resolveInspectPayload,
   resolvePreparePayload,
   resolvePreparedRoute,
 } = loadCoreExports();
@@ -432,7 +431,6 @@ test('resolvePreparePayload trims supported fields and drops invalid values', ()
       ignored: true,
     }),
     {
-      filePath: 'C:\\temp\\sample.pdf',
       ocrLanguage: 'es',
       planningMode: 'batch',
       forceHeavySplitFullSource: true,
@@ -450,31 +448,11 @@ test('resolvePreparePayload trims supported fields and drops invalid values', ()
   assert.deepEqual(
     resolvePreparePayload(null),
     {
-      filePath: '',
       ocrLanguage: '',
       planningMode: 'single',
       forceHeavySplitFullSource: false,
       pdfPageSelection: null,
       generatedPdfArtifactPolicy: null,
-    }
-  );
-});
-
-test('resolveInspectPayload trims filePath and drops invalid values', () => {
-  assert.deepEqual(
-    resolveInspectPayload({
-      filePath: '  C:\\temp\\sample.pdf  ',
-      ignored: true,
-    }),
-    {
-      filePath: 'C:\\temp\\sample.pdf',
-    }
-  );
-
-  assert.deepEqual(
-    resolveInspectPayload({ filePath: 123 }),
-    {
-      filePath: '',
     }
   );
 });
