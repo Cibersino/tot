@@ -55,6 +55,10 @@
 
 ## Instalación / Cómo ejecutar
 
+### Actualización desde versiones anteriores
+
+toT 2.0.0 introduce cambios incompatibles en los formatos de snapshots y listas de tareas. Los archivos que no cumplen los nuevos formatos se rechazan sin modificarlos y no se migran automáticamente. Algunas preferencias también pueden requerir una nueva configuración.
+
 ### Windows
 
 1. Si ya tienes una versión anterior de toT, cierra la app y elimina la carpeta extraída anterior.
@@ -92,6 +96,7 @@
 * En algunas distribuciones Linux puede ser necesario instalar soporte FUSE 2 para ejecutar AppImage.
 * El estado/configuración se almacena localmente en `app.getPath('userData')/config` (sin dependencia de servicios en la nube).
 * El OCR con Google usa el alcance `drive.file`. Los usuarios requieren una cuenta de Google para usarlo.
+* Google OCR requiere un almacén de claves compatible en Linux.
 
 ---
 
@@ -262,6 +267,10 @@ MIT — ver [`LICENSE`](LICENSE).
 
 ## Installation / How to run
 
+### Upgrading from previous versions
+
+toT 2.0.0 introduces breaking changes to snapshot and task list formats. Files that do not comply with the new formats are rejected without modification and are not automatically migrated. Some preferences may also need to be configured again.
+
 ### Windows
 
 1. If you already have an older version of toT, close the app and delete the previously extracted folder.
@@ -299,6 +308,7 @@ The `INSTALL.txt` file included in the DMG explains first-run steps and the macO
 * Some Linux distributions may require FUSE 2 compatibility support to run AppImages.
 * User settings/state are stored locally in `app.getPath('userData')/config` (no cloud service dependency).
 * Google-based OCR uses the `drive.file` scope. Users need a Google account to use it.
+* Google OCR requires a compatible key store on Linux.
 
 ---
 

@@ -1,7 +1,7 @@
 # Política de privacidad — toT
 
-Fecha de vigencia: `2026-05-22`  
-Versión app: `1.4.0`
+Fecha de vigencia: `2026-12-27`  
+Versión app: `2.0.0`
 
 ## 1. Resumen
 
@@ -74,7 +74,7 @@ Si el usuario decide activar o usar OCR para extraer texto de archivos, la app p
 - Los desarrolladores **no reciben** esos archivos, ni el texto extraído, ni notificaciones de esas operaciones.
 - Tras exportar el texto extraído, la app intenta borrar de inmediato el documento temporal creado en Google para esa conversión OCR. Si la limpieza remota falla, la app lo trata como una advertencia explícita.
 - Las **credenciales OAuth** gestionadas por la app para OCR y los **tokens locales** de esa integración se almacenan localmente en la instancia de la app.
-- El estado local del token OCR se protege usando **Electron safeStorage** y los mecanismos de cifrado o protección disponibles en el sistema operativo de la plataforma.
+- El token OCR se cifra mediante **Electron safeStorage** y los mecanismos de protección del sistema operativo. Si no está disponible un mecanismo de protección compatible, Google OCR no puede utilizarse y la app conserva el token local existente, si lo hubiera.
 - Si el usuario elige `Menú > Preferencias > Desconectar Google OCR`, la app intenta revocar el token guardado de Google y, si eso tiene éxito, elimina el archivo de token local de OCR. Las credenciales OAuth locales gestionadas por la app pueden mantenerse para permitir una reconexión posterior.
 - Como control externo adicional, el usuario también puede revocar el acceso de la app desde los controles de permisos o seguridad de su Cuenta de Google.
 
