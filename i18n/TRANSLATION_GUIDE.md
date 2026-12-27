@@ -2598,10 +2598,16 @@ Estados de revisión recomendados:
             // [PROTEGIDO] `OCR`
           },
           "batch_ocr": {
+            "review_plan": {
+              "es": "Revisa el plan de extracción por lotes actualizado antes de continuar.",
+              "en": "Review the updated batch plan before continuing."
+              // [PROPÓSITO] La preparación actualizada tras recuperar OCR cambió una decisión del plan o dejó un ítem sin preparar.
+              // [CONCEPTO_APP] extracción por lotes; OCR
+            },
             "activation_required": {
-              "es": "Este lote incluye ítems con OCR, pero Google OCR no está activado. Usa Preferencias > Activar Google OCR y luego vuelve a iniciar la extracción.",
-              "en": "This batch includes OCR items, but Google OCR is not enabled. Use Preferences > Enable Google OCR, then start the extraction again."
-              // [PROPÓSITO] Alerta previa a lote con ítems OCR cuando Google OCR no está activado.
+              "es": "Este lote incluye ítems con OCR que requieren activar Google OCR.",
+              "en": "This batch includes OCR items that require Google OCR activation."
+              // [PROPÓSITO] Aviso de preflight si el lote todavía requiere activación y la validación no puede continuar con el plan vigente.
               // [CONCEPTO_APP] extracción por lotes; ítem de extracción por lotes; OCR; Google OCR; token local OCR
               // [PROTEGIDO] `OCR`; `Google OCR`
             },
@@ -2620,9 +2626,9 @@ Estados de revisión recomendados:
               // [PROTEGIDO] `OCR`; `OAuth`; `Google`
             },
             "token_state_invalid": {
-              "es": "Este lote incluye ítems con OCR, pero el estado guardado de inicio de sesión de Google OCR no es válido. Usa Preferencias > Activar Google OCR de nuevo y luego vuelve a iniciar la extracción.",
-              "en": "This batch includes OCR items, but the saved Google OCR sign-in state is invalid. Use Preferences > Enable Google OCR again, then start the extraction again."
-              // [PROPÓSITO] Alerta previa a lote con OCR cuando el estado guardado de inicio de sesión no es válido.
+              "es": "Este lote incluye ítems con OCR, pero el estado guardado de inicio de sesión de Google OCR no es válido.",
+              "en": "This batch includes OCR items, but the saved Google OCR sign-in state is invalid."
+              // [PROPÓSITO] Aviso de preflight si el estado guardado de inicio de sesión aún impide continuar con el plan vigente.
               // [CONCEPTO_APP] extracción por lotes; OCR; Google OCR; token local OCR
               // [PROTEGIDO] `OCR`; `Google OCR`
             },

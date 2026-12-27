@@ -1800,7 +1800,6 @@ async function maybeRecoverTextExtractionOcrSetupAndRetry({
           preparationRequest,
         });
       },
-      getOptionalElectronMethod,
       routePreference,
     });
   } catch (error) {
@@ -1890,6 +1889,7 @@ function configureTextExtractionModules() {
     isCurrentTextExtractionOperation: textExtractionEntry.isCurrentOperation,
     isTerminationAttempt: textExtractionEntry.isTerminationAttempt,
     isTerminationAdmitted: textExtractionEntry.isTerminationAdmitted,
+    ocrActivationRecovery: textExtractionOcrActivationRecovery,
     requestPreparedImport,
     syncMainInteractionLockUi,
     textExtractionStatusUi,

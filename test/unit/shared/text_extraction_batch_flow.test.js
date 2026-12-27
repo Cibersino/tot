@@ -12,6 +12,8 @@ const snapshotTagCatalog = require('../../../public/js/lib/snapshot_tag_catalog'
 function createHarness({
   preparationsByPath,
   ocrAvailabilityResult = { ok: true, available: true, state: 'ready', code: '' },
+  launchOcrActivation = null,
+  acceptOcrDisclosure = true,
   currentText = '',
   getCurrentTextImpl = null,
   confirmImpl = null,
@@ -50,6 +52,7 @@ function createHarness({
   const toasts = [];
   let snapshotTagsPromptOptions = null;
   let ocrAvailabilityCallCount = 0;
+  let ocrDisclosureCallCount = 0;
   let savedSnapshotPayload = null;
   const savedSnapshotPayloads = [];
   let finalReportPromptAbortFinalizationActive = null;
@@ -159,9 +162,14 @@ function createHarness({
           capturedViewModel = controller.getViewModel();
           capturedController = controller;
           if (typeof onPromptBatchPlan === 'function') {
-            await onPromptBatchPlan(controller);
+            const decision = await onPromptBatchPlan(controller);
+            if (decision !== undefined) return decision;
           }
           return promptBatchPlanResult;
+        },
+        async promptTextExtractionOcrActivationDisclosure() {
+          ocrDisclosureCallCount += 1;
+          return acceptOcrDisclosure;
         },
         async promptSnapshotTags(options) {
           snapshotTagsPromptOptions = options;
@@ -252,6 +260,22 @@ function createHarness({
   };
 
   vm.createContext(sandbox);
+  if (launchOcrActivation) {
+    for (const fileName of ['text_extraction_ocr_connection_flow.js', 'text_extraction_ocr_activation_recovery.js']) {
+      const filePath = path.resolve(__dirname, '../../../public/js', fileName);
+      vm.runInContext(fs.readFileSync(filePath, 'utf8'), sandbox, { filename: filePath });
+    }
+    const ocrConnectionFlow = sandbox.window.TextExtractionOcrConnectionFlow;
+    ocrConnectionFlow.configure({
+      isTerminationAttempt,
+      getOptionalElectronMethod(methodName) {
+        if (methodName === 'prepareTextExtractionOcrActivation') return async () => ({ ok: true, ready: true });
+        if (methodName === 'launchTextExtractionOcrActivation') return launchOcrActivation;
+        return null;
+      },
+    });
+    sandbox.window.TextExtractionOcrActivationRecovery.configure({ ocrConnectionFlow, isTerminationAttempt });
+  }
   if (useMissingFinalReportDom) {
     sandbox.document = { getElementById() { return null; } };
     sandbox.window.RendererIcons = { createIconButton() {} };
@@ -276,6 +300,7 @@ function createHarness({
   const batchFlow = sandbox.window.TextExtractionBatchFlow;
   const operation = {};
   batchFlow.configure({
+    ocrActivationRecovery: sandbox.window.TextExtractionOcrActivationRecovery || null,
     guardUserAction: guardUserActionImpl === undefined ? () => true : guardUserActionImpl,
     hasBlockingModalOpen: hasBlockingModalOpenImpl === undefined ? () => false : hasBlockingModalOpenImpl,
     getOptionalElectronMethod(methodName, options = {}) {
@@ -306,7 +331,7 @@ function createHarness({
       if (methodName === 'checkTextExtractionOcrAvailability') {
         return async () => {
           ocrAvailabilityCallCount += 1;
-          return ocrAvailabilityResult;
+          return typeof ocrAvailabilityResult === 'function' ? ocrAvailabilityResult() : ocrAvailabilityResult;
         };
       }
       if (methodName === 'executePreparedTextExtraction') {
@@ -407,6 +432,9 @@ function createHarness({
     },
     getOcrAvailabilityCallCount() {
       return ocrAvailabilityCallCount;
+    },
+    getOcrDisclosureCallCount() {
+      return ocrDisclosureCallCount;
     },
     getCapturedFinalReport() {
       return capturedFinalReport;
@@ -1414,7 +1442,7 @@ test('batch start validation blocks OCR routes before execution when Google OCR 
   );
 });
 
-test('batch OCR preflight blocks all seven categories and selects their localized keys', async () => {
+test('batch OCR preflight blocks unavailable OCR when recovery is absent and selects localized guidance', async () => {
   const cases = [
     ['ocr_activation_required', 'activation_required'],
     ['credentials_missing', 'credentials_missing'],
@@ -1434,6 +1462,268 @@ test('batch OCR preflight blocks all seven categories and selects their localize
     assert.deepEqual(harness.toasts, suffix === 'unavailable' ? [] : [[key, 'long']]);
     assert.equal(harness.getExecutePreparedTextExtractionCallCount(), 0);
   }
+});
+
+function setupBlockedOcrPreparation(fileName, code) {
+  const preparation = createPreparation({ fileName, chosenRoute: 'ocr' });
+  return {
+    ...preparation,
+    prepareReady: false,
+    prepareFailed: true,
+    error: { code },
+    routeMetadata: { ...preparation.routeMetadata, ocrSetupCode: code, ocrSetupState: 'failure' },
+  };
+}
+
+const ocrRecoveryOptions = {
+  runOcrRecovery: (work) => work(() => true),
+  onPlanRefreshed() {},
+};
+
+test('a non-recoverable live OCR failure blocks a batch with a stale activation warning without offering activation', async () => {
+  const cases = [
+    ['credentials_missing', 'credentials_missing'],
+    ['credentials_invalid', 'credentials_invalid'],
+    ['connectivity_failed', 'connectivity_failed'],
+    ['quota_or_rate_limited', 'quota_or_rate_limited'],
+    ['provider_api_disabled', 'unavailable'],
+    ['platform_runtime_failed', 'unavailable'],
+  ];
+  for (const [code, suffix] of cases) {
+    let launches = 0;
+    const harness = createHarness({
+      preparationsByPath: { 'scan.pdf': setupBlockedOcrPreparation('scan.pdf', 'ocr_activation_required') },
+      ocrAvailabilityResult: { ok: true, available: false, code },
+      async launchOcrActivation() { launches += 1; return { ok: true }; },
+      async onPromptBatchPlan(controller) {
+        assert.equal(controller.getViewModel().startDisabled, false, code);
+        const initialPlan = JSON.stringify(controller.getFinalState());
+        assert.equal(await controller.validateStart(() => true, ocrRecoveryOptions), false, code);
+        assert.equal(JSON.stringify(controller.getFinalState()), initialPlan, code);
+      },
+    });
+    await harness.batchFlow.startFromSelectedFiles({ filePaths: ['scan.pdf'] });
+    const key = `renderer.text_extraction.alerts.ocr.batch_ocr.${suffix}`;
+    assert.deepEqual(harness.notifications, suffix === 'unavailable' ? [key] : []);
+    assert.deepEqual(harness.toasts, suffix === 'unavailable' ? [] : [[key, 'long']]);
+    assert.equal(harness.getOcrDisclosureCallCount(), 0, code);
+    assert.equal(launches, 0, code);
+    assert.equal(harness.getPreparationRequests().length, 1, code);
+    assert.equal(harness.getEnterTextExtractionProcessingSessionCallCount(), 0, code);
+  }
+});
+
+test('an available OCR connection refreshes only setup-blocked preparations without offering activation', async () => {
+  const preparationsByPath = {
+    'stale.pdf': setupBlockedOcrPreparation('stale.pdf', 'ocr_token_state_invalid'),
+    'ready.pdf': createPreparation({ fileName: 'ready.pdf', chosenRoute: 'ocr' }),
+  };
+  let launches = 0;
+  let overwriteConfirmations = 0;
+  const harness = createHarness({
+    preparationsByPath,
+    ocrAvailabilityResult() {
+      preparationsByPath['stale.pdf'] = createPreparation({ fileName: 'stale.pdf', chosenRoute: 'ocr' });
+      return { ok: true, available: true, state: 'ready' };
+    },
+    async launchOcrActivation() { launches += 1; return { ok: true }; },
+    currentText: 'Existing text',
+    confirmImpl() { overwriteConfirmations += 1; return false; },
+    async onPromptBatchPlan(controller) {
+      const initial = controller.getViewModel().units[0].inputs[0];
+      assert.ok(initial.failureDescriptionKey.endsWith('.ocr_token_state_invalid'));
+      assert.equal(await controller.validateStart(() => true, ocrRecoveryOptions), false);
+      const refreshed = controller.getViewModel().units[0].inputs[0];
+      assert.equal(refreshed.inputId, initial.inputId);
+      assert.equal(refreshed.activeRoute, 'ocr');
+      assert.equal(refreshed.failureDescriptionKey, '');
+    },
+  });
+  await harness.batchFlow.startFromSelectedFiles({ filePaths: Object.keys(preparationsByPath) });
+  assert.deepEqual(harness.getPreparationRequests().map(({ filePath }) => filePath), ['stale.pdf', 'ready.pdf', 'stale.pdf']);
+  assert.equal(harness.getOcrAvailabilityCallCount(), 2);
+  assert.equal(harness.getOcrDisclosureCallCount(), 0);
+  assert.equal(launches, 0);
+  assert.equal(overwriteConfirmations, 1);
+  assert.deepEqual(harness.notifications, []);
+  assert.deepEqual(harness.toasts, []);
+  assert.equal(harness.getEnterTextExtractionProcessingSessionCallCount(), 0);
+});
+
+test('Continue recovers all three single-file OCR setup cases and rechecks availability before overwrite', async () => {
+  for (const code of ['ocr_activation_required', 'ocr_token_state_invalid', 'auth_failed']) {
+    let activated = false;
+    const events = [];
+    const preparationsByPath = { 'scan.pdf': setupBlockedOcrPreparation('scan.pdf', code) };
+    const harness = createHarness({
+      preparationsByPath,
+      ocrAvailabilityResult() {
+        events.push('availability');
+        return { ok: true, available: activated, code: activated ? '' : code };
+      },
+      launchOcrActivation: async ({ source }) => {
+        assert.equal(source, 'text_extraction_recovery');
+        events.push('activate');
+        activated = true;
+        preparationsByPath['scan.pdf'] = createPreparation({
+          fileName: 'scan.pdf', chosenRoute: 'ocr', routeChoiceOptions: [],
+        });
+        return { ok: true };
+      },
+      currentText: 'Existing text',
+      confirmImpl() { events.push('overwrite'); return false; },
+      async onPromptBatchPlan(controller) {
+        assert.equal(controller.getViewModel().startDisabled, false, code);
+        assert.equal(await controller.validateStart(() => true, ocrRecoveryOptions), false);
+        assert.equal(controller.getViewModel().units[0].inputs[0].failureDescriptionKey, '');
+      },
+    });
+    await harness.batchFlow.startFromSelectedFiles({ filePaths: Object.keys(preparationsByPath) });
+    assert.deepEqual(events, ['availability', 'activate', 'availability', 'overwrite']);
+    assert.equal(harness.getEnterTextExtractionProcessingSessionCallCount(), 0);
+  }
+});
+
+test('mixed batch activation keeps unit decisions, the range and generated PDF retention', async () => {
+  const code = 'ocr_activation_required';
+  const preparationsByPath = {
+    'notes.txt': createPreparation({ fileName: 'notes.txt', fileKind: 'txt', chosenRoute: 'native' }),
+    'scan.pdf': setupBlockedOcrPreparation('scan.pdf', code),
+    'removed.pdf': setupBlockedOcrPreparation('removed.pdf', code),
+  };
+  let activationCount = 0;
+  const pageSelection = { mode: 'range', fromPage: 2, toPage: 4, selectedPageCount: 3, totalPages: 12 };
+  const harness = createHarness({
+    preparationsByPath,
+    ocrAvailabilityResult: () => ({ ok: true, available: activationCount > 0, code: activationCount ? '' : code }),
+    async launchOcrActivation() {
+      activationCount += 1;
+      preparationsByPath['scan.pdf'] = createPreparation({ fileName: 'scan.pdf', chosenRoute: 'ocr', routeChoiceOptions: [] });
+      return { ok: true };
+    },
+    async onPromptBatchPlan(controller) {
+      const [notes, scan, removed] = controller.getViewModel().units;
+      const scanId = scan.inputs[0].inputId;
+      controller.applyAction({ type: 'remove_input', inputId: removed.inputs[0].inputId });
+      controller.applyAction({ type: 'move_unit', unitKey: scan.unitKey, direction: 'up' });
+      controller.applyAction({ type: 'rename_unit', unitKey: scan.unitKey, name: 'Selected pages' });
+      await controller.editUnitTags(scan.unitKey);
+      controller.applyAction({ type: 'set_pdf_page_selection', inputId: scanId, pdfPageSelection: pageSelection });
+      controller.applyAction({ type: 'set_generated_pdf_policy', inputId: scanId, keepGeneratedPdf: true });
+      controller.applyAction({ type: 'set_failure_policy', failurePolicy: 'omit_failed_and_continue' });
+      const initialState = JSON.parse(JSON.stringify(controller.getFinalState()));
+      assert.equal(await controller.validateStart(() => true, ocrRecoveryOptions), true);
+      const state = JSON.parse(JSON.stringify(controller.getFinalState()));
+      assert.deepEqual(state.unitMetaByKey, initialState.unitMetaByKey);
+      assert.deepEqual(state.unitOrder, [scan.unitKey, notes.unitKey]);
+      assert.equal(state.failurePolicy, 'omit_failed_and_continue');
+      assert.deepEqual(state.inputs.filter((input) => input.inputId !== scanId),
+        initialState.inputs.filter((input) => input.inputId !== scanId));
+      const refreshed = state.inputs.find((input) => input.inputId === scanId);
+      assert.equal(refreshed.groupKey, scan.unitKey);
+      assert.equal(refreshed.activeRoute, 'ocr');
+      assert.deepEqual(refreshed.pdfPageSelection, pageSelection);
+      assert.deepEqual(refreshed.generatedPdfArtifactPolicy, { mode: 'keep' });
+      return { action: 'start' };
+    },
+  });
+  await harness.batchFlow.startFromSelectedFiles({ filePaths: Object.keys(preparationsByPath) });
+  assert.equal(activationCount, 1);
+  assert.equal(harness.getEnterTextExtractionProcessingSessionCallCount(), 1);
+  const requests = harness.getPreparationRequests();
+  assert.deepEqual(requests.map((request) => request.filePath),
+    ['notes.txt', 'scan.pdf', 'removed.pdf', 'scan.pdf', 'scan.pdf', 'notes.txt']);
+  assert.deepEqual(requests[4].pdfPageSelection, pageSelection);
+  assert.deepEqual(requests[4].generatedPdfArtifactPolicy, { mode: 'keep' });
+});
+
+test('new heavy-split scope returns to review and runs the reviewed plan on the next Continue', async () => {
+  const code = 'ocr_activation_required';
+  let activated = false;
+  let refreshedIds;
+  const preparationsByPath = { 'heavy.pdf': setupBlockedOcrPreparation('heavy.pdf', code) };
+  const harness = createHarness({
+    preparationsByPath,
+    ocrAvailabilityResult: () => ({ ok: true, available: activated, code: activated ? '' : code }),
+    async launchOcrActivation() {
+      activated = true;
+      preparationsByPath['heavy.pdf'] = createPreparation({
+        fileName: 'heavy.pdf', chosenRoute: 'ocr', heavySplitEligible: true,
+      });
+      return { ok: true };
+    },
+    async onPromptBatchPlan(controller) {
+      const { inputId } = controller.getViewModel().units[0].inputs[0];
+      controller.applyAction({
+        type: 'set_pdf_page_selection', inputId,
+        pdfPageSelection: { mode: 'range', fromPage: 1, toPage: 3 },
+      });
+      assert.equal(await controller.validateStart(() => true, {
+        ...ocrRecoveryOptions,
+        onPlanRefreshed(ids) { refreshedIds = [...ids]; },
+      }), false);
+      assert.deepEqual(refreshedIds, [inputId]);
+      const refreshed = controller.getViewModel().units[0].inputs[0];
+      assert.equal(refreshed.heavySplitActive, true);
+      assert.equal(refreshed.canEditPages, false);
+      assert.equal(refreshed.pdfPageSelection.mode, 'all');
+      assert.equal(harness.getEnterTextExtractionProcessingSessionCallCount(), 0);
+      assert.equal(await controller.validateStart(() => true, ocrRecoveryOptions), true);
+      return { action: 'start' };
+    },
+  });
+  await harness.batchFlow.startSyntheticSingleFileHeavySplit({ filePath: 'heavy.pdf' });
+  assert.equal(harness.getPreparationRequests().at(-1).forceHeavySplitFullSource, true);
+  assert.ok(harness.toasts.some(([key]) => key === 'renderer.text_extraction.alerts.ocr.batch_ocr.review_plan'));
+});
+
+test('declined disclosure, cancelled sign-in and activation failure leave the plan intact', async () => {
+  const code = 'ocr_activation_required';
+  for (const result of [null, { ok: false, state: 'cancelled', code: 'ocr_activation_cancelled' },
+    { ok: false, state: 'failure', code: 'connectivity_failed' }]) {
+    let launches = 0;
+    const harness = createHarness({
+      preparationsByPath: { 'scan.pdf': setupBlockedOcrPreparation('scan.pdf', code) },
+      ocrAvailabilityResult: { ok: true, available: false, code },
+      acceptOcrDisclosure: result !== null,
+      async launchOcrActivation() { launches += 1; return result; },
+      async onPromptBatchPlan(controller) {
+        const before = JSON.stringify(controller.getFinalState());
+        assert.equal(await controller.validateStart(() => true, ocrRecoveryOptions), false);
+        assert.equal(JSON.stringify(controller.getFinalState()), before);
+        assert.equal(controller.getViewModel().startDisabled, false);
+      },
+    });
+    await harness.batchFlow.startFromSelectedFiles({ filePaths: ['scan.pdf'] });
+    assert.equal(launches, result ? 1 : 0);
+    assert.equal(harness.getPreparationRequests().length, 1);
+    assert.equal(harness.getEnterTextExtractionProcessingSessionCallCount(), 0);
+  }
+});
+
+test('live preflight can recover a ready OCR route and can still block after activation', async () => {
+  let activated = false;
+  let reads = 0;
+  const harness = createHarness({
+    preparationsByPath: {
+      'mixed.pdf': createPreparation({ fileName: 'mixed.pdf', routeChoiceOptions: ['native', 'ocr'] }),
+    },
+    ocrAvailabilityResult: () => ({ ok: true, available: false, code: activated ? 'quota_or_rate_limited' : 'auth_failed' }),
+    async launchOcrActivation() { activated = true; return { ok: true }; },
+    getCurrentTextImpl() { reads += 1; return ''; },
+    async onPromptBatchPlan(controller) {
+      const row = controller.getViewModel().units[0].inputs[0];
+      assert.equal(row.activeRoute, 'ocr');
+      assert.equal(row.failureDescriptionKey, '');
+      assert.equal(await controller.validateStart(() => true, ocrRecoveryOptions), false);
+    },
+  });
+  await harness.batchFlow.startFromSelectedFiles({ filePaths: ['mixed.pdf'] });
+  assert.equal(activated, true);
+  assert.equal(harness.getOcrAvailabilityCallCount(), 2);
+  assert.equal(reads, 0);
+  assert.equal(harness.getEnterTextExtractionProcessingSessionCallCount(), 0);
+  assert.ok(harness.toasts.some(([key]) => key === 'renderer.text_extraction.alerts.ocr.batch_ocr.quota_or_rate_limited'));
 });
 
 test('batch session acquisition failures notify once and do not execute', async () => {

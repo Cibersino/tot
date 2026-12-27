@@ -1084,6 +1084,8 @@ Record each test as Pass/Fail. If Fail, file an issue and reference it in the ru
 
 ### REG-OCR — Activation, disconnect, and OCR-specific outcomes
 
+Separate local profiles isolate saved token files. They can still share a Google OAuth authorization when they use the same Google account and OAuth project. Disconnecting one instance can invalidate the other instance's tokens remotely while its local token file remains intact. Use a separate test account or OAuth project when revocation tests require independent authorizations. [Google OAuth revocation](https://developers.google.com/identity/protocols/oauth2/web-server#tokenrevoke)
+
 #### REG-OCR-01 Activation disclosure + cancel path
 **Goal:** first OCR use can require activation, shows disclosure, and honors cancel safely.
 1. Ensure OCR is not yet connected in this app instance (or disconnect first).
@@ -1146,6 +1148,15 @@ Record each test as Pass/Fail. If Fail, file an issue and reference it in the ru
 - Linux refuses weak or unverified ciphertext. Native extraction remains available where supported.
 - Once the matching OS key is available, local OCR validation can read the original token again.
 
+#### REG-OCR-03C OCR recovery during batch planning
+
+1. With Google OCR disconnected in a disposable profile, open the planner with two OCR-only inputs. Confirm **Continue** is available once the plan is valid.
+2. Repeat with a native text file and a scanned PDF. Set a valid page range and generated PDF retention on the scan, and name or tag a unit.
+3. Select **Continue**, dismiss the OCR disclosure with Escape, and verify that focus returns to the planner with the same inputs, units, and settings. Verify that processing has not started.
+4. Select **Continue** again and complete Google sign-in. With a plan whose scope stays the same, verify that the affected row becomes ready and the normal overwrite confirmation appears if current text exists. Confirm and check that the chosen range and retention were used.
+5. Repeat with a scanned PDF large enough to require automatic splitting. After sign-in, verify that the planner shows the updated full-source split preview and waits for another **Continue** before processing.
+6. While the disclosure is open, request app termination. Verify the disclosure and planner settle without starting processing. Repeat while browser authorization is pending.
+
 #### REG-OCR-04 Disconnect from Preferences
 **Goal:** the Preferences menu disconnect action revokes the saved sign-in state and reports the result clearly.
 1. Ensure OCR is connected.
@@ -1158,6 +1169,15 @@ Record each test as Pass/Fail. If Fail, file an issue and reference it in the ru
 - Cancel leaves OCR connected.
 - Confirm disconnect removes the saved OCR sign-in state and shows success feedback.
 - A later OCR run requires activation again.
+
+#### REG-OCR-04A Remote revocation with an intact local token (pending)
+
+Run this case after the separate `invalid_grant` classification correction is implemented. Use a dedicated test authorization because disconnect revokes it for both instances.
+
+1. Activate Google OCR in two disposable profiles with the same Google account and OAuth project. Verify an OCR extraction in each. Record a checksum of the saved token in the first profile without recording its contents.
+2. Confirm **Disconnect Google OCR** in the second instance. Keep the first profile and its saved token intact. Verify that its token file still matches the recorded checksum.
+3. In the first instance, start an OCR-only extraction and repeat with a mixed native/OCR batch. Allow for revocation propagation and, if an existing access token still works, wait for the app to need a refresh. Record the failure classification before accepting any sign-in prompt.
+4. Verify that the rejected refresh is treated as an authentication failure and offers the existing OCR disclosure. Cancel in the batch and verify that the same plan remains open and the saved token is unchanged. Accept recovery on a subsequent attempt and verify that OCR extraction resumes after successful sign-in.
 
 #### REG-OCR-05 Disconnect when not connected
 **Goal:** disconnect behaves safely when there is no saved OCR token.

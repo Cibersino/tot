@@ -709,6 +709,62 @@ test('termination latches invalidation and waits for an owned tag edit', async (
   assert.equal(harness.elements.textExtractionBatchPlanCancel.parentNode.getAttribute('aria-disabled'), null);
 });
 
+test('closing the planner during browser activation hides it and discards the late validation result', async () => {
+  const harness = createHarness();
+  const activation = deferredOperation();
+  let canPresent;
+  let settled = false;
+  const controller = {
+    getViewModel: admissionModel,
+    applyAction() {},
+    validateStart(_isCurrent, { runOcrRecovery }) {
+      return runOcrRecovery((check) => { canPresent = check; return activation.promise; });
+    },
+  };
+  const prompt = harness.prompt({ controller }).then((result) => { settled = true; return result; });
+  harness.elements.textExtractionBatchPlanStart.dispatch('click');
+  await Promise.resolve();
+  assert.equal(canPresent(), true);
+  harness.elements.textExtractionBatchPlanCancel.dispatch('click');
+  assert.equal(harness.elements.textExtractionBatchPlanModal.getAttribute('aria-hidden'), 'true');
+  assert.equal(canPresent(), false);
+  assert.equal(settled, false);
+  activation.resolve(true);
+  assert.equal(await prompt, null);
+});
+
+test('termination lets the OCR disclosure leave the focus stack before closing its planner', async () => {
+  const harness = createHarness();
+  const child = createElement('ocrDisclosure');
+  const childClose = createElement('ocrDisclosureClose', 'button');
+  const disclosure = deferredOperation();
+  let settled = false;
+  const controller = {
+    getViewModel: admissionModel,
+    applyAction() {},
+    validateStart(isCurrent, { runOcrRecovery }) {
+      return runOcrRecovery(async (canPresent) => {
+        assert.equal(canPresent(), true);
+        harness.notify.activateModalFocus(child, { initialFocus: childClose });
+        await disclosure.promise;
+        harness.notify.deactivateModalFocus(child);
+        assert.equal(isCurrent(), false);
+        return false;
+      });
+    },
+  };
+  const prompt = harness.prompt({ controller }).then((result) => { settled = true; return result; });
+  harness.elements.textExtractionBatchPlanStart.dispatch('click');
+  await Promise.resolve();
+  harness.dispatchTermination();
+  assert.equal(settled, false);
+  assert.equal(harness.notify.isTopModal(child), true);
+  assert.equal(harness.elements.textExtractionBatchPlanModal.getAttribute('aria-hidden'), 'false');
+  disclosure.resolve();
+  assert.equal(await prompt, null);
+  assert.equal(harness.elements.textExtractionBatchPlanModal.getAttribute('aria-hidden'), 'true');
+});
+
 test('translation reconstruction reapplies availability during validation', async () => {
   const harness = createHarness();
   const validation = deferredOperation();
