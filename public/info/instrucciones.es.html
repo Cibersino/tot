@@ -26,7 +26,7 @@
     </ul>
   </nav>
 
-  <p><strong>toT</strong> es una app de escritorio que convierte texto en tiempo estimado de lectura y te ayuda a planificar cargas de lectura realistas. Combina extracción de texto desde archivos de texto e imagen, presets de WPM configurables, conteo preciso, snapshots de texto, un editor de texto, un editor de tareas, cronómetro y test de velocidad de lectura para que puedas medir, organizar y completar lecturas con menos margen de adivinación.</p>
+  <p><strong>toT</strong> es una app de escritorio que convierte texto en tiempo estimado de lectura y te ayuda a planificar cargas de lectura realistas. Combina extracción de texto desde archivos de texto e imagen, presets de WPM configurables, conteo preciso, snapshots de texto, un editor de texto, un editor de tareas, cronómetro, una calculadora auxiliar y test de velocidad de lectura para que puedas medir, organizar y completar lecturas con menos margen de adivinación.</p>
 
   <article class="instrucciones-document">
 
@@ -58,6 +58,7 @@
               <li>Toma una buena foto de una página representativa de cualquier libro y guárdala en cualquier carpeta de tu computador.</li>
               <li>Elige un WPM base usando un preset o el campo o control deslizante (un preset por defecto basta para empezar).</li>
               <li>Pulsa el <strong>botón Extraer texto</strong> o arrastra y suelta esa foto sobre la ventana principal.</li>
+              <li>Google OCR requiere un mecanismo seguro de almacenamiento de credenciales. En Linux, es necesario disponer de un almacén de claves compatible.</li>
               <li>Si es tu primera vez usando el OCR de la app (Reconocimiento Óptico de Caracteres) o aún no lo tienes conectado a una cuenta de Google, sigue los pasos para autorizar y conectar el servicio OCR de Google con Google Drive.</li>
               <li>La extracción de texto desde la imagen comenzará. Cuando termine, en la ventana final de extracción de texto elige <strong>Reemplazar</strong> y aplica esa página representativa una sola vez.</li>
               <li>Abre el <strong>Editor de Texto</strong> con su botón para inspeccionar el resultado extraído. Si hace falta, haz ajustes.</li>
@@ -177,7 +178,7 @@
           <li>Calculadora auxiliar de <strong>palabras</strong>, <strong>tiempo</strong> y <strong>WPM</strong>.</li>
           <li>Snapshots de texto: guardar y cargar textos actuales.</li>
           <li>Editor de tareas: organizador de planes de lectura.</li>
-          <li>Interfaz multilingüe: <code>es</code>, <code>arn</code>, <code>en</code>, <code>fr</code>, <code>de</code>, <code>it</code>, <code>pt</code>.</li>
+          <li>Interfaz multilingüe con más de 25 idiomas activos.</li>
         </ul>
 
         <figure class="instrucciones-media">
@@ -219,7 +220,7 @@
           <li>Si eliges o arrastras <strong>varios archivos compatibles</strong> a la vez, la app abre una <strong>planificación de extracción por lotes</strong> en lugar de lanzar una sola extracción inmediata.</li>
           <li>En esa planificación puedes <strong>reordenar archivos</strong>, <strong>agruparlos en unidades</strong> y decidir si te conviene procesarlos juntos o por separado antes de iniciar la ejecución.</li>
           <li>Al terminar, la app muestra un <strong>informe final de extracción por lotes</strong>; cuando una unidad genera snapshots JSON, luego puedes cargarlos desde la ventana principal con el <strong>botón Cargar snapshot de texto</strong>.</li>
-          <li><strong>División automática del PDF completo</strong> sirve cuando la app detecta, antes de subir nada a OCR, que el PDF completo excede el límite de tamaño del proveedor y te ofrece partirlo en entradas generadas antes de seguir.</li>
+          <li>La <strong>división automática del PDF completo</strong> se ofrece cuando la app detecta, antes de subir nada a OCR, que el PDF completo excede el límite de tamaño del proveedor. La app lo divide en partes y las procesa como un único archivo de origen dentro del plan de extracción.</li>
         </ul>
 
         <p><strong>Nota:</strong> esta ruta puede pedir autorización de Google porque algunas extracciones se realizan con Google, incluido el OCR. El archivo que elijas para esa extracción asistida por Google no se envía a los desarrolladores ni se comparte con otras personas como parte de ese proceso. La calidad final sigue dependiendo de la calidad de la fuente (foto/PDF/formato).</p>
@@ -333,7 +334,7 @@
         <p>Si reutilizas textos con frecuencia, puedes guardar y cargar <strong>snapshots</strong> del texto actual utilizando los botones <strong>Guardar snapshot de texto</strong> y <strong>Cargar snapshot de texto</strong>.</p>
 
         <ul>
-          <li><strong>Guardar snapshot de texto</strong>: primero abre una ventana interna donde puedes etiquetar opcionalmente el snapshot por <strong>idioma</strong>, <strong>tipo</strong> y <strong>dificultad</strong>. Después de confirmar ahí, la app abre un cuadro de diálogo nativo para “guardar archivo”, ubicado en <code>config/saved_current_texts/</code>. Puedes guardar en <strong>subcarpetas</strong> (y crear carpetas) siempre que permanezcas dentro del árbol de snapshots. El snapshot se guarda como JSON.</li>
+          <li><strong>Guardar snapshot de texto</strong>: primero abre una ventana interna donde puedes etiquetar opcionalmente el snapshot por <strong>idioma</strong>, <strong>tipo</strong> y <strong>dificultad</strong>. Puedes asignar varias etiquetas por categoría y retirar individualmente las que hayas seleccionado. Después de confirmar ahí, la app abre un cuadro de diálogo nativo para “guardar archivo”, ubicado en <code>config/saved_current_texts/</code>. Puedes guardar en <strong>subcarpetas</strong> (y crear carpetas) siempre que permanezcas dentro del árbol de snapshots. El snapshot se guarda como JSON.</li>
           <li><strong>Cargar snapshot de texto</strong>: abre un cuadro de diálogo nativo para “abrir archivo” y te permite seleccionar cualquier archivo de snapshot dentro de <code>config/saved_current_texts/</code> (incluidas las subcarpetas). La app solicitará confirmación porque sobrescribirá el texto actual.</li>
           <li>Un snapshot cargado se convierte en el nuevo <strong>texto actual</strong> (la misma semántica que otras acciones de sobrescritura) y la vista previa y resultados se actualizan inmediatamente. Las etiquetas del snapshot quedan guardadas en el archivo del snapshot; no se transfieren al estado del texto actual.</li>
         </ul>
@@ -344,7 +345,7 @@
 
         <p>Antes de calcular o medir, haz una verificación mínima:</p>
         <ul>
-          <li>¿El texto está completo?</li>
+          <li>¿El texto está incompleto?</li>
           <li>¿Incluye material que no quieres medir (títulos repetidos, navegación web, anuncios)?</li>
           <li>¿Hay artefactos de copiado (muchos saltos de línea, guiones “-” al final de cada línea)?</li>
         </ul>
@@ -517,7 +518,7 @@ Emojis: 👨‍👩‍👧‍👦 + 📚 + 👍🏽</code></pre>
           <li>En la ventana inicial, elige <strong>Iniciar con texto actual</strong>.</li>
           <li>Se abrirán el <strong>Editor de Texto</strong> y el <strong>Cronómetro Flotante</strong>; lee normalmente.</li>
           <li>Cuando termines, pausa presionando <strong>(⏸)</strong> en el Cronómetro Flotante.</li>
-          <li>La app calculará el WPM y abrirá la ventana de preset para que lo guardes como preset personalizado.</li>
+          <li>La app calculará el WPM y mostrará una ventana de resultados con los WPM medidos, el tiempo de lectura y la cantidad de palabras. Pulsa <strong>Continuar</strong> para abrir la ventana de preset y crear un preset personalizado a partir del resultado.</li>
         </ol>
 
         <p><strong>Nota:</strong> puedes cancelar el test presionando <strong>(⏹)</strong> en el Cronómetro Flotante. Si cancelas esta ruta, el texto actual se conserva.</p>
@@ -529,6 +530,7 @@ Emojis: 👨‍👩‍👧‍👦 + 📚 + 👍🏽</code></pre>
           <li>Pulsa <strong>⟲</strong> junto a <strong>Archivos elegibles</strong> si quieres volver a marcar como no usados todos los textos del pool.</li>
           <li>Pulsa <strong>Iniciar con texto aleatorio</strong> para que la app elija un texto elegible del pool.</li>
           <li>Lee el texto en la sesión guiada y presiona <strong>(⏸)</strong> en el Cronómetro Flotante al terminar.</li>
+          <li>La app mostrará una ventana de resultados con los WPM medidos, el tiempo de lectura y la cantidad de palabras. Pulsa <strong>Continuar</strong>.</li>
           <li>Si ese texto incluye preguntas de comprensión, aparecerán antes de la ventana de presets.</li>
         </ol>
 
@@ -564,19 +566,19 @@ Emojis: 👨‍👩‍👧‍👦 + 📚 + 👍🏽</code></pre>
         </ul>
 
         <h4>7.2 Agregar y editar filas en la lista de lecturas</h4>
-        <p>Abre el <strong>Editor de Tareas</strong> con <strong>Nueva tarea</strong>. Puedes agregar filas haciendo clic en <strong>Agregar fila</strong>. Cada fila representa un elemento de lectura con estas columnas: <strong>Texto</strong>, <strong>Comentario</strong>, <strong>Tiempo</strong>, <strong>%</strong> (porcentaje completado), <strong>Falta</strong> (tiempo restante), <strong>Enlace</strong>, y <strong>Acciones</strong>.</p>
+        <p>Abre el <strong>Editor de Tareas</strong> con <strong>Nueva tarea</strong>. Puedes agregar filas haciendo clic en <strong>Agregar fila</strong>. También puedes seleccionar uno o varios archivos locales mediante <strong>Agregar archivos</strong> para crear una fila por archivo. Cada fila representa un elemento de lectura con estas columnas: <strong>Lectura</strong>, <strong>C+S</strong> (comentario y snapshot de texto), <strong>Tiempo</strong>, <strong>%</strong> (porcentaje completado), <strong>Falta</strong> (tiempo restante), <strong>Enlace o ruta local</strong>, y <strong>Acciones</strong>.</p>
         <ul>
-          <li>Ingresa el título/descripción del elemento en la columna <strong>Texto</strong> (por ejemplo, “Las mil noches y una noche”).</li>
+          <li>Ingresa el título/descripción del elemento en la columna <strong>Lectura</strong> (por ejemplo, “Las mil noches y una noche”).</li>
           <li>Pon una estimación en <strong>Tiempo</strong> (por ejemplo, pega el tiempo estimado que obtuviste en el Paso 5) </li>
           <li>Actualiza <strong>%</strong> con el porcentaje aproximado completado para rastrear el progreso; el tiempo restante en <strong>Falta</strong> se actualiza en consecuencia.</li>
-          <li>Usa <strong>Enlace</strong> para almacenar una ruta local o una URL HTTPS para el elemento.</li>
-          <li>Usa <strong>Agregar comentario</strong> para cualquier nota que quieras agregar sobre el elemento y/o vincularlo a cualquier <strong>snapshot de texto</strong> guardado (aparecerá un ícono clicable para cargar ese snapshot).</li>
+          <li>Usa <strong>Enlace o ruta local</strong> para almacenar una ruta local o una URL HTTPS para el elemento.</li>
+          <li>Usa el botón de la columna <strong>C+S</strong> para cualquier nota que quieras agregar sobre el elemento y/o vincularlo a cualquier <strong>snapshot de texto</strong> guardado (aparecerá un ícono clicable para cargar ese snapshot). Al asociar un snapshot, puedes usar su nombre y/o su tiempo estimado de lectura, cuando estén disponibles, para completar o actualizar las columnas <strong>Lectura</strong> y <strong>Tiempo</strong> respectivamente.</li>
         </ul>
 
         <h4>7.3 Enlaces</h4>
-        <p>La columna de <strong>Enlace</strong> puede usarse para almacenar una ruta local o una URL HTTPS para el elemento.</p>
+        <p>La columna de <strong>Enlace o ruta local</strong> puede usarse para almacenar una ruta local o una URL HTTPS para el elemento.</p>
         <ul>
-          <li>Para rutas locales, pega las rutas absolutas de cada archivo (por ejemplo, C:\Users\user\Documents\mybook.txt).</li>
+          <li>Para rutas locales, pega las rutas absolutas de cada archivo (por ejemplo, C:\Users\user\Documents\mybook.txt) o usa el botón de carpeta de la fila para seleccionar el archivo.</li>
           <li>Para URLs, asegúrate de incluir el protocolo (por ejemplo, https://).</li>
           <li>Al hacer clic en <strong>↗️</strong>, se intentará abrirlo con la aplicación predeterminada (por ejemplo, un PDF se abrirá en el visor de PDF predeterminado, una URL se abrirá en el navegador web predeterminado).</li>
           <li>Cuando haces clic en un enlace URL, la aplicación te puede solicitar confirmación (y puede recordar hosts confiables) antes de abrirlo en el navegador predeterminado.</li>
@@ -646,7 +648,7 @@ Emojis: 👨‍👩‍👧‍👦 + 📚 + 👍🏽</code></pre>
 
         <p><strong>Notas:</strong></p>
         <ul>
-          <li>Puedes insertar manualmente un tiempo arbitrario en el cronómetro. Ojo: esto eliminará las fracciones de segundo acumuladas (invisibles), si es que las hay.</li>
+          <li>Puedes insertar manualmente un tiempo arbitrario en el cronómetro mientras no esté en marcha. Ojo: esto eliminará las fracciones de segundo acumuladas (invisibles), si es que las hay.</li>
           <li>Si no coincide exactamente el tiempo estimado con el tiempo de tu cronómetro para un mismo WPM aparente, probablemente se deba a la diferencia dada por las fracciones de WPM no visualizadas en el cronómetro frente a los WPM cerrados en la velocidad seleccionada. Adicionalmente, pero en menor medida, puede deberse a las fracciones de segundo no visualizadas en la estimación y/o el cronómetro, y/o a los redondeos.</li>
         </ul>
 
@@ -687,7 +689,7 @@ Emojis: 👨‍👩‍👧‍👦 + 📚 + 👍🏽</code></pre>
           <li><strong>Snapshots guardados</strong> (librería opcional en <code>config/saved_current_texts/</code>).</li>
           <li><strong>Configuración</strong> (por ejemplo: idioma, WPM actual, modo de conteo).</li>
           <li><strong>Estado de extracción con Google</strong>: credenciales OAuth de Google locales gestionadas por la app y, cuando la ruta de extracción asistida por Google está conectada, el estado local del token de Google.</li>
-          <li><strong>PDFs locales generados por extracción PDF</strong>: si extraes un rango de páginas de un PDF, o si la app divide automáticamente un PDF completo pesado para OCR, puede crear PDFs locales temporales en un área temporal propia de la app. La app intenta limpiarlos durante el procesamiento y al cierre normal de la sesión; las copias retenidas se guardan fuera de esa área.</li>
+          <li><strong>PDFs locales generados por extracción PDF</strong>: si extraes un rango de páginas de un PDF, o si la app divide automáticamente un PDF completo pesado para OCR, puede crear PDFs locales temporales en un área temporal propia de la app. La app intenta limpiarlos durante el procesamiento y al cierre normal de la sesión; las copias retenidas se guardan en la carpeta <code>tot-generated-pdfs</code>, situada junto a <code>config</code>.</li>
           <li><strong>Presets</strong> (personalizados y estado de presets por defecto).</li>
           <li><strong>Test de velocidad de lectura</strong>: pool local de textos del test y su archivo local externo de estado de uso.</li>
           <li><strong>Estado de ventanas</strong> (por ejemplo: tamaño/posición del Editor de Texto).</li>
@@ -715,6 +717,8 @@ Emojis: 👨‍👩‍👧‍👦 + 📚 + 👍🏽</code></pre>
           <li><strong>Linux:</strong> <code>~/.config/@cibersino/tot/config/</code> (o <code>$XDG_CONFIG_HOME/@cibersino/tot/config/</code>)</li>
           <li><strong>macOS:</strong> <code>~/Library/Application Support/@cibersino/tot/config/</code></li>
         </ul>
+
+        <p>Si también quieres eliminar los PDF retenidos y los posibles archivos temporales que hayan quedado tras un cierre anormal o una limpieza fallida, elimina las carpetas <code>tot-generated-pdfs</code> (situada junto a <code>config</code>) y <code>tot-temp</code> (situada en el directorio temporal del sistema), si existen.</p>
 
         <ol start="3">
           <li>Abre la app y reconfigura (idioma, presets, etc.).</li>
@@ -752,7 +756,7 @@ Emojis: 👨‍👩‍👧‍👦 + 📚 + 👍🏽</code></pre>
           <li><strong>Extensiones de navegador</strong>: muestran “tiempo estimado” en páginas.</li>
           <li><strong>Apps de lectura/anotación</strong>: métricas, progreso, conteo o marcadores.</li>
         </ul>
-        <p>Lo distintivo de <em>toT</em> es que funciona como herramienta <strong>operacional</strong>: construir un <strong>texto actual</strong> (portapapeles y/o Editor de Texto), fijar <strong>WPM/presets</strong>, comparar <strong>Simple vs Preciso</strong>, <strong>medir WPM real</strong> con cronómetro (incluida la ventana flotante), y usar un <strong>test de velocidad de lectura</strong> guiado para calibrar presets con el texto actual o con textos del pool.</p>
+        <p>Lo distintivo de <em>toT</em> es que funciona como herramienta <strong>operacional</strong>: construir un <strong>texto actual</strong> (extracción desde archivos, portapapeles y/o Editor de Texto), fijar <strong>WPM/presets</strong>, comparar <strong>Simple vs Preciso</strong>, guardar y recuperar <strong>snapshots de texto</strong>, planificar lecturas mediante <strong>tareas</strong>, <strong>medir WPM real</strong> con cronómetro (incluida la ventana flotante), y usar un <strong>test de velocidad de lectura</strong> guiado para calibrar presets con el texto actual o con textos del pool.</p>
 
         <hr />
 
@@ -807,15 +811,15 @@ Emojis: 👨‍👩‍👧‍👦 + 📚 + 👍🏽</code></pre>
               <li><strong>Tareas guardadas</strong> (filas de lectura, biblioteca de lecturas y lista de enlaces permitidos).</li>
             </ul>
           </li>
-          <li><strong>Internet:</strong> la app puede requerir conexión cuando tú ejecutas acciones que usan recursos externos, como:
+          <li><strong>Internet:</strong> la app puede comprobar automáticamente si hay actualizaciones en GitHub, pero no las descarga ni instala automáticamente. Las demás conexiones se producen cuando tú ejecutas acciones que usan recursos externos, como:
             <ul>
               <li>abrir enlaces externos en los que el usuario hizo clic (incluidos los enlaces abiertos desde páginas informativas y desde el Editor de Tareas),</li>
-              <li>comprobar/abrir información de actualización (por ejemplo, en GitHub),</li>
+              <li>abrir la página oficial de descarga de una actualización (en GitHub),</li>
               <li>si decides usar una ruta de extracción asistida por Google: autorizar Google en el navegador del sistema y enviar los archivos que elegiste explícitamente para ese procesamiento.</li>
             </ul>
           </li>
         </ul>
-        <p>Implicación práctica: el manejo ordinario del texto que pegas/escribes en <em>toT</em> sigue siendo local. Sin embargo, cualquier acción que abra un sitio externo expone a ese servicio tu dirección IP y metadatos normales de conexión (como en cualquier navegador). Además, si decides usar una ruta de extracción asistida por Google, los archivos que seleccionas explícitamente para ese procesamiento se envían a Google para la operación; no se envían a los desarrolladores ni a otros terceros como parte de ese flujo. La app también intenta limpiar de inmediato el documento temporal convertido en Google tras la exportación. Si quieres desconectar solo Google OCR, usa <strong>Menú &gt; Preferencias &gt; Desconectar Google OCR</strong>. Cuando eso resulta exitoso, la app revoca el token guardado de Google y elimina el archivo local del token OCR. Las credenciales OAuth de Google locales gestionadas por la app pueden mantenerse para que OCR pueda reconectarse más adelante. Si además quieres quitar el acceso del lado de Google, revócalo desde los controles de seguridad/permisos de tu Cuenta de Google. Si quieres eliminar todos los datos almacenados localmente, ve al paso 8 (“Guardado local, limpieza y reinstalación “limpia””).</p>
+        <p>Implicación práctica: el manejo ordinario del texto que pegas/escribes en <em>toT</em> sigue siendo local. Sin embargo, cualquier acción que abra un sitio externo expone a ese servicio tu dirección IP y metadatos normales de conexión (como en cualquier navegador). Además, si decides usar una ruta de extracción asistida por Google, los archivos que seleccionas explícitamente para ese procesamiento se envían a Google para la operación; no se envían a los desarrolladores ni a otros terceros como parte de ese flujo. La app también intenta limpiar de inmediato el documento temporal convertido en Google tras la exportación. Si quieres desconectar solo Google OCR, usa <strong>Menú &gt; Preferencias &gt; Desconectar Google OCR</strong>. Cuando eso resulta exitoso, la app revoca el token guardado de Google y elimina el archivo local del token OCR. Las credenciales OAuth de Google locales gestionadas por la app pueden mantenerse para que OCR pueda reconectarse más adelante. Si además quieres quitar el acceso del lado de Google, revócalo desde los controles de seguridad/permisos de tu Cuenta de Google. Si quieres eliminar todos los datos almacenados localmente, ve al paso 9 (“Guardado local, limpieza y reinstalación “limpia””).</p>
 
         <hr />
 

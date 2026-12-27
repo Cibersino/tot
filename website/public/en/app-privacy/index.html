@@ -68,15 +68,15 @@
 
       <p><strong>Third-party sharing</strong>: your local text, snapshots, settings, task data, and window state are not sent to the developer by the app. If you enable Google OCR, Google receives the data needed for that OCR operation as described on the dedicated <a href="/en/app-privacy/google-ocr/">Google OCR Privacy</a> page. If you contact the developer through email or GitHub Issues, the developer receives only the information you choose to include in that support request.</p>
 
-      <p><strong>Storage and protection</strong>: local app data is stored in the app's local data directory on your device. Protection of that local data depends on your device, operating system, and account security. Google OCR token state is stored locally and protected using <code>Electron safeStorage</code> and the operating-system protection mechanisms available to the app on your platform.</p>
+      <p><strong>Storage and protection</strong>: local app data is stored in the app's local data directory on your device. Protection of that local data depends on your device, operating system, and account security. Google OCR token state is stored locally and protected using <code>Electron safeStorage</code> and the operating-system protection mechanisms available to the app on your platform. If a compatible protection mechanism is unavailable, Google OCR cannot be used, and the app preserves the existing local token, if any.</p>
 
-      <p><strong>Retention and deletion</strong>: local app data remains on your device until you edit it, delete it, remove the app's local data, or uninstall the app. Google OCR token state remains until you disconnect Google OCR or remove local app data. Support messages and any files or text you voluntarily send to the developer may be retained only as long as reasonably necessary to respond, troubleshoot, or comply with legal obligations. You can request deletion of developer-controlled support data by contacting <a href="mailto:cibersino@gmail.com">cibersino@gmail.com</a>.</p>
+      <p><strong>Retention and deletion</strong>: persistent local app data remains on your device until you edit it, delete it, or remove the app's local data. Uninstalling the app does not necessarily remove that data. Some processing workflows may create local temporary files that the app attempts to delete during the operation and at normal shutdown. Generated PDFs that you explicitly choose to keep are stored outside the temporary directory and are not included in that cleanup. Google OCR token state remains until you successfully disconnect Google OCR or remove local app data. Support messages and any files or text you voluntarily send to the developer may be retained only as long as reasonably necessary to respond, troubleshoot, or comply with legal obligations. You can request deletion of developer-controlled support data by contacting <a href="mailto:cibersino@gmail.com">cibersino@gmail.com</a>.</p>
 
       <p><strong>Google OCR-specific disclosures</strong>: if you choose to use Google OCR, only the files you explicitly select for OCR are sent to Google for that operation. The app does not send those OCR files or the extracted OCR text to the developer. For the Google OCR-specific data accessed, use, sharing, storage, retention, and deletion terms, see the dedicated <a href="/en/app-privacy/google-ocr/">Google OCR Privacy</a> page.</p>
 
       <p>If you want website-only information about hosting, cookies, or Cloudflare-delivered technical cookies, see <a href="/en/privacy-cookies/">Website Privacy / Cookies</a>.</p>
 
-      <p class="muted">Last updated: April 21, 2026.</p>
+      <p class="muted">Last updated: December 27, 2026.</p>
     </div>
 
     <footer
