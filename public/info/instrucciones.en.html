@@ -26,7 +26,7 @@
     </ul>
   </nav>
 
-  <p><strong>toT</strong> is a desktop app that turns text into estimated reading time and helps you plan realistic reading workloads. It combines text extraction from text and image files, configurable WPM presets, precise counting, text snapshots, a text editor, a task editor, a stopwatch, and a reading speed test so you can measure, organize, and complete readings with less guesswork.</p>
+  <p><strong>toT</strong> is a desktop app that turns text into estimated reading time and helps you plan realistic reading workloads. It combines text extraction from text and image files, configurable WPM presets, precise counting, text snapshots, a text editor, a task editor, a stopwatch, an auxiliary calculator, and a reading speed test so you can measure, organize, and complete readings with less guesswork.</p>
 
   <article class="instrucciones-document">
 
@@ -58,6 +58,7 @@
               <li>Take a good photo of a representative page from any book and save it in any folder on your computer.</li>
               <li>Choose a base WPM using a preset or the slider/input; a default preset is fine to start.</li>
               <li>Click the <strong>Extract text</strong> button or drag and drop that photo onto the main window.</li>
+              <li>Google OCR requires a secure credential storage mechanism. On Linux, a compatible key store is required.</li>
               <li>If this is your first time using the app's OCR (Optical Character Recognition) or you don't have it connected to a Google account, follow the steps to authorize and connect the Google OCR service to Google Drive.</li>
               <li>The text extraction from the image will begin. When it finishes, choose <strong>Overwrite</strong> in the final text extraction window and apply that representative page once.</li>
               <li>Open the <strong>Text Editor</strong> with its button to inspect the extracted result. If necessary, make adjustments.</li>
@@ -177,7 +178,7 @@
           <li>Auxiliary calculator for <strong>words</strong>, <strong>time</strong>, and <strong>WPM</strong>.</li>
           <li>save and load current texts as text snapshots.</li>
           <li>organize reading plans in the <strong>Task Editor</strong>.</li>
-          <li>use a multi-language UI: <code>es</code>, <code>arn</code>, <code>en</code>, <code>fr</code>, <code>de</code>, <code>it</code>, <code>pt</code>.</li>
+          <li>use a multi-language UI with 25+ active languages.</li>
         </ul>
 
         <figure class="instrucciones-media">
@@ -219,7 +220,7 @@
           <li>If you choose or drop <strong>multiple supported files</strong> at once, the app opens a <strong>batch extraction planner</strong> instead of launching one immediate extraction.</li>
           <li>In that planner you can <strong>reorder files</strong>, <strong>group them into units</strong>, and decide whether it makes more sense to process them together or separately before execution starts.</li>
           <li>When execution ends, the app shows a <strong>batch extraction final report</strong>; when a unit creates JSON snapshots, you can later load them from the main window with the <strong>Load text snapshot button</strong>.</li>
-          <li><strong>Automatic full-PDF split</strong> is for when the app detects, before uploading anything to OCR, that the full PDF exceeds the provider's size limit and offers to divide it into generated inputs before continuing.</li>
+          <li><strong>Automatic full-PDF split</strong> is offered when the app detects, before uploading anything to OCR, that the full PDF exceeds the provider's size limit. The app divides it into parts and processes them as a single source file within the extraction plan.</li>
         </ul>
 
         <p><strong>Note:</strong> this route may ask for Google authorization because some extraction paths are performed through Google, including OCR. The file you choose for that Google-backed extraction is not sent to the developers and is not shared with other people as part of that process. Final quality still depends on source quality (photo/PDF/format).</p>
@@ -333,7 +334,7 @@
         <p>If you frequently reuse texts, you can save and load <strong>snapshots</strong> of the current text using the <strong>Save text snapshot</strong> and <strong>Load text snapshot</strong> buttons.</p>
 
         <ul>
-          <li><strong>Save text snapshot</strong>: first opens an in-app window where you can optionally tag the snapshot by <strong>language</strong>, <strong>type</strong>, and <strong>difficulty</strong>. After you confirm there, the app opens a native “save file” dialog rooted at <code>config/saved_current_texts/</code>. You can save into <strong>subfolders</strong> (and create folders) as long as you stay inside that snapshots tree. The snapshot is saved as JSON.</li>
+          <li><strong>Save text snapshot</strong>: first opens an in-app window where you can optionally tag the snapshot by <strong>language</strong>, <strong>type</strong>, and <strong>difficulty</strong>. You can assign multiple tags per category and remove individual tags from your selection. After you confirm there, the app opens a native “save file” dialog rooted at <code>config/saved_current_texts/</code>. You can save into <strong>subfolders</strong> (and create folders) as long as you stay inside that snapshots tree. The snapshot is saved as JSON.</li>
           <li><strong>Load text snapshot</strong>: opens a native “open file” dialog and lets you pick any snapshot file inside <code>config/saved_current_texts/</code> (including subfolders). The app will ask for confirmation because it will overwrite the current text.</li>
           <li>A loaded snapshot becomes the new <strong>current text</strong> (same semantics as other overwrite actions) and the preview/results update immediately. Saved snapshot tags remain in the snapshot file; they are not transferred into the current-text state.</li>
         </ul>
@@ -344,7 +345,7 @@
 
         <p>Before calculating or measuring, make a minimum verification:</p>
         <ul>
-          <li>Is the text complete?</li>
+          <li>Is the text incomplete?</li>
           <li>Does it include material you don't want to measure (repeated titles, web navigation, ads)?</li>
           <li>Are there copying artifacts (many line breaks, dashes “-” at the end of each line)?</li>
         </ul>
@@ -517,7 +518,7 @@ Emojis: 👨‍👩‍👧‍👦 + 📚 + 👍🏽</code></pre>
           <li>In the entry window, choose <strong>Start with current text</strong>.</li>
           <li>The <strong>Text Editor</strong> and the <strong>Floating Stopwatch</strong> will open; read normally.</li>
           <li>When you finish, press <strong>(⏸)</strong> in the Floating Stopwatch to pause.</li>
-          <li>The app will compute the WPM and open the preset window so you can save it as a custom preset.</li>
+          <li>The app will compute the WPM and show a result window with the measured WPM, reading time, and word count. Click <strong>Continue</strong> to open the preset window and create a custom preset based on the result.</li>
         </ol>
 
         <p><strong>Note:</strong> you can cancel the test by pressing <strong>(⏹)</strong> in the Floating Stopwatch. If you cancel this path, the current text is preserved.</p>
@@ -529,6 +530,7 @@ Emojis: 👨‍👩‍👧‍👦 + 📚 + 👍🏽</code></pre>
           <li>Click <strong>⟲</strong> next to <strong>Eligible files</strong> if you want to mark all pool texts as unused again.</li>
           <li>Press <strong>Start with random text</strong> so the app chooses an eligible text from the pool.</li>
           <li>Read that text in the guided session and press <strong>(⏸)</strong> in the Floating Stopwatch when you finish.</li>
+          <li>The app will show a result window with the measured WPM, reading time, and word count. Click <strong>Continue</strong>.</li>
           <li>If that text includes comprehension questions, they will appear before the preset window.</li>
         </ol>
 
@@ -564,19 +566,19 @@ Emojis: 👨‍👩‍👧‍👦 + 📚 + 👍🏽</code></pre>
         </ul>
 
         <h4>7.2 Add and edit rows in the reading item list</h4>
-        <p>Open the <strong>Task Editor</strong> with <strong>New task</strong>. You can add rows by clicking <strong>“Add row”</strong>. Each row represents one reading item with these columns: <strong>Text</strong>, <strong>Comment</strong>, <strong>Time</strong>, <strong>%</strong> (percent complete), <strong>Left</strong> (remaining time), <strong>Link</strong>, and <strong>Actions</strong>.</p>
+        <p>Open the <strong>Task Editor</strong> with <strong>New task</strong>. You can add rows by clicking <strong>“Add row”</strong>. You can also select one or more local files using <strong>“Add files”</strong> to create one row per file. Each row represents one reading item with these columns: <strong>Reading</strong>, <strong>C+S</strong> (comment and text snapshot), <strong>Time</strong>, <strong>%</strong> (percent complete), <strong>Left</strong> (remaining time), <strong>Link or local path</strong>, and <strong>Actions</strong>.</p>
         <ul>
-          <li>Enter the item title/description in <strong>Text</strong> (e.g. “Las mil noches y una noche”).</li>
+          <li>Enter the item title/description in <strong>Reading</strong> (e.g. “Las mil noches y una noche”).</li>
           <li>Set an estimate in <strong>Time</strong> (for example, paste the estimate you got in Step 5).</li>
           <li>Update <strong>%</strong> with your approximate completion percentage to track progress; the remaining time in <strong>Left</strong> updates accordingly.</li>
-          <li>Use <strong>Link</strong> to store a local path or an HTTPS URL for the item.</li>
-          <li>Use <strong>Add comment</strong> for any notes you want to add about the item and/or link it to any <strong>text snapshot</strong> you have saved (a clickable icon to load that snapshot will appear).</li>
+          <li>Use <strong>Link or local path</strong> to store a local path or an HTTPS URL for the item.</li>
+          <li>Use the button in the <strong>C+S</strong> column for any notes you want to add about the item and/or link it to any <strong>text snapshot</strong> you have saved (a clickable icon to load that snapshot will appear). When associating a snapshot, you can use its name and/or estimated reading time, when available, to fill in or update the <strong>Reading</strong> and <strong>Time</strong> columns respectively.</li>
         </ul>
 
         <h4>7.3 Links</h4>
-        <p>The <strong>Link</strong> column can be used to store a local path or an HTTPS URL for the item.</p>
+        <p>The <strong>Link or local path</strong> column can be used to store a local path or an HTTPS URL for the item.</p>
         <ul>
-          <li>For local paths, paste the absolute path of the file (e.g. C:\Users\user\Documents\mybook.txt).</li>
+          <li>For local paths, paste the absolute path of the file (e.g. C:\Users\user\Documents\mybook.txt) or use the row's folder button to select the file.</li>
           <li>For URLs, make sure to include the protocol (e.g. https://).</li>
           <li>Clicking <strong>↗️</strong> will attempt to open it with the default application (e.g. a PDF will open in the default PDF viewer, a URL will open in the default web browser).</li>
           <li>When you click on a URL link, the app may ask for confirmation (and may remember trusted hosts) before opening it in the default browser.</li>
@@ -646,7 +648,7 @@ Emojis: 👨‍👩‍👧‍👦 + 📚 + 👍🏽</code></pre>
 
         <p><strong>Notes:</strong></p>
         <ul>
-          <li>You can manually insert an arbitrary time into the Stopwatch. Note: this will remove accumulated (invisible) fractions of a second, if any.</li>
+          <li>You can manually insert an arbitrary time into the Stopwatch while it is not running. Note: this will remove accumulated (invisible) fractions of a second, if any.</li>
           <li>If the estimated time doesn't exactly match your stopwatch time for the same apparent WPM, it's probably due to the difference between fractions of WPM not displayed on the stopwatch and the WPM at the selected speed. Additionally, but to a lesser extent, it could be due to fractions of a second not displayed in the estimate and/or the stopwatch, and/or rounding.</li>
         </ul>
 
@@ -687,7 +689,7 @@ Emojis: 👨‍👩‍👧‍👦 + 📚 + 👍🏽</code></pre>
           <li><strong>Saved text snapshots</strong> (snapshot files under <code>config/saved_current_texts/</code>).</li>
           <li><strong>Configuration</strong> (e.g. language, current WPM, counting mode).</li>
           <li><strong>Google OCR setup state</strong>: app-managed local Google OAuth credentials and, when OCR is connected, the local Google OCR token state.</li>
-          <li><strong>Locally generated PDFs from PDF extraction</strong>: if you extract a PDF page range, or if the app automatically splits a heavy full PDF for OCR, it may create temporary local PDFs in an app-owned temp area. The app attempts best-effort cleanup during processing and at normal shutdown; retained copies stay outside that temp area.</li>
+          <li><strong>Locally generated PDFs from PDF extraction</strong>: if you extract a PDF page range, or if the app automatically splits a heavy full PDF for OCR, it may create temporary local PDFs in an app-owned temp area. The app attempts best-effort cleanup during processing and at normal shutdown; retained copies are stored in the <code>tot-generated-pdfs</code> folder, alongside <code>config</code>.</li>
           <li><strong>Presets</strong> (custom and default preset status).</li>
           <li><strong>Reading speed test</strong>: local test-text pool and its external local usage state file.</li>
           <li><strong>Status of windows</strong> (e.g. size/position of the Text Editor).</li>
@@ -715,6 +717,8 @@ Emojis: 👨‍👩‍👧‍👦 + 📚 + 👍🏽</code></pre>
           <li><strong>Linux:</strong> <code>~/.config/@cibersino/tot/config/</code> (or <code>$XDG_CONFIG_HOME/@cibersino/tot/config/</code>)</li>
           <li><strong>macOS:</strong> <code>~/Library/Application Support/@cibersino/tot/config/</code></li>
         </ul>
+
+        <p>If you also want to delete retained PDFs and any temporary files left after an abnormal shutdown or failed cleanup, delete the <code>tot-generated-pdfs</code> folder (located alongside <code>config</code>) and the <code>tot-temp</code> folder (located in the system's temporary directory), if they exist.</p>
 
         <ol start="3">
           <li>Open the app and reconfigure (language, presets, etc.).</li>
@@ -752,7 +756,7 @@ Emojis: 👨‍👩‍👧‍👦 + 📚 + 👍🏽</code></pre>
           <li><strong>Browser extensions</strong>: show “estimated time” in pages.</li>
           <li><strong>Reading/annotation apps</strong>: metrics, progress, counting or markers.</li>
         </ul>
-        <p>What is distinctive about <em>toT</em> is that it works as an <strong>operational</strong> tool: build a <strong>current text</strong> (clipboard and/or Text Editor), set <strong>WPM/presets</strong>, compare <strong>Simple vs Precise</strong>, <strong>measure real WPM</strong> with Stopwatch (including Floating Window), and use a guided <strong>reading speed test</strong> to calibrate presets from either the current text or pool texts.</p>
+        <p>What is distinctive about <em>toT</em> is that it works as an <strong>operational</strong> tool: build a <strong>current text</strong> (file extraction, clipboard and/or Text Editor), set <strong>WPM/presets</strong>, compare <strong>Simple vs Precise</strong>, save and retrieve <strong>text snapshots</strong>, plan readings using <strong>tasks</strong>, <strong>measure real WPM</strong> with Stopwatch (including Floating Window), and use a guided <strong>reading speed test</strong> to calibrate presets from either the current text or pool texts.</p>
 
         <hr />
 
@@ -807,10 +811,10 @@ Emojis: 👨‍👩‍👧‍👦 + 📚 + 👍🏽</code></pre>
               <li><strong>Saved tasks</strong> (reading rows, reading library, and link allowlist).</li>
             </ul>
           </li>
-          <li><strong>Internet:</strong> the app may require connection when you execute actions that use external resources, such as:
+          <li><strong>Internet:</strong> the app may automatically check for updates on GitHub, but it does not download or install them automatically. Other connections occur when you execute actions that use external resources, such as:
             <ul>
               <li>open external links clicked by the user (including links opened from info pages and links opened from Tasks),</li>
-              <li>check/open update information (e.g. on GitHub),</li>
+              <li>open the official download page for an update (on GitHub),</li>
               <li>if you choose to use a Google-backed extraction path: authorize Google in the system browser and send the files you explicitly selected for that processing.</li>
             </ul>
           </li>
