@@ -358,10 +358,11 @@
           "runtime_error": "Hubo un cagazo en la ejecución OCR durante la extracción. Lorea la consola y prueba otra vez.",
           "cancelled": "La extracción OCR quedó cancelada.",
           "batch_ocr": {
-            "activation_required": "Este lote trae elementos con OCR, pero Google OCR no está enchufado. Usa A tu pinta > Enchufar Google OCR y después parte el lote de nuevo.",
+            "review_plan": "Revisa el plan de extracción por lotes actualizado antes de seguir.",
+            "activation_required": "Este lote trae elementos con OCR que necesitan enchufar Google OCR.",
             "credentials_missing": "Este lote trae elementos con OCR, pero faltan las credenciales OAuth de Google que vienen con la app.",
             "credentials_invalid": "Este lote trae elementos con OCR, pero las credenciales OAuth de Google que vienen con la app son inválidas.",
-            "token_state_invalid": "Este lote trae elementos con OCR, pero el login guardado de Google OCR salió chueco. Usa A tu pinta > Enchufar Google OCR de nuevo y después parte el lote de nuevo.",
+            "token_state_invalid": "Este lote trae elementos con OCR, pero el login guardado de Google OCR salió chueco.",
             "connectivity_failed": "Este lote trae elementos con OCR, pero no se pudo completar la comunicación con Google OCR. Lorea tu conexión a internet o prueba más tarde.",
             "quota_or_rate_limited": "Este lote trae elementos con OCR, pero Google OCR no está disponible por restricciones de uso del proveedor.",
             "unavailable": "Este lote trae elementos con OCR, pero Google OCR no está disponible."

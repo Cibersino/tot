@@ -358,10 +358,11 @@
           "runtime_error": "Hitilafu ya utekelezaji wa OCR imetokea wakati wa utoaji.",
           "cancelled": "Utoaji wa maandishi kwa OCR ulighairiwa.",
           "batch_ocr": {
-            "activation_required": "Kundi hili lina vipengee vya OCR, lakini Google OCR haijawashwa. Tumia Mapendeleo > Washa Google OCR, kisha anzisha utoaji tena.",
+            "review_plan": "Kagua mpango uliosasishwa wa utoaji wa kundi kabla ya kuendelea.",
+            "activation_required": "Kundi hili lina vipengee vya OCR vinavyohitaji kuwashwa kwa Google OCR.",
             "credentials_missing": "Kundi hili lina vipengee vya OCR, lakini vitambulisho vya Google OAuth vilivyojumuishwa na programu havipo.",
             "credentials_invalid": "Kundi hili lina vipengee vya OCR, lakini vitambulisho vya Google OAuth vilivyojumuishwa na programu si halali.",
-            "token_state_invalid": "Kundi hili lina vipengee vya OCR, lakini hali ya kuingia ya Google OCR iliyohifadhiwa si halali. Tumia Mapendeleo > Washa Google OCR tena, kisha anzisha utoaji tena.",
+            "token_state_invalid": "Kundi hili lina vipengee vya OCR, lakini hali ya kuingia ya Google OCR iliyohifadhiwa si halali.",
             "connectivity_failed": "Kundi hili lina vipengee vya OCR, lakini mawasiliano na Google OCR hayakuweza kukamilishwa. Kagua muunganisho wako wa intaneti au ujaribu tena baadaye.",
             "quota_or_rate_limited": "Kundi hili lina vipengee vya OCR, lakini Google OCR haipatikani kwa sababu ya vikwazo vya matumizi vilivyowekwa na mtoa huduma.",
             "unavailable": "Kundi hili lina vipengee vya OCR, lakini Google OCR haipatikani."

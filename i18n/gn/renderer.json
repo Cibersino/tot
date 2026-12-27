@@ -358,10 +358,11 @@
           "runtime_error": "Oiko OCR runtime error text extraction aja. Ehecha consola ha eha’ã jey.",
           "cancelled": "OCR extracción ojeheja.",
           "batch_ocr": {
-            "activation_required": "Ko lote oguereko elemento OCR, hákatu Google OCR noĩri activado. Eipuru Preferencias > Emyandy Google OCR, ha emoñepyrũjey lote.",
+            "review_plan": "Ehecha jey extracción lote rehegua plan oñembopyahúva reho mboyve.",
+            "activation_required": "Ko lote oguereko elemento OCR oikotevẽva Google OCR activación.",
             "credentials_missing": "Ko lote oguereko elemento OCR, hákatu ofalta credencial Google OAuth oúva app ndive.",
             "credentials_invalid": "Ko lote oguereko elemento OCR, hákatu credencial Google OAuth oúva app ndive ndoikói.",
-            "token_state_invalid": "Ko lote oguereko elemento OCR, hákatu estado oñeñongatúva Google OCR jeike rehegua ndoikói. Eipuru jey Preferencias > Emyandy Google OCR, ha emoñepyrũjey lote.",
+            "token_state_invalid": "Ko lote oguereko elemento OCR, hákatu estado oñeñongatúva Google OCR jeike rehegua ndoikói.",
             "connectivity_failed": "Ko lote oguereko elemento OCR, hákatu ndaikatúi oñemohu’ã comunicación Google OCR ndive. Ehecha nde internet conexión térã eha’ã jey upéi.",
             "quota_or_rate_limited": "Ko lote oguereko elemento OCR, hákatu Google OCR ndojepurukuaái proveedor jepuru restricciones rupi.",
             "unavailable": "Ko lote oguereko elemento OCR, hákatu Google OCR ndojepurukuaái."

@@ -358,10 +358,11 @@
           "runtime_error": "擷取過程中發生 OCR 執行階段錯誤。請檢查主控台並重試。",
           "cancelled": "OCR 擷取已取消。",
           "batch_ocr": {
-            "activation_required": "此批次任務包含 OCR 項目，但 Google OCR 尚未啟用。請使用「偏好設定 > 啟用 Google OCR」，然後重新啟動批次任務。",
+            "review_plan": "繼續之前，請檢查更新後的批次擷取計畫。",
+            "activation_required": "此批次任務包含需要啟用 Google OCR 的 OCR 項目。",
             "credentials_missing": "此批次任務包含 OCR 項目，但缺少隨應用程式提供的 Google OAuth 憑證。",
             "credentials_invalid": "此批次任務包含 OCR 項目，但隨應用程式提供的 Google OAuth 憑證無效。",
-            "token_state_invalid": "此批次任務包含 OCR 項目，但已儲存的 Google OCR 登入狀態無效。請再次使用「偏好設定 > 啟用 Google OCR」，然後重新啟動批次任務。",
+            "token_state_invalid": "此批次任務包含 OCR 項目，但已儲存的 Google OCR 登入狀態無效。",
             "connectivity_failed": "此批次任務包含 OCR 項目，但無法完成與 Google OCR 的通訊。請檢查你的網際網路連線或稍後重試。",
             "quota_or_rate_limited": "此批次任務包含 OCR 項目，但由於服務提供者的使用限制，Google OCR 無法使用。",
             "unavailable": "此批次任務包含 OCR 項目，但 Google OCR 無法使用。"

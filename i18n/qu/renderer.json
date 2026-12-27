@@ -358,10 +358,11 @@
           "runtime_error": "Qichuy ukhupi OCR ejecución pantay karqan. Consolata qhaway hinaspa wakmanta ruwapay.",
           "cancelled": "OCR qichuy saqisqa.",
           "batch_ocr": {
-            "activation_required": "Kay t'aqaqa OCR itemkunata charin, ichaqa Google OCR mana activasqachu. Akllaykuna > Google OCRta activay llamk'achiy, hinaspa t'aqata wakmanta qallariy.",
+            "review_plan": "Manaraq qatiykuqtin, musuqchasqa t'aqa qichuy plan qhaway.",
+            "activation_required": "Kay t'aqaqa Google OCR activación munasqa OCR itemkunata charin.",
             "credentials_missing": "Kay t'aqaqa OCR itemkunata charin, ichaqa appwan kuska hamuq Google OAuth credencialkuna faltan.",
             "credentials_invalid": "Kay t'aqaqa OCR itemkunata charin, ichaqa appwan kuska hamuq Google OAuth credencialkuna mana allinchu.",
-            "token_state_invalid": "Kay t'aqaqa OCR itemkunata charin, ichaqa waqaychasqa Google OCR yaykuna estado mana allinchu. Akllaykuna > Google OCRta activay wakmanta llamk'achiy, hinaspa t'aqata wakmanta qallariy.",
+            "token_state_invalid": "Kay t'aqaqa OCR itemkunata charin, ichaqa waqaychasqa Google OCR yaykuna estado mana allinchu.",
             "connectivity_failed": "Kay t'aqaqa OCR itemkunata charin, ichaqa Google OCRwan comunicación tukuchiyta mana atirqanchu. Internet conexiónniykita qhaway utaq qhipaman wakmanta ruwapay.",
             "quota_or_rate_limited": "Kay t'aqaqa OCR itemkunata charin, ichaqa Google OCR mana kanchu proveedorpa llamk’achiy restriccionesninrayku.",
             "unavailable": "Kay t'aqaqa OCR itemkunata charin, ichaqa Google OCR mana kanchu."

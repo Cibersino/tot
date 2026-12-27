@@ -358,10 +358,11 @@
           "runtime_error": "I puta he hapa whakahaere OCR i te tango. Tirohia te papatohu ka ngana anō.",
           "cancelled": "Kua whakakorea te tango OCR.",
           "batch_ocr": {
-            "activation_required": "He tūemi OCR kei tēnei rōpū, engari kāore a Google OCR i te whakahohea. Whakamahia Manakohanga > Whakahohe Google OCR, kātahi ka tīmata anō i te rōpū.",
+            "review_plan": "Arotakehia te mahere tangohanga ā-rōpū kua whakahoutia i mua i te haere tonu.",
+            "activation_required": "He tūemi OCR kei tēnei rōpū e hiahia ana kia whakahohea a Google OCR.",
             "credentials_missing": "He tūemi OCR kei tēnei rōpū, engari kei te ngaro ngā taipitopito motuhēhēnga Google OAuth e tika ana kia uru mai ki te taupānga.",
             "credentials_invalid": "He tūemi OCR kei tēnei rōpū, engari he muhu ngā taipitopito motuhēhēnga Google OAuth kua takai ki te taupānga.",
-            "token_state_invalid": "He tūemi OCR kei tēnei rōpū, engari he muhu te āhua takiuru Google OCR kua tiakina. Whakamahia anō Manakohanga > Whakahohe Google OCR, kātahi ka tīmata anō i te rōpū.",
+            "token_state_invalid": "He tūemi OCR kei tēnei rōpū, engari he muhu te āhua takiuru Google OCR kua tiakina.",
             "connectivity_failed": "He tūemi OCR kei tēnei rōpū, engari kāore i taea te whakaoti i te whakawhiti kōrero ki Google OCR. Tirohia tō hononga ipurangi, ka ngana anō rānei ā muri ake.",
             "quota_or_rate_limited": "He tūemi OCR kei tēnei rōpū, engari kāore a Google OCR e wātea ana nā ngā herenga whakamahi a te kaiwhakarato.",
             "unavailable": "He tūemi OCR kei tēnei rōpū, engari kāore a Google OCR e wātea ana."

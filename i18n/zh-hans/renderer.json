@@ -358,10 +358,11 @@
           "runtime_error": "提取过程中发生 OCR 运行时错误。请检查控制台并重试。",
           "cancelled": "OCR 提取已取消。",
           "batch_ocr": {
-            "activation_required": "此批量任务包含 OCR 项目，但 Google OCR 尚未启用。请使用“偏好设置 > 启用 Google OCR”，然后重新启动批量任务。",
+            "review_plan": "继续之前，请检查更新后的批量提取计划。",
+            "activation_required": "此批量任务包含需要启用 Google OCR 的 OCR 项目。",
             "credentials_missing": "此批量任务包含 OCR 项目，但缺少随应用提供的 Google OAuth 凭据。",
             "credentials_invalid": "此批量任务包含 OCR 项目，但随应用提供的 Google OAuth 凭据无效。",
-            "token_state_invalid": "此批量任务包含 OCR 项目，但保存的 Google OCR 登录状态无效。请再次使用“偏好设置 > 启用 Google OCR”，然后重新启动批量任务。",
+            "token_state_invalid": "此批量任务包含 OCR 项目，但保存的 Google OCR 登录状态无效。",
             "connectivity_failed": "此批量任务包含 OCR 项目，但无法完成与 Google OCR 的通信。请检查你的互联网连接或稍后重试。",
             "quota_or_rate_limited": "此批量任务包含 OCR 项目，但由于服务提供方的使用限制，Google OCR 不可用。",
             "unavailable": "此批量任务包含 OCR 项目，但 Google OCR 不可用。"

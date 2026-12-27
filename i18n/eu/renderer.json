@@ -358,10 +358,11 @@
           "runtime_error": "OCR exekuzio-errorea gertatu da erauzketa bitartean. Begiratu kontsola eta saiatu berriro.",
           "cancelled": "OCR erauzketa prozesua bertan behera utzi da.",
           "batch_ocr": {
-            "activation_required": "Multzo honek OCR elementuak ditu, baina Google OCR ez dago aktibatuta. Erabili Hobespenak > Aktibatu Google OCR, eta hasi multzoa berriro.",
+            "review_plan": "Jarraitu aurretik, berrikusi multzokako erauzketa-plan eguneratua.",
+            "activation_required": "Multzo honek Google OCR aktibatzea eskatzen duten OCR elementuak ditu.",
             "credentials_missing": "Multzo honek OCR elementuak ditu, baina aplikazioarekin batera sartutako Google OAuth kredentzialak falta dira.",
             "credentials_invalid": "Multzo honek OCR elementuak ditu, baina aplikazioarekin batera sartutako Google OAuth kredentzialak baliogabeak dira.",
-            "token_state_invalid": "Multzo honek OCR elementuak ditu, baina gordetako Google OCR saio-hasieraren egoera baliogabea da. Erabili berriro Hobespenak > Aktibatu Google OCR, eta hasi multzoa berriro.",
+            "token_state_invalid": "Multzo honek OCR elementuak ditu, baina gordetako Google OCR saio-hasieraren egoera baliogabea da.",
             "connectivity_failed": "Multzo honek OCR elementuak ditu, baina ezin izan da Google OCR-rekiko komunikazioa osatu. Begiratu Interneteko konexioa edo saiatu berriro geroago.",
             "quota_or_rate_limited": "Multzo honek OCR elementuak ditu, baina Google OCR ez dago erabilgarri hornitzailearen erabilera-murrizketengatik.",
             "unavailable": "Multzo honek OCR elementuak ditu, baina Google OCR ez dago erabilgarri."

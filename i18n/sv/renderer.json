@@ -358,10 +358,11 @@
           "runtime_error": "Ett OCR-runtimefel uppstod under extrahering. Kontrollera konsolen och försök igen.",
           "cancelled": "OCR-extrahering avbröts.",
           "batch_ocr": {
-            "activation_required": "Denna sats innehåller OCR-objekt, men Google OCR är inte aktiverat. Använd Inställningar > Aktivera Google OCR och starta sedan satsen igen.",
+            "review_plan": "Granska den uppdaterade planen för satsvis extrahering innan du fortsätter.",
+            "activation_required": "Denna sats innehåller OCR-objekt som kräver aktivering av Google OCR.",
             "credentials_missing": "Denna sats innehåller OCR-objekt, men de Google OAuth-uppgifter som medföljer appen saknas.",
             "credentials_invalid": "Denna sats innehåller OCR-objekt, men de Google OAuth-uppgifter som medföljer appen är ogiltiga.",
-            "token_state_invalid": "Denna sats innehåller OCR-objekt, men det sparade Google OCR-inloggningstillståndet är ogiltigt. Använd Inställningar > Aktivera Google OCR igen och starta sedan satsen igen.",
+            "token_state_invalid": "Denna sats innehåller OCR-objekt, men det sparade Google OCR-inloggningstillståndet är ogiltigt.",
             "connectivity_failed": "Denna sats innehåller OCR-objekt, men kommunikationen med Google OCR kunde inte slutföras. Kontrollera din internetanslutning eller försök igen senare.",
             "quota_or_rate_limited": "Denna sats innehåller OCR-objekt, men Google OCR är inte tillgängligt på grund av leverantörens användningsbegränsningar.",
             "unavailable": "Denna sats innehåller OCR-objekt, men Google OCR är inte tillgängligt."

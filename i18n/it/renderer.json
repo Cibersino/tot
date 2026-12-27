@@ -358,10 +358,11 @@
           "runtime_error": "Si è verificato un errore di esecuzione OCR durante estrazione. Controlla la console e riprova.",
           "cancelled": "L'estrazione OCR è stata annullata.",
           "batch_ocr": {
-            "activation_required": "Questo lotto include elementi OCR, ma Google OCR non è attivo. Usa Preferenze > Attiva Google OCR, quindi riavvia il lotto.",
+            "review_plan": "Controlla il piano di estrazione per lotti aggiornato prima di continuare.",
+            "activation_required": "Questo lotto include elementi OCR che richiedono l’attivazione di Google OCR.",
             "credentials_missing": "Questo lotto include elementi OCR, ma mancano le credenziali Google OAuth incluse nell’app.",
             "credentials_invalid": "Questo lotto include elementi OCR, ma le credenziali Google OAuth incluse nell’app non sono valide.",
-            "token_state_invalid": "Questo lotto include elementi OCR, ma lo stato di accesso Google OCR salvato non è valido. Usa di nuovo Preferenze > Attiva Google OCR, quindi riavvia il lotto.",
+            "token_state_invalid": "Questo lotto include elementi OCR, ma lo stato di accesso Google OCR salvato non è valido.",
             "connectivity_failed": "Questo lotto include elementi OCR, ma non è stato possibile completare la comunicazione con Google OCR. Controlla la connessione a Internet o riprova più tardi.",
             "quota_or_rate_limited": "Questo lotto include elementi OCR, ma Google OCR non è disponibile a causa delle restrizioni d’uso del fornitore.",
             "unavailable": "Questo lotto include elementi OCR, ma Google OCR non è disponibile."

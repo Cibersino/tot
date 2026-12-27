@@ -358,10 +358,11 @@
           "runtime_error": "抽出中に OCR 実行時エラーが発生しました。コンソールを確認して再試行してください。",
           "cancelled": "OCR 抽出はキャンセルされました。",
           "batch_ocr": {
-            "activation_required": "この一括処理には OCR 項目が含まれていますが、Google OCR が有効ではありません。設定 > Google OCR を有効化 から有効化してから、一括処理を再開してください。",
+            "review_plan": "続行する前に、更新された一括抽出計画を確認してください。",
+            "activation_required": "この一括処理には、Google OCR の有効化が必要な OCR 項目が含まれています。",
             "credentials_missing": "この一括処理には OCR 項目が含まれていますが、アプリに同梱される Google OAuth 認証情報がありません。",
             "credentials_invalid": "この一括処理には OCR 項目が含まれていますが、アプリに同梱された Google OAuth 認証情報が無効です。",
-            "token_state_invalid": "この一括処理には OCR 項目が含まれていますが、保存された Google OCR ログイン状態が無効です。設定 > Google OCR を有効化 からもう一度有効化してから、一括処理を再開してください。",
+            "token_state_invalid": "この一括処理には OCR 項目が含まれていますが、保存された Google OCR ログイン状態が無効です。",
             "connectivity_failed": "この一括処理には OCR 項目が含まれていますが、Google OCR との通信を完了できませんでした。インターネット接続を確認するか、後でもう一度お試しください。",
             "quota_or_rate_limited": "この一括処理には OCR 項目が含まれていますが、サービス提供元の利用制限により Google OCR は利用できません。",
             "unavailable": "この一括処理には OCR 項目が含まれていますが、Google OCR は利用できません。"

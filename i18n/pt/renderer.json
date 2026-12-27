@@ -358,10 +358,11 @@
           "runtime_error": "Ocorreu um erro de execução do OCR durante a extração.",
           "cancelled": "A extração OCR foi cancelada.",
           "batch_ocr": {
-            "activation_required": "Este lote inclui itens com OCR, mas o Google OCR não está ativado. Use Preferências > Ativar Google OCR e depois inicie a extração novamente.",
+            "review_plan": "Revise o plano de extração em lote atualizado antes de continuar.",
+            "activation_required": "Este lote inclui itens com OCR que exigem a ativação do Google OCR.",
             "credentials_missing": "Este lote inclui itens com OCR, mas faltam as credenciais OAuth do Google incluídas com o app.",
             "credentials_invalid": "Este lote inclui itens com OCR, mas as credenciais OAuth do Google incluídas com o app são inválidas.",
-            "token_state_invalid": "Este lote inclui itens com OCR, mas o estado salvo de acesso do Google OCR é inválido. Use Preferências > Ativar Google OCR novamente e depois inicie a extração novamente.",
+            "token_state_invalid": "Este lote inclui itens com OCR, mas o estado salvo de acesso do Google OCR é inválido.",
             "connectivity_failed": "Este lote inclui itens com OCR, mas não foi possível concluir a comunicação com o Google OCR. Verifique sua conexão com a internet ou tente novamente mais tarde.",
             "quota_or_rate_limited": "Este lote inclui itens com OCR, mas o Google OCR não está disponível devido a restrições de uso do provedor.",
             "unavailable": "Este lote inclui itens com OCR, mas o Google OCR não está disponível."

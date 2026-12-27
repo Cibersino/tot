@@ -358,10 +358,11 @@
           "runtime_error": "Apsuña taypin OCR ejecución pantjasiw utji. Consola uñakipam ukat wasitat yant’am.",
           "cancelled": "OCR apsuña suyt’ayata.",
           "batch_ocr": {
-            "activation_required": "Aka lote ukax OCR item-naka apani, ukampis Google OCR janiw activatäkiti. Ajllitanaka > Google OCR activaña apnaqam, ukat lote wasitat qalltam.",
+            "review_plan": "Janïr sarantkasax machaqachata lote apsuña plan uñakipam.",
+            "activation_required": "Aka lote ukax Google OCR activación muniri OCR item-naka apani.",
             "credentials_missing": "Aka lote ukax OCR item-naka apani, ukampis appamp chikt’ata Google OAuth credencialanakax faltawa.",
             "credentials_invalid": "Aka lote ukax OCR item-naka apani, ukampis appamp chikt’ata Google OAuth credencialanakax janiw walikiti.",
-            "token_state_invalid": "Aka lote ukax OCR item-naka apani, ukampis imata Google OCR mantaña estado janiw walikiti. Ajllitanaka > Google OCR activaña wasitat apnaqam, ukat lote wasitat qalltam.",
+            "token_state_invalid": "Aka lote ukax OCR item-naka apani, ukampis imata Google OCR mantaña estado janiw walikiti.",
             "connectivity_failed": "Aka lote ukax OCR item-naka apani, ukampis Google OCR ukamp comunicación janiw tukuyañjamäkänti. Internet conexión uñakipam jan ukax qhipat wasitat yant’am.",
             "quota_or_rate_limited": "Aka lote ukax OCR item-naka apani, ukampis Google OCR janiw utjkiti proveedor ukan apnaqañ restricciones layku.",
             "unavailable": "Aka lote ukax OCR item-naka apani, ukampis Google OCR janiw utjkiti."
