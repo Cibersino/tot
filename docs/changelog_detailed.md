@@ -46,6 +46,15 @@ Reglas:
 
 ## Unreleased
 
+---
+
+## [2.0.0] toT
+
+### Fecha release y último commit
+
+- Fecha: `2026-12-27`
+- Último commit: `<TBD>`
+
 ### Resumen de cambios
 
 - toT admite una sola instancia por perfil. Una apertura posterior solicita mostrar la ventana existente. Cada perfil independiente puede mantener su propia instancia y sus ventanas auxiliares.
