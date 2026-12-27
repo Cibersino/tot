@@ -187,7 +187,7 @@ test('open-app-doc resolves the EPUB parser bundled license doc key', async (t) 
   t.after(restore);
 
   const licenseDir = path.join(appRoot, 'public', 'third_party_licenses');
-  const sourceLicensePath = path.join(licenseDir, 'LICENSE_@xmldom_xmldom_0.8.13.txt');
+  const sourceLicensePath = path.join(licenseDir, 'LICENSE_@xmldom_xmldom.txt');
   fs.mkdirSync(licenseDir, { recursive: true });
   fs.writeFileSync(sourceLicensePath, 'epub parser license');
 
@@ -215,6 +215,104 @@ test('open-app-doc resolves the EPUB parser bundled license doc key', async (t) 
   assert.equal(openedPaths.length, 1);
   assert.equal(appTempPaths.isInsideRuntimeTempRoot(openedPaths[0]), true);
   assert.equal(fs.readFileSync(openedPaths[0], 'utf8'), 'epub parser license');
+});
+
+test('About links open the shipped third-party index and additional license texts', async (t) => {
+  const tempRoot = createTestTempDir('link-openers-third-party-documents');
+  t.after(() => fs.rmSync(tempRoot, { recursive: true, force: true }));
+  const { linkOpeners, restore } = loadLinkOpenersWithMockedTmpdir(tempRoot);
+  t.after(restore);
+
+  const appRoot = path.resolve(__dirname, '../../..');
+  const aboutPage = fs.readFileSync(path.join(appRoot, 'public/info/acerca_de.es.html'), 'utf8');
+  const aboutDocKeys = new Set(Array.from(aboutPage.matchAll(/href="appdoc:([^"]+)"/g), (match) => match[1]));
+  const documents = {
+    'third-party-license-index': 'INDEX.txt',
+    'license-qs': 'LICENSE_qs_6.17.2.txt',
+    'license-semver': 'LICENSE_semver_7.8.6.txt',
+    'license-libvips-lgpl': 'LICENSE_libvips_LGPL-3.0.txt',
+    'license-libvips-gpl': 'LICENSE_libvips_GPL-3.0.txt',
+  };
+  const ipcMain = createIpcMainDouble();
+  const openedDocuments = [];
+  linkOpeners.registerLinkIpc({
+    ipcMain,
+    app: { isPackaged: true, getAppPath: () => appRoot },
+    shell: {
+      async openPath(filePath) {
+        openedDocuments.push(fs.readFileSync(filePath));
+        return '';
+      },
+    },
+  });
+
+  for (const [docKey, fileName] of Object.entries(documents)) {
+    assert.ok(aboutDocKeys.has(docKey), docKey);
+    assert.deepEqual(await ipcMain.invoke('open-app-doc', {}, docKey), { ok: true });
+    assert.deepEqual(openedDocuments.at(-1), fs.readFileSync(path.join(appRoot, 'public/third_party_licenses', fileName)));
+  }
+  assert.equal(openedDocuments.length, Object.keys(documents).length);
+});
+
+test('shared Sharp documents preserve native platform eligibility and independent availability', async (t) => {
+  const tempRoot = createTestTempDir('link-openers-sharp-documents');
+  t.after(() => fs.rmSync(tempRoot, { recursive: true, force: true }));
+  const { linkOpeners, restore } = loadLinkOpenersWithMockedTmpdir(tempRoot);
+  t.after(restore);
+
+  const docDirectory = path.join(tempRoot, 'public', 'third_party_licenses');
+  fs.mkdirSync(docDirectory, { recursive: true });
+  fs.writeFileSync(path.join(docDirectory, 'LICENSE_sharp_0.35.6.txt'), 'shared Sharp license');
+  const noticePath = path.join(docDirectory, 'NOTICE_sharp_0.35.6_bundled_components.txt');
+  fs.writeFileSync(noticePath, 'shared Sharp notice');
+
+  let openedDocument = '';
+  const ipcMain = createIpcMainDouble();
+  linkOpeners.registerLinkIpc({
+    ipcMain,
+    app: { isPackaged: true, getAppPath: () => tempRoot },
+    shell: {
+      async openPath(filePath) {
+        openedDocument = fs.readFileSync(filePath, 'utf8');
+        return '';
+      },
+    },
+  });
+
+  const documents = {
+    'license-text-extraction-image-processing-runtime': 'shared Sharp license',
+    'license-text-extraction-image-processing-win32': 'shared Sharp license',
+    'notice-text-extraction-image-processing-runtime': 'shared Sharp notice',
+  };
+  const originalPlatform = Object.getOwnPropertyDescriptor(process, 'platform');
+  const originalArch = Object.getOwnPropertyDescriptor(process, 'arch');
+  try {
+    for (const [platform, arch, supported] of [
+      ['win32', 'x64', true], ['darwin', 'x64', true], ['darwin', 'arm64', true],
+      ['linux', 'x64', true], ['linux', 'arm64', false], ['freebsd', 'x64', false],
+    ]) {
+      Object.defineProperty(process, 'platform', { ...originalPlatform, value: platform });
+      Object.defineProperty(process, 'arch', { ...originalArch, value: arch });
+      for (const [docKey, contents] of Object.entries(documents)) {
+        const reason = supported ? '' : 'not_available_on_platform';
+        assert.deepEqual(await ipcMain.invoke('get-app-doc-availability', {}, docKey), { ok: true, available: supported, reason });
+        openedDocument = '';
+        assert.deepEqual(await ipcMain.invoke('open-app-doc', {}, docKey), supported ? { ok: true } : { ok: false, reason });
+        assert.equal(openedDocument, supported ? contents : '');
+      }
+    }
+
+    Object.defineProperty(process, 'platform', { ...originalPlatform, value: 'win32' });
+    Object.defineProperty(process, 'arch', { ...originalArch, value: 'x64' });
+    fs.unlinkSync(noticePath);
+    const noticeKey = 'notice-text-extraction-image-processing-runtime';
+    assert.deepEqual(await ipcMain.invoke('get-app-doc-availability', {}, noticeKey), { ok: true, available: false, reason: 'not_found' });
+    assert.deepEqual(await ipcMain.invoke('open-app-doc', {}, noticeKey), { ok: false, reason: 'not_found' });
+    assert.deepEqual(await ipcMain.invoke('get-app-doc-availability', {}, 'license-text-extraction-image-processing-runtime'), { ok: true, available: true, reason: '' });
+  } finally {
+    Object.defineProperty(process, 'platform', originalPlatform);
+    Object.defineProperty(process, 'arch', originalArch);
+  }
 });
 
 test('open-app-doc resolves the JP2 source-package license provenance doc key', async (t) => {

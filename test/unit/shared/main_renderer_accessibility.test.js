@@ -3202,7 +3202,11 @@ test('main markup reaches primary controls before the fixed brand-link actions',
 
 test('main landmark contains primary controls while dialogs and branding remain outside', () => {
   const markup = fs.readFileSync(path.resolve(__dirname, '../../../public/index.html'), 'utf8');
-  const doc = new DOMParser({ errorHandler: { warning: () => {} } }).parseFromString(markup, 'text/html');
+  const doc = new DOMParser({
+    onError(level, message) {
+      if (level !== 'warning') console.error(message);
+    },
+  }).parseFromString(markup, 'text/html');
   const main = Array.from(doc.getElementsByTagName('main'))
     .find((element) => element.getAttribute('class') === 'app-container');
   const dialogs = Array.from(doc.getElementsByTagName('div'))
@@ -3582,6 +3586,25 @@ test('main renderer accepts clipboard text only from an explicit successful enve
   assert.equal(canonicalHarness.textApplyCalls[0].textToApply, 'clipboard text');
   assert.deepEqual(canonicalHarness.notifications, []);
   assert.equal(canonicalHarness.errors.length, 0);
+});
+
+test('clipboard apply respects a processing lock acquired during the read', async () => {
+  const pendingRead = Promise.withResolvers();
+  const notices = [];
+  let locked = false;
+  const harness = await createRendererHarness({
+    electronMethodOverrides: { readClipboard: () => pendingRead.promise },
+    statusUiOverrides: { isProcessingModeActive: () => locked },
+    notifyOverrides: { toast(key) { notices.push(key); } },
+  });
+
+  const action = harness.selectorActions.onOverwriteClipboard();
+  locked = true;
+  pendingRead.resolve({ ok: true, text: 'clipboard text' });
+  await action;
+
+  assert.deepEqual(harness.textApplyCalls, []);
+  assert.deepEqual(notices, ['renderer.text_extraction.alerts.processing_locked']);
 });
 
 test('processing lock rejects menu actions and explains the current cause in one long toast', async () => {

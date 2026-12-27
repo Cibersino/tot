@@ -2258,7 +2258,11 @@ test('Task Editor modal markup gives every dialog an accessible name and describ
   const markup = fs.readFileSync(path.resolve(__dirname, '../../../public/task_editor.html'), 'utf8');
   const styles = fs.readFileSync(path.resolve(__dirname, '../../../public/task_editor.css'), 'utf8');
   const buttonStyles = fs.readFileSync(path.resolve(__dirname, '../../../public/buttons.css'), 'utf8');
-  const doc = new DOMParser({ errorHandler: { warning: () => {} } }).parseFromString(markup, 'text/html');
+  const doc = new DOMParser({
+    onError(level, message) {
+      if (level !== 'warning') console.error(message);
+    },
+  }).parseFromString(markup, 'text/html');
   const main = Array.from(doc.getElementsByTagName('main'));
   assert.equal(main.length, 1);
   assert.equal(main[0].getAttribute('class'), 'task-editor');

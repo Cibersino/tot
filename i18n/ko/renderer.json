@@ -358,10 +358,11 @@
           "runtime_error": "추출 중 OCR 런타임 오류가 발생했습니다. 콘솔을 확인하고 다시 시도하세요.",
           "cancelled": "OCR 추출이 취소되었습니다.",
           "batch_ocr": {
-            "activation_required": "이 일괄 처리에는 OCR 항목이 포함되어 있지만 Google OCR이 활성화되어 있지 않습니다. 환경설정 > Google OCR 활성화를 사용한 뒤 일괄 처리를 다시 시작하세요.",
+            "review_plan": "계속하기 전에 업데이트된 일괄 추출 계획을 검토하세요.",
+            "activation_required": "이 일괄 처리에는 Google OCR 활성화가 필요한 OCR 항목이 포함되어 있습니다.",
             "credentials_missing": "이 일괄 처리에는 OCR 항목이 포함되어 있지만 앱에 포함되어야 할 Google OAuth 자격 증명이 누락되었습니다.",
             "credentials_invalid": "이 일괄 처리에는 OCR 항목이 포함되어 있지만 앱에 포함된 Google OAuth 자격 증명이 유효하지 않습니다.",
-            "token_state_invalid": "이 일괄 처리에는 OCR 항목이 포함되어 있지만 저장된 Google OCR 로그인 상태가 올바르지 않습니다. 환경설정 > Google OCR 활성화를 다시 사용한 뒤 일괄 처리를 다시 시작하세요.",
+            "token_state_invalid": "이 일괄 처리에는 OCR 항목이 포함되어 있지만 저장된 Google OCR 로그인 상태가 올바르지 않습니다.",
             "connectivity_failed": "이 일괄 처리에는 OCR 항목이 포함되어 있지만 Google OCR과의 통신을 완료할 수 없었습니다. 인터넷 연결을 확인하거나 나중에 다시 시도하세요.",
             "quota_or_rate_limited": "이 일괄 처리에는 OCR 항목이 포함되어 있지만 서비스 제공자의 사용 제한으로 인해 Google OCR을 사용할 수 없습니다.",
             "unavailable": "이 일괄 처리에는 OCR 항목이 포함되어 있지만 Google OCR을 사용할 수 없습니다."

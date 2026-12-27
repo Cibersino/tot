@@ -188,7 +188,7 @@
   function getAboutEnvironmentOutcome() {
     if (aboutEnvironmentOutcomePromise) return aboutEnvironmentOutcomePromise;
     aboutEnvironmentOutcomePromise = (async () => {
-      const defaultSharpRuntimePackage = '@img/sharp-<plataforma>-<arquitectura>@0.34.4';
+      const defaultSharpRuntimePackage = '@img/sharp-<plataforma>-<arquitectura>@0.35.6';
       if (!window.electronAPI || typeof window.electronAPI.getAppRuntimeInfo !== 'function') {
         log.warn('getAppRuntimeInfo not available for About modal.');
         return { unavailable: true, includeSharpRuntimeNames: false, sharpRuntimePackage: '' };
@@ -203,10 +203,10 @@
         const platformMap = { win32: 'Windows', darwin: 'macOS', linux: 'Linux' };
         const osLabel = platformMap[platform] || platform;
         const sharpRuntimePackageMap = {
-          'win32:x64': '@img/sharp-win32-x64@0.34.4',
-          'darwin:x64': '@img/sharp-darwin-x64@0.34.4',
-          'darwin:arm64': '@img/sharp-darwin-arm64@0.34.4',
-          'linux:x64': '@img/sharp-linux-x64@0.34.4',
+          'win32:x64': '@img/sharp-win32-x64@0.35.6',
+          'darwin:x64': '@img/sharp-darwin-x64@0.35.6',
+          'darwin:arm64': '@img/sharp-darwin-arm64@0.35.6',
+          'linux:x64': '@img/sharp-linux-x64@0.35.6',
         };
         const sharpRuntimePackage = sharpRuntimePackageMap[`${platform}:${arch}`]
           || defaultSharpRuntimePackage;

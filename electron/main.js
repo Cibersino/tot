@@ -135,17 +135,6 @@ const taskEditorWindowLifecycleController = taskEditorWindowLifecycle.createCont
 // =============================================================================
 
 const isSmokeTest = process.env.TOT_SMOKE_TEST === '1';
-const smokeUserDataDir = typeof process.env.TOT_SMOKE_USER_DATA_DIR === 'string'
-  ? process.env.TOT_SMOKE_USER_DATA_DIR.trim()
-  : '';
-
-if (isSmokeTest && smokeUserDataDir) {
-  try {
-    app.setPath('userData', path.resolve(smokeUserDataDir));
-  } catch (error) {
-    log.error('Failed to override userData path for smoke test mode:', error);
-  }
-}
 
 // =============================================================================
 // Language Window assets
@@ -2331,6 +2320,33 @@ ipcMain.handle('language-chooser-bootstrap-failure', handleInitialLanguageChoose
 // =============================================================================
 // App lifecycle and startup bootstrap
 // =============================================================================
+
+function presentRunningApplication() {
+  if (startupTerminalFailure || terminationController.isTerminating()) return;
+  try {
+    // Windows can still report the minimized Main Window as focused.
+    const focused = BrowserWindow.getFocusedWindow();
+    if (isAliveWindow(focused) && focused.isVisible() && !focused.isMinimized()) return;
+    const chooser = isAliveWindow(langWin) && langWin.isVisible() ? langWin : null;
+    const owner = chooser || resolveMainWindow();
+    if (!owner) return;
+
+    const modal = owner.getChildWindows().find((win) => isAliveWindow(win) && win.isModal() && win.isVisible());
+    const target = modal || owner;
+    if (target.isMinimized()) {
+      target.restore();
+    } else if (!target.isVisible()) {
+      if (!isMainInteractive()) return;
+      target.show();
+    }
+    target.focus();
+  } catch (error) {
+    log.warn('Existing application window presentation failed (ignored):', error);
+  }
+}
+
+app.on('second-instance', presentRunningApplication);
+if (process.platform === 'darwin') app.on('activate', presentRunningApplication);
 
 app.whenReady().then(() => {
   log.info('Main startup: Electron ready; initializing required services.');

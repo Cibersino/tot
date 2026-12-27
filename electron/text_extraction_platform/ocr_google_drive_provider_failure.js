@@ -93,6 +93,7 @@ function parseGoogleProviderFailurePayload(rawBody) {
     return {
       errorsReason: '',
       errorInfoReason: '',
+      oauthErrorCode: '',
       providerMessage: '',
       providerStatus: '',
       providerService: '',
@@ -133,6 +134,7 @@ function parseGoogleProviderFailurePayload(rawBody) {
   return {
     errorsReason,
     errorInfoReason: errorInfo.errorInfoReason,
+    oauthErrorCode: typeof rawBody.error === 'string' ? rawBody.error : '',
     providerMessage,
     providerStatus,
     providerService: errorInfo.providerService,
@@ -192,6 +194,7 @@ function parseGoogleProviderFailure(error, fallbackMessage = '') {
     networkErrorCode,
     errorsReason: parsed.errorsReason,
     errorInfoReason: parsed.errorInfoReason,
+    oauthErrorCode: parsed.oauthErrorCode,
     providerMessage: hasNonEmptyString(parsed.providerMessage) ? parsed.providerMessage : String(fallbackMessage || ''),
     providerStatus: parsed.providerStatus,
     providerService: parsed.providerService,

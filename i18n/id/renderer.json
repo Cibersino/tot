@@ -358,10 +358,11 @@
           "runtime_error": "Terjadi kesalahan runtime OCR selama ekstraksi. Periksa konsol dan coba lagi.",
           "cancelled": "Ekstraksi OCR dibatalkan.",
           "batch_ocr": {
-            "activation_required": "Kelompok ini mencakup item OCR, tetapi Google OCR belum diaktifkan. Gunakan Preferensi > Aktifkan Google OCR, lalu mulai ulang kelompok.",
+            "review_plan": "Tinjau rencana ekstraksi berkelompok yang diperbarui sebelum melanjutkan.",
+            "activation_required": "Kelompok ini mencakup item OCR yang memerlukan aktivasi Google OCR.",
             "credentials_missing": "Kelompok ini mencakup item OCR, tetapi kredensial Google OAuth yang disertakan dengan aplikasi tidak ada.",
             "credentials_invalid": "Kelompok ini mencakup item OCR, tetapi kredensial Google OAuth yang disertakan dengan aplikasi tidak valid.",
-            "token_state_invalid": "Kelompok ini mencakup item OCR, tetapi status masuk Google OCR yang tersimpan tidak valid. Gunakan Preferensi > Aktifkan Google OCR lagi, lalu mulai ulang kelompok.",
+            "token_state_invalid": "Kelompok ini mencakup item OCR, tetapi status masuk Google OCR yang tersimpan tidak valid.",
             "connectivity_failed": "Kelompok ini mencakup item OCR, tetapi komunikasi dengan Google OCR tidak dapat diselesaikan. Periksa koneksi internet Anda atau coba lagi nanti.",
             "quota_or_rate_limited": "Kelompok ini mencakup item OCR, tetapi Google OCR tidak tersedia karena pembatasan penggunaan oleh penyedia layanan.",
             "unavailable": "Kelompok ini mencakup item OCR, tetapi Google OCR tidak tersedia."

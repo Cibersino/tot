@@ -5,11 +5,12 @@
   "main": "electron/main_entry.js",
   "scripts": {
     "start": "electron .",
+    "electron:provision": "install-electron && node tools/verify_electron_distribution.js",
     "generate:icons": "node tools/generate_renderer_icons.js",
     "test": "npm run test:unit",
     "test:unit": "node --test --test-isolation=none \"test/unit/**/*.test.js\"",
     "test:smoke": "node --test --test-isolation=none \"test/smoke/**/*.test.js\"",
-    "lint": "eslint \".\" --ext .js",
+    "lint": "eslint \"**/*.js\"",
     "dist": "electron-builder",
     "dist:win": "electron-builder --win --x64",
     "dist:mac": "electron-builder --mac dmg",
@@ -19,13 +20,15 @@
   "author": "Cibersino",
   "license": "MIT",
   "type": "commonjs",
+  "allowScripts": {
+    "sharp": false,
+    "electron-winstaller": false
+  },
   "devDependencies": {
-    "depcheck": "^1.4.7",
-    "electron": "^39.8.6",
-    "electron-builder": "^26.8.1",
-    "eslint": "^8.57.0",
-    "knip": "^5.76.3",
-    "madge": "^8.0.0"
+    "electron": "45.8.2",
+    "electron-builder": "26.18.1",
+    "eslint": "10.17.0",
+    "globals": "13.24.0"
   },
   "build": {
     "appId": "com.cibersino.tot",
@@ -38,7 +41,10 @@
       "**/node_modules/@img/sharp-win32-x64/**/*",
       "**/node_modules/@img/sharp-darwin-x64/**/*",
       "**/node_modules/@img/sharp-darwin-arm64/**/*",
-      "**/node_modules/@img/sharp-linux-x64/**/*"
+      "**/node_modules/@img/sharp-libvips-darwin-x64/**/*",
+      "**/node_modules/@img/sharp-libvips-darwin-arm64/**/*",
+      "**/node_modules/@img/sharp-linux-x64/**/*",
+      "**/node_modules/@img/sharp-libvips-linux-x64/**/*"
     ],
     "directories": {
       "output": "build-output",
@@ -67,6 +73,7 @@
     "mac": {
       "artifactName": "toT-${version}-mac-${arch}.${ext}",
       "icon": "logo-cibersino.icns",
+      "minimumSystemVersion": "13.0",
       "target": [
         "dmg"
       ]
@@ -93,6 +100,7 @@
       ]
     },
     "linux": {
+      "executableName": "toT",
       "artifactName": "toT-${version}-linux-${arch}.${ext}",
       "category": "Utility",
       "icon": "icons",
@@ -107,12 +115,12 @@
     }
   },
   "dependencies": {
-    "@xmldom/xmldom": "^0.8.13",
-    "adm-zip": "^0.5.16",
+    "@xmldom/xmldom": "^0.9.12",
+    "adm-zip": "^0.6.1",
     "googleapis": "^171.4.0",
-    "mammoth": "^1.11.0",
+    "mammoth": "^1.13.1",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "6.4.299",
-    "sharp": "^0.34.4"
+    "sharp": "^0.35.6"
   }
 }

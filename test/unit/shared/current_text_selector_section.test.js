@@ -190,7 +190,7 @@ function createHarness({ languageDirection = 'ltr' } = {}) {
   };
 }
 
-function bindSelectorActions(api, onPreviewSpoilerEnabledChange) {
+function bindSelectorActions(api, overrides = {}) {
   const noop = () => {};
   api.bindActions({
     onTextExtraction: noop,
@@ -204,13 +204,17 @@ function bindSelectorActions(api, onPreviewSpoilerEnabledChange) {
     onNewTask: noop,
     onLoadTask: noop,
     onReadingSpeedTest: noop,
-    onPreviewSpoilerEnabledChange,
+    ...overrides,
   });
 }
 
 test('selector section heading and preview text keep their structure and update with language', () => {
   const html = fs.readFileSync(path.resolve(__dirname, '../../../public/index.html'), 'utf8');
-  const document = new DOMParser({ errorHandler: { warning: () => {} } }).parseFromString(html, 'text/html');
+  const document = new DOMParser({
+    onError(level, message) {
+      if (level !== 'warning') console.error(message);
+    },
+  }).parseFromString(html, 'text/html');
   const sectionTitle = document.getElementById('selector-section-title');
   const previewTitle = document.getElementById('text-preview-title');
   assert.equal(sectionTitle.tagName, 'h2');
@@ -308,6 +312,55 @@ test('clipboard repeat commits the canonical value on blur and Enter', () => {
   assert.equal(input.classList.contains('is-invalid'), false);
 });
 
+test('clipboard buttons admit one action through read and apply and respect the selector lock', async () => {
+  const { api, elements } = createHarness();
+  const { btnOverwriteClipboard, btnAppendClipboard, btnEdit } = elements;
+  const read = Promise.withResolvers();
+  const apply = Promise.withResolvers();
+  const actions = [];
+  bindSelectorActions(api, {
+    async onOverwriteClipboard() {
+      actions.push('overwrite');
+      await read.promise;
+      await apply.promise;
+    },
+    onAppendClipboard() { actions.push('append'); },
+  });
+  api.setInteractionLocked(false);
+
+  const overwrite = btnOverwriteClipboard.dispatch('click');
+  assert.equal(btnOverwriteClipboard.disabled, true);
+  assert.equal(btnAppendClipboard.disabled, true);
+  assert.equal(btnEdit.disabled, false);
+  await btnAppendClipboard.dispatch('click');
+  read.resolve();
+  await btnOverwriteClipboard.dispatch('click');
+  assert.deepEqual(actions, ['overwrite']);
+
+  api.setInteractionLocked(true);
+  apply.resolve();
+  await overwrite;
+  assert.equal(btnAppendClipboard.disabled, true);
+  api.setInteractionLocked(false);
+  assert.equal(btnOverwriteClipboard.disabled, false);
+  assert.equal(btnAppendClipboard.disabled, false);
+
+  await btnAppendClipboard.dispatch('click');
+  assert.deepEqual(actions, ['overwrite', 'append']);
+});
+
+test('clipboard buttons become available again after a rejected action', async () => {
+  const { api, elements } = createHarness();
+  const { btnOverwriteClipboard, btnAppendClipboard } = elements;
+  bindSelectorActions(api, {
+    async onAppendClipboard() { throw new Error('clipboard action failed'); },
+  });
+
+  await assert.rejects(btnAppendClipboard.dispatch('click'), /clipboard action failed/);
+  assert.equal(btnOverwriteClipboard.disabled, false);
+  assert.equal(btnAppendClipboard.disabled, false);
+});
+
 test('Spoiler updates its visible name and shared description/visual-tooltip source', () => {
   const harness = createHarness();
 
@@ -357,10 +410,12 @@ test('Spoiler applies saved state and restores the saved state when persistence 
 
   let persistCalls = 0;
   let rejectSave;
-  bindSelectorActions(harness.api, () => new Promise((_resolve, reject) => {
-    persistCalls += 1;
-    rejectSave = reject;
-  }));
+  bindSelectorActions(harness.api, {
+    onPreviewSpoilerEnabledChange: () => new Promise((_resolve, reject) => {
+      persistCalls += 1;
+      rejectSave = reject;
+    }),
+  });
 
   toggle.checked = true;
   const pendingChange = toggle.dispatch('change');
@@ -401,7 +456,7 @@ test('Spoiler remains disabled when persistence capability is unavailable', asyn
 
   harness.api.renderPreview('abcdefghij');
   harness.api.setPreviewSpoilerEnabled(false);
-  bindSelectorActions(harness.api, null);
+  bindSelectorActions(harness.api);
 
   assert.equal(toggle.checked, false);
   assert.equal(toggle.disabled, true);

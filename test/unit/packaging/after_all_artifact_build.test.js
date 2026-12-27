@@ -10,6 +10,7 @@ const {
 } = require('../../helpers/test_temp_paths');
 
 const afterAllArtifactBuild = require('../../../build-resources/after-all-artifact-build.js').default;
+const skipWindowsZip = process.platform !== 'win32' && 'Uses the Windows system tar.exe';
 
 function createArtifactZip(zipPath, entries) {
   const zip = new AdmZip();
@@ -40,7 +41,7 @@ function readZipText(zipPath, entryName) {
   return entry.getData().toString('utf8');
 }
 
-test('afterAllArtifactBuild wraps Windows zip contents under toT-app and adds INSTALL.txt', async (t) => {
+test('afterAllArtifactBuild wraps Windows zip contents under toT-app and adds INSTALL.txt', { skip: skipWindowsZip }, async (t) => {
   const tempDir = createTestTempDir('after-all-artifact-build');
   t.after(() => fs.rmSync(tempDir, { recursive: true, force: true }));
 
@@ -49,6 +50,7 @@ test('afterAllArtifactBuild wraps Windows zip contents under toT-app and adds IN
     { name: 'toT.exe', contents: 'exe' },
     { name: 'LICENSE.electron.txt', contents: 'license' },
     { name: 'resources/app.asar', contents: 'asar' },
+    { name: 'resources/España con espacios.txt', contents: 'contenido' },
   ]);
 
   await afterAllArtifactBuild({
@@ -63,6 +65,7 @@ test('afterAllArtifactBuild wraps Windows zip contents under toT-app and adds IN
   assert.deepEqual(readZipFileEntryNames(zipPath), [
     'toT-9.9.9/INSTALL.txt',
     'toT-9.9.9/toT-app/LICENSE.electron.txt',
+    'toT-9.9.9/toT-app/resources/España con espacios.txt',
     'toT-9.9.9/toT-app/resources/app.asar',
     'toT-9.9.9/toT-app/toT.exe',
   ]);
@@ -72,9 +75,10 @@ test('afterAllArtifactBuild wraps Windows zip contents under toT-app and adds IN
   const installText = readZipText(zipPath, 'toT-9.9.9/INSTALL.txt');
   assert.match(installText, /toT-app/);
   assert.match(installText, /Applications/);
+  assert.equal(readZipText(zipPath, 'toT-9.9.9/toT-app/resources/España con espacios.txt'), 'contenido');
 });
 
-test('afterAllArtifactBuild keeps an already transformed Windows zip stable', async (t) => {
+test('afterAllArtifactBuild keeps an already transformed Windows zip stable', { skip: skipWindowsZip }, async (t) => {
   const tempDir = createTestTempDir('after-all-artifact-build-idempotent');
   t.after(() => fs.rmSync(tempDir, { recursive: true, force: true }));
 
@@ -84,6 +88,7 @@ test('afterAllArtifactBuild keeps an already transformed Windows zip stable', as
     { name: 'toT-9.9.9/toT-app/toT.exe', contents: 'exe' },
     { name: 'toT-9.9.9/toT-app/resources/app.asar', contents: 'asar' },
   ]);
+  const originalZip = fs.readFileSync(zipPath);
 
   await afterAllArtifactBuild({
     configuration: {
@@ -101,4 +106,20 @@ test('afterAllArtifactBuild keeps an already transformed Windows zip stable', as
   ]);
   assert.equal(entryNames.some((name) => name.includes('/toT-app/toT-app/')), false);
   assert.equal(readZipText(zipPath, 'toT-9.9.9/INSTALL.txt'), 'existing install note');
+  assert.deepEqual(fs.readFileSync(zipPath), originalZip);
+});
+
+test('afterAllArtifactBuild preserves the source when the Windows ZIP cannot be opened', { skip: skipWindowsZip }, async (t) => {
+  const tempDir = createTestTempDir('after-all-artifact-build-invalid-zip');
+  t.after(() => fs.rmSync(tempDir, { recursive: true, force: true }));
+  const zipPath = path.join(tempDir, 'toT-win-x64.zip');
+  fs.writeFileSync(zipPath, 'not an archive');
+
+  await assert.rejects(afterAllArtifactBuild({ artifactPaths: [zipPath] }));
+  assert.equal(fs.readFileSync(zipPath, 'utf8'), 'not an archive');
+  assert.deepEqual(fs.readdirSync(tempDir), [path.basename(zipPath)]);
+});
+
+test('afterAllArtifactBuild leaves AppImage and DMG artifacts alone', async () => {
+  assert.deepEqual(await afterAllArtifactBuild({ artifactPaths: ['toT.AppImage', 'toT.dmg'] }), []);
 });

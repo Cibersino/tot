@@ -13,12 +13,21 @@ function deferred() {
   return { promise, resolve, reject };
 }
 
-function createHarness({ holdValidation = false, holdRevocation = false, abortAware = false, tokenReadCode, failDelete = false } = {}) {
-  const mainWin = {};
+function createHarness({
+  holdValidation = false, holdRevocation = false, holdRead = false, holdWrite = false,
+  abortAware = false, tokenReadCode, failDelete = false,
+} = {}) {
+  const mainWin = { isDestroyed: () => false };
   const oauth = deferred();
   const confirmation = deferred();
   const validation = deferred();
   const revocation = deferred();
+  const read = deferred();
+  const write = deferred();
+  const confirmationStarted = deferred();
+  const revocationStarted = deferred();
+  const writeStarted = deferred();
+  const validationStarted = deferred();
   let writes = 0;
   let deletes = 0;
   let activationLifecycle;
@@ -26,7 +35,11 @@ function createHarness({ holdValidation = false, holdRevocation = false, abortAw
   const operation = require('../../../electron/text_extraction_platform/ocr_google_drive_operation');
   const log = { debug() {}, info() {}, warn() {}, warnOnce() {}, error() {} };
   const mocks = {
-    electron: { BrowserWindow: { fromWebContents: (sender) => sender.window }, shell: { openExternal() {} }, dialog: { showMessageBox: () => confirmation.promise } },
+    electron: {
+      BrowserWindow: { fromWebContents: (sender) => sender.window },
+      shell: { openExternal() {} },
+      dialog: { showMessageBox() { confirmationStarted.resolve(); return confirmation.promise; } },
+    },
     '../log': { get: () => log },
     '../constants_main': { DEFAULT_LANG: 'es' },
     '../settings': { getSettings: () => ({ language: 'en' }) },
@@ -37,7 +50,9 @@ function createHarness({ holdValidation = false, holdRevocation = false, abortAw
     './ocr_google_drive_oauth_client': {
       describePersistedGoogleToken: () => ({ acceptablePersistedTokenShape: true }),
       selectPreferredRevocationToken: () => ({ token: 'token', kind: 'refresh' }),
-      buildGoogleTokenRevocationClient: () => ({ revokeToken: () => holdRevocation ? revocation.promise : Promise.resolve() }),
+      buildGoogleTokenRevocationClient: () => ({
+        revokeToken() { revocationStarted.resolve(); return holdRevocation ? revocation.promise : Promise.resolve(); },
+      }),
     },
     './ocr_google_drive_secure_oauth': { authenticateGoogleLoopback: ({ signal } = {}) => {
       if (abortAware && signal) signal.addEventListener('abort', () => {
@@ -47,17 +62,28 @@ function createHarness({ holdValidation = false, holdRevocation = false, abortAw
       }, { once: true });
       return oauth.promise;
     } },
-    './ocr_google_drive_setup_validation': { validateGoogleDriveOcrSetup: () => holdValidation ? validation.promise : Promise.resolve({ ok: true }) },
+    './ocr_google_drive_setup_validation': {
+      validateGoogleDriveOcrSetup() {
+        validationStarted.resolve();
+        return holdValidation ? validation.promise : Promise.resolve({ ok: true });
+      },
+    },
     './ocr_google_drive_token_storage': {
-      readEncryptedTokenFile() {
+      async readEncryptedTokenFile() {
+        if (holdRead) await read.promise;
         if (tokenReadCode) {
           const error = new Error('token read failed');
           error.code = tokenReadCode;
           throw error;
         }
-        return { refresh_token: 'token' };
+        return { tokenPayload: { refresh_token: 'token' }, assertCurrent() {} };
       },
-      writeEncryptedTokenFile() { writes += 1; },
+      async writeEncryptedTokenFile({ terminationSignal }) {
+        writeStarted.resolve();
+        if (holdWrite) await write.promise;
+        if (terminationSignal.aborted) throw new Error('cancelled before write');
+        writes += 1;
+      },
       deleteEncryptedTokenFile() {
         deletes += 1;
         if (failDelete) throw new Error('delete failed');
@@ -75,7 +101,12 @@ function createHarness({ holdValidation = false, holdRevocation = false, abortAw
     if (name === 'text_extraction_ocr_activation_ipc') activationLifecycle = lifecycle;
   }
   const event = { sender: { window: mainWin } };
-  return { oauth, confirmation, validation, revocation, activationLifecycle, counts: () => ({ writes, deletes }), invoke: (channel, payload) => handlers.get(channel)(event, payload) };
+  return {
+    oauth, confirmation, validation, revocation, read, write, activationLifecycle,
+    confirmationStarted, revocationStarted, writeStarted, validationStarted,
+    counts: () => ({ writes, deletes }),
+    invoke: (channel, payload) => handlers.get(channel)(event, payload),
+  };
 }
 
 test('termination cancels an admitted recovery authorization and rejects later recovery launches', async () => {
@@ -104,6 +135,7 @@ test('main handlers reject disconnect and a second launch while OAuth runs, then
 test('main handlers reject activation while disconnect confirmation is pending, then release on cancellation', async () => {
   const h = createHarness();
   const first = h.invoke('text-extraction-disconnect-ocr');
+  await h.confirmationStarted.promise;
   assert.equal((await h.invoke('text-extraction-launch-ocr-activation')).code, 'ocr_operation_in_progress');
   assert.equal((await h.invoke('text-extraction-disconnect-ocr')).code, 'ocr_operation_in_progress');
   h.confirmation.resolve({ response: 1 });
@@ -117,7 +149,7 @@ test('activation retains admission after token write until validation completes'
   const h = createHarness({ holdValidation: true });
   const first = h.invoke('text-extraction-launch-ocr-activation');
   h.oauth.resolve({ credentials: { refresh_token: 'token' } });
-  await Promise.resolve();
+  await h.validationStarted.promise;
   assert.equal(h.counts().writes, 1);
   assert.equal((await h.invoke('text-extraction-disconnect-ocr')).code, 'ocr_operation_in_progress');
   h.validation.resolve({ ok: true });
@@ -131,7 +163,7 @@ test('disconnect retains admission during revocation until the token is deleted'
   const h = createHarness({ holdRevocation: true });
   const first = h.invoke('text-extraction-disconnect-ocr');
   h.confirmation.resolve({ response: 0 });
-  await Promise.resolve();
+  await h.revocationStarted.promise;
   assert.equal((await h.invoke('text-extraction-launch-ocr-activation')).code, 'ocr_operation_in_progress');
   assert.equal(h.counts().deletes, 0);
   h.revocation.resolve();
@@ -150,7 +182,7 @@ test('disconnect returns distinct disclosure for token read, revocation and loca
     const response = harness.invoke('text-extraction-disconnect-ocr');
     harness.confirmation.resolve({ response: 0 });
     if (options.holdRevocation) {
-      await Promise.resolve();
+      await harness.revocationStarted.promise;
       harness.revocation.reject(new Error('revocation failed'));
     }
     const result = await response;
@@ -158,4 +190,42 @@ test('disconnect returns distinct disclosure for token read, revocation and loca
     assert.equal(result.alertKey, `renderer.text_extraction.alerts.ocr.${expected}`);
     assert.equal(harness.counts().deletes, deletes);
   }
+});
+
+test('admitted quit fences a pending Preferences write even after a failed quit releases admission', async () => {
+  const h = createHarness({ holdWrite: true });
+  const launch = h.invoke('text-extraction-launch-ocr-activation', { source: 'preferences_menu' });
+  h.oauth.resolve({ credentials: { refresh_token: 'token' } });
+  await h.writeStarted.promise;
+  h.activationLifecycle.admitTermination();
+  h.activationLifecycle.releaseTermination();
+  h.write.resolve();
+  assert.equal((await launch).code, 'ocr_activation_cancelled');
+  assert.equal(h.counts().writes, 0);
+});
+
+test('quit admission prevents revocation from a pending token read or confirmation', async () => {
+  for (const holdRead of [true, false]) {
+    const h = createHarness({ holdRead });
+    const disconnect = h.invoke('text-extraction-disconnect-ocr');
+    if (!holdRead) await h.confirmationStarted.promise;
+    h.activationLifecycle.admitTermination();
+    h.read.resolve();
+    h.confirmation.resolve({ response: 0 });
+    assert.equal((await disconnect).cancelled, true);
+    assert.equal(h.counts().deletes, 0);
+    h.activationLifecycle.releaseTermination();
+  }
+});
+
+test('confirmed revocation already underway still deletes during admitted quit', async () => {
+  const h = createHarness({ holdRevocation: true });
+  const disconnect = h.invoke('text-extraction-disconnect-ocr');
+  h.confirmation.resolve({ response: 0 });
+  await h.revocationStarted.promise;
+  h.activationLifecycle.admitTermination();
+  h.revocation.resolve();
+  assert.equal((await disconnect).ok, true);
+  assert.equal(h.counts().deletes, 1);
+  h.activationLifecycle.releaseTermination();
 });

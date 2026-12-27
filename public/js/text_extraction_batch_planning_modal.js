@@ -760,6 +760,7 @@
       let rootListenerBound = false;
       let startValidationInFlight = false;
       let pendingTagEdit = null;
+      let pendingOcrRecovery = null;
       let terminationRequested = false;
       let tagEditInvoker = null;
       // Preserve incomplete page-range edits across rerenders until they resolve.
@@ -1006,12 +1007,17 @@
         applyResolvedPageSelection(inputId, uiState.pdfPageSelection);
       };
 
-      // Every exit path settles once, then releases modal-local resources.
       const finish = (result) => {
         if (settled) return;
         settled = true;
         cleanup();
-        resolve(result);
+        // A user may close the planner while the browser is open. Keep the extraction owner
+        // admitted until its recovery settles, even though the planner has been dismissed.
+        if (pendingOcrRecovery) {
+          void pendingOcrRecovery.then(() => resolve(result), () => resolve(result));
+        } else {
+          resolve(result);
+        }
       };
 
       const cleanup = () => {
@@ -1059,6 +1065,15 @@
         currentModel = controller.getViewModel();
         syncStartButtonState();
       };
+      const runOcrRecovery = async (work) => {
+        const recovery = Promise.resolve().then(() => work(() => isCurrent() && window.Notify.isTopModal(modal)));
+        pendingOcrRecovery = recovery;
+        try {
+          return await recovery;
+        } finally {
+          pendingOcrRecovery = null;
+        }
+      };
       const onStart = async () => {
         if (!isCurrent() || isBusy()) return;
         if (hasInvalidPageSelectionDrafts()) {
@@ -1075,7 +1090,14 @@
           syncAvailability();
           let canStart = false;
           try {
-            canStart = await controller.validateStart(isCurrent);
+            canStart = await controller.validateStart(isCurrent, {
+              runOcrRecovery,
+              onPlanRefreshed(resetPageSelectionDraftIds) {
+                if (!isCurrent()) return;
+                resetPageSelectionDraftIds.forEach((inputId) => pageSelectionDrafts.delete(inputId));
+                rerender();
+              },
+            });
           } catch (error) {
             log.error('Batch planning start validation failed unexpectedly:', error);
             if (isCurrent() && !window.TextExtractionEntry.isTerminationAttempt()) {
@@ -1101,9 +1123,10 @@
       };
       const onTermination = () => {
         terminationRequested = true;
-        if (pendingTagEdit) {
+        const pendingOperation = pendingTagEdit || pendingOcrRecovery;
+        if (pendingOperation) {
           syncAvailability();
-          void pendingTagEdit.then(() => finish(null), () => finish(null));
+          void pendingOperation.then(() => finish(null), () => finish(null));
         } else {
           finish(null);
         }

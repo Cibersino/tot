@@ -18,7 +18,7 @@
 
 const path = require('path');
 const AdmZip = require('adm-zip');
-const { DOMParser } = require('@xmldom/xmldom');
+const { DOMParser, ParseError } = require('@xmldom/xmldom');
 const Log = require('../log');
 
 const log = Log.get('text-extraction-epub');
@@ -237,25 +237,20 @@ function getChildNodeArray(node) {
 // =============================================================================
 
 function parseXmlDocument(xmlSource, mimeType, errorCode, errorMessage) {
-  const parseMessages = [];
+  let hasParseError = false;
   const parser = new DOMParser({
-    errorHandler: {
-      warning(message) {
-        parseMessages.push({ level: 'warning', message: String(message || '') });
-      },
-      error(message) {
-        parseMessages.push({ level: 'error', message: String(message || '') });
-      },
-      fatalError(message) {
-        parseMessages.push({ level: 'fatal', message: String(message || '') });
-      },
+    onError(level) {
+      if (level === 'error' || level === 'fatalError') hasParseError = true;
     },
   });
-  const doc = parser.parseFromString(String(xmlSource || ''), mimeType);
-  if (!doc || !doc.documentElement) {
+  let doc;
+  try {
+    doc = parser.parseFromString(String(xmlSource || ''), mimeType);
+  } catch (error) {
+    if (!(error instanceof ParseError)) throw error;
     throw createEpubError(errorCode, errorMessage);
   }
-  if (parseMessages.some((entry) => entry.level === 'error' || entry.level === 'fatal')) {
+  if (hasParseError || !doc?.documentElement) {
     throw createEpubError(errorCode, errorMessage);
   }
   return doc;

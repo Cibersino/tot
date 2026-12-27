@@ -358,10 +358,11 @@
           "runtime_error": "Gen yon erè runtime OCR ki fèt pandan ekstrè. Tcheke konsole a epi eseye ankò.",
           "cancelled": "Ekstrè OCR te anile.",
           "batch_ocr": {
-            "activation_required": "Gwoup sa a gen eleman OCR, men Google OCR pa aktive. Sèvi ak Preferans > Aktive Google OCR, epi rekòmanse gwoup la.",
+            "review_plan": "Revize plan ekstraksyon an gwoup ki ajou a anvan ou kontinye.",
+            "activation_required": "Gwoup sa a gen eleman OCR ki mande pou aktive Google OCR.",
             "credentials_missing": "Gwoup sa a gen eleman OCR, men enfòmasyon otantifikasyon Google OAuth ki enkli ak app la manke.",
             "credentials_invalid": "Gwoup sa a gen eleman OCR, men enfòmasyon otantifikasyon Google OAuth ki enkli ak app la pa valab.",
-            "token_state_invalid": "Gwoup sa a gen eleman OCR, men eta koneksyon Google OCR ki sove a pa valab. Sèvi ankò ak Preferans > Aktive Google OCR, epi rekòmanse gwoup la.",
+            "token_state_invalid": "Gwoup sa a gen eleman OCR, men eta koneksyon Google OCR ki sove a pa valab.",
             "connectivity_failed": "Gwoup sa a gen eleman OCR, men yo pa t kapab fini kominikasyon ak Google OCR. Tcheke koneksyon entènèt ou oswa eseye ankò pita.",
             "quota_or_rate_limited": "Gwoup sa a gen eleman OCR, men Google OCR pa disponib akoz restriksyon sou itilizasyon founisè a mete.",
             "unavailable": "Gwoup sa a gen eleman OCR, men Google OCR pa disponib."

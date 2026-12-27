@@ -358,10 +358,11 @@
           "runtime_error": "Đã xảy ra lỗi runtime OCR trong khi trích xuất. Hãy kiểm tra console và thử lại.",
           "cancelled": "Trích xuất OCR đã bị hủy.",
           "batch_ocr": {
-            "activation_required": "Lô này có các mục OCR, nhưng Google OCR chưa được bật. Dùng Tùy chọn > Bật Google OCR, rồi bắt đầu lại lô.",
+            "review_plan": "Xem lại kế hoạch trích xuất theo lô đã cập nhật trước khi tiếp tục.",
+            "activation_required": "Lô này có các mục OCR cần kích hoạt Google OCR.",
             "credentials_missing": "Lô này có các mục OCR, nhưng thiếu thông tin xác thực Google OAuth đi kèm ứng dụng.",
             "credentials_invalid": "Lô này có các mục OCR, nhưng thông tin xác thực Google OAuth đi kèm ứng dụng không hợp lệ.",
-            "token_state_invalid": "Lô này có các mục OCR, nhưng trạng thái đăng nhập Google OCR đã lưu không hợp lệ. Dùng lại Tùy chọn > Bật Google OCR, rồi bắt đầu lại lô.",
+            "token_state_invalid": "Lô này có các mục OCR, nhưng trạng thái đăng nhập Google OCR đã lưu không hợp lệ.",
             "connectivity_failed": "Lô này có các mục OCR, nhưng không thể hoàn tất liên lạc với Google OCR. Hãy kiểm tra kết nối Internet hoặc thử lại sau.",
             "quota_or_rate_limited": "Lô này có các mục OCR, nhưng Google OCR không khả dụng do các hạn chế sử dụng của nhà cung cấp.",
             "unavailable": "Lô này có các mục OCR, nhưng Google OCR không khả dụng."

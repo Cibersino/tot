@@ -48,6 +48,8 @@ Reglas:
 
 ### Resumen de cambios
 
+- toT admite una sola instancia por perfil. Una apertura posterior solicita mostrar la ventana existente. Cada perfil independiente puede mantener su propia instancia y sus ventanas auxiliares.
+- Google OCR protege el token local mediante `safeStorage` asíncrono y reemplazo atómico. Cuando el sistema no puede ofrecer la protección requerida, OCR informa que no está disponible y conserva el token guardado.
 - Las notificaciones distinguen los rechazos de acciones, los resultados no confirmados y los fallos de ejecución; varias comunicaciones no decisorias pasan de alertas a toasts. La carga truncada de snapshots produce un único aviso.
 - Los presets solicitan consentimiento antes de sobrescribir otro personalizado; Reading Test y la biblioteca de Task Editor retiran información que no puede confirmarse como vigente.
 - Autoría HTML y accesibilidad: se revisan las estructuras semánticas de la ventana principal, sus modales y las ventanas auxiliares, con landmarks, jerarquías de encabezados, agrupaciones, métricas y relaciones nativas ajustados a su función. Se formalizan los criterios en HTML Authoring Policy v1.0, sin convertir la revisión en una certificación integral de accesibilidad.
@@ -65,6 +67,8 @@ Reglas:
 - Presets predeterminados configurables: los JSON de `config/presets_defaults/` pasan a ser la fuente efectiva de lectura; los archivos empaquetados solo inicializan archivos ausentes. Se validan las entradas individuales y se unifica la precedencia por nombre, mientras las operaciones de edición, eliminación y restauración evitan persistir cambios si el directorio configurable resulta inaccesible.
 - Las operaciones de presets refuerzan la autorización de sus IPC, preservan el éxito del guardado ante fallos posteriores de notificación y evitan que una confirmación pendiente sobrescriba cambios de configuración realizados desde otras ventanas. El aviso de catálogo incompleto o indisponible deja de interponerse entre la resolución de selección y el consumo de su resultado funcional.
 - Google OCR coordina las solicitudes de activación desde Preferencias y recuperación de extracción con la desconexión: una operación concurrente se rechaza con un aviso localizado para que el usuario vuelva a intentarla cuando termine la operación en curso.
+- Extracción por lotes: el planificador permite recuperar Google OCR desde Continuar con los mismos criterios que la extracción individual, sin abandonar el plan. Tras recuperar OCR conserva las elecciones válidas y solicita una nueva confirmación si la preparación actualizada cambia el plan o deja una entrada sin preparar.
+- Google OCR reconoce el rechazo de la renovación del token con `invalid_grant` como un fallo de autenticación recuperable, de modo que la extracción individual y por lotes ofrecen iniciar sesión nuevamente en lugar de informar una indisponibilidad genérica.
 - Extracción nativa de PDF (Issue #338 — migración del motor): la integración con `pdf-parse@1.1.1` y su PDF.js antiguo se reemplaza por el uso directo de `pdfjs-dist@6.4.299` en Electron Main. Un adaptador dedicado atiende tanto el sondeo de texto seleccionable como la extracción efectiva, sin introducir un parser alternativo ni modificar la selección de páginas mediante `pdf-lib` o los contratos externos de extracción.
 - Snapshots de texto / etiquetas múltiples por categoría (Issue #339): `language`, `type` y `difficulty` admiten cero, una o varias etiquetas independientes por categoría, con representación canónica exclusivamente mediante arrays. El guardado manual, las unidades batch, los snapshots generados y los filtros del pool de Reading Test conservan las asignaciones completas; el modal incorpora chips removibles y un selector de adición consecutiva, con mejoras de distribución, scroll y foco.
 - Extracción de texto (Issue #338, F-01): las extracciones NATIVE/OCR completadas correctamente distinguen texto aplicable de resultados vacíos o de solo espacios; estos últimos no pueden modificar el texto actual, reciben un modal informativo en el flujo individual y el sufijo «Sin texto» en el informe batch. Los splits de PDF pesado exigen éxito técnico de todos sus hijos antes de aplicar un agregado.
@@ -106,9 +110,11 @@ Reglas:
 - Kiswahili (`sw`) se incorpora como idioma raíz distribuido: el selector de idioma muestra su autónimo, los bundles main/renderer/formato numérico entran al paquete y los tags de snapshot lo reconocen como idioma predeterminado.
 - Selector de idioma (Issue #365): la búsqueda admite nombres alternativos en español e inglés, variantes útiles y romanizaciones seleccionadas, con coincidencia parcial insensible a mayúsculas/minúsculas y diacríticos latinos y equivalencia canónica Unicode. Se conservan la búsqueda por ID, los autónimos, el orden, la selección canónica y el shell bilingüe de arranque y recuperación.
 - Reading Test mantiene Questions y Result como consumers vivos de `settings-updated` durante toda la vida real de sus `BrowserWindow`; el cambio de idioma conserva respuestas, resultado y estado de sesión.
+- toT migra a Electron 45.8.2 y requiere macOS 13 Ventura o posterior en Apple Silicon. Sobrescribir y añadir desde el portapapeles conservan su comportamiento con la lectura asíncrona del nuevo runtime.
 
 ### Agregado
 
+- `npm run electron:provision` instala la distribución local de Electron y ejecuta su binario con `--version` para verificar la versión fijada en el lockfile.
 - Autoría HTML: `tools_local/coding_rules/html_authoring_policy.md` establece la policy v1.0 ratificada, con criterios de estructura documental, elementos interactivos, enlaces y navegación, estados nativos y ARIA, spellcheck y autoría estática/dinámica. Incluye la comunicación accesible de resultados y estados según su función, sin prescribir un mecanismo universal de anuncios. La distribución normativa se revisa junto con Accessibility Semantics, Focus, and Visual Tooltip Policy v1.1 e i18n Language Policy v1.2.
 - Apertura de recursos y protección de navegación:
   - `public/js/resource_openers.js` incorpora `window.ResourceOpeners`, con dos operaciones explícitas de apertura externa y de documentos de aplicación. Centraliza solicitud, validación del resultado, diagnóstico y selección de la clave de fallo, sin adquirir el proveedor del preload por su cuenta ni presentar notificaciones.
@@ -178,6 +184,13 @@ Reglas:
 
 ### Cambiado
 
+- Toolchain de desarrollo: electron-builder pasa a 26.18.1 y el lockfile resuelve `cross-spawn` 7.1.2 y `tar` 7.5.24 dentro de los rangos de sus consumidores. Electron 45.8.2, Node.js 26.15.1, npm 12.2.3 y las denegaciones de scripts de instalación se mantienen.
+- Lint: ESLint 10.17.0 adopta `eslint.config.cjs` con el mismo alcance JavaScript, globals y reglas vigentes. `npm run lint` conserva las 21 advertencias preexistentes del bundle OpenJPEG.
+- Packaging Windows: el ZIP usa el `tar.exe` del sistema con encabezados UTF-8 y reemplaza el archivo al finalizar el reempaquetado. Conserva el layout `toT-<version>/toT-app/`, `INSTALL.txt` y la distribución sin firma.
+- Packaging Linux: el AppImage usa `toT` como nombre del ejecutable interno y conserva el nombre de distribución del artefacto.
+
+- Electron se fija en `45.8.2`. El flujo de CI aprovisiona el binario después de `npm ci` y antes de las pruebas unitarias. El arranque desde código fuente admite la descarga en el primer uso.
+- El entorno de desarrollo y CI de Windows usa Node.js 26.15.1 y npm 12.2.3. La instalación aplica `--strict-allow-scripts` y deniega explícitamente los scripts de `sharp` y `electron-winstaller`.
 - Comunicación de resultados y notificaciones:
   - las guardas de procesamiento, reconteo y cancelación pendiente de Main usan toasts largos; las funciones de menú aún no disponibles usan toasts normales. Los fallos de apertura de enlaces de Main e Info y de la carpeta de presets se comunican sin bloquear la interacción;
   - la carga de snapshots distingue éxito completo y truncamiento mediante un único toast; los fallos genéricos de carga y guardado usan alerta. Los avisos de truncamiento de texto usan duración larga; los rechazos ordinarios de adición usan duración normal;
@@ -291,7 +304,7 @@ Reglas:
 - Coordinación de conexión Google OCR:
   - el flujo renderer compartido pasa a `public/js/text_extraction_ocr_connection_flow.js` y admite una sola activación o desconexión a la vez, desde antes de la preparación y el disclosure hasta la finalización del flujo correspondiente; las solicitudes rechazadas no se encolan;
   - `electron/text_extraction_platform/ocr_google_drive_operation.js` coordina los handlers main de lanzamiento y desconexión durante OAuth, escritura y validación del token o confirmación, revocación y borrado, respectivamente. La admisión main permanece activa si se recarga el renderer mientras una operación IPC sigue pendiente y se libera al finalizar o fallar;
-  - la activación conserva el disclosure previo a OAuth y la recuperación vuelve a preparar la extracción tras una activación exitosa; si la recuperación encuentra otra operación activa, informa el conflicto y termina sin reintentar automáticamente;
+  - la activación conserva el disclosure previo a OAuth y la recuperación vuelve a preparar las entradas afectadas tras una activación exitosa; si encuentra otra operación activa, informa el conflicto y no reintenta automáticamente;
   - las cadenas ES/EN y `i18n/TRANSLATION_GUIDE.md` incorporan el aviso de operación en curso; la cobertura unitaria verifica conflictos en ambos órdenes, admisión durante validación/revocación, cancelación y fallos.
 - Extracción nativa de PDF / sustitución del parser (Issue #338):
   - `native_pdf_selectable_text_probe.js` y `native_extraction_route.js` delegan sus operaciones PDF en el adaptador directo de PDF.js, conservando los límites de preparación/ejecución, el manejo de cancelación y los resultados estructurados de cada etapa; los demás formatos nativos no cambian de parser;
@@ -411,6 +424,12 @@ Reglas:
 
 ### Arreglado
 
+- Seguridad de build: se resuelven los hallazgos críticos de `cross-spawn` y `tar`. El audit completo registra 11 hallazgos de desarrollo, cinco altos y seis moderados. `npm audit --omit=dev` registra cero hallazgos en Windows y WSL.
+- AppImage: el launcher actualizado evita componentes vacíos en la ruta de búsqueda de bibliotecas al arrancar sin `LD_LIBRARY_PATH` o al heredar un directorio absoluto.
+- Remediación de dependencias de producción (`@xmldom/xmldom` 0.9.12, `adm-zip` 0.6.1, `mammoth` 1.13.1, `sharp` 0.35.6, `qs` 6.17.2 mediante Google APIs y `semver` 7.8.6 mediante sharp). EPUB adapta el callback del parser y conserva sus errores por documento. El DMG desempaqueta libvips junto al binding de sharp y «Acerca de» actualiza las licencias y avisos redistribuidos.
+- Los botones de sobrescribir y añadir desde el portapapeles quedan temporalmente deshabilitados durante la lectura y aplicación del texto. Una lectura anterior que tarde en completarse ya no puede deshacer una operación posterior de portapapeles.
+- La verificación del binario de Electron en Linux permite hasta 90 segundos para completar la primera ejecución de `--version`.
+- El AppImage de Linux x64 desempaqueta libvips junto al binding de sharp para que la normalización local de imágenes pueda cargar la biblioteca distribuida.
 - Autoría HTML / visibilidad e interacción:
   - CSS respeta `hidden` en las secciones de filtros de Reading Test sin opciones, la cuadrícula de intervalo de páginas de Batch Planning y las acciones de revelación de PDF generado de Heavy PDF, sin perder el layout visible correspondiente;
   - «Obtener más archivos» de Reading Test deja de quedar bloqueado por las operaciones del pool o de la sesión: abrir la carpeta externa no modifica esos estados;
@@ -469,12 +488,18 @@ Reglas:
 - Extracción de texto / diagnósticos, informes y limpieza:
   - los fallos al obtener la huella del archivo durante preparación se comunican como archivo ilegible o corrupto, sin confundirlos con la invalidación posterior de una solicitud preparada; un fallo genérico del sondeo de texto seleccionable se clasifica como preparación, no como ejecución nativa;
   - los fallos del mecanismo de ejecución y de adquisición/actualización de la sesión batch dejan de confundirse con preparación; `ALREADY_ACTIVE` usa el aviso global de operación en curso. Los resultados nominalmente exitosos que incumplen el contrato, incluidos los hijos de split, se presentan como fallos de ejecución de la ruta correspondiente, no como fallos de aplicación del texto;
-  - el preflight OCR de batch resuelve las claves bajo `renderer.text_extraction.alerts.ocr.batch_ocr` y distingue activación requerida, credenciales ausentes/inválidas, token inválido, comunicación, restricciones de uso e indisponibilidad genérica, sin modificar su decisión de bloquear el inicio;
+  - el rechazo de renovación OAuth con HTTP 400 y `error: "invalid_grant"` se clasifica como fallo de autenticación en la validación de disponibilidad y la ejecución de OCR; la preparación individual y el preflight batch ofrecen la recuperación existente. Los demás HTTP 400 conservan su tratamiento;
+  - el preflight OCR de batch resuelve las claves bajo `renderer.text_extraction.alerts.ocr.batch_ocr` y distingue activación requerida, credenciales ausentes/inválidas, token inválido, comunicación, restricciones de uso e indisponibilidad genérica; los avisos de activación y token inválido no remiten a Preferencias ni requieren reiniciar la extracción;
   - se distinguen los fallos de presentación de los modales de opciones PDF, elección de ruta, resultado/aplicación, recuperación de PDF pesado (casos A y B), planificación e informe final, sin confundirlos con fallos de la operación subyacente. La ausencia de elementos DOM requeridos en el informe final deja de retornar silenciosamente y llega al tratamiento específico de fallo de presentación; no se reconstruye el informe ni se abren advertencias alternativas de limpieza;
   - cuando un PDF fuente falla por sus hijos de split, el informe conserva el fallo global sin repetir la causa de un hijo; cada hijo fallido conserva su descripción y los fallos propios del padre sí muestran su causa. Si una cancelación sucede después de un fallo de un hijo, se conserva ese fallo anterior y se distinguen la cancelación y las omisiones posteriores;
   - los fallos de limpieza local durante normalización o materialización, incluidos los que acompañan un fallo de preparación del artefacto efectivo, se propagan junto al resultado. El split conserva advertencias locales y remotas de sus hijos en resultados de éxito, fallo, cancelación y rutas de excepción, sin reducir los diagnósticos a categorías deduplicadas;
   - batch reúne los orígenes de limpieza antes de las ramas de fallo, cancelación, resultado inválido o aplicación, evitando perder advertencias al omitir o terminar trabajo posterior. El fallo de snapshot conserva su código en el log y no cambia la política de continuación;
   - la cobertura automatizada amplía los contratos de cancelación, clasificación por etapa, propagación de advertencias y presentación localizada, incluidos fallos de modales, reportes visuales/copiables, snapshots e hijos de split. Las pruebas de transporte OCR incluyen las dependencias Google instaladas contra servidores HTTP locales controlados para renovación OAuth y upload multipart bloqueados; no constituyen una comprobación contra Google Drive real.
+- Extracción por lotes / recuperación de Google OCR:
+  - Continuar permanece disponible cuando el plan es válido e incluye entradas con OCR recuperable, incluso si ninguna entrada está lista para ejecutarse. Se comprueba la disponibilidad actual de OCR antes de procesar cualquier archivo, también en lotes mixtos; la activación requerida, el estado local inválido del token y los fallos de autenticación reconocidos ofrecen el mismo flujo de recuperación que la extracción individual. Si la comprobación actual detecta una indisponibilidad OCR no recuperable, no se inicia el lote ni se solicita activación;
+  - cancelar o fallar la activación conserva el plan y no inicia procesamiento. Si OCR ya está disponible, se actualizan solo las preparaciones bloqueadas por su estado previo y no se solicita iniciar sesión;
+  - una activación exitosa actualiza las preparaciones de las entradas OCR conservando la identidad de los inputs, las unidades, su orden, nombres, etiquetas, política de fallo y las elecciones de ruta, páginas y conservación de PDF que siguen siendo válidas. Si cambia el alcance del plan, sus opciones o alguna entrada sigue sin estar preparada, el planificador muestra el plan actualizado y espera otra confirmación; de lo contrario, vuelve a comprobar OCR y continúa por la confirmación ordinaria de sobrescritura cuando corresponda;
+  - cerrar el planificador durante la autorización en el navegador lo oculta sin iniciar procesamiento; la extracción mantiene su admisión hasta que concluya la recuperación y descarta la continuación del plan cerrado. La terminación de la aplicación cancela la recuperación admitida y dispone sus modales sin iniciar el lote.
 - Ventanas secundarias / fallos terminales tempranos (Issue #335):
   - se corrigen los fallos terminales tempranos de las ocho superficies afectadas, con diagnóstico, aviso donde corresponde y disposición según el lifecycle de cada owner, sin imponer un coordinador de cierre común;
   - Text Editor y Task Editor ya no pueden quedar visibles/inertes por los fallos tempranos aprobados sin renderer utilizable; Task Editor mantiene intacta la protección de draft y deduplica preload/document failure dentro de su lifecycle existente;
@@ -548,6 +573,7 @@ Reglas:
 
 ### Removido
 
+- Se retiran Depcheck, Madge y Knip del grafo de desarrollo, al carecer de consumidores en los flujos de diagnóstico y mantenimiento revisados.
 - Lecturas y fallbacks obsoletos de Settings: se elimina `saveSettings()` como escritor genérico, la variante sin candidato de `saveSettingsStrict()`, las recargas runtime en los getters de Settings y Snapshot Tags y la recreación lateral de `user_settings.json` desde `text_state.js`. También desaparecen los objetos de preferencias fabricados para continuar ante el fallo del agregado requerido.
 - Se retira el aviso diferido `renderer.main.alerts.settings_payload_unavailable` asociado a esa continuación ficticia. La nueva advertencia `spellcheck-availability-failed` tiene una causa y un tratamiento independientes.
 - Arranque global: se eliminan `settleInitialCurrentTextProcessingForStartupFailure()`, su invocación en la disposición terminal y los caminos selectivos de captura sustituidos por la frontera común de preparación; no se incorpora otro protocolo de settlement o supervisión.
@@ -564,6 +590,8 @@ Reglas:
 
 ### Migración
 
+- Google OCR en Linux requiere un almacén de claves compatible. Si el token está protegido por un formato rechazado, configure el almacén seguro y active Google OCR desde Preferencias para guardar una credencial nueva.
+- La distribución macOS arm64 requiere Ventura 13 o posterior. En un checkout nuevo, ejecutar `npm run electron:provision` después de `npm ci` antes de las pruebas o de una comprobación que requiera el binario local.
 - Idioma, presets y formato numérico: el almacenamiento adopta los campos por scope del grafo. No se convierten ni interpretan configuraciones con formas o IDs ajenos al contrato actual; una instalación que los conserve debe volver a seleccionar idioma y reconstruir sus preferencias con la aplicación.
 - Text Editor / preferencias: corte de ownership sin migración ni compatibilidad legacy. El modelo canónico trata `spellcheckEnabled` y `editorFontSizePx` como campos de `config/editor_state.json` desde el inicio; valores heredados de `user_settings.json` no determinan el comportamiento del Editor.
 - Tags de snapshots (Issue #339): corte de compatibilidad sin migración automática. En el documento canónico, toda categoría `language`, `type` o `difficulty` presente dentro de `tags` debe contener un array no vacío, incluso si tiene un único valor. Los snapshots previos con categorías escalares o arrays vacíos son inválidos bajo la validación normal; no se convierten, reparan, deduplican ni reinterpretan al cargar o importar. Los archivos externos al repositorio que se quieran conservar deben adaptarse fuera de la app; los recursos bundled del repositorio se actualizan al formato canónico.
@@ -573,6 +601,10 @@ Reglas:
 
 ### Contratos tocados
 
+- Perfil de Electron: Main carga el estado de `userData` únicamente tras obtener el bloqueo de instancia. Las solicitudes posteriores solo afectan la presentación de una ventana y respetan el arranque y el cierre en curso.
+- `config/ocr_google_drive/token.json` conserva su objeto `{ "enc": "<base64>" }`. En Linux se acepta el formato `v11` del proveedor Freedesktop. La rotación de cifrado del mismo token conserva la identidad de la credencial para las lecturas en curso.
+- Los resultados de preparación, ejecución y activación de Google OCR distinguen `platform_runtime_failed` por almacenamiento indisponible de `ocr_token_state_invalid` por datos locales inválidos. La indisponibilidad no solicita reactivación automática. La desconexión elimina el archivo solo después de confirmar la revocación.
+- `clipboard-read-text` espera la lectura nativa y vuelve a verificar que el solicitante siga siendo la ventana Main activa. Conserva las respuestas IPC existentes y comprueba de nuevo la admisión en el renderer antes de aplicar el texto.
 - Resultados de operaciones:
   - `open-editor`, `text-time-calculator-open`, `flotante-open` y `flotante-close` distinguen los bloqueos, fallos de solicitud y resultados asignados al ciclo nativo. La aceptación de apertura de Calculator no confirma su carga posterior; la aceptación de cierre del flotante no confirma el evento `closed`;
   - `check-for-updates` devuelve `disposition: 'native-owner' | 'request-failed' | 'suppressed'`; el resultado identifica quién tiene a cargo la comunicación o si se suprimió;
@@ -640,6 +672,8 @@ Reglas:
 - Google OCR / activación y desconexión:
   - los canales existentes `text-extraction-launch-ocr-activation` y `text-extraction-disconnect-ocr` agregan el resultado de conflicto `ok: false`, `code: 'ocr_operation_in_progress'` y `alertKey: 'renderer.text_extraction.alerts.ocr.operation_in_progress'`; el resultado de lanzamiento mantiene además `state: 'failure'` y ambos mantienen `detailsSafeForLogs`. El lanzamiento acepta el payload opcional `{ source }`; `source: 'text_extraction_recovery'` identifica la activación de recuperación que puede cancelarse durante la terminación;
   - el flujo renderer expone `window.TextExtractionOcrConnectionFlow` en lugar de `window.TextExtractionOcrActivationFlow` y comparte la admisión entre `startActivationFlow(...)` y `runDisconnectFlow(...)`. Si el flujo de conexión no está disponible, la desconexión renderer se bloquea con su alerta de fallo;
+  - `window.TextExtractionOcrActivationRecovery` expone `needsSetupRecovery({ preparation, routePreference, availability })` y `activateForRecovery({ canContinue, successKey })` como operaciones compartidas por los flujos individual y batch. La recuperación individual conserva `recoverAfterSetupFailure({ preparation, retryPrepare, routePreference })`;
+  - `parseGoogleProviderFailure(...)` conserva el código OAuth de tipo cadena en `oauthErrorCode`. El rechazo HTTP 400 con `invalid_grant` produce `auth_failed`, con `detailsSafeForLogs.reasonCode: 'invalid_grant'` y, en validación de disponibilidad, `detailsSafeForLogs.issueSubtype: 'refresh_token_rejected'`;
   - no se agregan canales IPC ni cambia el formato del token persistido. La exclusión main está limitada al proceso de la app; no coordina procesos de app independientes.
 - Extracción OCR / contrato interno de cancelación:
   - el controlador de procesamiento expone `getCancellationSignal(lockId)`, que entrega la señal correspondiente al lock conocido o `null`; la ejecución OCR requiere una señal válida y `runGoogleDriveOcrRoute(...)` recibe `cancellationSignal` junto a `isAborted`. El `AbortSignal` permanece interno a Main y no se serializa por IPC;
@@ -649,7 +683,7 @@ Reglas:
   - `text-extraction-execute-prepared` diferencia la determinación fallida de ruta (`route_resolution_failed`) del fallo de presentación del modal (`route_choice_error`); los fallos de preparación de fingerprint conservan `unreadable_or_corrupt` y su aviso específico;
   - en el modelo renderer, los inputs de planificación usan `failureDescriptionKey` en lugar de `alertCode`; los registros fallidos del informe pueden incorporar `failureDescriptionKey` conservando `code` para diagnóstico. El fallo global derivado de los hijos se identifica mediante `heavySplitExecution.failureOrigin: 'children'`; el informe no repite su categoría en el padre;
   - `finalReport.cleanupWarnings` agrega los orígenes `local` / `remote` presentes en los resultados; un `snapshotResult` fallido conserva `state: 'failed'` y su mensaje se resuelve desde `batch_report.snapshot_failed`. El texto visible y el copiable se componen desde el mismo modelo;
-  - `renderer.text_extraction.failure_descriptions.*` define las descripciones breves compartidas. `batch_report.failed_with_description` recibe `{description}` en vez de `{code}`; `batch_report.cancelled_fallback` se usa sin código y `batch_report.snapshot_failed` no recibe placeholder. Los avisos de limpieza usan `alerts.cleanup_local_warning` y `alerts.cleanup_remote_warning`, y el preflight OCR usa `alerts.ocr.batch_ocr.*`. No se agregan canales IPC, métodos preload ni formatos de persistencia.
+  - `renderer.text_extraction.failure_descriptions.*` define las descripciones breves compartidas. `batch_report.failed_with_description` recibe `{description}` en vez de `{code}`; `batch_report.cancelled_fallback` se usa sin código y `batch_report.snapshot_failed` no recibe placeholder. Los avisos de limpieza usan `alerts.cleanup_local_warning` y `alerts.cleanup_remote_warning`, y el preflight OCR usa `alerts.ocr.batch_ocr.*`, incluida `review_plan` para solicitar una nueva confirmación del plan actualizado. No se agregan canales IPC, métodos preload ni formatos de persistencia.
 - Extracción nativa de PDF / continuidad contractual (Issue #338 — migración del motor):
   - `probeNativePdfSelectableText(...)` y `runNativeExtractionRoute(...)` conservan sus interfaces y sus fronteras de resultado/error; la detección de texto seleccionable opera sobre el PDF de origen y la extracción sobre el archivo efectivo, incluido el subset materializado por rango;
   - no se agregan canales IPC, métodos preload, opciones de interfaz ni formatos de persistencia por el reemplazo del motor; las reglas de F-01/F-02, el comportamiento NATIVE/OCR, el diagnóstico `pdf_pages:<n>` y la normalización/aplicación del texto permanecen bajo sus owners existentes.
@@ -735,6 +769,12 @@ Reglas:
   - `window.taskEditorAPI.getColumnWidths()` / `saveColumnWidths(widths)` se sustituyen por `getColumnLayout()` / `saveColumnLayout(record)` sobre los canales existentes `task-columns-load` y `task-columns-save`;
   - `getColumnLayout()` devuelve `{ ok: true, record: { widths } }` o `{ ok: false, code: 'UNAUTHORIZED' | 'READ_FAILED' }`; `saveColumnLayout(record)` devuelve exactamente `{ ok: true }` o `{ ok: false, code: 'UNAUTHORIZED' | 'INVALID_SCHEMA' | 'WRITE_FAILED' }`;
   - `config/task_editor_state.json` contiene `{ maximized, reduced, columnWidths }`; `columnWidths` conserva los seis enteros seguros de `comentario`, `tiempo`, `percent`, `falta`, `enlace` y `acciones` dentro de sus mínimos y del máximo de `100000`. `texto` y el ancho del wrapper son estado derivado de runtime y no se persisten.
+
+### Issues conocidos
+
+- `tar` 7.5.24 conserva hallazgos de severidad alta en el grafo de empaquetado. Se acepta provisionalmente esta línea hasta que la cadena de dependencias admita `tar` 8. Se mantiene la revisión de seguridad de release.
+- Linux: `Sharp` 0.35.6 advierte de una posible incompatibilidad entre Electron y GLib ([Electron #46323](https://github.com/electron/electron/issues/46323)). Las pruebas automatizadas y manuales de extracción de texto y procesamiento de imágenes en WSL fueron satisfactorias. No se han constatado fallos funcionales atribuibles al conflicto. Queda pendiente la validación en Linux nativo.
+- Linux: el selector nativo de archivos de Electron 45.8.2 cancela la selección al hacer doble clic sobre un archivo o presionar Enter. El comportamiento se reprodujo en WSL tanto en toT como en una ejecución aislada de Electron y coincide con el defecto documentado en [Chromium #562509446](https://issues.chromium.org/issues/562509446). Como solución temporal, seleccionar el archivo y pulsar el botón Abrir.
 
 ### Notas
 

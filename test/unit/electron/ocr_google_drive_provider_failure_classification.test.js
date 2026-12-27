@@ -7,6 +7,7 @@ const assert = require('node:assert/strict');
 
 const {
   PROVIDER_API_DISABLED_CODE,
+  parseGoogleProviderFailure,
 } = require('../../../electron/text_extraction_platform/ocr_google_drive_provider_failure');
 const {
   classifyCommonGoogleProviderFailure,
@@ -53,6 +54,29 @@ test('classifies auth failures by status code and reason', () => {
       reasonCode: 'insufficientPermissions',
     }
   );
+});
+
+test('only the string-valued OAuth invalid_grant response makes HTTP 400 a recoverable auth failure', () => {
+  const body = JSON.stringify({ error: 'invalid_grant', error_description: 'Token has been expired or revoked.' });
+  const rejection = parseGoogleProviderFailure({ response: { status: 400, data: body } });
+  assert.deepEqual(classifyCommonGoogleProviderFailure(rejection), {
+    code: 'auth_failed',
+    matchedBy: 'oauth_invalid_grant',
+    reasonCode: 'invalid_grant',
+  });
+  assert.equal(isRetryableGoogleProviderRateLimit(rejection), false);
+
+  for (const data of [
+    { error: 'invalid_request' },
+    { error: 'invalid_client' },
+    { error: { message: 'invalid_grant' } },
+    { error_description: 'invalid_grant' },
+  ]) {
+    const parsed = parseGoogleProviderFailure({ response: { status: 400, data } });
+    assert.equal(classifyCommonGoogleProviderFailure(parsed).code, '', JSON.stringify(data));
+  }
+  const wrongStatus = parseGoogleProviderFailure({ response: { status: 503, data: body } });
+  assert.equal(classifyCommonGoogleProviderFailure(wrongStatus).code, 'connectivity_failed');
 });
 
 test('classifies connectivity failures by network error code and http 5xx', () => {

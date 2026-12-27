@@ -7,7 +7,7 @@
 // Responsibilities:
 // - Recover text extraction OCR flow when setup/activation blocks prepare-stage OCR routing or a user-selected OCR route.
 // - Prepare credentials readiness, show disclosure consent, and then launch OCR activation.
-// - Retry preparation after successful OCR activation without bloating renderer orchestration.
+// - Share setup recovery between extraction workflows and retry single-file preparation after activation.
 
 (() => {
   // =============================================================================
@@ -87,7 +87,10 @@
     return '';
   }
 
-  function isRecoverableTextExtractionOcrSetupCode(code) {
+  function needsSetupRecovery({ preparation, routePreference, availability } = {}) {
+    const code = availability
+      ? (availability.ok === true && availability.available === false ? availability.code : '')
+      : resolveRecoveryCode({ preparation, routePreference });
     return code === 'ocr_activation_required'
       || code === 'ocr_token_state_invalid'
       || code === 'auth_failed';
@@ -120,6 +123,9 @@
     if (code === 'ocr_activation_cancelled') {
       return 'renderer.text_extraction.alerts.ocr.activation_cancelled';
     }
+    if (safeResult.providerResult?.alertKey === 'renderer.text_extraction.alerts.ocr.unavailable') {
+      return 'renderer.text_extraction.alerts.ocr.unavailable';
+    }
     return 'renderer.text_extraction.alerts.ocr.activation_failed';
   }
 
@@ -127,63 +133,59 @@
   // Public entrypoints
   // =============================================================================
 
-  async function recoverAfterSetupFailure({
-    preparation,
-    retryPrepare,
-    getOptionalElectronMethod,
-    routePreference = '',
+  async function activateForRecovery({
+    canContinue = () => true,
+    successKey = 'renderer.text_extraction.alerts.ocr.activation_success',
   } = {}) {
-    if (!preparation || preparation.ok !== true) {
-      return { preparation, handled: false };
-    }
-    if (typeof retryPrepare !== 'function') {
-      return { preparation, handled: false };
-    }
-    if (typeof getOptionalElectronMethod !== 'function') {
-      return { preparation, handled: false };
-    }
-
-    const failureCode = resolveRecoveryCode({ preparation, routePreference });
-    if (!isRecoverableTextExtractionOcrSetupCode(failureCode)) {
-      return { preparation, handled: false };
-    }
-
     let activationFlow = null;
     try {
       activationFlow = getActivationFlow();
     } catch (error) {
       log.warn('text extraction OCR activation flow unavailable for setup recovery:', error);
-      return { preparation, handled: false };
+      return { activated: false, handled: false };
     }
 
+    const isCurrent = () => canContinue() && !requireConfiguredDeps().isTerminationAttempt();
+    if (!isCurrent()) return { activated: false, handled: true };
     const activationResult = await activationFlow.startActivationFlow({
       source: 'text_extraction_recovery',
+      canPresentDisclosure: isCurrent,
     });
-    if (requireConfiguredDeps().isTerminationAttempt()) return { preparation, handled: true };
+    if (!isCurrent()) return { activated: false, handled: true };
     if (!activationResult || activationResult.ok !== true) {
       if (activationResult
         && activationResult.state === 'unavailable'
         && activationResult.stage === 'bridge') {
-        return { preparation, handled: false };
+        return { activated: false, handled: false };
       }
       if (activationResult
         && activationResult.state === 'cancelled'
         && activationResult.code === 'ocr_activation_disclosure_declined') {
-        return {
-          preparation,
-          handled: true,
-        };
+        return { activated: false, handled: true };
       }
       window.Notify.alert(mapRecoveryActivationAlertKey(activationResult));
-      return { preparation, handled: true };
+      return { activated: false, handled: true };
     }
 
     try {
-      window.Notify.toast('renderer.text_extraction.alerts.ocr.activation_success', { duration: 'long' });
+      window.Notify.toast(successKey, { duration: 'long' });
     } catch (error) {
       log.error('OCR recovery success notice failed:', error);
     }
+    return { activated: true };
+  }
 
+  async function recoverAfterSetupFailure({
+    preparation,
+    retryPrepare,
+    routePreference = '',
+  } = {}) {
+    if (typeof retryPrepare !== 'function' || !needsSetupRecovery({ preparation, routePreference })) {
+      return { preparation, handled: false };
+    }
+
+    const activation = await activateForRecovery();
+    if (!activation.activated) return { preparation, handled: activation.handled };
     const retriedPreparationRun = await retryPrepare();
     if (retriedPreparationRun && retriedPreparationRun.stale === true) {
       log.info('text extraction prepare retry became stale after OCR activation.');
@@ -199,6 +201,8 @@
 
   window.TextExtractionOcrActivationRecovery = {
     configure,
+    needsSetupRecovery,
+    activateForRecovery,
     recoverAfterSetupFailure,
   };
 })();

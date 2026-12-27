@@ -16,9 +16,9 @@
 // Imports
 // =============================================================================
 
+const fs = require('fs');
 const { google } = require('googleapis');
 
-const { resolveGoogleDriveOcrAvailability } = require('./ocr_google_drive_activation_state');
 const { readGoogleOAuthCredentialsFile } = require('./ocr_google_drive_credentials_file');
 const {
   PROVIDER_API_DISABLED_CODE,
@@ -31,7 +31,8 @@ const {
   buildGoogleOAuthClient,
   describePersistedGoogleToken,
 } = require('./ocr_google_drive_oauth_client');
-const { readEncryptedTokenFile } = require('./ocr_google_drive_token_storage');
+const { classifyTokenReadFailure, readEncryptedTokenFile } = require('./ocr_google_drive_token_storage');
+const { getTerminationSignal } = require('./ocr_google_drive_operation');
 
 // =============================================================================
 // Constants / config
@@ -40,14 +41,6 @@ const { readEncryptedTokenFile } = require('./ocr_google_drive_token_storage');
 const DEFAULT_TIMEOUT_MS = 10000;
 const MAX_TIMEOUT_MS = 20000;
 const MIN_TIMEOUT_MS = 1000;
-
-const INVALID_PERSISTED_TOKEN_CODES = new Set([
-  'empty_file',
-  'invalid_json',
-  'invalid_token_format',
-  'decrypt_failed',
-  'invalid_token_payload',
-]);
 
 const ERROR_SURFACE = Object.freeze({
   credentials_missing: true,
@@ -125,6 +118,13 @@ function classifyApiFailure(parsedFailure) {
   }
 
   if (classification.code === 'auth_failed') {
+    if (classification.matchedBy === 'oauth_invalid_grant') {
+      return {
+        code: 'auth_failed',
+        issueSubtype: 'refresh_token_rejected',
+        reasonCode: classification.reasonCode,
+      };
+    }
     return {
       code: 'auth_failed',
       issueSubtype: classification.matchedBy === 'http_401'
@@ -180,26 +180,6 @@ function buildFailureResult({
   };
 }
 
-function classifyPersistedTokenReadFailure(tokenReadCode) {
-  const normalized = String(tokenReadCode || '').trim();
-  if (normalized === 'missing_file') {
-    return {
-      code: 'ocr_activation_required',
-      summary: 'Google OCR setup validation blocked because activation is required.',
-    };
-  }
-  if (INVALID_PERSISTED_TOKEN_CODES.has(normalized)) {
-    return {
-      code: 'ocr_token_state_invalid',
-      summary: 'Google OCR token state is invalid or cannot be decrypted.',
-    };
-  }
-  return {
-    code: 'platform_runtime_failed',
-    summary: 'Google OCR token state could not be read due to a runtime/platform error.',
-  };
-}
-
 // =============================================================================
 // API probe helper
 // =============================================================================
@@ -220,6 +200,7 @@ async function probeGoogleDriveApiPath({ oauthClient, timeoutMs = DEFAULT_TIMEOU
       statusCode: 400,
       errorsReason: '',
       errorInfoReason: '',
+      oauthErrorCode: '',
       normalizedCategory: '',
       reasonConflict: false,
       providerMessage: 'OAuth client transporter is unavailable.',
@@ -266,6 +247,7 @@ async function probeGoogleDriveApiPath({ oauthClient, timeoutMs = DEFAULT_TIMEOU
       statusCode,
       errorsReason: '',
       errorInfoReason: '',
+      oauthErrorCode: '',
       normalizedCategory: '',
       reasonConflict: false,
       providerMessage: '',
@@ -281,6 +263,7 @@ async function probeGoogleDriveApiPath({ oauthClient, timeoutMs = DEFAULT_TIMEOU
         statusCode: 0,
         errorsReason: '',
         errorInfoReason: '',
+        oauthErrorCode: '',
         normalizedCategory: '',
         reasonConflict: false,
         providerMessage: 'request_timeout',
@@ -297,6 +280,7 @@ async function probeGoogleDriveApiPath({ oauthClient, timeoutMs = DEFAULT_TIMEOU
       statusCode: parsedFailure.statusCode,
       errorsReason: String(parsedFailure.errorsReason || ''),
       errorInfoReason: String(parsedFailure.errorInfoReason || ''),
+      oauthErrorCode: parsedFailure.oauthErrorCode,
       normalizedCategory: String(parsedFailure.normalizedCategory || ''),
       reasonConflict: !!parsedFailure.reasonConflict,
       providerMessage: parsedFailure.providerMessage,
@@ -324,17 +308,13 @@ async function validateGoogleDriveOcrSetup({
   bundledCredentialsFailureReason = '',
   bundledCredentialsFailureDetailsSafeForLogs = {},
   probeApiPath = true,
+  activationRevalidation = false,
   timeoutMs = DEFAULT_TIMEOUT_MS,
   apiProbe = probeGoogleDriveApiPath,
 } = {}) {
-  const availability = resolveGoogleDriveOcrAvailability({
-    credentialsPath,
-    tokenPath,
-  });
-
   const checks = {
-    credentialsPresent: !!(availability.checks && availability.checks.credentialsPresent),
-    tokenPresent: !!(availability.checks && availability.checks.tokenPresent),
+    credentialsPresent: fs.existsSync(credentialsPath),
+    tokenPresent: fs.existsSync(tokenPath),
     credentialsValid: false,
     tokenValid: false,
     tokenHasAccessToken: false,
@@ -358,13 +338,13 @@ async function validateGoogleDriveOcrSetup({
     });
   }
 
-  if (!availability.available) {
+  if (!checks.credentialsPresent) {
     return buildFailureResult({
-      code: availability.errorCode || 'credentials_missing',
+      code: 'credentials_missing',
       summary: 'Google OCR setup validation blocked before API probe.',
       checks,
       detailsSafeForLogs: {
-        reason: availability.reason || 'availability_check_failed',
+        reason: 'credentials_missing',
       },
     });
   }
@@ -388,54 +368,49 @@ async function validateGoogleDriveOcrSetup({
   }
   checks.credentialsValid = true;
 
-  let tokenRead = {
-    ok: false,
-    code: 'token_read_failed',
-    errorName: '',
-    data: null,
-  };
+  const terminationSignal = getTerminationSignal();
+  let snapshot;
   try {
-    tokenRead = {
-      ok: true,
-      code: '',
-      errorName: '',
-      data: readEncryptedTokenFile(tokenPath),
-    };
+    if (activationRevalidation || !terminationSignal.aborted) {
+      snapshot = await readEncryptedTokenFile(tokenPath);
+      checks.tokenPresent = true;
+    }
+    if (!activationRevalidation && terminationSignal.aborted) {
+      return buildFailureResult({
+        code: 'platform_runtime_failed',
+        summary: 'Google OCR setup validation was interrupted.',
+        checks,
+        detailsSafeForLogs: { tokenReadCode: 'storage_cancelled' },
+      });
+    }
+    snapshot.assertCurrent();
   } catch (error) {
-    tokenRead = {
-      ok: false,
-      code: String(error && error.code ? error.code : 'token_read_failed'),
-      errorName: safeErrorName(error),
-      data: null,
-    };
-  }
-  const tokenState = describePersistedGoogleToken(tokenRead.data);
-  if (!tokenRead.ok) {
-    const tokenFailure = classifyPersistedTokenReadFailure(tokenRead.code);
+    const tokenReadCode = !activationRevalidation && terminationSignal.aborted
+      ? 'storage_cancelled'
+      : (error?.code || 'token_read_failed');
+    const code = classifyTokenReadFailure(tokenReadCode);
+    if (code === 'ocr_activation_required') checks.tokenPresent = false;
     return buildFailureResult({
-      code: tokenFailure.code,
-      summary: tokenFailure.summary,
+      code,
+      summary: 'Google OCR setup validation could not load saved sign-in state.',
       checks,
-      detailsSafeForLogs: {
-        tokenReadCode: tokenRead.code || 'token_read_failed',
-        tokenErrorName: tokenRead.errorName || '',
-      },
+      detailsSafeForLogs: { tokenReadCode },
     });
   }
+  const tokenState = describePersistedGoogleToken(snapshot.tokenPayload);
   if (!tokenState.acceptablePersistedTokenShape) {
     return buildFailureResult({
       code: 'ocr_token_state_invalid',
-      summary: 'Google OCR token state is invalid or cannot be decrypted.',
+      summary: 'Google OCR token state is invalid.',
       checks,
-      detailsSafeForLogs: {
-        tokenReadCode: tokenRead.code || 'invalid_shape',
-        tokenErrorName: tokenRead.errorName || '',
-      },
+      detailsSafeForLogs: { tokenReadCode: 'invalid_shape' },
     });
   }
   checks.tokenValid = true;
   checks.tokenHasAccessToken = tokenState.hasAccessToken;
   checks.tokenHasRefreshToken = tokenState.hasRefreshToken;
+
+  if (!activationRevalidation) snapshot.requestRotation?.();
 
   if (!probeApiPath) {
     return {
@@ -449,7 +424,7 @@ async function validateGoogleDriveOcrSetup({
 
   let oauthClient = null;
   try {
-    oauthClient = buildGoogleOAuthClient(credentialsRead.parsed, tokenRead.data);
+    oauthClient = buildGoogleOAuthClient(credentialsRead.parsed, snapshot.tokenPayload);
   } catch (error) {
     return buildFailureResult({
       code: 'platform_runtime_failed',
@@ -501,11 +476,13 @@ async function validateGoogleDriveOcrSetup({
     statusCode: checks.apiStatusCode || 0,
     errorsReason: String((probeResult && probeResult.errorsReason) || ''),
     errorInfoReason: String((probeResult && probeResult.errorInfoReason) || ''),
+    oauthErrorCode: probeResult?.oauthErrorCode,
     normalizedCategory: String((probeResult && probeResult.normalizedCategory) || ''),
     reasonConflict: !!(probeResult && probeResult.reasonConflict),
     networkErrorCode: String((probeResult && probeResult.networkErrorCode) || ''),
   });
   checks.apiIssueSubtype = classification.issueSubtype;
+  if (classification.reasonCode) checks.apiReasonCode = classification.reasonCode;
 
   return buildFailureResult({
     code: classification.code,

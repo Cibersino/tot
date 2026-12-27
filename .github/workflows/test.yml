@@ -15,11 +15,30 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v5
         with:
-          node-version: 24
+          node-version: '26.15.1'
           cache: npm
 
+      - name: Set up npm 12.2.3
+        run: |
+          $npmPrefix = Join-Path $env:RUNNER_TEMP 'tot-npm'
+          npm.cmd install --global --prefix $npmPrefix npm@12.2.3 --no-audit --no-fund
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $npmPrefix >> $env:GITHUB_PATH
+
+      - name: Verify toolchain
+        run: |
+          $nodeVersion = node --version
+          $npmVersion = npm.cmd --version
+          Write-Output "Node.js $nodeVersion, npm $npmVersion"
+          if ($nodeVersion -ne 'v26.15.1' -or $npmVersion -ne '12.2.3') {
+            throw 'Unexpected Node.js or npm version'
+          }
+
       - name: Install dependencies
-        run: npm ci
+        run: npm.cmd ci --strict-allow-scripts
+
+      - name: Provision Electron
+        run: npm.cmd run electron:provision
 
       - name: Run unit tests
-        run: npm test
+        run: npm.cmd test

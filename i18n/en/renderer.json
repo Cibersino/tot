@@ -358,10 +358,11 @@
           "runtime_error": "An OCR runtime error occurred during extraction.",
           "cancelled": "OCR text extraction was cancelled.",
           "batch_ocr": {
-            "activation_required": "This batch includes OCR items, but Google OCR is not enabled. Use Preferences > Enable Google OCR, then start the extraction again.",
+            "review_plan": "Review the updated batch plan before continuing.",
+            "activation_required": "This batch includes OCR items that require Google OCR activation.",
             "credentials_missing": "This batch includes OCR items, but the bundled Google OAuth credentials are missing.",
             "credentials_invalid": "This batch includes OCR items, but the bundled Google OAuth credentials are invalid.",
-            "token_state_invalid": "This batch includes OCR items, but the saved Google OCR sign-in state is invalid. Use Preferences > Enable Google OCR again, then start the extraction again.",
+            "token_state_invalid": "This batch includes OCR items, but the saved Google OCR sign-in state is invalid.",
             "connectivity_failed": "This batch includes OCR items, but communication with Google OCR could not be completed. Check your internet connection or try again later.",
             "quota_or_rate_limited": "This batch includes OCR items, but Google OCR is unavailable due to provider usage restrictions.",
             "unavailable": "This batch includes OCR items, but Google OCR is unavailable."

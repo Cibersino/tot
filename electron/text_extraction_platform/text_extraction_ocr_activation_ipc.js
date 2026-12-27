@@ -104,12 +104,15 @@ function mapValidationToActivationResult(validationResult) {
     ? validationResult.state
     : 'failure';
 
+  const tokenReadCode = validationResult?.error?.detailsSafeForLogs?.tokenReadCode;
   return {
     ok: false,
     state,
     code,
-    alertKey: mapCodeToAlertKey(code),
-    detailsSafeForLogs: {},
+    alertKey: code === 'platform_runtime_failed' && tokenReadCode
+      ? 'renderer.text_extraction.alerts.ocr.unavailable'
+      : mapCodeToAlertKey(code),
+    detailsSafeForLogs: tokenReadCode ? { tokenReadCode } : {},
   };
 }
 
@@ -220,8 +223,6 @@ function mapAuthenticateError(error) {
       detailsSafeForLogs: {
         stage: 'oauth_authenticate',
         reason: 'oauth_state_invalid',
-        errorName: name,
-        errorMessage: message,
       },
     });
   }
@@ -233,8 +234,6 @@ function mapAuthenticateError(error) {
       detailsSafeForLogs: {
         stage: 'oauth_authenticate',
         reason: 'oauth_timeout',
-        errorName: name,
-        errorMessage: message,
       },
     });
   }
@@ -250,8 +249,6 @@ function mapAuthenticateError(error) {
       alertKey: 'renderer.text_extraction.alerts.ocr.activation_cancelled',
       detailsSafeForLogs: {
         stage: 'oauth_authenticate',
-        errorName: name,
-        errorMessage: message,
       },
     });
   }
@@ -265,8 +262,6 @@ function mapAuthenticateError(error) {
       code: 'auth_failed',
       detailsSafeForLogs: {
         stage: 'oauth_authenticate',
-        errorName: name,
-        errorMessage: message,
       },
     });
   }
@@ -281,8 +276,6 @@ function mapAuthenticateError(error) {
       code: 'connectivity_failed',
       detailsSafeForLogs: {
         stage: 'oauth_authenticate',
-        errorName: name,
-        errorMessage: message,
       },
     });
   }
@@ -292,8 +285,6 @@ function mapAuthenticateError(error) {
     code: 'platform_runtime_failed',
     detailsSafeForLogs: {
       stage: 'oauth_authenticate',
-      errorName: name,
-      errorMessage: message,
     },
   });
 }
@@ -338,7 +329,6 @@ function validateStoredCredentialsFile({
         stage,
         reason: 'read_failed',
         errorName: credentialsRead.errorName || '',
-        errorMessage: credentialsRead.errorMessage || '',
       },
     });
   }
@@ -445,7 +435,6 @@ function registerIpc(
     const windows = getWindows() || {};
     return windows.mainWin || null;
   };
-  let terminationAdmitted = false;
   let recoveryAbortController = null;
 
   ipcMain.handle(PREPARE_CHANNEL, async (event) => {
@@ -516,7 +505,6 @@ function registerIpc(
         detailsSafeForLogs: {
           stage: 'ipc_prepare_handler_failure',
           errorName: safeErrorName(error),
-          errorMessage: safeErrorMessage(error),
         },
       });
       log.error(`${PREPARE_CHANNEL} failed unexpectedly:`, failure.detailsSafeForLogs);
@@ -594,7 +582,6 @@ function registerIpc(
     } catch (error) {
       log.error(`${CHECK_AVAILABILITY_CHANNEL} failed unexpectedly:`, {
         errorName: safeErrorName(error),
-        errorMessage: safeErrorMessage(error),
       });
       return {
         ok: false,
@@ -604,7 +591,6 @@ function registerIpc(
         detailsSafeForLogs: {
           stage: 'ipc_check_availability_handler_failure',
           errorName: safeErrorName(error),
-          errorMessage: safeErrorMessage(error),
         },
       };
     }
@@ -630,8 +616,9 @@ function registerIpc(
         });
       }
 
+      const terminationSignal = ocrOperation.getTerminationSignal();
       const isRecovery = payload && payload.source === 'text_extraction_recovery';
-      if (isRecovery && terminationAdmitted) {
+      if (terminationSignal.aborted) {
         return buildFailure({ state: 'cancelled', code: 'ocr_activation_cancelled' });
       }
 
@@ -709,7 +696,9 @@ function registerIpc(
           ...(currentRecoveryController ? { signal: currentRecoveryController.signal } : {}),
         });
       } catch (error) {
-        const authFailure = mapAuthenticateError(error);
+        const authFailure = terminationSignal.aborted
+          ? buildFailure({ state: 'cancelled', code: 'ocr_activation_cancelled' })
+          : mapAuthenticateError(error);
         if (authFailure.code === 'ocr_activation_cancelled') {
           log.info('text extraction OCR activation cancelled during authentication:', {
             state: authFailure.state,
@@ -726,6 +715,9 @@ function registerIpc(
         return authFailure;
       }
 
+      if (terminationSignal.aborted) {
+        return buildFailure({ state: 'cancelled', code: 'ocr_activation_cancelled' });
+      }
       const serializableCredentials = extractSerializableCredentials(authClient);
       if (!serializableCredentials) {
         log.warn('text extraction OCR activation returned no serializable credentials:', {
@@ -742,16 +734,30 @@ function registerIpc(
         });
       }
 
-      ensureParentDir(tokenPath);
-      writeEncryptedTokenFile({
-        tokenPath,
-        tokenPayload: serializableCredentials,
-      });
+      try {
+        ensureParentDir(tokenPath);
+        await writeEncryptedTokenFile({
+          tokenPath,
+          tokenPayload: serializableCredentials,
+          terminationSignal,
+        });
+      } catch (error) {
+        if (terminationSignal.aborted) {
+          return buildFailure({ state: 'cancelled', code: 'ocr_activation_cancelled' });
+        }
+        const detailsSafeForLogs = { stage: 'token_write', tokenWriteCode: error?.code || 'write_failed' };
+        log.warn('Google OCR activation could not save its token:', detailsSafeForLogs);
+        return buildFailure({
+          alertKey: 'renderer.text_extraction.alerts.ocr.unavailable',
+          detailsSafeForLogs,
+        });
+      }
 
       const validation = await validateGoogleDriveOcrSetup({
         credentialsPath,
         tokenPath,
         probeApiPath: true,
+        activationRevalidation: true,
       });
       const mapped = mapValidationToActivationResult(validation);
       const telemetry = {
@@ -774,7 +780,6 @@ function registerIpc(
         detailsSafeForLogs: {
           stage: 'ipc_launch_handler_failure',
           errorName: safeErrorName(error),
-          errorMessage: safeErrorMessage(error),
         },
       });
       log.error(`${LAUNCH_CHANNEL} failed unexpectedly:`, failure.detailsSafeForLogs);
@@ -787,11 +792,11 @@ function registerIpc(
 
   return {
     admitTermination() {
-      terminationAdmitted = true;
+      ocrOperation.admitTermination();
       if (recoveryAbortController) recoveryAbortController.abort();
     },
     releaseTermination() {
-      terminationAdmitted = false;
+      ocrOperation.releaseTermination();
     },
   };
 }

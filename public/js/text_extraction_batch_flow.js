@@ -81,6 +81,7 @@
       isCurrentTextExtractionOperation: null,
       isTerminationAttempt: () => false,
       isTerminationAdmitted: () => false,
+      ocrActivationRecovery: null,
       requestPreparedImport: null,
       syncMainInteractionLockUi: null,
       textExtractionStatusUi: null,
@@ -422,7 +423,7 @@
     return formatSyntheticUnitTitle(unitIndex);
   }
 
-  function buildInputModel({ filePath, preparation }) {
+  function buildInputModel({ filePath, preparation, inputId = makeInputId() }) {
     const safePreparation = preparation && typeof preparation === 'object' ? preparation : null;
     const fileInfo = safePreparation && safePreparation.fileInfo && typeof safePreparation.fileInfo === 'object'
       ? safePreparation.fileInfo
@@ -449,7 +450,7 @@
         : [];
 
     return {
-      inputId: makeInputId(),
+      inputId,
       filePath: normalizeFilePath(filePath),
       fileName: constrainFileName(fileInfo.fileName || filePath),
       fileKind: normalizeNonEmptyString(routeMetadata.fileKind || fileInfo.sourceFileKind),
@@ -538,11 +539,18 @@
     return state.inputs.filter((input) => !isInputRemoved(input));
   }
 
+  function inputNeedsOcrSetupRecovery(input) {
+    const { ocrActivationRecovery } = requireDeps();
+    return input.activeRoute === ROUTE_OCR && ocrActivationRecovery?.needsSetupRecovery({
+      preparation: input.preparation,
+      routePreference: input.activeRoute,
+    }) === true;
+  }
+
   function getPlannedOcrInputs(state) {
-    return state.inputs.filter((input) => (
-      !isInputRemoved(input)
-      && isInputExecutable(input)
-      && normalizeRoute(input.activeRoute) === ROUTE_OCR
+    return getActiveInputs(state).filter((input) => (
+      input.activeRoute === ROUTE_OCR
+      && (isInputExecutable(input) || inputNeedsOcrSetupRecovery(input))
     ));
   }
 
@@ -576,16 +584,10 @@
       .filter(Boolean);
   }
 
-  function hasExecutableInputs(state) {
-    return state.inputs.some((input) => !isInputRemoved(input) && isInputExecutable(input));
-  }
-
-  function getUnresolvedExecutableInputCount(state) {
-    return state.inputs.filter((input) => (
-      !isInputRemoved(input)
-      && isInputExecutable(input)
-      && !normalizeRoute(input.activeRoute)
-    )).length;
+  function isStartDisabled(state) {
+    const inputs = getActiveInputs(state);
+    return !inputs.some((input) => isInputExecutable(input) || inputNeedsOcrSetupRecovery(input))
+      || inputs.some((input) => isInputExecutable(input) && !normalizeRoute(input.activeRoute));
   }
 
   function applyPresetAllTogether(state) {
@@ -739,13 +741,10 @@
         unitKey: unit.unitKey,
         label: unit.optionLabel,
       }));
-    const unresolvedExecutableInputCount = getUnresolvedExecutableInputCount(state);
-    const startDisabled = !hasExecutableInputs(state) || unresolvedExecutableInputCount > 0;
-
     return {
       flowKind: state.flowKind,
       failurePolicy: state.failurePolicy,
-      startDisabled,
+      startDisabled: isStartDisabled(state),
       unitCount: units.length,
       units: units.map((unit, unitIndex) => ({
         unitKey: unit.unitKey,
@@ -795,9 +794,9 @@
         syncUnitMetadata(state);
         return deepClone(state);
       },
-      async validateStart(canContinue = () => true) {
+      async validateStart(canContinue = () => true, recoveryOptions) {
         syncUnitMetadata(state);
-        return validateBatchStart(state, canContinue);
+        return validateBatchStart(state, canContinue, recoveryOptions);
       },
       applyAction(action = {}) {
         const type = normalizeNonEmptyString(action.type);
@@ -856,7 +855,7 @@
   // Batch planning and start validation
   // =============================================================================
 
-  async function preparePlanInputs(filePaths) {
+  async function preparePlanInputs(files, canContinue = () => !isTerminationAdmitted()) {
     const {
       getOcrLanguage,
       requestPreparedImport,
@@ -876,8 +875,8 @@
     }
 
     const inputs = [];
-    for (const filePath of filePaths) {
-      if (isTerminationAdmitted()) return null;
+    for (const { filePath, inputId } of files) {
+      if (!canContinue()) return null;
       let preparationRun = null;
       try {
         preparationRun = await requestPreparedImport({
@@ -894,11 +893,12 @@
         log.error('Batch planning input preparation failed unexpectedly:', error);
         return null;
       }
-      if (isTerminationAdmitted()) return null;
+      if (!canContinue() || preparationRun?.stale === true) return null;
       const preparation = preparationRun ? preparationRun.preparation : null;
       inputs.push(buildInputModel({
         filePath,
         preparation,
+        inputId,
       }));
     }
     return inputs;
@@ -941,44 +941,138 @@
     return 'renderer.text_extraction.alerts.ocr.batch_ocr.unavailable';
   }
 
-  async function validateBatchStart(state, canContinue) {
-    const plannedOcrInputs = getPlannedOcrInputs(state);
-    if (plannedOcrInputs.length) {
-      const checkTextExtractionOcrAvailability = getOptionalElectronMethod('checkTextExtractionOcrAvailability', {
-        unavailableMessage: 'checkTextExtractionOcrAvailability unavailable; batch OCR start check cannot continue.',
+  function reconcileOcrPreparation(input, refreshed) {
+    refreshed.groupKey = input.groupKey;
+    if (refreshed.routeOptions.includes(input.activeRoute)) {
+      refreshed.activeRoute = input.activeRoute;
+    }
+    if (input.pdfPageSelection && canEditPages(refreshed)) {
+      const selection = pdfPageSelectionHelper.canonicalizePageSelection(input.pdfPageSelection, {
+        totalPages: getPdfTotalPages(refreshed),
       });
-      if (!checkTextExtractionOcrAvailability) {
-        if (canContinue() && !isTerminationAttempt()) window.Notify.alert('renderer.text_extraction.alerts.start_error');
-        return false;
-      }
+      if (selection) refreshed.pdfPageSelection = selection;
+    }
+    if (input.generatedPdfArtifactPolicy && refreshed.generatedPdfArtifactPolicy) {
+      refreshed.generatedPdfArtifactPolicy = input.generatedPdfArtifactPolicy;
+    }
+    return refreshed;
+  }
 
-      let availabilityResult = null;
-      try {
-        availabilityResult = await checkTextExtractionOcrAvailability();
-      } catch (error) {
-        log.error('Batch OCR availability check failed unexpectedly:', error);
-        if (canContinue() && !isTerminationAttempt()) window.Notify.alert('renderer.text_extraction.alerts.start_error');
-        return false;
-      }
+  async function refreshOcrPreparations(state, inputs, canContinue, onPlanRefreshed) {
+    const refreshedInputs = await preparePlanInputs(inputs, canContinue);
+    if (!canContinue()) return false;
+    if (!refreshedInputs) {
+      window.Notify.alert('renderer.text_extraction.alerts.prepare_error');
+      return false;
+    }
 
-      if (!(availabilityResult && availabilityResult.ok === true && availabilityResult.available === true)) {
-        log.warn('Batch OCR start blocked because OCR is unavailable for the final plan:', {
-          ocrInputCount: plannedOcrInputs.length,
-          code: availabilityResult && availabilityResult.code ? availabilityResult.code : '',
-          state: availabilityResult && availabilityResult.state ? availabilityResult.state : '',
-        });
-        if (canContinue() && !isTerminationAttempt()) {
-          if (availabilityResult?.ok !== true || availabilityResult.available !== false) {
-            window.Notify.alert('renderer.text_extraction.alerts.start_error');
-          } else {
-            const key = mapBatchOcrBlockedAlertKey(availabilityResult);
-            if (key === 'renderer.text_extraction.alerts.ocr.batch_ocr.unavailable') window.Notify.alert(key);
-            else window.Notify.toast(key, { duration: 'long' });
-          }
-        }
-        return false;
-      }
+    const resetPageSelectionDraftIds = [];
+    let needsReview = false;
+    const refreshedById = new Map();
+    for (const [index, input] of inputs.entries()) {
+      const refreshed = reconcileOcrPreparation(input, refreshedInputs[index]);
+      refreshedById.set(input.inputId, refreshed);
+      const changedPages = JSON.stringify(input.pdfPageSelection) !== JSON.stringify(refreshed.pdfPageSelection);
+      if (changedPages) resetPageSelectionDraftIds.push(input.inputId);
+      const wasHeavy = isHeavySplitActive(input);
+      const isHeavy = isHeavySplitActive(refreshed);
+      // Single-route controls display the selected route even when prepare supplies no choice array.
+      const previousChoices = input.routeOptions.length > 1 ? input.routeOptions.join(',') : '';
+      const refreshedChoices = refreshed.routeOptions.length > 1 ? refreshed.routeOptions.join(',') : '';
+      needsReview ||= !isInputExecutable(refreshed)
+        || changedPages
+        || input.fileName !== refreshed.fileName
+        || input.fileKind !== refreshed.fileKind
+        || input.activeRoute !== refreshed.activeRoute
+        || previousChoices !== refreshedChoices
+        || wasHeavy !== isHeavy
+        || (isHeavy && JSON.stringify(input.heavySplitPreview) !== JSON.stringify(refreshed.heavySplitPreview));
+    }
+    state.inputs = state.inputs.map((input) => refreshedById.get(input.inputId) || input);
+    onPlanRefreshed(resetPageSelectionDraftIds);
+    if (needsReview) {
+      window.Notify.toast('renderer.text_extraction.alerts.ocr.batch_ocr.review_plan', { duration: 'long' });
+    }
+    return !needsReview;
+  }
+
+  function reportBatchOcrUnavailable(availability, inputCount, canContinue) {
+    log.warn('Batch OCR start blocked because OCR is unavailable for the final plan:', {
+      ocrInputCount: inputCount,
+      code: availability?.code || '',
+      state: availability?.state || '',
+    });
+    if (!canContinue()) return;
+    if (availability?.ok !== true || availability.available !== false) {
+      window.Notify.alert('renderer.text_extraction.alerts.start_error');
+      return;
+    }
+    const key = mapBatchOcrBlockedAlertKey(availability);
+    if (key === 'renderer.text_extraction.alerts.ocr.batch_ocr.unavailable') window.Notify.alert(key);
+    else window.Notify.toast(key, { duration: 'long' });
+  }
+
+  async function readOcrAvailability(checkAvailability) {
+    try {
+      return await checkAvailability();
+    } catch (error) {
+      log.error('Batch OCR availability check failed unexpectedly:', error);
+      return null;
+    }
+  }
+
+  async function validateBatchOcr(state, plannedOcrInputs, canContinue, { runOcrRecovery, onPlanRefreshed } = {}) {
+    const checkTextExtractionOcrAvailability = getOptionalElectronMethod('checkTextExtractionOcrAvailability', {
+      unavailableMessage: 'checkTextExtractionOcrAvailability unavailable; batch OCR start check cannot continue.',
+    });
+    if (!checkTextExtractionOcrAvailability) {
+      if (canContinue()) window.Notify.alert('renderer.text_extraction.alerts.start_error');
+      return false;
+    }
+
+    const availability = await readOcrAvailability(checkTextExtractionOcrAvailability);
+    const available = availability?.ok === true && availability.available === true;
+    const { ocrActivationRecovery } = requireDeps();
+    if (!available && (!canContinue() || !ocrActivationRecovery?.needsSetupRecovery({ availability }))) {
+      reportBatchOcrUnavailable(availability, plannedOcrInputs.length, canContinue);
+      return false;
+    }
+    if (!canContinue()) return false;
+
+    // A live availability check can already be ready while some rows still carry a setup failure.
+    const inputsToRefresh = available ? plannedOcrInputs.filter(inputNeedsOcrSetupRecovery) : plannedOcrInputs;
+    if (!inputsToRefresh.length) return true;
+
+    return runOcrRecovery(async (canPresentDisclosure) => {
       if (!canContinue()) return false;
+      if (!available) {
+        const activation = await ocrActivationRecovery.activateForRecovery({
+          canContinue: canPresentDisclosure,
+          successKey: 'renderer.text_extraction.alerts.ocr.enable_success',
+        });
+        if (!activation.activated) {
+          if (!activation.handled) reportBatchOcrUnavailable(availability, plannedOcrInputs.length, canContinue);
+          return false;
+        }
+      }
+      if (!canContinue() || !(await refreshOcrPreparations(state, inputsToRefresh, canContinue, onPlanRefreshed))
+        || !canContinue()) return false;
+
+      // OCR availability is checked for the final plan, after any reinspection.
+      const refreshedAvailability = await readOcrAvailability(checkTextExtractionOcrAvailability);
+      if (refreshedAvailability?.ok === true && refreshedAvailability.available === true) return canContinue();
+      reportBatchOcrUnavailable(refreshedAvailability, plannedOcrInputs.length, canContinue);
+      return false;
+    });
+  }
+
+  async function validateBatchStart(state, canContinue, recoveryOptions) {
+    const isCurrent = () => canContinue() && !isTerminationAttempt();
+    if (!isCurrent() || isStartDisabled(state)) return false;
+    const plannedOcrInputs = getPlannedOcrInputs(state);
+    if (plannedOcrInputs.length
+      && (!(await validateBatchOcr(state, plannedOcrInputs, isCurrent, recoveryOptions)) || !isCurrent())) {
+      return false;
     }
 
     const getCurrentText = getOptionalElectronMethod('getCurrentText', {
@@ -1946,7 +2040,7 @@
 
     if (isTerminationAdmitted()) return;
 
-    const inputs = await preparePlanInputs(normalizedFilePaths);
+    const inputs = await preparePlanInputs(normalizedFilePaths.map((filePath) => ({ filePath })));
     if (!inputs) {
       if (!isTerminationAttempt()) window.Notify.alert('renderer.text_extraction.alerts.prepare_error');
       return;

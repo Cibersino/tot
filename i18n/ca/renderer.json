@@ -358,10 +358,11 @@
           "runtime_error": "S’ha produït un error d’execució OCR durant extracció. Revisa la consola i torna-ho a provar.",
           "cancelled": "L’extracció OCR s’ha cancel·lat.",
           "batch_ocr": {
-            "activation_required": "Aquest lot inclou elements OCR, però Google OCR no està activat. Usa Preferències > Activar Google OCR i torna a iniciar el lot.",
+            "review_plan": "Revisa el pla d’extracció per lots actualitzat abans de continuar.",
+            "activation_required": "Aquest lot inclou elements OCR que requereixen activar Google OCR.",
             "credentials_missing": "Aquest lot inclou elements OCR, però falten les credencials OAuth de Google incloses amb l’app.",
             "credentials_invalid": "Aquest lot inclou elements OCR, però les credencials OAuth de Google incloses amb l’app no són vàlides.",
-            "token_state_invalid": "Aquest lot inclou elements OCR, però l’estat d’inici de sessió desat de Google OCR és invàlid. Torna a usar Preferències > Activar Google OCR i torna a iniciar el lot.",
+            "token_state_invalid": "Aquest lot inclou elements OCR, però l’estat d’inici de sessió desat de Google OCR és invàlid.",
             "connectivity_failed": "Aquest lot inclou elements OCR, però no s’ha pogut completar la comunicació amb Google OCR. Revisa la teva connexió a internet o torna-ho a provar més tard.",
             "quota_or_rate_limited": "Aquest lot inclou elements OCR, però Google OCR no està disponible a causa de les restriccions d’ús del proveïdor.",
             "unavailable": "Aquest lot inclou elements OCR, però Google OCR no està disponible."

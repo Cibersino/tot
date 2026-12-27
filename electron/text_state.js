@@ -359,7 +359,7 @@ function registerIpc(ipcMain, windowsResolver) {
     }
     return getEditorCurrentTextSnapshot();
   });
-  ipcMain.handle('clipboard-read-text', (event) => {
+  ipcMain.handle('clipboard-read-text', async (event) => {
     const { mainWin } = getWindows() || {};
     const senderWin = BrowserWindow.fromWebContents(event.sender);
     if (!isAllowedSenderWindow(mainWin, senderWin)) {
@@ -368,7 +368,11 @@ function registerIpc(ipcMain, windowsResolver) {
       );
       return { ok: false, error: 'unauthorized', text: '', length: 0 };
     }
-    const text = clipboard.readText();
+    const text = await clipboard.readText();
+    if (!isAllowedSenderWindow(getWindows()?.mainWin, senderWin)) {
+      log.warn('clipboard-read-text sender lost Main window ownership (ignored).');
+      return { ok: false, error: 'unauthorized', text: '', length: 0 };
+    }
     if (typeof text !== 'string') {
       log.warn('clipboard-read-text returned a non-string value.');
       return { ok: false, error: 'clipboard read returned a non-string value' };

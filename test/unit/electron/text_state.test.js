@@ -515,7 +515,7 @@ test('set-current-text rejects non-string text without converting it to empty te
 
 test('clipboard-read-text rejects a malformed native value instead of returning empty text', async (t) => {
   const { textState, restore } = loadTextState({
-    clipboardReadText() {
+    async clipboardReadText() {
       return false;
     },
   });
@@ -532,6 +532,69 @@ test('clipboard-read-text rejects a malformed native value instead of returning 
   );
 
   assert.deepEqual(result, { ok: false, error: 'clipboard read returned a non-string value' });
+});
+
+test('clipboard-read-text preserves native success, size checks and rejection with asynchronous reads', async (t) => {
+  const nativeFailure = new Error('clipboard unavailable');
+  const oversized = 'x'.repeat(513);
+  let nativeText = 'Clipboard text';
+  const { textState, restore } = loadTextState({
+    async clipboardReadText() {
+      if (nativeText === null) throw nativeFailure;
+      return nativeText;
+    },
+  });
+  t.after(restore);
+
+  const ipcMain = createIpcMainDouble();
+  const { win } = createWindowDouble('main');
+  win.webContents.__ownerWindow = win;
+  textState.registerIpc(ipcMain, () => ({ mainWin: win }));
+  const event = { sender: win.webContents };
+
+  assert.deepEqual(await ipcMain.invoke('clipboard-read-text', event), {
+    ok: true, length: 14, text: 'Clipboard text',
+  });
+  nativeText = '';
+  assert.deepEqual(await ipcMain.invoke('clipboard-read-text', event), {
+    ok: true, length: 0, text: '',
+  });
+  nativeText = oversized;
+  assert.deepEqual(await ipcMain.invoke('clipboard-read-text', event), {
+    ok: false, tooLarge: true, length: oversized.length, text: '',
+  });
+  nativeText = null;
+  await assert.rejects(ipcMain.invoke('clipboard-read-text', event), nativeFailure);
+});
+
+test('clipboard-read-text releases text only to the owning Main window', async (t) => {
+  let readCount = 0;
+  const pendingRead = Promise.withResolvers();
+  const { textState, restore } = loadTextState({
+    clipboardReadText() {
+      readCount += 1;
+      return pendingRead.promise;
+    },
+  });
+  t.after(restore);
+
+  const ipcMain = createIpcMainDouble();
+  const original = createWindowDouble('main').win;
+  const replacement = createWindowDouble('replacement').win;
+  original.webContents.__ownerWindow = original;
+  replacement.webContents.__ownerWindow = replacement;
+  let mainWin = original;
+  textState.registerIpc(ipcMain, () => ({ mainWin }));
+  const unauthorized = { ok: false, error: 'unauthorized', text: '', length: 0 };
+
+  assert.deepEqual(await ipcMain.invoke('clipboard-read-text', { sender: replacement.webContents }), unauthorized);
+  assert.equal(readCount, 0);
+
+  const read = ipcMain.invoke('clipboard-read-text', { sender: original.webContents });
+  assert.equal(readCount, 1);
+  mainWin = replacement;
+  pendingRead.resolve('Clipboard text');
+  assert.deepEqual(await read, unauthorized);
 });
 
 test('bootstrap fallback diagnostics use a normal warning', (t) => {

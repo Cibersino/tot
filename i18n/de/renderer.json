@@ -358,10 +358,11 @@
           "runtime_error": "Während der Extraktion ist ein OCR-Laufzeitfehler aufgetreten. Prüfen Sie die Konsole und versuchen Sie es erneut.",
           "cancelled": "OCR-Extraktion wurde abgebrochen.",
           "batch_ocr": {
-            "activation_required": "Dieser Stapel enthält OCR-Elemente, aber Google OCR ist nicht aktiviert. Verwenden Sie Einstellungen > Google OCR aktivieren und starten Sie den Stapel dann erneut.",
+            "review_plan": "Überprüfen Sie vor dem Fortfahren den aktualisierten Plan für die Stapelextraktion.",
+            "activation_required": "Dieser Stapel enthält OCR-Elemente, für die Google OCR aktiviert werden muss.",
             "credentials_missing": "Dieser Stapel enthält OCR-Elemente, aber die mit der App ausgelieferten Google OAuth-Anmeldedaten fehlen.",
             "credentials_invalid": "Dieser Stapel enthält OCR-Elemente, aber die mit der App ausgelieferten Google OAuth-Anmeldedaten sind ungültig.",
-            "token_state_invalid": "Dieser Stapel enthält OCR-Elemente, aber der gespeicherte Google OCR-Anmeldestatus ist ungültig. Verwenden Sie erneut Einstellungen > Google OCR aktivieren und starten Sie den Stapel dann erneut.",
+            "token_state_invalid": "Dieser Stapel enthält OCR-Elemente, aber der gespeicherte Google OCR-Anmeldestatus ist ungültig.",
             "connectivity_failed": "Dieser Stapel enthält OCR-Elemente, aber die Kommunikation mit Google OCR konnte nicht abgeschlossen werden. Überprüfen Sie Ihre Internetverbindung oder versuchen Sie es später erneut.",
             "quota_or_rate_limited": "Dieser Stapel enthält OCR-Elemente, aber Google OCR ist aufgrund von Nutzungsbeschränkungen des Anbieters nicht verfügbar.",
             "unavailable": "Dieser Stapel enthält OCR-Elemente, aber Google OCR ist nicht verfügbar."

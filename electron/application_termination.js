@@ -115,7 +115,11 @@ function createController({
     attempt = runAttempt().finally(() => { attempt = null; });
   }
 
-  return { handleEvent, isHandedOff: () => handoff };
+  return {
+    handleEvent,
+    isHandedOff: () => handoff,
+    isTerminating: () => attempt !== null || handoff,
+  };
 }
 
 module.exports = { createController };

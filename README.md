@@ -44,13 +44,12 @@
 ### Usuarios finales
 
 * **Windows (build portable)**: Windows 10/11 (64-bit).
-* **macOS (DMG arm64)**: Macs con Apple Silicon.
+* **macOS (DMG arm64)**: Macs con Apple Silicon y macOS 13 Ventura o posterior.
 * **Linux (AppImage x86_64)**: distribuciones Linux x86_64 compatibles con AppImage.
 
 ### Desarrolladores (ejecutar desde el código fuente)
 
-* Node.js 18+ (recomendado: LTS actual)
-* npm (incluido con Node.js)
+* Entorno de desarrollo y CI en Windows x64: Node.js 26.15.1 y npm 12.2.3. Instala npm 12.2.3 por separado en ese entorno y comprueba las versiones con `node --version` y `npm --version`.
 
 ---
 
@@ -138,9 +137,12 @@ Accesos rápidos visibles en la ventana principal:
 ```bash
 git clone https://github.com/Cibersino/tot.git
 cd tot
-npm install
-npm start
 ```
+
+* Windows: ejecuta `npm ci --strict-allow-scripts` para usar la misma política que CI. Los scripts de instalación de `sharp` y `electron-winstaller` están denegados.
+* Linux y macOS: ejecuta `npm ci`.
+
+Inicia toT con `npm start`. Electron descarga su binario en el primer inicio. Para instalarlo y verificarlo antes de ejecutar las pruebas, usa `npm run electron:provision` después de instalar las dependencias.
 
 ## Generar build portable (Windows x64)
 
@@ -249,13 +251,12 @@ MIT — ver [`LICENSE`](LICENSE).
 ### End users
 
 * **Windows (portable build)**: Windows 10/11 (64-bit).
-* **macOS (arm64 DMG)**: Apple Silicon Macs.
+* **macOS (arm64 DMG)**: Apple Silicon Macs running macOS 13 Ventura or later.
 * **Linux (x86_64 AppImage)**: Linux x86_64 distributions compatible with AppImage.
 
 ### Developers (run from source)
 
-* Node.js 18+ (recommended: current LTS)
-* npm (bundled with Node.js)
+* The Windows x64 development and CI toolchain is Node.js 26.15.1 and npm 12.2.3. Install npm 12.2.3 separately in that environment and confirm the versions with `node --version` and `npm --version`.
 
 ---
 
@@ -343,9 +344,12 @@ Quick actions in the main window:
 ```bash
 git clone https://github.com/Cibersino/tot.git
 cd tot
-npm install
-npm start
 ```
+
+* Windows: run `npm ci --strict-allow-scripts` to match CI. The dependency install scripts for `sharp` and `electron-winstaller` are denied.
+* Linux and macOS: run `npm ci`.
+
+Start toT with `npm start`. Electron downloads its binary on first launch. To install and verify the binary before running tests, use `npm run electron:provision` after installing dependencies.
 
 ## Build portable package (Windows x64)
 

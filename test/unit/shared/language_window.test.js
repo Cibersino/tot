@@ -708,7 +708,11 @@ test('markup owns bilingual semantics without adding a visible filter label', ()
     path.resolve(__dirname, '../../../public/language_window.css'),
     'utf8'
   );
-  const document = new DOMParser({ errorHandler: { warning: () => {} } }).parseFromString(html, 'text/html');
+  const document = new DOMParser({
+    onError(level, message) {
+      if (level !== 'warning') console.error(message);
+    },
+  }).parseFromString(html, 'text/html');
   const title = document.getElementById('lang-title');
   const main = document.getElementsByTagName('main')[0];
   const filterLabel = document.getElementsByTagName('label')[0];
@@ -728,7 +732,7 @@ test('markup owns bilingual semantics without adding a visible filter label', ()
   assert.equal(document.documentElement.tagName, 'html');
   assert.equal(document.documentElement.getAttribute('lang'), 'es');
   assert.ok(main);
-  assert.equal(main.getAttribute('role'), '');
+  assert.equal(main.hasAttribute('role'), false);
   assert.equal(main.hasAttribute('aria-labelledby'), false);
   assertBilingualText(title, 'Seleccione idioma', 'Select language');
   assert.ok(filterLabel.getAttribute('class').split(/\s+/).includes('language-visually-hidden'));
