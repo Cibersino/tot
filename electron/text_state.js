@@ -345,7 +345,15 @@ function registerIpc(ipcMain, windowsResolver) {
   }
 
   // The main-owned current-text value is always a canonical string.
-  ipcMain.handle('get-current-text', async () => {
+  ipcMain.handle('get-current-text', async (event) => {
+    const { mainWin } = getWindows() || {};
+    const senderWin = event && event.sender
+      ? BrowserWindow.fromWebContents(event.sender)
+      : null;
+    if (!isAllowedSenderWindow(mainWin, senderWin)) {
+      log.warn('get-current-text unauthorized (rejected).');
+      throw new Error('get-current-text unauthorized');
+    }
     return currentText;
   });
   ipcMain.handle('get-editor-current-text-snapshot', (event) => {

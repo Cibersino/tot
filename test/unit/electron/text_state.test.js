@@ -327,6 +327,30 @@ test('set-current-text accepts an Editor write based on the newest non-Editor re
   assert.equal(textState.getCurrentText(), 'editor text after main update');
 });
 
+test('get-current-text returns the canonical string only to the current Main window', async (t) => {
+  const { textState, restore } = loadTextState();
+  t.after(restore);
+
+  const ipcMain = createIpcMainDouble();
+  const { win: mainWin } = createWindowDouble('main');
+  const { win: editorWin } = createWindowDouble('editor');
+  mainWin.webContents.__ownerWindow = mainWin;
+  editorWin.webContents.__ownerWindow = editorWin;
+  textState.registerIpc(ipcMain, () => ({ mainWin, editorWin }));
+
+  const mainEvent = { sender: mainWin.webContents };
+  assert.equal(await ipcMain.invoke('get-current-text', mainEvent), '');
+
+  textState.applyCurrentText('authoritative text', { source: 'main-window', action: 'overwrite' });
+  assert.equal(await ipcMain.invoke('get-current-text', mainEvent), 'authoritative text');
+
+  await assert.rejects(
+    ipcMain.invoke('get-current-text', { sender: editorWin.webContents }),
+    /unauthorized/
+  );
+  await assert.rejects(ipcMain.invoke('get-current-text'), /unauthorized/);
+});
+
 test('Editor receives an authorized versioned current-text bootstrap snapshot', async (t) => {
   const { textState, restore } = loadTextState();
   t.after(restore);
