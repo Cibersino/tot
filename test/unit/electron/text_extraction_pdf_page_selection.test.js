@@ -481,6 +481,39 @@ test('source, range, and serialization failures precede temporary run allocation
   assert.equal(createRunDir.mock.callCount(), 0);
 });
 
+test('destination allocation failures report subset creation errors for Keep and Delete', async (t) => {
+  for (const mode of ['keep', 'delete']) {
+    await t.test(mode, async (t) => {
+      const retainedDir = createTestTempDir('pdf-subset-allocation-failure');
+      t.after(() => fs.rmSync(retainedDir, { recursive: true, force: true }));
+      const allocate = t.mock.fn(() => {
+        throw Object.assign(new Error('destination access denied'), { code: 'EACCES' });
+      });
+      const cleanup = t.mock.fn();
+      const { loadedModule, restore } = loadPdfPageSelectionModuleWithMocks({
+        fsOverrides: { mkdtempSync: allocate, rmSync: cleanup },
+        appTempPathsOverrides: { createRuntimeTempRunDir: allocate, cleanupRuntimeTempRunDir: cleanup },
+      });
+      t.after(restore);
+
+      const result = await loadedModule.materializePdfPageSelectionInput({
+        fileInfo: getFileInfo(SELECTABLE_PDF_FIXTURE),
+        pdfPageSelection: { mode: 'range', fromPage: 1, toPage: 2, totalPages: 12, selectedPageCount: 2 },
+        generatedPdfArtifactPolicy: { mode },
+        retainedArtifactsDir: retainedDir,
+      });
+
+      assert.equal(result.ok, false);
+      assert.equal(result.error.code, 'pdf_subset_creation_failed');
+      assert.equal(result.error.detailsSafeForLogs.stage, 'write_subset');
+      assert.equal(result.error.detailsSafeForLogs.errorCode, 'EACCES');
+      assert.equal(result.cleanupWarning, undefined);
+      assert.equal(allocate.mock.callCount(), 1);
+      assert.equal(cleanup.mock.callCount(), 0);
+    });
+  }
+});
+
 test('a failed Keep write attempts to remove only its own partial artifact', async (t) => {
   for (const cleanupFails of [false, true]) {
     await t.test(cleanupFails ? 'cleanup is denied' : 'cleanup succeeds', async (t) => {
@@ -498,7 +531,7 @@ test('a failed Keep write attempts to remove only its own partial artifact', asy
           writeFileSync(filePath, bytes) {
             partialFile = filePath;
             fs.writeFileSync(filePath, bytes.subarray(0, 64));
-            throw Object.assign(new Error('write failed'), { code: 'ENOSPC' });
+            throw Object.assign(new Error('write failed'), { code: 'EACCES' });
           },
           rmSync(runDir, options) {
             assert.equal(runDir, path.dirname(partialFile));
@@ -518,7 +551,7 @@ test('a failed Keep write attempts to remove only its own partial artifact', asy
 
       assert.equal(result.ok, false);
       assert.equal(result.error.code, 'pdf_subset_creation_failed');
-      assert.equal(result.error.detailsSafeForLogs.errorCode, 'ENOSPC');
+      assert.equal(result.error.detailsSafeForLogs.errorCode, 'EACCES');
       assert.equal(fs.existsSync(path.dirname(partialFile)), cleanupFails);
       assert.equal(fs.readFileSync(previousFile, 'utf8'), 'previous artifact');
       assert.equal(warn.mock.callCount(), cleanupFails ? 1 : 0);

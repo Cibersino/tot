@@ -84,31 +84,21 @@ function toPositiveIntegerOrNull(rawValue) {
   return value;
 }
 
-function classifyPdfLoadError(error, stage) {
-  if (isPdfPasswordProtectedError(error)) {
-    return buildError(
-      'native_encrypted_or_password_protected',
-      'Selected PDF is encrypted or password-protected.',
-      {
-        stage,
-        errorName: String(error && error.name ? error.name : 'Error'),
-        errorCode: String(error && error.code ? error.code : ''),
-        errorMessage: String(error && error.message ? error.message : error || ''),
-      }
-    );
-  }
+function classifyPdfError(error, stage) {
+  const detailsSafeForLogs = {
+    stage,
+    errorName: String(error && error.name ? error.name : 'Error'),
+    errorCode: String(error && error.code ? error.code : ''),
+    errorMessage: String(error && error.message ? error.message : error || ''),
+  };
 
-  if (isUnreadableOrCorruptPdfError(error)) {
-    return buildError(
-      'unreadable_or_corrupt',
-      'Selected PDF is unreadable or corrupt.',
-      {
-        stage,
-        errorName: String(error && error.name ? error.name : 'Error'),
-        errorCode: String(error && error.code ? error.code : ''),
-        errorMessage: String(error && error.message ? error.message : error || ''),
-      }
-    );
+  if (stage !== 'write_subset') {
+    if (isPdfPasswordProtectedError(error)) {
+      return buildError('native_encrypted_or_password_protected', 'Selected PDF is encrypted or password-protected.', detailsSafeForLogs);
+    }
+    if (isUnreadableOrCorruptPdfError(error)) {
+      return buildError('unreadable_or_corrupt', 'Selected PDF is unreadable or corrupt.', detailsSafeForLogs);
+    }
   }
 
   return buildError(
@@ -116,12 +106,7 @@ function classifyPdfLoadError(error, stage) {
     stage === 'inspect'
       ? 'PDF page count could not be inspected.'
       : 'Selected-page PDF subset could not be created.',
-    {
-      stage,
-      errorName: String(error && error.name ? error.name : 'Error'),
-      errorCode: String(error && error.code ? error.code : ''),
-      errorMessage: String(error && error.message ? error.message : error || ''),
-    }
+    detailsSafeForLogs
   );
 }
 
@@ -210,7 +195,7 @@ async function inspectPdfFile({ fileInfo } = {}) {
       ok: true,
       isPdf: true,
       totalPages: null,
-      error: classifyPdfLoadError(error, 'inspect'),
+      error: classifyPdfError(error, 'inspect'),
     };
   }
 }
@@ -424,6 +409,7 @@ async function materializePdfPageSelectionInput({
 
   const subsetFileName = processingInputFileName;
   let runDir = null;
+  let errorStage = 'materialize_subset';
 
   try {
     const sourceBytes = fs.readFileSync(sourceFilePath);
@@ -455,6 +441,7 @@ async function materializePdfPageSelectionInput({
 
     const subsetBytes = await subsetPdf.save();
 
+    errorStage = 'write_subset';
     if (safePolicy.mode === 'keep') {
       const retainedRoot = path.resolve(retainedArtifactsDirRaw);
       fs.mkdirSync(retainedRoot, { recursive: true });
@@ -504,7 +491,7 @@ async function materializePdfPageSelectionInput({
     };
   } catch (error) {
     const cleanupFailure = runDir ? cleanupMaterializationFailure(runDir, safePolicy.mode) : null;
-    const classifiedError = classifyPdfLoadError(error, 'materialize_subset');
+    const classifiedError = classifyPdfError(error, errorStage);
     return {
       ok: false,
       ...(cleanupFailure ? { cleanupWarning: { origin: 'local', warningCode: 'cleanup:pdf_subset_cleanup_failed' } } : {}),

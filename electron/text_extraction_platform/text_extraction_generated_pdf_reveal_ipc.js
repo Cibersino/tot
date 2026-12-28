@@ -44,6 +44,11 @@ function isPathInsideRoot(targetPath, rootPath) {
     && !path.isAbsolute(relativePath);
 }
 
+function rejectArtifactOutsideRoot(artifactPath, allowedRoot) {
+  log.warn('Generated PDF reveal rejected for path outside allowed root:', { allowedRoot, artifactPath });
+  return { ok: false, code: 'ARTIFACT_OUTSIDE_ALLOWED_ROOT' };
+}
+
 // =============================================================================
 // IPC registration / handler
 // =============================================================================
@@ -80,6 +85,10 @@ function registerIpc(ipcMain, { getWindows, retainedGeneratedPdfArtifactsDir, sh
         return { ok: false, code: 'INVALID_ARTIFACT_PATH' };
       }
 
+      if (!isPathInsideRoot(payload.artifactPath, retainedGeneratedPdfArtifactsDir)) {
+        return rejectArtifactOutsideRoot(payload.artifactPath, retainedGeneratedPdfArtifactsDir);
+      }
+
       const resolvedAllowedRoot = fs.realpathSync(retainedGeneratedPdfArtifactsDir);
       let resolvedArtifactPath;
       try {
@@ -94,11 +103,7 @@ function registerIpc(ipcMain, { getWindows, retainedGeneratedPdfArtifactsDir, sh
       }
 
       if (!isPathInsideRoot(resolvedArtifactPath, resolvedAllowedRoot)) {
-        log.warn('Generated PDF reveal rejected for path outside allowed root:', {
-          allowedRoot: resolvedAllowedRoot,
-          artifactPath: resolvedArtifactPath,
-        });
-        return { ok: false, code: 'ARTIFACT_OUTSIDE_ALLOWED_ROOT' };
+        return rejectArtifactOutsideRoot(resolvedArtifactPath, resolvedAllowedRoot);
       }
 
       let artifactStats = null;
