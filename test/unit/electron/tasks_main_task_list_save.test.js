@@ -1281,6 +1281,67 @@ test('task file confirmation displays the exact path opened on approval and bloc
   }
 });
 
+test('task file links check the destination only after approval by the current Task Editor', async (t) => {
+  const root = createTestTempDir('tasks-main-file-link-checks');
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const filePath = String.raw`\\server.example.test\reading\chapter 1.txt`;
+  const denied = { ok: false, code: 'CONFIRM_DENIED' };
+  const cases = [
+    ['cancelled', { response: 1 }, ['confirm'], denied],
+    ['editor replaced during confirmation', { replaceEditor: true }, ['confirm'], denied],
+    ['regular file', {}, ['confirm', 'exists', 'stat', 'open'], { ok: true }],
+    ['missing file', { destination: 'missing' }, ['confirm', 'exists'], { ok: false, code: 'LINK_MISSING' }],
+    ['directory', { destination: 'directory' }, ['confirm', 'exists', 'stat'], { ok: false, code: 'LINK_BLOCKED' }],
+  ];
+
+  for (const [name, options, expectedCalls, expectedResult] of cases) {
+    await t.test(name, async (t) => {
+      const { response = 0, destination = 'file', replaceEditor = false } = options;
+      const calls = [];
+      const taskEditorWin = createWindow('task-editor');
+      let currentWindow = taskEditorWin;
+      const { tasksMain, restore } = loadFreshTasksMainForSave({
+        tasksRoot: path.join(root, 'lists'),
+        confirm(owner, options) {
+          assert.equal(owner, taskEditorWin);
+          assert.equal(options.detail, filePath);
+          calls.push('confirm');
+          if (replaceEditor) currentWindow = createWindow('replacement');
+          return { response };
+        },
+        shell: {
+          async openPath(target) {
+            assert.equal(target, filePath);
+            calls.push('open');
+            return '';
+          },
+        },
+      });
+      t.after(restore);
+
+      const existsSync = fs.existsSync;
+      const statSync = fs.statSync;
+      t.mock.method(fs, 'existsSync', (target) => {
+        if (target !== filePath) return existsSync(target);
+        calls.push('exists');
+        return destination !== 'missing';
+      });
+      t.mock.method(fs, 'statSync', (target, ...args) => {
+        if (target !== filePath) return statSync(target, ...args);
+        calls.push('stat');
+        return { isFile: () => destination === 'file' };
+      });
+
+      const ipc = createIpcMainMock();
+      tasksMain.registerIpc(ipc, { getWindows: () => ({ taskEditorWin: currentWindow }) });
+      const result = await ipc.invoke('task-open-link', { sender: taskEditorWin.webContents }, { raw: filePath });
+
+      assert.deepEqual(result, expectedResult);
+      assert.deepEqual(calls, expectedCalls);
+    });
+  }
+});
+
 test('task links preserve independent outcomes for an authorized open and an explicitly requested trust write', async (t) => {
   const root = createTestTempDir('tasks-main-link-outcomes');
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));

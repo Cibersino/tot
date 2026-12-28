@@ -1272,14 +1272,6 @@ function registerIpc(ipcMain, { getWindows, ensureTaskEditorWindow, taskEditorLi
       const looksLikePath = isWindowsPath || isPosixPath;
 
       if (looksLikePath) {
-        if (!fs.existsSync(raw)) {
-          return { ok: false, code: 'LINK_MISSING' };
-        }
-        const stats = fs.statSync(raw);
-        if (!stats.isFile()) {
-          return { ok: false, code: 'LINK_BLOCKED' };
-        }
-
         const dialogRes = await showContinueCancelDialog(taskEditorWin, {
           messageKey: 'task_path_confirm',
           detail: raw,
@@ -1294,6 +1286,15 @@ function registerIpc(ipcMain, { getWindows, ensureTaskEditorWindow, taskEditorLi
         if (resolveTaskEditorWin() !== taskEditorWin || taskEditorWin.isDestroyed()) {
           log.warn('task-open-link discarded local path approval after its Task Editor closed.');
           return { ok: false, code: 'CONFIRM_DENIED' };
+        }
+
+        // Filesystem checks can contact a network location.
+        if (!fs.existsSync(raw)) {
+          return { ok: false, code: 'LINK_MISSING' };
+        }
+        const stats = fs.statSync(raw);
+        if (!stats.isFile()) {
+          return { ok: false, code: 'LINK_BLOCKED' };
         }
 
         const openRes = await shell.openPath(raw);
