@@ -56,6 +56,7 @@ const MAX_RATE_LIMIT_ATTEMPTS = 3;
 const BASE_RETRY_DELAY_MS = 300;
 const MAX_RETRY_DELAY_MS = 1500;
 const OCR_IMAGE_UPLOAD_LIMIT_BYTES = OCR_IMAGE_UPLOAD_LIMIT_MB * 1024 * 1024;
+const AMBIGUOUS_UPLOAD_ERROR_CODES = new Set(['ECONNRESET', 'ETIMEDOUT']);
 
 const log = Log.get('text-extraction-ocr-google-drive-route');
 
@@ -194,6 +195,19 @@ function isAbortFailure(error) {
     current = current.cause;
   }
   return false;
+}
+
+function isAmbiguousDriveUploadFailure(error, status) {
+  const request = error?.config;
+  const headers = request?.headers;
+  // The Drive SDK uses a multipart POST for the upload and a form POST for OAuth refresh.
+  if (request?.method !== 'POST' || typeof headers?.get !== 'function'
+    || !headers.get('content-type')?.startsWith('multipart/related;')) return false;
+
+  if (error.response) return status === 408 || (status >= 500 && status < 600);
+
+  // node-fetch copies the system error's syscall to erroredSysCall when it is available.
+  return error.cause?.erroredSysCall !== 'connect' && AMBIGUOUS_UPLOAD_ERROR_CODES.has(error.code);
 }
 
 async function runCancellationAwareStage({ oauthClient, cancellationSignal, graceMs, onInterrupt, run }) {
@@ -615,8 +629,7 @@ async function runGoogleDriveOcrRoute({
   let uploadInput = null;
   let createInterrupted = false;
   let createInFlight = false;
-  let createAttempted = false;
-  let createFailureAmbiguous = false;
+  let lastCreateFailureAmbiguous = false;
   let createOutcomeUnknown = false;
   let exportInterrupted = false;
   let deleteInterrupted = false;
@@ -688,15 +701,15 @@ async function runGoogleDriveOcrRoute({
             operationName: 'upload_convert',
             isAborted,
             fn: async () => {
-              createAttempted = true;
               createInFlight = true;
               try {
                 return await drive.files.create(createRequest, signal ? { signal } : undefined);
               } catch (error) {
                 const status = Number(error && error.response && error.response.status);
-                // A server error or timeout does not establish whether conversion completed.
-                createFailureAmbiguous = !Number.isInteger(status)
+                // Retain the cancellation policy even when request metadata is unavailable.
+                lastCreateFailureAmbiguous = !Number.isInteger(status)
                   || status < 400 || status >= 500 || status === 408;
+                createOutcomeUnknown ||= isAmbiguousDriveUploadFailure(error, status);
                 throw error;
               } finally {
                 createInFlight = false;
@@ -717,6 +730,7 @@ async function runGoogleDriveOcrRoute({
         ? String(createResponse.data.id)
         : '';
       if (!tempDocumentId) {
+        createOutcomeUnknown = true;
         throw new Error('Missing temporary converted document ID.');
       }
 
@@ -767,10 +781,6 @@ async function runGoogleDriveOcrRoute({
     }
     const errorCode = getErrorCode(error);
     const cancelledTransport = (createInterrupted || exportInterrupted) && isAbortFailure(error);
-    if (!tempDocumentId && createAttempted && cancellationSignal && cancellationSignal.aborted
-      && (createInterrupted || createFailureAmbiguous)) {
-      createOutcomeUnknown = true;
-    }
 
     if (errorCode === 'aborted_by_user' || (cancellationSignal && cancellationSignal.aborted)) {
       if (errorCode !== 'aborted_by_user' && !cancelledTransport) {
@@ -835,9 +845,11 @@ async function runGoogleDriveOcrRoute({
       });
     }
   } finally {
-    if ((createInterrupted || createOutcomeUnknown) && !tempDocumentId) {
+    const unresolvedCancellation = !tempDocumentId
+      && (createInterrupted || (cancellationSignal?.aborted && lastCreateFailureAmbiguous));
+    if (createOutcomeUnknown || unresolvedCancellation) {
       cleanupWarnings.push({ origin: 'remote', warningCode: 'cleanup:ocr_create_outcome_unknown' });
-      log.warn('OCR create during cancellation has an unknown temporary document outcome.');
+      log.warn('OCR create has an unknown temporary document outcome.', { cancelled: result?.state === 'cancelled' });
     }
     if (tempDocumentId) {
       try {

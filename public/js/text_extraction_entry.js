@@ -799,7 +799,7 @@
       const warningAlertKeys = Array.isArray(execution.warningAlertKeys)
         ? execution.warningAlertKeys
         : [];
-      warningAlertKeys.forEach((alertKey) => {
+      new Set(warningAlertKeys).forEach((alertKey) => {
         if (typeof alertKey === 'string' && alertKey.trim()) {
           if (!terminationAttempt) window.Notify.alert(alertKey);
         }

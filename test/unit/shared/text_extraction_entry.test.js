@@ -1219,6 +1219,22 @@ test('individual cleanup warning is immediate before continuing to heavy-PDF spl
   assert.deepEqual(harness.notifications, ['renderer.text_extraction.alerts.cleanup_local_warning']);
 });
 
+test('individual OCR displays a shared cleanup message once and still displays distinct warnings', async () => {
+  const remoteWarning = 'renderer.text_extraction.alerts.cleanup_remote_warning';
+  const localWarning = 'renderer.text_extraction.alerts.cleanup_local_warning';
+  const harness = createHarness({
+    executePreparedTextExtractionResult: {
+      ok: true,
+      warningAlertKeys: [remoteWarning, localWarning, remoteWarning],
+      result: { state: 'success', executedRoute: 'ocr', text: 'Text', textApplicability: 'applicable' },
+    },
+  });
+
+  await harness.dropFiles(['C:\\docs\\book.pdf']);
+
+  assert.deepEqual(harness.notifications, [remoteWarning, localWarning]);
+});
+
 test('single-file cancellation finishes abort finalization only after execution settles', async () => {
   const harness = createHarness({
     executePreparedTextExtractionResult: {
