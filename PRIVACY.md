@@ -95,7 +95,7 @@ Google OCR es una función opcional de reconocimiento óptico de caracteres que 
 
 - Los desarrolladores **no reciben** esos archivos, ni el texto extraído, ni notificaciones de esas operaciones.
 
-- Tras exportar el texto extraído, la app intenta borrar de inmediato el documento temporal creado en Google para la conversión OCR. Si la limpieza remota falla, la app muestra una advertencia.
+- Al finalizar el procesamiento, la app intenta eliminar de inmediato el documento temporal creado en Google y muestra una advertencia si detecta que no pudo eliminarlo. Las interrupciones o los fallos de comunicación pueden dejar documentos temporales en Google Drive sin que la app pueda detectarlo.
 
 - Las **credenciales OAuth** gestionadas por la app para OCR y los **tokens locales** de esa integración se almacenan localmente en la instancia de la app.
 
@@ -107,7 +107,7 @@ Google OCR es una función opcional de reconocimiento óptico de caracteres que 
 
 ### 3.4 Corrector ortográfico
 
-En Windows, el corrector ortográfico puede descargar automáticamente los diccionarios necesarios para el idioma configurado desde el servicio de distribución de Chromium (Google), si aún no están disponibles localmente. El servicio puede recibir información sobre el diccionario solicitado y los metadatos normales de conexión, incluida la dirección IP. La comprobación ortográfica se realiza localmente, sin enviar el texto a ese servicio.
+En Windows y Linux, el corrector ortográfico puede descargar automáticamente los diccionarios necesarios para el idioma configurado desde el servicio de distribución de Chromium (Google), si aún no están disponibles localmente. El servicio puede recibir información sobre el diccionario solicitado y los metadatos normales de conexión, incluida la dirección IP. La comprobación ortográfica se realiza localmente, sin enviar el texto a ese servicio.
 
 ### 3.5 Sin analítica ni publicidad
 
