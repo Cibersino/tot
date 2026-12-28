@@ -61,10 +61,11 @@ function createTaskEditorLifecycle() {
   let nextInitId = 0;
   return {
     acceptDirtyState() { return true; },
-    async confirmReplacement() { return true; },
+    async confirmReplacement() { return { ok: true }; },
+    getInitializationBlockCode() { return null; },
     prepareInitialization(_win, payload) {
       nextInitId += 1;
-      return { ...payload, initId: nextInitId };
+      return { ok: true, payload: { ...payload, initId: nextInitId } };
     },
     acceptInitializationIssued() { return true; },
   };

@@ -646,6 +646,7 @@
       },
       "alerts": {
         "task_unavailable": "Task functionality is unavailable.",
+        "task_close_in_progress": "Finish or cancel closing the Task Editor, then try again.",
         "task_open_error": "Could not open the Task Editor.",
         "task_load_error": "Could not load the task.",
         "task_save_error": "Could not confirm that the task was saved.",

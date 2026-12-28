@@ -2178,6 +2178,10 @@ function handleTaskOpenResult(res, { mode } = {}) {
   if (res?.ok !== true) {
     const code = res?.ok === false && typeof res.code === 'string' ? res.code : 'READ_FAILED';
     if (code === 'CANCELLED' || code === 'CONFIRM_DENIED') return;
+    if (code === 'TASK_EDITOR_CLOSING') {
+      window.Notify.toast('renderer.tasks.alerts.task_close_in_progress', { duration: 'long' });
+      return;
+    }
     if (code === 'PATH_OUTSIDE_TASKS') {
       window.Notify.toast('renderer.tasks.alerts.task_path_outside', { duration: 'long' });
       return;

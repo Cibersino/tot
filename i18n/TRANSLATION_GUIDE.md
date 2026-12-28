@@ -3818,9 +3818,15 @@ Estados de revisión recomendados:
           "en": "Task functionality is unavailable."
           // [CONCEPTO_APP] tarea
         },
+        "task_close_in_progress": {
+          "es": "Completa o cancela el cierre del Editor de Tareas y vuelve a intentarlo.",
+          "en": "Finish or cancel closing the Task Editor, then try again."
+          // [CONCEPTO_APP] tarea
+        },
         "task_open_error": {
           "es": "No se pudo abrir el Editor de Tareas.",
           "en": "Could not open the Task Editor."
+          // [CONCEPTO_APP] tarea
         },
         "task_load_error": {
           "es": "No se pudo cargar la tarea.",

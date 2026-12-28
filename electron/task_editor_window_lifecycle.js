@@ -236,25 +236,21 @@ function createController({ dialog, getSelectedLanguage }) {
     resetWindowLifecycleState();
   }
 
-  function canInitializeWindow(win) {
-    return isCurrentWindow(win)
-      && !closeRequestPending
-      && !forceCloseAuthorized
-      && !terminalOutcome
-      && !terminalResolutionPromise;
+  function getInitializationBlockCode(win) {
+    if (!isCurrentWindow(win)) return 'UNAVAILABLE';
+    if (closeRequestPending || forceCloseAuthorized) return 'TASK_EDITOR_CLOSING';
+    if (terminalOutcome || terminalResolutionPromise) return 'UNAVAILABLE';
+    return null;
   }
 
   function prepareInitialization(win, payload) {
-    if (!canInitializeWindow(win)) return null;
-    const initId = currentInitId + 1;
-    return {
-      ...payload,
-      initId,
-    };
+    const code = getInitializationBlockCode(win);
+    if (code) return { ok: false, code };
+    return { ok: true, payload: { ...payload, initId: currentInitId + 1 } };
   }
 
   function acceptInitializationIssued(win, initId) {
-    if (!canInitializeWindow(win)
+    if (getInitializationBlockCode(win)
       || !Number.isInteger(initId)
       || initId !== currentInitId + 1) {
       log.error('Task Editor initialization issue could not be accepted:', { initId });
@@ -463,14 +459,15 @@ function createController({ dialog, getSelectedLanguage }) {
 
   async function confirmReplacement(ownerWin) {
     const replacementWindow = taskWindow;
-    if (!isAliveWindow(replacementWindow)) return true;
-    if (!canInitializeWindow(replacementWindow)) return false;
+    if (!isAliveWindow(replacementWindow)) return { ok: true };
+    const initialBlockCode = getInitializationBlockCode(replacementWindow);
+    if (initialBlockCode) return { ok: false, code: initialBlockCode };
 
     if (dirtyEvidence.initId !== currentInitId || dirtyEvidence.state !== false) {
       const dialogTexts = getDialogTextsSafely();
       if (!dialogTexts) {
         log.error('Task Editor replacement discard copy unavailable.');
-        return false;
+        return { ok: false, code: 'UNAVAILABLE' };
       }
       const title = resolveDialogText(dialogTexts, 'task_discard_changes_title');
       const message = resolveDialogText(dialogTexts, 'task_discard_changes_confirm');
@@ -486,14 +483,20 @@ function createController({ dialog, getSelectedLanguage }) {
           cancelId: 1,
           noLink: true,
         });
+        if (result?.response === 1) return { ok: false, code: 'CONFIRM_DENIED' };
+        if (result?.response !== 0) {
+          log.warn('Task Editor replacement discard decision returned an invalid response.');
+          return { ok: false, code: 'UNAVAILABLE' };
+        }
         // A discard decision does not authorize replacement if the window is no longer eligible for initialization. A later explicit New/Load action may start from the fresh lifecycle.
-        return canInitializeWindow(replacementWindow) && !!result && result.response === 0;
+        const blockCode = getInitializationBlockCode(replacementWindow);
+        if (blockCode) return { ok: false, code: blockCode };
       } catch (error) {
         log.error('Task Editor replacement discard decision failed:', error);
-        return false;
+        return { ok: false, code: 'UNAVAILABLE' };
       }
     }
-    return true;
+    return { ok: true };
   }
 
   // =============================================================================
@@ -503,6 +506,7 @@ function createController({ dialog, getSelectedLanguage }) {
   return {
     attachWindow,
     handleWindowClosed,
+    getInitializationBlockCode,
     prepareInitialization,
     acceptInitializationIssued,
     acceptDirtyState,

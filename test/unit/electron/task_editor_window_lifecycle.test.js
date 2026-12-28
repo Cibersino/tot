@@ -101,10 +101,10 @@ function createController(t, dialog, getDialogTexts) {
 }
 
 function issueInitialization(controller, win, payload = {}) {
-  const correlated = controller.prepareInitialization(win, payload);
-  assert.ok(correlated);
-  assert.equal(controller.acceptInitializationIssued(win, correlated.initId), true);
-  return correlated;
+  const result = controller.prepareInitialization(win, payload);
+  assert.equal(result.ok, true);
+  assert.equal(controller.acceptInitializationIssued(win, result.payload.initId), true);
+  return result.payload;
 }
 
 test('Task lifecycle resets after destruction so a recreated window starts independently', (t) => {
@@ -149,7 +149,7 @@ test('Task lifecycle accepts dirty evidence only for the latest issued initializ
 
   assert.equal(controller.acceptDirtyState({ sender: webContents }, { dirty: false, initId: first.initId }), false);
   assert.equal(controller.acceptDirtyState({ sender: webContents }, { dirty: false, initId: second.initId }), true);
-  assert.equal(await controller.confirmReplacement(win), true);
+  assert.deepEqual(await controller.confirmReplacement(win), { ok: true });
   assert.equal(dialog.calls.length, 0);
 });
 
@@ -160,7 +160,7 @@ test('Task lifecycle treats unknown current dirty evidence as a replacement disc
   controller.attachWindow(win);
   issueInitialization(controller, win);
 
-  assert.equal(await controller.confirmReplacement(win), false);
+  assert.deepEqual(await controller.confirmReplacement(win), { ok: false, code: 'CONFIRM_DENIED' });
   assert.equal(dialog.calls.length, 1);
   assert.deepEqual(dialog.calls[0].options.buttons, ['Discard and close', 'Keep open']);
   assert.equal(dialog.calls[0].options.defaultId, 1);
@@ -176,11 +176,11 @@ test('Task replacement requires explicit discard even when resolved dialog text 
   const { win } = createWindowDouble();
   controller.attachWindow(win);
   issueInitialization(controller, win);
-  assert.equal(await controller.confirmReplacement(win), false);
+  assert.deepEqual(await controller.confirmReplacement(win), { ok: false, code: 'CONFIRM_DENIED' });
   assert.equal(dialog.calls[0].options.title, '');
   assert.equal(dialog.calls[0].options.message, ' ');
   assert.deepEqual(dialog.calls[0].options.buttons, ['', 'Keep open']);
-  assert.equal(await controller.confirmReplacement(win), true);
+  assert.deepEqual(await controller.confirmReplacement(win), { ok: true });
 });
 
 test('Task replacement acquires dialog copy from the selected production language', async () => {
@@ -189,7 +189,7 @@ test('Task replacement acquires dialog copy from the selected production languag
   const { win } = createWindowDouble();
   controller.attachWindow(win);
   issueInitialization(controller, win);
-  assert.equal(await controller.confirmReplacement(win), false);
+  assert.deepEqual(await controller.confirmReplacement(win), { ok: false, code: 'CONFIRM_DENIED' });
   const texts = menuBuilder.getDialogTexts('es');
   assert.equal(dialog.calls[0].options.message, texts.task_discard_changes_confirm);
   assert.deepEqual(dialog.calls[0].options.buttons, [texts.task_discard_and_close, texts.task_keep_open]);
@@ -204,7 +204,7 @@ test('Task replacement remains blocked when selected-language acquisition fails'
   const { win } = createWindowDouble();
   controller.attachWindow(win);
   issueInitialization(controller, win);
-  assert.equal(await controller.confirmReplacement(win), false);
+  assert.deepEqual(await controller.confirmReplacement(win), { ok: false, code: 'UNAVAILABLE' });
   assert.equal(dialog.calls.length, 0);
 });
 
@@ -643,26 +643,43 @@ test('Task replacement is blocked during a pending close and allowed after denia
   const { webContents, win } = createWindowDouble();
   controller.attachWindow(win);
   const init = issueInitialization(controller, win);
-  const nextInit = controller.prepareInitialization(win, { mode: 'load' });
+  const { payload: nextInit } = controller.prepareInitialization(win, { mode: 'load' });
   controller.acceptDirtyState({ sender: webContents }, { dirty: true, initId: init.initId });
 
   const replacement = controller.confirmReplacement(win);
   const closeRequest = controller.requestNativeClose(win);
   const blockedReplacement = controller.confirmReplacement(win);
   assert.equal(dialog.calls.length, 1);
-  assert.equal(await blockedReplacement, false);
+  const closing = { ok: false, code: 'TASK_EDITOR_CLOSING' };
+  assert.deepEqual(await blockedReplacement, closing);
 
   dialog.resolve(0);
-  assert.equal(await replacement, false);
-  assert.equal(controller.prepareInitialization(win, { mode: 'load' }), null);
+  assert.deepEqual(await replacement, closing);
+  assert.deepEqual(controller.prepareInitialization(win, { mode: 'load' }), closing);
   assert.equal(controller.acceptInitializationIssued(win, nextInit.initId), false);
 
   controller.handleCloseResponse({ sender: webContents }, { kind: 'normal', allow: false });
   assert.equal(await closeRequest, false);
   const freshReplacement = controller.confirmReplacement(win);
   dialog.resolve(0);
-  assert.equal(await freshReplacement, true);
+  assert.deepEqual(await freshReplacement, { ok: true });
   assert.equal(issueInitialization(controller, win, { mode: 'load' }).initId, init.initId + 1);
+});
+
+test('Task replacement cancellation stays distinct if a close began during the discard dialog', async (t) => {
+  const dialog = createDeferredDialogDouble();
+  const controller = createController(t, dialog);
+  const { webContents, win } = createWindowDouble();
+  controller.attachWindow(win);
+  issueInitialization(controller, win);
+
+  const replacement = controller.confirmReplacement(win);
+  const closeRequest = controller.requestNativeClose(win);
+  dialog.resolve(1);
+  assert.deepEqual(await replacement, { ok: false, code: 'CONFIRM_DENIED' });
+
+  controller.handleCloseResponse({ sender: webContents }, { kind: 'normal', allow: false });
+  assert.equal(await closeRequest, false);
 });
 
 test('Task initialization stays blocked after close approval until the window is disposed', async (t) => {
@@ -679,13 +696,14 @@ test('Task initialization stays blocked after close approval until the window is
   assert.equal(await closeRequest, true);
   assert.deepEqual(calls, ['close']);
   assert.equal(win.isDestroyed(), false);
-  assert.equal(await controller.confirmReplacement(win), false);
-  assert.equal(controller.prepareInitialization(win, { mode: 'new' }), null);
+  const closing = { ok: false, code: 'TASK_EDITOR_CLOSING' };
+  assert.deepEqual(await controller.confirmReplacement(win), closing);
+  assert.deepEqual(controller.prepareInitialization(win, { mode: 'new' }), closing);
 
   win.destroyed = true;
   controller.handleWindowClosed(win);
   const nextWindow = createWindowDouble().win;
-  assert.equal(await controller.confirmReplacement(nextWindow), true);
+  assert.deepEqual(await controller.confirmReplacement(nextWindow), { ok: true });
   controller.attachWindow(nextWindow);
   assert.equal(issueInitialization(controller, nextWindow, { mode: 'new' }).initId, 1);
 });
@@ -734,7 +752,7 @@ test('Task terminal resolution fences late normal authorization and replacement 
     controller.handleCloseResponse({ sender: webContents }, { kind: 'normal', allow: true }),
     false
   );
-  assert.equal(controller.prepareInitialization(win, { mode: 'new' }), null);
+  assert.deepEqual(controller.prepareInitialization(win, { mode: 'new' }), { ok: false, code: 'UNAVAILABLE' });
   assert.deepEqual(calls, []);
 
   dialog.resolve(1);
@@ -762,8 +780,8 @@ test('Task replacement approval cannot admit work after terminalization while it
   assert.equal(dialog.calls.length, 2);
 
   dialog.resolveNext(0);
-  assert.equal(await replacement, false);
-  assert.equal(controller.prepareInitialization(win, { mode: 'new' }), null);
+  assert.deepEqual(await replacement, { ok: false, code: 'UNAVAILABLE' });
+  assert.deepEqual(controller.prepareInitialization(win, { mode: 'new' }), { ok: false, code: 'UNAVAILABLE' });
   assert.deepEqual(calls, []);
 
   dialog.resolveNext(1);

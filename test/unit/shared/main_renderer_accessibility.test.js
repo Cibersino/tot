@@ -3670,7 +3670,9 @@ test('Main distinguishes task selection limits and failures from cancelled or su
     [async () => ({ ok: false, code: 'ROWS_TOO_MANY' }), 'task_file_row_limit', 'long'],
     [async () => ({ ok: false, code: 'PATH_OUTSIDE_TASKS' }), 'task_path_outside', 'long'],
     [async () => ({ ok: false, code: 'INVALID_SCHEMA' }), 'task_invalid_file', 'long'],
+    [async () => ({ ok: false, code: 'TASK_EDITOR_CLOSING' }), 'task_close_in_progress', 'long'],
     [async () => ({ ok: false, code: 'CANCELLED' }), null, null],
+    [async () => ({ ok: false, code: 'CONFIRM_DENIED' }), null, null],
     [async () => ({ ok: true }), null, null],
     [async () => { throw new Error('reply lost'); }, 'task_load_error', 'alert'],
   ]) {

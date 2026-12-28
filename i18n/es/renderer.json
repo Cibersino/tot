@@ -646,6 +646,7 @@
       },
       "alerts": {
         "task_unavailable": "Funcionalidad de tareas no disponible.",
+        "task_close_in_progress": "Completa o cancela el cierre del Editor de Tareas y vuelve a intentarlo.",
         "task_open_error": "No se pudo abrir el Editor de Tareas.",
         "task_load_error": "No se pudo cargar la tarea.",
         "task_save_error": "No se pudo confirmar que se haya guardado la tarea.",

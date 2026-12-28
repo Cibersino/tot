@@ -942,11 +942,11 @@ for (const failure of ['listener registration', 'translation bootstrap']) {
     let closed = false;
     const win = { webContents, isDestroyed: () => closed, close() { closed = true; } };
     controller.attachWindow(win);
-    const first = controller.prepareInitialization(win, {
+    const { payload: first } = controller.prepareInitialization(win, {
       mode: 'new', sourcePath: null, task: { meta: createTaskMeta(''), rows: [] },
     });
     assert.equal(controller.acceptInitializationIssued(win, first.initId), true);
-    const replacement = controller.prepareInitialization(win, { mode: 'load' });
+    const { payload: replacement } = controller.prepareInitialization(win, { mode: 'load' });
     assert.equal(controller.acceptInitializationIssued(win, replacement.initId), true);
 
     const decisions = [];

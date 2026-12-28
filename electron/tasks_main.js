@@ -549,26 +549,30 @@ function isAuthorizedSender(event, expectedWin, logMessage) {
 function sendTaskEditorInit(taskEditorWin, payload, taskEditorLifecycle) {
   if (!taskEditorWin || taskEditorWin.isDestroyed()) {
     log.error("taskEditorWin send('task-editor-init') unavailable.");
-    return false;
+    return { ok: false, code: 'UNAVAILABLE' };
   }
   if (!taskEditorLifecycle
     || typeof taskEditorLifecycle.prepareInitialization !== 'function'
     || typeof taskEditorLifecycle.acceptInitializationIssued !== 'function') {
     log.error('Task Editor initialization lifecycle unavailable.');
-    return false;
+    return { ok: false, code: 'UNAVAILABLE' };
   }
-  const correlatedPayload = taskEditorLifecycle.prepareInitialization(taskEditorWin, payload);
-  if (!correlatedPayload) {
-    log.error('Task Editor initialization could not be prepared.');
-    return false;
+  const initialization = taskEditorLifecycle.prepareInitialization(taskEditorWin, payload);
+  if (!initialization.ok) {
+    if (initialization.code !== 'TASK_EDITOR_CLOSING') {
+      log.error('Task Editor initialization could not be prepared:', { code: initialization.code });
+    }
+    return initialization;
   }
   try {
-    taskEditorWin.webContents.send('task-editor-init', correlatedPayload);
+    taskEditorWin.webContents.send('task-editor-init', initialization.payload);
   } catch (error) {
     log.error("taskEditorWin send('task-editor-init') failed:", error);
-    return false;
+    return { ok: false, code: 'UNAVAILABLE' };
   }
-  return taskEditorLifecycle.acceptInitializationIssued(taskEditorWin, correlatedPayload.initId);
+  return taskEditorLifecycle.acceptInitializationIssued(taskEditorWin, initialization.payload.initId)
+    ? { ok: true }
+    : { ok: false, code: 'UNAVAILABLE' };
 }
 
 function normalizeTaskFilePickerState(rawState) {
@@ -675,6 +679,7 @@ function registerIpc(ipcMain, { getWindows, ensureTaskEditorWindow, taskEditorLi
   const hasTaskEditorLifecycle = !!(taskEditorLifecycle
     && typeof taskEditorLifecycle.acceptDirtyState === 'function'
     && typeof taskEditorLifecycle.confirmReplacement === 'function'
+    && typeof taskEditorLifecycle.getInitializationBlockCode === 'function'
     && typeof taskEditorLifecycle.prepareInitialization === 'function'
     && typeof taskEditorLifecycle.acceptInitializationIssued === 'function');
   if (!hasTaskEditorLifecycle) {
@@ -718,12 +723,12 @@ function registerIpc(ipcMain, { getWindows, ensureTaskEditorWindow, taskEditorLi
         if (!hasTaskEditorLifecycle) {
           return { ok: false, code: 'UNAVAILABLE' };
         }
-        const allowDiscard = await taskEditorLifecycle.confirmReplacement(mainWin);
-        if (!allowDiscard) return { ok: false, code: 'CONFIRM_DENIED' };
+        const replacement = await taskEditorLifecycle.confirmReplacement(mainWin);
+        if (!replacement.ok) return replacement;
         ensureTaskEditorWindow();
         const taskEditorWin = resolveTaskEditorWin();
         const now = new Date().toISOString();
-        const didSendInit = sendTaskEditorInit(taskEditorWin, {
+        return sendTaskEditorInit(taskEditorWin, {
           mode: 'new',
           task: {
             type: TASK_TYPE,
@@ -737,10 +742,11 @@ function registerIpc(ipcMain, { getWindows, ensureTaskEditorWindow, taskEditorLi
           },
           sourcePath: null,
         }, taskEditorLifecycle);
-        if (!didSendInit) {
-          return { ok: false, code: 'UNAVAILABLE' };
-        }
-        return { ok: true };
+      }
+
+      if (hasTaskEditorLifecycle
+        && taskEditorLifecycle.getInitializationBlockCode(resolveTaskEditorWin()) === 'TASK_EDITOR_CLOSING') {
+        return { ok: false, code: 'TASK_EDITOR_CLOSING' };
       }
 
       // Load mode opens the managed tasks root with a JSON picker, then verifies containment.
@@ -810,20 +816,16 @@ function registerIpc(ipcMain, { getWindows, ensureTaskEditorWindow, taskEditorLi
         return { ok: false, code: 'UNAVAILABLE' };
       }
 
-      const allowDiscard = await taskEditorLifecycle.confirmReplacement(mainWin);
-      if (!allowDiscard) return { ok: false, code: 'CONFIRM_DENIED' };
+      const replacement = await taskEditorLifecycle.confirmReplacement(mainWin);
+      if (!replacement.ok) return replacement;
 
       ensureTaskEditorWindow();
       const taskEditorWin = resolveTaskEditorWin();
-      const didSendInit = sendTaskEditorInit(taskEditorWin, {
+      return sendTaskEditorInit(taskEditorWin, {
         mode: 'load',
         task: normalized.task,
         sourcePath: selectedReal,
       }, taskEditorLifecycle);
-      if (!didSendInit) {
-        return { ok: false, code: 'UNAVAILABLE' };
-      }
-      return { ok: true };
     } catch (error) {
       log.error('Error processing open-task-editor:', error);
       return { ok: false, code: 'READ_FAILED', message: String(error) };
