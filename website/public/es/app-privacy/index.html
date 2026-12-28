@@ -53,28 +53,38 @@
     </div>
 
     <div class="box">
-      <p><strong>toT</strong> está pensada para funcionar principalmente de forma local al escribir, editar, contar y usar la mayor parte de la app. La mayor parte del contenido de la app permanece en tu dispositivo salvo que elijas una función que conecte con un servicio de terceros.</p>
+      <p><strong>toT</strong> es una app principalmente local. El texto que ingresas, pegas o editas se procesa en tu dispositivo, sin enviarlo a servicios externos. La extracción nativa de texto de archivos también se realiza localmente. La app no recopila telemetría ni métricas de uso, ni integra servicios de analítica, publicidad o seguimiento.</p>
 
       <p><strong>Datos que la app guarda o procesa localmente</strong></p>
       <ul>
-        <li>texto actual, snapshots guardados, configuración, estado de ventanas y datos relacionados con tareas en tu dispositivo</li>
-        <li>estado local del test de velocidad de lectura, incluyendo pool local de textos del test y payloads opcionales de preguntas en archivos del pool</li>
-        <li>estado local de conexión y token de Google OCR cuando eliges usar Google OCR</li>
+        <li>texto actual, configuración, estado de ventanas y de sesión, presets de WPM, snapshots guardados y datos del editor de tareas</li>
+        <li>estado local del test de velocidad de lectura, incluido el pool de textos y las preguntas de comprensión, cuando corresponda</li>
+        <li>archivos temporales generados durante el procesamiento de archivos</li>
+        <li>estado local de conexión y token de Google OCR, si habilitas esta integración</li>
+      </ul>
+      <p>La app utiliza estos datos para ofrecer sus funciones. El test de velocidad de lectura se realiza localmente: su texto, el WPM medido y las respuestas de comprensión no se envían a Internet.</p>
+
+      <p><strong>Conectividad y terceros</strong></p>
+      <ul>
+        <li>Actualizaciones: la app puede consultar automáticamente la información pública de versiones en GitHub. No envía tu texto durante esa comprobación ni descarga o instala actualizaciones automáticamente.</li>
+        <li>Enlaces externos: la app abre enlaces web en el navegador del sistema y enlaces de correo y archivos mediante las aplicaciones correspondientes, cuando lo solicitas. El acceso a archivos en ubicaciones de red, incluidas las comprobaciones previas a su apertura, puede generar conexiones y procesos de autenticación gestionados por el sistema operativo.</li>
+        <li>Google OCR: es una función opcional. Una vez habilitada, la app puede utilizarla para extraer texto de los archivos que selecciones, sin que tengas que elegir expresamente OCR para cada archivo. Solo se envían a Google los archivos seleccionados para la extracción que se procesan mediante este servicio o los archivos derivados que la app genera a partir de ellos. Los datos tratados y las condiciones de uso se describen en <a href="/es/app-privacy/google-ocr/">Privacidad de Google OCR</a>.</li>
+        <li>Corrector ortográfico: en Windows, pueden descargarse automáticamente los diccionarios necesarios para el idioma configurado desde el servicio de distribución de Chromium (Google), si todavía no están disponibles localmente. El servicio puede recibir información sobre el diccionario solicitado. La comprobación ortográfica se realiza localmente, sin enviarle el texto.</li>
+      </ul>
+      <p>Los servicios externos pueden recibir la dirección IP y los metadatos normales de conexión. La app no envía al desarrollador tu texto, archivos OCR, resultados de OCR, snapshots, configuración, datos de tareas ni estado de ventanas.</p>
+
+      <p><strong>Almacenamiento y protección</strong>: la configuración y el estado persistente de la app se guardan en tu dispositivo. La protección de los datos locales depende de tu dispositivo, sistema operativo y seguridad de tu cuenta. El token de Google OCR se almacena localmente y se cifra mediante <code>Electron safeStorage</code> y los mecanismos de protección del sistema operativo. Si no está disponible un mecanismo compatible, Google OCR no puede utilizarse y la app conserva el token local existente, si lo hubiera.</p>
+
+      <p><strong>Retención y control por el usuario</strong></p>
+      <ul>
+        <li>Puedes eliminar los datos locales de la app borrando su configuración o estado. Desinstalarla no elimina necesariamente esos datos.</li>
+        <li>La app intenta eliminar los archivos temporales locales durante la operación y al cierre normal de la sesión, aunque la limpieza puede quedar incompleta, por ejemplo, si se interrumpe la ejecución. Los PDFs generados que decidas conservar se guardan fuera del directorio temporal y no forman parte de esa limpieza.</li>
+        <li>Para desconectar Google OCR, utiliza la opción correspondiente en las preferencias de la app. Los datos locales del token permanecen hasta que desconectes correctamente Google OCR o elimines los datos locales de la app. La revocación de acceso y la eliminación de documentos temporales en Google se describen en <a href="/es/app-privacy/google-ocr/">Privacidad de Google OCR</a>.</li>
       </ul>
 
-      <p><strong>Cómo usa la app estos datos</strong>: la app usa los datos guardados localmente para ofrecer sus funciones de escritura, conteo, planificación, snapshots, tareas, test de velocidad de lectura y estado de ventanas.</p>
+      <p><strong>Datos de soporte</strong>: si contactas al desarrollador por correo o mediante GitHub Issues, recibe solo la información que decidas incluir. Los mensajes de soporte y los archivos o textos que envíes voluntariamente pueden conservarse solo durante el tiempo razonablemente necesario para responder, investigar problemas o cumplir obligaciones legales. Puedes solicitar la eliminación de datos de soporte controlados por el desarrollador escribiendo a <a href="mailto:cibersino@gmail.com">cibersino@gmail.com</a>.</p>
 
-      <p><strong>Modelo de conectividad</strong>: salvo la comprobación de información pública de versiones/actualizaciones en GitHub, la app solo se conecta con servicios externos cuando activas explícitamente una acción conectada, como abrir un enlace solicitado por el usuario o usar Google OCR de forma opcional. La app no descarga ni instala actualizaciones automáticamente.</p>
-
-      <p><strong>Compartición con terceros</strong>: la app no envía al desarrollador tu texto local, snapshots, configuración, datos de tareas ni estado de ventanas. Si activas Google OCR, Google recibe los datos necesarios para esa operación OCR, tal como se describe en la página dedicada de <a href="/es/app-privacy/google-ocr/">Privacidad de Google OCR</a>. Si contactas al desarrollador por correo o GitHub Issues, el desarrollador recibe solo la información que decidas incluir en esa solicitud de soporte.</p>
-
-      <p><strong>Almacenamiento y protección</strong>: los datos locales de la app se guardan en el directorio local de datos de la app dentro de tu dispositivo. La protección de esos datos depende de tu dispositivo, sistema operativo y seguridad de tu cuenta. El estado del token de Google OCR se guarda localmente y se protege usando <code>Electron safeStorage</code> y las facilidades de protección del sistema operativo disponibles en tu plataforma. Si no está disponible un mecanismo de protección compatible, Google OCR no puede utilizarse y la app conserva el token local existente, si lo hubiera.</p>
-
-      <p><strong>Retención y eliminación</strong>: los datos locales persistentes de la app permanecen en tu dispositivo hasta que los edites, los elimines o borres los datos locales de la app. Desinstalar la app no elimina necesariamente esos datos. Algunos flujos de procesamiento pueden crear archivos temporales locales que la app intenta eliminar durante la operación y al cierre normal de la sesión. Los PDFs generados que decidas conservar explícitamente se guardan fuera del directorio temporal y no forman parte de esa limpieza. El estado del token de Google OCR permanece hasta que desconectes correctamente Google OCR o elimines los datos locales de la app. Los mensajes de soporte y cualquier archivo o texto que envíes voluntariamente al desarrollador pueden conservarse solo durante el tiempo razonablemente necesario para responder, investigar problemas o cumplir obligaciones legales. Puedes solicitar la eliminación de los datos de soporte controlados por el desarrollador escribiendo a <a href="mailto:cibersino@gmail.com">cibersino@gmail.com</a>.</p>
-
-      <p><strong>Divulgaciones específicas de Google OCR</strong>: si decides usar Google OCR, solo se envían a Google los archivos que seleccionas explícitamente para OCR en esa operación. La app no envía al desarrollador esos archivos OCR ni el texto OCR extraído. Para los datos de Google OCR a los que se accede, su uso, compartición, almacenamiento, retención y eliminación, consulta la página dedicada de <a href="/es/app-privacy/google-ocr/">Privacidad de Google OCR</a>.</p>
-
-      <p>Si quieres información solo del sitio web sobre hosting, cookies o cookies técnicas de Cloudflare, consulta <a href="/es/privacy-cookies/">Privacidad / Cookies del sitio</a>.</p>
+      <p>Para información sobre el alojamiento del sitio web y sus cookies, incluidas las cookies técnicas de Cloudflare, consulta <a href="/es/privacy-cookies/">Privacidad / Cookies del sitio</a>.</p>
 
       <p class="muted">Última actualización: 27 de diciembre de 2026.</p>
     </div>

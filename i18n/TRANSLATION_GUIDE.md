@@ -1580,8 +1580,8 @@ Estados de revisión recomendados:
           // [PROTEGIDO] `toT`; `Google`; `OCR`
         },
         "selected_files": {
-          "es": "Solo se envían a Google los archivos que eliges para OCR.",
-          "en": "Only files you choose for OCR are sent to Google."
+          "es": "Una vez habilitado Google OCR, los archivos que selecciones para extraer texto o sus derivados pueden enviarse automáticamente a Google cuando se procesen mediante OCR.",
+          "en": "Once Google OCR is enabled, files you select for text extraction or files derived from them may be automatically sent to Google when processed through OCR."
           // [CONCEPTO_APP] Google OCR
           // [PROTEGIDO] `Google`; `OCR`
         },

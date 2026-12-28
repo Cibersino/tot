@@ -223,7 +223,7 @@
           <li>La <strong>división automática del PDF completo</strong> se ofrece cuando la app detecta, antes de subir nada a OCR, que el PDF completo excede el límite de tamaño del proveedor. La app lo divide en partes y las procesa como un único archivo de origen dentro del plan de extracción.</li>
         </ul>
 
-        <p><strong>Nota:</strong> esta ruta puede pedir autorización de Google porque algunas extracciones se realizan con Google, incluido el OCR. El archivo que elijas para esa extracción asistida por Google no se envía a los desarrolladores ni se comparte con otras personas como parte de ese proceso. La calidad final sigue dependiendo de la calidad de la fuente (foto/PDF/formato).</p>
+        <p><strong>Nota:</strong> la extracción nativa se realiza localmente. Para usar Google OCR debes conectar tu cuenta de Google. Una vez conectado, si OCR es la única ruta disponible, la app puede utilizarlo sin que tengas que elegirlo expresamente. Los archivos procesados mediante OCR, o sus derivados (por ejemplo, un PDF con las páginas seleccionadas), se envían a Google para extraer texto, pero no a los desarrolladores ni a otros terceros como parte de este proceso. La calidad final sigue dependiendo de la calidad de la fuente (foto/PDF/formato).</p>
 
         <p><strong>Recomendaciones para mejorar el OCR:</strong></p>
         <ul>
@@ -798,28 +798,15 @@ Emojis: 👨‍👩‍👧‍👦 + 📚 + 👍🏽</code></pre>
         <hr />
 
         <h3>“¿La app protege mi privacidad?”</h3>
-        <p>Esencialmente, <em>toT</em> opera <strong>localmente</strong>. El texto que pegas o escribes se procesa en tu equipo para contarlo/estimarlo.</p>
-        <p><strong>Aspectos a distinguir:</strong></p>
+        <p><em>toT</em> funciona principalmente de forma <strong>local</strong>: el texto que ingresas, pegas o editas se procesa en tu equipo, sin enviarlo a servicios externos. La app no recopila telemetría ni métricas de uso.</p>
+        <p>Conviene distinguir las conexiones que puede realizar la app:</p>
         <ul>
-          <li><strong>Almacenamiento local:</strong> la aplicación guarda datos localmente (para persistencia entre sesiones). Esto incluye:
-            <ul>
-              <li><strong>Texto actual</strong> y configuración general (idioma, WPM, modo de conteo, presets).</li>
-              <li><strong>Snapshots de texto guardados</strong> (archivos de snapshot bajo <code>config/saved_current_texts/</code>).</li>
-              <li><strong>Test de velocidad de lectura</strong>: pool local de textos del test y su archivo local externo de estado de uso.</li>
-              <li><strong>Estado de OCR con Google</strong>: credenciales OAuth de Google locales gestionadas por la app y, cuando OCR está conectado, el estado local del token de Google OCR.</li>
-              <li><strong>PDFs locales generados por extracción PDF</strong>: si extraes un rango de páginas de un PDF, o si la app divide automáticamente un PDF completo pesado para OCR, puede crear PDFs locales temporales en un área temporal propia de la app. La app intenta limpiarlos durante el procesamiento y al cierre normal de la sesión; las copias retenidas se guardan fuera de esa área.</li>
-              <li><strong>Tareas guardadas</strong> (filas de lectura, biblioteca de lecturas y lista de enlaces permitidos).</li>
-            </ul>
-          </li>
-          <li><strong>Internet:</strong> la app puede comprobar automáticamente si hay actualizaciones en GitHub, pero no las descarga ni instala automáticamente. Las demás conexiones se producen cuando tú ejecutas acciones que usan recursos externos, como:
-            <ul>
-              <li>abrir enlaces externos en los que el usuario hizo clic (incluidos los enlaces abiertos desde páginas informativas y desde el Editor de Tareas),</li>
-              <li>abrir la página oficial de descarga de una actualización (en GitHub),</li>
-              <li>si decides usar una ruta de extracción asistida por Google: autorizar Google en el navegador del sistema y enviar los archivos que elegiste explícitamente para ese procesamiento.</li>
-            </ul>
-          </li>
+          <li><strong>Actualizaciones:</strong> la app puede consultar automáticamente si hay nuevas versiones en GitHub, pero no las descarga ni instala automáticamente.</li>
+          <li><strong>Enlaces externos:</strong> se abren cuando los solicitas. El acceso a archivos en ubicaciones de red, incluidas las comprobaciones previas a su apertura, puede implicar conexiones gestionadas por el sistema operativo.</li>
+          <li><strong>Google OCR:</strong> si habilitas este servicio, la app puede recurrir a él para extraer texto de los archivos que selecciones, como se explica en la ruta 1A del paso 1. También puede comprobar su disponibilidad y mantener la autorización aunque la extracción termine realizándose localmente, sin enviar el nombre, la ruta ni el contenido del archivo. Tras exportar el texto, intenta eliminar de inmediato el documento temporal creado en Google; si la limpieza remota falla, muestra una advertencia.</li>
+          <li><strong>Corrector ortográfico:</strong> en Windows, puede descargar automáticamente los diccionarios necesarios, pero la revisión del texto se realiza localmente.</li>
         </ul>
-        <p>Implicación práctica: el manejo ordinario del texto que pegas/escribes en <em>toT</em> sigue siendo local. Sin embargo, cualquier acción que abra un sitio externo expone a ese servicio tu dirección IP y metadatos normales de conexión (como en cualquier navegador). Además, si decides usar una ruta de extracción asistida por Google, los archivos que seleccionas explícitamente para ese procesamiento se envían a Google para la operación; no se envían a los desarrolladores ni a otros terceros como parte de ese flujo. La app también intenta limpiar de inmediato el documento temporal convertido en Google tras la exportación. Si quieres desconectar solo Google OCR, usa <strong>Menú &gt; Preferencias &gt; Desconectar Google OCR</strong>. Cuando eso resulta exitoso, la app revoca el token guardado de Google y elimina el archivo local del token OCR. Las credenciales OAuth de Google locales gestionadas por la app pueden mantenerse para que OCR pueda reconectarse más adelante. Si además quieres quitar el acceso del lado de Google, revócalo desde los controles de seguridad/permisos de tu Cuenta de Google. Si quieres eliminar todos los datos almacenados localmente, ve al paso 9 (“Guardado local, limpieza y reinstalación “limpia””).</p>
+        <p>Los servicios externos pueden recibir tu dirección IP y los metadatos normales de conexión. Si quieres saber qué datos quedan guardados en tu equipo, cómo eliminarlos o cómo desconectar Google OCR, consulta el paso 9. Para más información, consulta la política de privacidad de la app (<code><a href="appdoc:privacy-policy">PRIVACY.md</a></code>).</p>
 
         <hr />
 

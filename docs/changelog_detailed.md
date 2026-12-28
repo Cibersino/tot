@@ -433,6 +433,7 @@ Reglas:
 
 ### Arreglado
 
+- Extracción de texto. Main autoriza el acceso solo a archivos elegidos en el selector nativo o capturados por el preload aislado en un evento de drop confiable. La preparación rechaza formatos y rangos de PDF inválidos que pueden detectarse sin acceder al archivo.
 - Seguridad de build: se resuelven los hallazgos críticos de `cross-spawn` y `tar`. El audit completo registra 11 hallazgos de desarrollo, cinco altos y seis moderados. `npm audit --omit=dev` registra cero hallazgos en Windows y WSL.
 - AppImage: el launcher actualizado evita componentes vacíos en la ruta de búsqueda de bibliotecas al arrancar sin `LD_LIBRARY_PATH` o al heredar un directorio absoluto.
 - Remediación de dependencias de producción (`@xmldom/xmldom` 0.9.12, `adm-zip` 0.6.1, `mammoth` 1.13.1, `sharp` 0.35.6, `qs` 6.17.2 mediante Google APIs y `semver` 7.8.6 mediante sharp). EPUB adapta el callback del parser y conserva sus errores por documento. El DMG desempaqueta libvips junto al binding de sharp y «Acerca de» actualiza las licencias y avisos redistribuidos.
@@ -687,6 +688,7 @@ Reglas:
 - Extracción OCR / contrato interno de cancelación:
   - el controlador de procesamiento expone `getCancellationSignal(lockId)`, que entrega la señal correspondiente al lock conocido o `null`; la ejecución OCR requiere una señal válida y `runGoogleDriveOcrRoute(...)` recibe `cancellationSignal` junto a `isAborted`. El `AbortSignal` permanece interno a Main y no se serializa por IPC;
   - `OCR_CANCEL_CREATE_GRACE_MS = 60_000` y `OCR_CANCEL_DELETE_GRACE_MS = 30_000` en `electron/constants_main.js` definen los períodos de gracia de creación y eliminación. La solicitud de aborto conserva su resultado `{ ok: true, cancelled: true, state }` y el cambio de processing mode no certifica que la ruta haya terminado.
+- Selección de archivos para extracción. `text-extraction-open-picker` y `text-extraction-claim-drop` devuelven `{ selectionId, filePaths }` al admitir archivos. `text-extraction-inspect-selected-file` y `text-extraction-prepare-selected-file` requieren `{ selectionId, filePath }`. `text-extraction-execute-prepared` revalida la selección asociada al `prepareId`. `text-extraction-release-selection` recibe el `selectionId`. Una nueva solicitud de selección reemplaza la selección anterior si falló su liberación.
 - Extracción de texto / contratos de resultados y presentación:
   - los resultados de ejecución pueden incorporar `cleanupWarnings: [{ origin: 'local' | 'remote', warningCode }]`, además de los códigos técnicos de `warnings[]`; los avisos de resultado `warningAlertKeys` se resuelven desde ese origen explícito, no mediante inferencia por prefijo. La limpieza remota incierta incorpora `cleanup:ocr_create_outcome_unknown` y `cleanup:ocr_delete_outcome_unknown`;
   - `text-extraction-execute-prepared` diferencia la determinación fallida de ruta (`route_resolution_failed`) del fallo de presentación del modal (`route_choice_error`); los fallos de preparación de fingerprint conservan `unreadable_or_corrupt` y su aviso específico;

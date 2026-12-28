@@ -53,26 +53,35 @@
     </div>
 
     <div class="box">
-      <p><strong>Google OCR</strong> applies only when you choose that OCR route inside the app. Authentication happens in the system browser, and the OCR route uses the end user's Google account and requests the Google Drive scope <code>drive.file</code>.</p>
+      <p><strong>Google OCR</strong> is an optional optical character recognition feature that uses Google services to extract text from images and PDFs. To use it, you must enable the integration and authorize the app through your Google Account. Once enabled, the app may use it to extract text from the files you select without requiring you to explicitly choose OCR for each file.</p>
 
-      <p><strong>toT</strong> uses an owner-provided Google Cloud project and OAuth client distributed with the app. Ordinary users do not need to manually obtain or import OAuth client credentials.</p>
+      <p>Authorization takes place in the external system browser. The app uses an OAuth client from a Google Cloud project managed by the operator of toT and requests the Google Drive scope <code>drive.file</code>. The client configuration is distributed with the app; you do not need to obtain or import OAuth client credentials manually.</p>
 
       <p><strong>1. Data accessed</strong></p>
       <ul>
-        <li>basic Google authorization and token data needed to connect the app to your Google account for this OCR feature</li>
-        <li>the Google Drive file access granted by the <code>drive.file</code> scope</li>
-        <li>only the image or PDF files you explicitly choose for OCR</li>
-        <li>a temporary converted Google document created during the OCR workflow so text can be exported back to the app</li>
-        <li>the extracted text returned from Google to the app after export</li>
+        <li>Google authorization data and tokens needed to connect the app to your account and maintain the integration.</li>
+        <li>Google Drive file access granted by the <code>drive.file</code> scope.</li>
+        <li>Files selected for text extraction that are processed through Google OCR, or files derived from them by the app, such as a PDF containing the selected page range.</li>
+        <li>A temporary converted Google document created during processing and the extracted text returned by Google to the app.</li>
       </ul>
 
-      <p><strong>2. How this data is used</strong>: the app uses this data to authenticate the Google OCR connection, upload and convert the selected file, export extracted text back to the app, reuse the saved connection for future OCR runs, and attempt cleanup of the temporary Google document after export.</p>
+      <p><strong>2. How this data is used</strong>: the app uses authorization data to establish and maintain the Google OCR connection, check its availability, and reuse it in future extractions. Communications to check availability and maintain authorization may occur even when text extraction is ultimately performed locally. They do not include the name, path, or content of the selected files.</p>
+      <p>When Google OCR is used, the app sends only selected files processed through that service or files derived from them for conversion, retrieves the extracted text, and attempts to delete the temporary Google document.</p>
 
-      <p><strong>3. Sharing with third parties</strong>: selected OCR files, the temporary converted document, and the related Google authorization data are shared with Google only to provide the Google OCR workflow. The app does not send OCR files or extracted OCR text to the developer. Other than Google services required for OCR and any information you separately choose to send to the developer for support, this flow does not share Google user data with other third parties.</p>
+      <p><strong>3. Sharing with third parties</strong>: during OCR processing, Google receives the submitted content, its file name and type, the specified recognition language where applicable, the necessary authorization data, and standard connection metadata. The app sends this data to provide the OCR feature. Google creates a temporary converted document and returns the extracted text to the app.</p>
+      <p>The app does not send the files, extracted text, or notifications of these operations to the developer, or create a separate developer copy of that content. Other than Google services required for OCR and any information you separately choose to send to the developer for support, this feature does not share Google user data with other third parties.</p>
 
-      <p><strong>4. Storage and protection</strong>: the app stores Google OCR token state locally on your device so the connection can be reused. Local app data and OCR results stored by the app remain in the app's local data area on your device; protection of that data depends on your device, operating system, and account security. Google OCR token state is stored locally and protected using <code>Electron safeStorage</code> and the operating-system protection mechanisms available to the app on your platform. If a compatible protection mechanism is unavailable, Google OCR cannot be used, and the app preserves the existing local token, if any. The app attempts to delete the temporary converted Google document from Google after text export.</p>
+      <p><strong>4. Storage and protection</strong>: the OAuth credentials managed by the app and the Google OCR token are stored locally. The token is encrypted using <code>Electron safeStorage</code> and operating-system protection mechanisms. If a compatible mechanism is unavailable, Google OCR cannot be used, and the app preserves the existing local token, if any. OCR results saved by the app remain on your device; protection of local data depends on your device, operating system, and account security.</p>
 
-      <p><strong>5. Retention and deletion</strong>: the local OCR token state remains until you successfully disconnect Google OCR or remove local app data. Uninstalling the app does not necessarily remove that data. When the disconnect action completes successfully in the app, it revokes the saved token and deletes the local token file. You can also revoke the app's Google access from your Google Account permissions/security controls. File processing may generate local temporary PDFs that the app attempts to delete during the operation and at normal shutdown. Generated PDFs that you explicitly choose to keep are stored outside the temporary directory and are not included in that cleanup. The app attempts to delete the temporary converted Google document immediately after export. The app does not send OCR files or extracted OCR text to the developer, and this OCR feature does not create a separate developer copy of that OCR content. If you want to request deletion of support messages or any data you intentionally sent to the developer, contact <a href="mailto:cibersino@gmail.com">cibersino@gmail.com</a>.</p>
+      <p><strong>5. Retention and deletion</strong></p>
+      <ul>
+        <li>After exporting the extracted text, the app attempts to delete the temporary document created on Google immediately. If remote cleanup fails, the app displays a warning.</li>
+        <li>File processing may generate local temporary files, including PDFs. The app attempts to delete them during the operation and at normal shutdown, although cleanup may be incomplete, for example, if execution is interrupted. Generated PDFs you choose to keep are stored outside the temporary directory and are not included in that cleanup.</li>
+        <li>The local token remains until you successfully disconnect Google OCR or remove local app data. Uninstalling the app does not necessarily remove that data. When you choose to disconnect Google OCR in the app preferences, the app attempts to revoke the saved token and, if successful, deletes the local token file. OAuth credentials managed by the app may remain to allow reconnection later.</li>
+        <li>You can also revoke the app's access from your Google Account permissions or security controls.</li>
+      </ul>
+
+      <p>If you want to request deletion of support messages or any data you voluntarily sent to the developer, contact <a href="mailto:cibersino@gmail.com">cibersino@gmail.com</a>. For general information about how the app handles data, see the <a href="/en/app-privacy/">app privacy policy</a>.</p>
 
       <p class="muted">Last updated: December 27, 2026.</p>
     </div>
