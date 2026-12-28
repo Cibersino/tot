@@ -122,6 +122,7 @@ function getDialogTexts() {
 async function showContinueCancelDialog(ownerWin, {
   messageKey,
   messageReplacements,
+  detail,
 } = {}) {
   const dialogTexts = getDialogTexts();
   const continueLabel = resolveDialogText(dialogTexts, 'continue_button');
@@ -140,6 +141,7 @@ async function showContinueCancelDialog(ownerWin, {
     defaultId: 1,
     cancelId: 1,
     message,
+    ...(detail ? { detail } : {}),
   };
 
   return dialog.showMessageBox(ownerWin || null, dialogOptions);
@@ -1280,7 +1282,7 @@ function registerIpc(ipcMain, { getWindows, ensureTaskEditorWindow, taskEditorLi
 
         const dialogRes = await showContinueCancelDialog(taskEditorWin, {
           messageKey: 'task_path_confirm',
-          messageReplacements: { path: raw },
+          detail: raw,
         });
         if (!dialogRes || (dialogRes.response !== 0 && dialogRes.response !== 1)) {
           log.error('task-open-link confirmation dialog returned invalid result; treating as denied.', dialogRes);

@@ -1248,6 +1248,39 @@ test('task-library-save persists library entries through saveJsonStrict', async 
   }]);
 });
 
+test('task file confirmation displays the exact path opened on approval and blocks opening on cancel', async (t) => {
+  const root = createTestTempDir('tasks-main-file-link-consent');
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const filePath = path.join(root, 'Chapter 1 $& notes.txt');
+  fs.writeFileSync(filePath, 'Fixture');
+  const taskEditorWin = createWindow('task-editor');
+  const openedPaths = [];
+  let response = 1;
+  const { tasksMain, restore, messageBoxCalls } = loadFreshTasksMainForSave({
+    tasksRoot: path.join(root, 'lists'),
+    confirm: () => ({ response }),
+    shell: { async openPath(target) { openedPaths.push(target); return ''; } },
+  });
+  t.after(restore);
+
+  const ipc = createIpcMainMock();
+  tasksMain.registerIpc(ipc, { getWindows: () => ({ taskEditorWin }) });
+  const invoke = () => ipc.invoke('task-open-link', { sender: taskEditorWin.webContents }, { raw: ` ${filePath} ` });
+
+  assert.deepEqual(await invoke(), { ok: false, code: 'CONFIRM_DENIED' });
+  assert.deepEqual(openedPaths, []);
+  response = 0;
+  assert.deepEqual(await invoke(), { ok: true });
+  assert.deepEqual(openedPaths, [filePath]);
+
+  assert.equal(messageBoxCalls.length, 2);
+  for (const { owner, options } of messageBoxCalls) {
+    assert.equal(owner, taskEditorWin);
+    assert.equal(options.message, 'task_path_confirm');
+    assert.equal(options.detail, openedPaths[0]);
+  }
+});
+
 test('task links preserve independent outcomes for an authorized open and an explicitly requested trust write', async (t) => {
   const root = createTestTempDir('tasks-main-link-outcomes');
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
