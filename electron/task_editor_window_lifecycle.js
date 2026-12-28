@@ -236,8 +236,16 @@ function createController({ dialog, getSelectedLanguage }) {
     resetWindowLifecycleState();
   }
 
+  function canInitializeWindow(win) {
+    return isCurrentWindow(win)
+      && !closeRequestPending
+      && !forceCloseAuthorized
+      && !terminalOutcome
+      && !terminalResolutionPromise;
+  }
+
   function prepareInitialization(win, payload) {
-    if (!isCurrentWindow(win) || terminalOutcome || terminalResolutionPromise) return null;
+    if (!canInitializeWindow(win)) return null;
     const initId = currentInitId + 1;
     return {
       ...payload,
@@ -246,9 +254,7 @@ function createController({ dialog, getSelectedLanguage }) {
   }
 
   function acceptInitializationIssued(win, initId) {
-    if (!isCurrentWindow(win)
-      || terminalOutcome
-      || terminalResolutionPromise
+    if (!canInitializeWindow(win)
       || !Number.isInteger(initId)
       || initId !== currentInitId + 1) {
       log.error('Task Editor initialization issue could not be accepted:', { initId });
@@ -455,11 +461,11 @@ function createController({ dialog, getSelectedLanguage }) {
     }
   }
 
-  // Replacement never reuses an earlier discard action after lifecycle state changes while the native decision is pending.
   async function confirmReplacement(ownerWin) {
-    if (!isCurrentWindow(taskWindow)) return true;
-    if (terminalOutcome || terminalResolutionPromise) return false;
     const replacementWindow = taskWindow;
+    if (!isAliveWindow(replacementWindow)) return true;
+    if (!canInitializeWindow(replacementWindow)) return false;
+
     if (dirtyEvidence.initId !== currentInitId || dirtyEvidence.state !== false) {
       const dialogTexts = getDialogTextsSafely();
       if (!dialogTexts) {
@@ -480,12 +486,8 @@ function createController({ dialog, getSelectedLanguage }) {
           cancelId: 1,
           noLink: true,
         });
-        // The user action that opened this dialog is not authority to initialize a replacement after this window has become terminal or been disposed.
-        // A later explicit New/Load action may start from the fresh lifecycle.
-        if (!isCurrentWindow(replacementWindow) || terminalOutcome || terminalResolutionPromise) {
-          return false;
-        }
-        return !!result && result.response === 0;
+        // A discard decision does not authorize replacement if the window is no longer eligible for initialization. A later explicit New/Load action may start from the fresh lifecycle.
+        return canInitializeWindow(replacementWindow) && !!result && result.response === 0;
       } catch (error) {
         log.error('Task Editor replacement discard decision failed:', error);
         return false;

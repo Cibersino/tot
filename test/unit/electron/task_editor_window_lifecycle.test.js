@@ -637,6 +637,59 @@ test('Task native close requests coalesce until one current renderer response se
   assert.deepEqual(calls, ['close']);
 });
 
+test('Task replacement is blocked during a pending close and allowed after denial', async (t) => {
+  const dialog = createDeferredDialogDouble();
+  const controller = createController(t, dialog);
+  const { webContents, win } = createWindowDouble();
+  controller.attachWindow(win);
+  const init = issueInitialization(controller, win);
+  const nextInit = controller.prepareInitialization(win, { mode: 'load' });
+  controller.acceptDirtyState({ sender: webContents }, { dirty: true, initId: init.initId });
+
+  const replacement = controller.confirmReplacement(win);
+  const closeRequest = controller.requestNativeClose(win);
+  const blockedReplacement = controller.confirmReplacement(win);
+  assert.equal(dialog.calls.length, 1);
+  assert.equal(await blockedReplacement, false);
+
+  dialog.resolve(0);
+  assert.equal(await replacement, false);
+  assert.equal(controller.prepareInitialization(win, { mode: 'load' }), null);
+  assert.equal(controller.acceptInitializationIssued(win, nextInit.initId), false);
+
+  controller.handleCloseResponse({ sender: webContents }, { kind: 'normal', allow: false });
+  assert.equal(await closeRequest, false);
+  const freshReplacement = controller.confirmReplacement(win);
+  dialog.resolve(0);
+  assert.equal(await freshReplacement, true);
+  assert.equal(issueInitialization(controller, win, { mode: 'load' }).initId, init.initId + 1);
+});
+
+test('Task initialization stays blocked after close approval until the window is disposed', async (t) => {
+  const dialog = createDialogDouble();
+  const controller = createController(t, dialog);
+  const { calls, webContents, win } = createWindowDouble();
+  win.close = () => { calls.push('close'); };
+  controller.attachWindow(win);
+  const init = issueInitialization(controller, win);
+  controller.acceptDirtyState({ sender: webContents }, { dirty: false, initId: init.initId });
+
+  const closeRequest = controller.requestNativeClose(win);
+  assert.equal(controller.handleCloseResponse({ sender: webContents }, { kind: 'normal', allow: true }), true);
+  assert.equal(await closeRequest, true);
+  assert.deepEqual(calls, ['close']);
+  assert.equal(win.isDestroyed(), false);
+  assert.equal(await controller.confirmReplacement(win), false);
+  assert.equal(controller.prepareInitialization(win, { mode: 'new' }), null);
+
+  win.destroyed = true;
+  controller.handleWindowClosed(win);
+  const nextWindow = createWindowDouble().win;
+  assert.equal(await controller.confirmReplacement(nextWindow), true);
+  controller.attachWindow(nextWindow);
+  assert.equal(issueInitialization(controller, nextWindow, { mode: 'new' }).initId, 1);
+});
+
 test('Task terminal resolution coalesces a later native close while its discard decision is pending', async (t) => {
   const dialog = createDeferredDialogDouble();
   const controller = createController(t, dialog);
