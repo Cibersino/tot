@@ -7,7 +7,7 @@
 // Main-process IPC wrapper for revealing retained generated PDF artifacts.
 // Responsibilities:
 // - Authorize the sender against the main window before revealing any file.
-// - Restrict reveal requests to files inside the app-owned generated-PDF root.
+// - Require canonical containment within the app-owned generated-PDF root.
 // - Reject missing or invalid retained-artifact paths with structured responses.
 // - Delegate the actual reveal action to the injected shell API.
 
@@ -42,14 +42,6 @@ function isPathInsideRoot(targetPath, rootPath) {
   return !!relativePath
     && !relativePath.startsWith('..')
     && !path.isAbsolute(relativePath);
-}
-
-function resolveRealPathOrFallback(candidatePath) {
-  try {
-    return fs.realpathSync(candidatePath);
-  } catch {
-    return path.resolve(candidatePath);
-  }
 }
 
 // =============================================================================
@@ -88,8 +80,19 @@ function registerIpc(ipcMain, { getWindows, retainedGeneratedPdfArtifactsDir, sh
         return { ok: false, code: 'INVALID_ARTIFACT_PATH' };
       }
 
-      const resolvedAllowedRoot = resolveRealPathOrFallback(retainedGeneratedPdfArtifactsDir);
-      const resolvedArtifactPath = resolveRealPathOrFallback(payload.artifactPath);
+      const resolvedAllowedRoot = fs.realpathSync(retainedGeneratedPdfArtifactsDir);
+      let resolvedArtifactPath;
+      try {
+        resolvedArtifactPath = fs.realpathSync(payload.artifactPath);
+      } catch (error) {
+        if (error?.code !== 'ENOENT' && error?.code !== 'ENOTDIR') throw error;
+        log.warn('Generated PDF reveal rejected because artifact path is missing:', {
+          artifactPath: payload.artifactPath,
+          errorCode: error.code,
+        });
+        return { ok: false, code: 'ARTIFACT_MISSING' };
+      }
+
       if (!isPathInsideRoot(resolvedArtifactPath, resolvedAllowedRoot)) {
         log.warn('Generated PDF reveal rejected for path outside allowed root:', {
           allowedRoot: resolvedAllowedRoot,
