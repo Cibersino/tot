@@ -15,7 +15,6 @@
 // Imports
 // =============================================================================
 
-const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { PDFDocument } = require('pdf-lib');
@@ -350,15 +349,28 @@ function resolveProcessingInputFileName({ fileInfo, pdfPageSelection } = {}) {
 // Execute-time subset materialization
 // =============================================================================
 
-function cleanupMaterializationFailure(runDir) {
-  const cleanupWarning = cleanupRuntimeTempRunDir(runDir, { force: true });
-  if (!cleanupWarning) {
-    return null;
+function cleanupMaterializationFailure(runDir, policyMode) {
+  let cleanupDetails;
+  if (policyMode === 'keep') {
+    try {
+      fs.rmSync(runDir, { recursive: true, force: true });
+      return null;
+    } catch (error) {
+      cleanupDetails = {
+        errorName: String(error?.name ?? ''),
+        errorCode: String(error?.code ?? ''),
+        errorMessage: String(error?.message ?? ''),
+      };
+    }
+  } else {
+    const cleanupWarning = cleanupRuntimeTempRunDir(runDir, { force: true });
+    if (!cleanupWarning) return null;
+    cleanupDetails = cleanupWarning.detailsSafeForLogs;
   }
   const cleanupFailure = {
-    ...cleanupWarning.detailsSafeForLogs,
+    ...cleanupDetails,
     stage: 'cleanup_materialization_failure',
-    runDir: typeof runDir === 'string' ? runDir.trim() : '',
+    runDir,
   };
   log.warn('Generated PDF materialization cleanup failed (ignored):', cleanupFailure);
   return cleanupFailure;
@@ -410,30 +422,22 @@ async function materializePdfPageSelectionInput({
     };
   }
 
-  const runDir = safePolicy.mode === 'keep'
-    ? path.join(path.resolve(retainedArtifactsDirRaw), `run-${crypto.randomUUID()}`)
-    : createRuntimeTempRunDir('generated-pdf-subsets');
   const subsetFileName = processingInputFileName;
-  const subsetFilePath = path.join(runDir, subsetFileName);
+  let runDir = null;
 
   try {
-    fs.mkdirSync(runDir, { recursive: true });
-
     const sourceBytes = fs.readFileSync(sourceFilePath);
     const sourcePdf = await PDFDocument.load(sourceBytes, { ignoreEncryption: false });
     const sourceTotalPages = sourcePdf.getPageCount();
     if (!Number.isInteger(sourceTotalPages)
       || sourceTotalPages < 1
       || safeSelection.toPage > sourceTotalPages) {
-      const cleanupFailure = cleanupMaterializationFailure(runDir);
       return {
         ok: false,
-        ...(cleanupFailure ? { cleanupWarning: { origin: 'local', warningCode: 'cleanup:pdf_subset_cleanup_failed' } } : {}),
         error: buildPdfPageSelectionInvalidError('materialize_subset', 'bounds_out_of_range', {
           fromPage: safeSelection.fromPage,
           toPage: safeSelection.toPage,
           totalPages: sourceTotalPages,
-          ...(cleanupFailure ? { cleanupFailure } : {}),
         }),
       };
     }
@@ -450,6 +454,15 @@ async function materializePdfPageSelectionInput({
     });
 
     const subsetBytes = await subsetPdf.save();
+
+    if (safePolicy.mode === 'keep') {
+      const retainedRoot = path.resolve(retainedArtifactsDirRaw);
+      fs.mkdirSync(retainedRoot, { recursive: true });
+      runDir = fs.mkdtempSync(path.join(retainedRoot, 'run-'));
+    } else {
+      runDir = createRuntimeTempRunDir('generated-pdf-subsets');
+    }
+    const subsetFilePath = path.join(runDir, subsetFileName);
     fs.writeFileSync(subsetFilePath, subsetBytes);
 
     return {
@@ -490,7 +503,7 @@ async function materializePdfPageSelectionInput({
       },
     };
   } catch (error) {
-    const cleanupFailure = cleanupMaterializationFailure(runDir);
+    const cleanupFailure = runDir ? cleanupMaterializationFailure(runDir, safePolicy.mode) : null;
     const classifiedError = classifyPdfLoadError(error, 'materialize_subset');
     return {
       ok: false,
