@@ -160,7 +160,7 @@
       "ocr_activation_disclosure": {
         "title": "Berrikusi Google OCR aktibazioa",
         "intro": "toT-ek Google zerbitzuak erabiltzen ditu OCR-rako. Jarraituz gero, nabigatzailea irekiko da aplikazio hau baimentzeko.",
-        "selected_files": "OCR-rako aukeratzen dituzun fitxategiak soilik bidaltzen dira Googlera.",
+        "selected_files": "Google OCR gaituta dagoenean, testua erauzteko hautatzen dituzun fitxategiak edo haietatik eratorritakoak automatikoki bidal daitezke Googlera, OCR bidez prozesatzen direnean.",
         "local_storage": "Aplikazio honek OCR-rako aplikazioak kudeatutako Google OAuth kredentzialak eta Google tokenaren egoera lokala gordetzen ditu aplikazio-instantzia honetan.",
         "remote_cleanup": "Esportatu ondoren, aplikazioa aldi baterako Google dokumentua zure Google Drivetik kentzen saiatzen da.",
         "disconnect": "Geroago deskonekta dezakezu Hobespenak > Deskonektatu Google OCR aukeratik.",

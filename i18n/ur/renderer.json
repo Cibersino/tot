@@ -160,7 +160,7 @@
       "ocr_activation_disclosure": {
         "title": "Google OCR فعال کرنے کا جائزہ لیں",
         "intro": "toT OCR کے لیے Google سروسز استعمال کرتا ہے۔ جاری رکھنے سے آپ کا براؤزر کھلے گا تاکہ آپ اس ایپ کو اجازت دے سکیں۔",
-        "selected_files": "صرف وہ فائلیں Google کو بھیجی جاتی ہیں جنہیں آپ OCR کے لیے منتخب کرتے ہیں۔",
+        "selected_files": "Google OCR فعال ہونے کے بعد، متن اخذ کرنے کے لیے آپ کی منتخب کردہ فائلیں یا ان سے بننے والی فائلیں OCR سے پروسیس ہونے پر خودکار طور پر Google کو بھیجی جا سکتی ہیں۔",
         "local_storage": "یہ ایپ OCR کے لیے ایپ کے زیرِ انتظام Google OAuth اسناد اور اس ایپ انسٹینس میں مقامی Google ٹوکن حالت محفوظ کرتی ہے۔",
         "remote_cleanup": "ایکسپورٹ کے بعد، ایپ آپ کے Google Drive سے عارضی Google دستاویز ہٹانے کی کوشش کرتی ہے۔",
         "disconnect": "بعد میں Preferences > Disconnect Google OCR سے منقطع کر سکتے ہیں۔",

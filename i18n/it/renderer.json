@@ -160,7 +160,7 @@
       "ocr_activation_disclosure": {
         "title": "Controlla l'attivazione di Google OCR",
         "intro": "toT usa i servizi Google per l'OCR. Se continui, il browser si aprirà per consentirti di autorizzare questa app.",
-        "selected_files": "Solo i file che scegli per l'OCR vengono inviati a Google.",
+        "selected_files": "Una volta attivato Google OCR, i file che selezioni per l'estrazione del testo o i file da essi derivati possono essere inviati automaticamente a Google quando vengono elaborati tramite OCR.",
         "local_storage": "Questa app salva un file locale credentials.json e lo stato locale del token Google in questa istanza dell'app.",
         "remote_cleanup": "Dopo l'esportazione, l'app tenta di rimuovere il documento Google temporaneo dal tuo Google Drive.",
         "disconnect": "In seguito puoi disconnettere questo collegamento da Preferenze > Disconnetti Google OCR.",

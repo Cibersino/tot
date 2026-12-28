@@ -160,7 +160,7 @@
       "ocr_activation_disclosure": {
         "title": "Google OCR 활성화 검토",
         "intro": "toT는 OCR에 Google 서비스를 사용합니다. 계속하면 이 앱을 승인할 수 있도록 브라우저가 열립니다.",
-        "selected_files": "OCR을 위해 사용자가 선택한 파일만 Google로 전송됩니다.",
+        "selected_files": "Google OCR이 활성화된 후에는 사용자가 텍스트 추출을 위해 선택한 파일이나 그 파일에서 생성된 파일이 OCR로 처리될 때 Google에 자동으로 전송될 수 있습니다.",
         "local_storage": "이 앱은 OCR용 앱 관리 Google OAuth 자격 증명과 로컬 Google 토큰 상태를 이 앱 인스턴스에 저장합니다.",
         "remote_cleanup": "내보내기 후 앱은 Google Drive에서 임시 Google 문서를 제거하려고 시도합니다.",
         "disconnect": "나중에 환경설정 > Google OCR 연결 해제에서 이 연결을 해제할 수 있습니다.",

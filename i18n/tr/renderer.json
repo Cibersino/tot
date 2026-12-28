@@ -160,7 +160,7 @@
       "ocr_activation_disclosure": {
         "title": "Google OCR aktivasyonunu gözden geçir",
         "intro": "toT, OCR için Google hizmetlerini kullanır. Devam etmek, bu uygulamayı yetkilendirebilmeniz için tarayıcınızı açacaktır.",
-        "selected_files": "Yalnızca OCR için seçtiğiniz dosyalar Google'a gönderilir.",
+        "selected_files": "Google OCR etkinleştirildikten sonra, metin çıkarmak için seçtiğiniz dosyalar veya bunlardan türetilen dosyalar OCR ile işlendiğinde Google'a otomatik olarak gönderilebilir.",
         "local_storage": "Bu uygulama, OCR için uygulama tarafından yönetilen Google OAuth kimlik bilgilerini ve yerel Google token durumunu bu uygulama örneğinde saklar.",
         "remote_cleanup": "Dışa aktarmadan sonra uygulama, geçici Google belgesini Google Drive'ınızdan kaldırmaya çalışır.",
         "disconnect": "Daha sonra Tercihler > Google OCR bağlantısını kes yoluyla bağlantıyı kesebilirsiniz.",

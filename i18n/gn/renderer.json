@@ -160,7 +160,7 @@
       "ocr_activation_disclosure": {
         "title": "Ehechajey Google OCR activación",
         "intro": "toT oipuru Google servicios OCR-pe g̃uarã. Resegíramo, ojepe’áta navegador reautoriza hag̃ua ko app.",
-        "selected_files": "Google-pe oñemondo umi archivo reiporavóva OCR-pe g̃uarãnte.",
+        "selected_files": "Google OCR oñemyandy rire, umi archivo reiporavóva texto extracción-pe g̃uarã térã chuguikuéra ojejapóva ikatu oñemondo automáticamente Google-pe oñeprocesa jave OCR rupive.",
         "local_storage": "Ko app oñongatu credencial OAuth Google app oisãmbyhýva OCR-pe g̃uarã ha estado local token Google rehegua ko instancia-pe.",
         "remote_cleanup": "Exportar rire, app oha’ã ombogue documento temporal Google-gui nde Google Drive-pe.",
         "disconnect": "Upe rire ikatu ejehekýi Preferencias > Desconectar Google OCR rupive.",
