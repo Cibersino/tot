@@ -161,7 +161,7 @@
         "title": "Google OCR activayta qhaway",
         "intro": "toTqa OCRpaq Googlepa serviciokunata llamk'achin. Hinalla rinki chayqa, kay appta autorizanaykipaq navegador kichakunqa.",
         "selected_files": "Google OCR activasqa kaptin, qillqa qichunapaq akllasqayki archivokuna utaq chaykunamanta ruwasqa archivokuna OCRwan procesasqa kaptinku, Googleman automáticamente apachikuyta atinku.",
-        "local_storage": "Kay appqa apppa kamachisqan Google OAuth credencialkunata OCRpaq, hinallataq kay instanciapi Google token local estadonta waqaychan.",
+        "local_token": "Appqa Google OCR OAuth clienteta charin. Google token cifradosqa qanpa equipoykipi waqaychasqa.",
         "remote_cleanup": "Exportar tukuspa, appqa Google Drive nisqaykimanta temporal Google documentota pichayta munan.",
         "disconnect": "Qhipaman kay t'inkiyta Preferencias > Desconectar Google OCR nisqamanta t'aqayta atinki.",
         "proceed_button": "Googlewan hinalla riy",

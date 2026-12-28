@@ -161,7 +161,7 @@
         "title": "Google OCR activación kintun",
         "intro": "toT mütrümuy Google servicios OCR mew. Amulngechi, navegador nülageay tüfachi app autorizaael.",
         "selected_files": "Google OCR activado ngelu, tami düllingelu archivos texto extracción mew kam fey mew dewmalu archivos Google mew automático amupayay, OCR mew küdawngelu.",
-        "local_storage": "Tüfachi app elkünuy local credentials.json archivo ka Google token estado faw tüfachi instancia mew.",
+        "local_token": "Tüfachi app mew müley Google OCR OAuth cliente. Google token cifrado tami equipo mew elküngeay.",
         "remote_cleanup": "Exportar mülechiw, app kintuy Google Drive mu tami temporal Google documento ñamümael.",
         "disconnect": "Müpeltu, Preferencias > Desconectar Google OCR mu pepi nürüfimi tüfachi conexión.",
         "proceed_button": "Amulnge Google mew",

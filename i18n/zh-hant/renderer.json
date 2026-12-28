@@ -161,7 +161,7 @@
         "title": "檢視 Google OCR 啟用說明",
         "intro": "toT 使用 Google 服務進行 OCR。如果繼續，將開啟瀏覽器以便你授權此應用程式。",
         "selected_files": "啟用 Google OCR 後，你選擇用於擷取文字的檔案或由這些檔案產生的檔案，在透過 OCR 處理時可能會自動傳送給 Google。",
-        "local_storage": "此應用程式會在此應用程式執行個體中儲存由應用程式管理的 Google OAuth OCR 憑證和本機 Google 權杖狀態。",
+        "local_token": "應用程式包含 Google OCR OAuth 用戶端。Google 權杖經過加密並儲存在你的裝置上。",
         "remote_cleanup": "匯出後，應用程式會嘗試從你的 Google Drive 中移除暫時 Google 文件。",
         "disconnect": "之後你可以透過「偏好設定 > 中斷 Google OCR 連線」中斷此連線。",
         "proceed_button": "繼續使用 Google",

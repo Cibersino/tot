@@ -70,7 +70,7 @@
       "task_path_confirm": "Vols obrir aquest fitxer local?",
       "disconnect_google_ocr_title": "Desconnectar Google OCR",
       "disconnect_google_ocr_confirm": "Vols desconnectar Google OCR?",
-      "disconnect_google_ocr_detail": "Això revoca el testimoni d’inici de sessió de Google OCR desat i elimina el fitxer de testimoni local d’aquesta app. Les credencials OAuth de Google locals gestionades per l’app poden conservar-se perquè l’OCR es pugui reconnectar més endavant.",
+      "disconnect_google_ocr_token_detail": "L’app intentarà revocar el token de Google OCR. Si ho aconsegueix, eliminarà el fitxer local del token.",
       "delete_preset_confirm": "Vols eliminar el preset \"{name}\"?",
       "restore_defaults_confirm": "Vols restaurar els presets per defecte generals i de l’idioma \"{lang}\"? Es recuperaran els presets per defecte eliminats i es trauran els personalitzats que els substitueixen. Es conservaran els altres presets personalitzats.",
       "create_preset_overwrite_confirm": "Ja existeix un preset personalitzat anomenat \"{name}\". Vols sobreescriure’l amb els valors del formulari?",

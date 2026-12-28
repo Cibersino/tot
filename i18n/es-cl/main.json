@@ -70,7 +70,7 @@
       "task_path_confirm": "¿Querís abrir este archivo local?",
       "disconnect_google_ocr_title": "Desenchufar Google OCR",
       "disconnect_google_ocr_confirm": "¿Querís desenchufar Google OCR?",
-      "disconnect_google_ocr_detail": "Esto le corta el permiso al token guardado de Google OCR y borra el archivo local del token de esta app. El credentials.json se queda ahí pa' que podai reconectarte después.",
+      "disconnect_google_ocr_token_detail": "La app intentará revocar el token de Google OCR. Si lo logra, borrará el archivo local del token.",
       "delete_preset_confirm": "¿Querís pitiarte el preset \"{name}\"?",
       "restore_defaults_confirm": "¿Restaurar los presets por defecto generales y del idioma \"{lang}\"? Se van a recuperar los presets por defecto eliminados y se van a quitar los personalizados que los reemplazan. Los demás presets personalizados se van a conservar.",
       "create_preset_overwrite_confirm": "Ya existe un preset personalizado llamado \"{name}\". ¿Querís sobrescribirlo con los valores del formulario?",

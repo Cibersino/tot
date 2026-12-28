@@ -70,7 +70,7 @@
       "task_path_confirm": "Aka local archivo jist’arañati?",
       "disconnect_google_ocr_title": "Google OCR ukat mistuña",
       "disconnect_google_ocr_confirm": "Google OCR ukat mistuñati?",
-      "disconnect_google_ocr_detail": "Akax imata Google OCR mantaña token ukar revoca, ukat aka appan local token archivop chhaqtayi. Appamp apnaqata Google OAuth credencialanakax qhipan OCR wasitat mayachañatak qhiparaspawa.",
+      "disconnect_google_ocr_token_detail": "Appax Google OCR token revocañ yant’ani. Revocación wal sarani ukhaxa, local token archivo chhaqtayani.",
       "delete_preset_confirm": "Preset \"{name}\" chhaqtayañati?",
       "restore_defaults_confirm": "General ukat \"{lang}\" arutaki nayraqat presets kutt’ayañati? Chhaqtayata nayraqat presets kutt’ayatäniwa ukat ukanakar lantintiri personalizado presets apsutäniwa. Yaqha personalizado presets imatäskakiniwa.",
       "create_preset_overwrite_confirm": "\"{name}\" sutini personalizado presetax utjxewa. Formulario valores ukanakamp sobrescribiñati?",

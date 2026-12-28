@@ -161,7 +161,7 @@
         "title": "Xem lại kích hoạt Google OCR",
         "intro": "toT dùng dịch vụ Google cho OCR. Tiếp tục sẽ mở trình duyệt để bạn cấp quyền cho ứng dụng này.",
         "selected_files": "Sau khi bật Google OCR, các tệp bạn chọn để trích xuất văn bản hoặc các tệp được tạo từ chúng có thể được tự động gửi đến Google khi được xử lý bằng OCR.",
-        "local_storage": "Ứng dụng này lưu thông tin xác thực Google OAuth do ứng dụng quản lý cho OCR và trạng thái token Google cục bộ trong phiên bản ứng dụng này.",
+        "local_token": "Ứng dụng bao gồm ứng dụng khách OAuth của Google OCR. Token Google được mã hóa và lưu trên thiết bị của bạn.",
         "remote_cleanup": "Sau khi xuất, ứng dụng cố gắng xóa tài liệu Google tạm thời khỏi Google Drive của bạn.",
         "disconnect": "Sau này bạn có thể ngắt kết nối qua Tùy chọn > Ngắt kết nối Google OCR.",
         "proceed_button": "Tiếp tục đến Google",

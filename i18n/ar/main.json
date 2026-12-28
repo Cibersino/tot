@@ -70,7 +70,7 @@
       "task_path_confirm": "هل تريد فتح هذا الملف المحلي؟",
       "disconnect_google_ocr_title": "فصل Google OCR",
       "disconnect_google_ocr_confirm": "هل تريد فصل Google OCR؟",
-      "disconnect_google_ocr_detail": "سيؤدي ذلك إلى إبطال رمز تسجيل الدخول المحفوظ لـ Google OCR وحذف ملف الرمز المحلي من هذا التطبيق. قد تبقى بيانات اعتماد Google OAuth المحلية التي يديرها التطبيق حتى يتمكن OCR من إعادة الاتصال لاحقًا.",
+      "disconnect_google_ocr_token_detail": "سيحاول التطبيق إبطال رمز Google OCR. إذا نجح الإبطال، فسيحذف ملف الرمز المحلي.",
       "delete_preset_confirm": "هل تريد حذف الإعداد المسبق \"{name}\"؟",
       "restore_defaults_confirm": "هل تريد استعادة الإعدادات المسبقة الافتراضية العامة والخاصة باللغة \"{lang}\"؟ ستُستعاد الإعدادات الافتراضية المحذوفة وستُزال الإعدادات المخصصة التي تحل محلها. ستبقى الإعدادات المخصصة الأخرى.",
       "create_preset_overwrite_confirm": "يوجد إعداد مسبق مخصص باسم \"{name}\" بالفعل. هل تريد الكتابة فوقه بقيم النموذج؟",

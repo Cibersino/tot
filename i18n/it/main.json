@@ -70,7 +70,7 @@
       "task_path_confirm": "Aprire questo file locale?",
       "disconnect_google_ocr_title": "Disconnetti Google OCR",
       "disconnect_google_ocr_confirm": "Disconnettere Google OCR?",
-      "disconnect_google_ocr_detail": "Questa operazione revoca il token di accesso Google OCR salvato ed elimina il file del token locale da questa app. credentials.json verrà mantenuto così potrai riconnetterti più tardi.",
+      "disconnect_google_ocr_token_detail": "L'app tenterà di revocare il token Google OCR. Se la revoca riesce, eliminerà il file locale del token.",
       "delete_preset_confirm": "Sei sicuro di voler eliminare il preset \"{name}\"?",
       "restore_defaults_confirm": "Ripristinare i preset predefiniti generali e della lingua \"{lang}\"? I preset predefiniti rimossi saranno ripristinati e quelli personalizzati che li sostituiscono saranno rimossi. Gli altri preset personalizzati saranno mantenuti.",
       "create_preset_overwrite_confirm": "Esiste già un preset personalizzato chiamato \"{name}\". Sovrascriverlo con i valori del modulo?",

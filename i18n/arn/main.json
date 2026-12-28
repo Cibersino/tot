@@ -70,7 +70,7 @@
       "task_path_confirm": "¿Nülafimi tüfachi local archivo?",
       "disconnect_google_ocr_title": "Nürüfün Google OCR",
       "disconnect_google_ocr_confirm": "¿Nürüfimi Google OCR?",
-      "disconnect_google_ocr_detail": "Tüfachi dungu nentuy Google OCR mew elkünutulu login token ka ñamümuy tachi app mu mülelu local token archivo. credentials.json mületuy, femngechi tami pepi wiño konektal kangelu antü.",
+      "disconnect_google_ocr_token_detail": "Tüfachi app kintuy revocar Google OCR token. Revocación küme müley chi, local token archivo ñamümay.",
       "delete_preset_confirm": "¿Ñamümual tachi preset \"{name}\"?",
       "restore_defaults_confirm": "¿Wiño eluael preset por defecto general ka kezungun \"{lang}\"? Preset por defecto ñamümngechi wiño eluwüleyay ka preset personalizado feychi reemplazalu ñamümngeay. Kake preset personalizado müleay.",
       "create_preset_overwrite_confirm": "Preset personalizado \"{name}\" müley. ¿Formulario ñi valores mew sobrescribingeay?",

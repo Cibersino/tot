@@ -161,7 +161,7 @@
         "title": "Revisar ativação do Google OCR",
         "intro": "toT usa serviços do Google para OCR. Se você continuar, o navegador será aberto para que você autorize este aplicativo.",
         "selected_files": "Depois que o Google OCR for ativado, os arquivos que você selecionar para extrair texto ou arquivos derivados deles poderão ser enviados automaticamente ao Google quando forem processados por OCR.",
-        "local_storage": "Este aplicativo armazena as credenciais OAuth do Google OCR gerenciadas pelo app e o estado local do token do Google nesta instância.",
+        "local_token": "O app inclui o cliente OAuth do Google OCR. O token do Google é criptografado e armazenado no seu dispositivo.",
         "remote_cleanup": "Após a exportação, o aplicativo tenta remover o documento temporário do Google do seu Google Drive.",
         "disconnect": "Depois, você pode desconectar esse acesso em Preferências > Desconectar Google OCR.",
         "proceed_button": "Continuar com o Google",

@@ -70,7 +70,7 @@
       "task_path_confirm": "Buka file lokal ini?",
       "disconnect_google_ocr_title": "Putuskan Google OCR",
       "disconnect_google_ocr_confirm": "Putuskan Google OCR?",
-      "disconnect_google_ocr_detail": "Ini mencabut token masuk Google OCR yang tersimpan dan menghapus file token lokal dari aplikasi ini. Kredensial Google OAuth lokal yang dikelola aplikasi dapat tetap ada agar OCR dapat tersambung kembali nanti.",
+      "disconnect_google_ocr_token_detail": "Aplikasi akan mencoba mencabut token Google OCR. Jika pencabutan berhasil, aplikasi akan menghapus file token lokal.",
       "delete_preset_confirm": "Hapus preset \"{name}\"?",
       "restore_defaults_confirm": "Pulihkan preset bawaan umum dan untuk bahasa \"{lang}\"? Preset bawaan yang dihapus akan dipulihkan dan preset khusus yang menggantikannya akan dihapus. Preset khusus lainnya akan dipertahankan.",
       "create_preset_overwrite_confirm": "Preset khusus bernama \"{name}\" sudah ada. Timpa dengan nilai dalam formulir?",

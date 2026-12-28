@@ -70,7 +70,7 @@
       "task_path_confirm": "¿Eipe’átapa ko archivo local?",
       "disconnect_google_ocr_title": "Google OCR-gui jehekýi",
       "disconnect_google_ocr_confirm": "¿Ejehekýitapa Google OCR-gui?",
-      "disconnect_google_ocr_detail": "Kóva ombogue token oñeñongatúva Google OCR-pe jeike hag̃ua ha ombogue archivo token local ko app-gui. Credencial OAuth Google local app oisãmbyhýva ikatu opyta OCR oñembojoaju jey hag̃ua upe rire.",
+      "disconnect_google_ocr_token_detail": "App oñeha’ãta orevoka Google OCR token. Revocación osẽ porãramo, omboguéta token archivo local.",
       "delete_preset_confirm": "¿Emboguetepa preset \"{name}\"?",
       "restore_defaults_confirm": "¿Emoĩjeýpa preset ñepyrũrã general ha ñe’ẽ \"{lang}\"-pe g̃uarã? Preset ñepyrũrã oñembogueva’ekue oñemoĩjeýta ha preset personalizado hendaguépe oĩva oñemboguéta. Ambue preset personalizado opytáta.",
       "create_preset_overwrite_confirm": "Preset personalizado hérava \"{name}\" oĩma. ¿Emyengoviáta formulario valor reheve?",

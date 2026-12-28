@@ -161,7 +161,7 @@
         "title": "Revize aktivasyon Google OCR",
         "intro": "toT sèvi ak sèvis Google pou OCR. Si ou kontinye, navigatè ou ap louvri pou ou otorize app sa a.",
         "selected_files": "Yon fwa Google OCR aktive, fichye ou chwazi pou ekstrè tèks yo oswa fichye ki sòti ladan yo ka voye otomatikman bay Google lè yo trete yo ak OCR.",
-        "local_storage": "App sa a sove kalifikasyon Google OAuth app la jere pou OCR ak eta token Google lokal nan enstans app sa a.",
+        "local_token": "App la gen kliyan OAuth Google OCR la ladan l. Token Google la estoke sou aparèy ou an ak chifreman.",
         "remote_cleanup": "Apre ekspòtasyon, app la eseye retire dokiman tanporè Google la nan Google Drive ou.",
         "disconnect": "Ou ka dekonekte pita nan Preferans > Dekonekte Google OCR.",
         "proceed_button": "Kontinye ak Google",

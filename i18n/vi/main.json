@@ -70,7 +70,7 @@
       "task_path_confirm": "Mở tệp cục bộ này?",
       "disconnect_google_ocr_title": "Ngắt kết nối Google OCR",
       "disconnect_google_ocr_confirm": "Ngắt kết nối Google OCR?",
-      "disconnect_google_ocr_detail": "Thao tác này thu hồi token đăng nhập Google OCR đã lưu và xóa tệp token cục bộ khỏi ứng dụng này. Thông tin xác thực Google OAuth cục bộ do ứng dụng quản lý có thể vẫn được giữ lại để OCR có thể kết nối lại sau.",
+      "disconnect_google_ocr_token_detail": "Ứng dụng sẽ cố gắng thu hồi token Google OCR. Nếu thu hồi thành công, ứng dụng sẽ xóa tệp token cục bộ.",
       "delete_preset_confirm": "Xóa preset \"{name}\"?",
       "restore_defaults_confirm": "Khôi phục các preset mặc định chung và của ngôn ngữ \"{lang}\"? Các preset mặc định đã xóa sẽ được khôi phục và các preset tùy chỉnh thay thế chúng sẽ bị xóa. Các preset tùy chỉnh khác sẽ được giữ lại.",
       "create_preset_overwrite_confirm": "Một preset tùy chỉnh có tên \"{name}\" đã tồn tại. Ghi đè bằng các giá trị trong biểu mẫu?",

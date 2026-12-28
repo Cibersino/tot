@@ -70,7 +70,7 @@
       "task_path_confirm": "Ireki fitxategi lokal hau?",
       "disconnect_google_ocr_title": "Deskonektatu Google OCR",
       "disconnect_google_ocr_confirm": "Deskonektatu Google OCR?",
-      "disconnect_google_ocr_detail": "Horrek gordetako Google OCR saio-hasierako tokena baliogabetzen du eta aplikazio honetako token-fitxategi lokala ezabatzen du. Aplikazioak kudeatutako Google OAuth kredentzial lokalak mantendu daitezke, OCR geroago berriz konektatu ahal izateko.",
+      "disconnect_google_ocr_token_detail": "Aplikazioa Google OCR tokena baliogabetzen saiatuko da. Baliogabetzea lortzen badu, tokenaren fitxategi lokala ezabatuko du.",
       "delete_preset_confirm": "Ezabatu \"{name}\" aurrezarpena?",
       "restore_defaults_confirm": "Berrezarri aurrezarpen lehenetsi orokorrak eta \"{lang}\" hizkuntzakoak? Ezabatutako aurrezarpen lehenetsiak berreskuratuko dira, eta haiek ordezten dituzten aurrezarpen pertsonalizatuak kenduko dira. Gainerako aurrezarpen pertsonalizatuak mantenduko dira.",
       "create_preset_overwrite_confirm": "Dagoeneko badago \"{name}\" izeneko aurrezarpen pertsonalizatu bat. Gainidatzi inprimakiko balioekin?",

@@ -161,7 +161,7 @@
         "title": "Tinjau aktivasi Google OCR",
         "intro": "toT menggunakan layanan Google untuk OCR. Jika dilanjutkan, browser Anda akan terbuka agar Anda dapat mengotorisasi aplikasi ini.",
         "selected_files": "Setelah Google OCR diaktifkan, file yang Anda pilih untuk ekstraksi teks atau file yang berasal darinya dapat dikirim secara otomatis ke Google saat diproses menggunakan OCR.",
-        "local_storage": "Aplikasi ini menyimpan kredensial Google OAuth untuk OCR yang dikelola aplikasi dan status token Google lokal dalam instance aplikasi ini.",
+        "local_token": "Aplikasi mencakup klien OAuth Google OCR. Token Google dienkripsi dan disimpan di perangkat Anda.",
         "remote_cleanup": "Setelah ekspor, aplikasi mencoba menghapus dokumen Google sementara dari Google Drive Anda.",
         "disconnect": "Anda dapat memutuskan nanti melalui Preferences > Disconnect Google OCR.",
         "proceed_button": "Lanjutkan ke Google",

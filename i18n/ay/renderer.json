@@ -161,7 +161,7 @@
         "title": "Google OCR activación uñakipaña",
         "intro": "toT ukax OCR ukatak Google servicios apnaqi. Sarantaskakïta ukhax aka app autorizañatak navegador jist’aratani.",
         "selected_files": "Google OCR activataxipanxa, qillqatanaka apsuñatak ajllkta uka archivunaka jan ukax ukanakat lurata archivunakax OCR ukamp apnaqasipki ukhaxa Google ukarux automáticamente apayatäspawa.",
-        "local_storage": "Aka appax appamp apnaqata Google OAuth credencialanaka OCR ukatak ukat local Google token estado aka instancia ukan imaraki.",
+        "local_token": "Appax Google OCR OAuth cliente apani. Google token cifrataw jumankir equipo ukan imasi.",
         "remote_cleanup": "Exportar tukuyasinxa, appax Google Drive ukamat temporal Google documento chhaqtayañ yanti.",
         "disconnect": "Qhipanxa Preferencias > Desconectar Google OCR tuqiw aka mayachawi apsusma.",
         "proceed_button": "Google ukamp sarantaña",

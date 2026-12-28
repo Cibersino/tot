@@ -70,7 +70,7 @@
       "task_path_confirm": "Diese lokale Datei öffnen?",
       "disconnect_google_ocr_title": "Google OCR trennen",
       "disconnect_google_ocr_confirm": "Google OCR trennen?",
-      "disconnect_google_ocr_detail": "Dadurch wird das gespeicherte Google-OCR-Anmeldetoken widerrufen und die lokale Token-Datei aus dieser App gelöscht. credentials.json bleibt erhalten, damit Sie später die Verbindung wiederherstellen können.",
+      "disconnect_google_ocr_token_detail": "Die App versucht, das Google OCR-Token zu widerrufen. Ist der Widerruf erfolgreich, löscht sie die lokale Token-Datei.",
       "delete_preset_confirm": "Preset \"{name}\" löschen?",
       "restore_defaults_confirm": "Die allgemeinen Standard-Presets und die Standard-Presets für \"{lang}\" wiederherstellen? Entfernte Standard-Presets werden wiederhergestellt und benutzerdefinierte Presets, die diese ersetzen, werden entfernt. Andere benutzerdefinierte Presets bleiben erhalten.",
       "create_preset_overwrite_confirm": "Ein benutzerdefiniertes Preset namens \"{name}\" ist bereits vorhanden. Mit den Werten aus dem Formular überschreiben?",

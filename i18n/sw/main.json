@@ -70,7 +70,7 @@
       "task_path_confirm": "Fungua faili hii ya ndani?",
       "disconnect_google_ocr_title": "Tenganisha Google OCR",
       "disconnect_google_ocr_confirm": "Tenganisha Google OCR?",
-      "disconnect_google_ocr_detail": "Hii inabatilisha tokeni ya kuingia ya Google OCR iliyohifadhiwa na kufuta faili ya tokeni ya ndani ya programu hii. Vitambulisho vya Google OAuth vya ndani vinavyosimamiwa na programu vinaweza kubaki ili OCR iweze kuunganishwa tena baadaye.",
+      "disconnect_google_ocr_token_detail": "Programu itajaribu kubatilisha tokeni ya Google OCR. Ikifanikiwa, itafuta faili ya tokeni ya ndani.",
       "delete_preset_confirm": "Futa preseti \"{name}\"?",
       "restore_defaults_confirm": "Rejesha preseti chaguomsingi za jumla na za lugha \"{lang}\"? Preseti chaguomsingi zilizoondolewa zitarejeshwa na preseti maalum zinazozibadilisha zitaondolewa. Preseti nyingine maalum zitabaki.",
       "create_preset_overwrite_confirm": "Preseti maalum inayoitwa \"{name}\" tayari ipo. Iandikwe upya kwa thamani za fomu?",

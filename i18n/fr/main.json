@@ -70,7 +70,7 @@
       "task_path_confirm": "Voulez-vous ouvrir ce fichier local ?",
       "disconnect_google_ocr_title": "Déconnecter Google OCR",
       "disconnect_google_ocr_confirm": "Déconnecter Google OCR ?",
-      "disconnect_google_ocr_detail": "Cela révoque le jeton de connexion Google OCR enregistré et supprime le fichier de jeton local de cette application. credentials.json sera conservé afin que vous puissiez vous reconnecter plus tard.",
+      "disconnect_google_ocr_token_detail": "L’application essaiera de révoquer le jeton Google OCR. Si la révocation réussit, elle supprimera le fichier local du jeton.",
       "delete_preset_confirm": "Êtes-vous sûr de vouloir supprimer le preset \"{name}\" ?",
       "restore_defaults_confirm": "Restaurer les presets par défaut généraux et ceux de la langue \"{lang}\" ? Les presets par défaut supprimés seront restaurés et les presets personnalisés qui les remplacent seront supprimés. Les autres presets personnalisés seront conservés.",
       "create_preset_overwrite_confirm": "Un preset personnalisé nommé \"{name}\" existe déjà. L’écraser avec les valeurs du formulaire ?",

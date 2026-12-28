@@ -161,7 +161,7 @@
         "title": "Buyekeza ukuvulwa kwe-Google OCR",
         "intro": "toT isebenzisa izinsiza ze-Google ze-OCR. Uma uqhubeka, isiphequluli sakho sizovuleka ukuze ugunyaze le app.",
         "selected_files": "Uma i-Google OCR isivuliwe, amafayela owakhethela ukukhishwa kombhalo noma amafayela asuselwa kuwo angathunyelwa ngokuzenzakalelayo ku-Google lapho ecutshungulwa nge-OCR.",
-        "local_storage": "Le app igcina imininingwane ye-Google OAuth ye-OCR ephethwe yi-app kanye nesimo sethokheni ye-Google sendawo kulesi senzakalo se-app.",
+        "local_token": "I-app ihlanganisa iklayenti le-OAuth le-Google OCR. Ithokheni ye-Google ibethelwa futhi igcinwe kudivayisi yakho.",
         "remote_cleanup": "Ngemva kokuthekelisa, i-app izama ukususa idokhumenti yesikhashana ye-Google ku-Google Drive yakho.",
         "disconnect": "Kamuva ungakwazi ukunqamula lokhu kuxhumana kokuthi Izintandokazi > Nqamula i-Google OCR.",
         "proceed_button": "Qhubeka ku-Google",
