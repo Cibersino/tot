@@ -30,7 +30,7 @@
   const title = document.getElementById('textExtractionOcrActivationDisclosureTitle');
   const intro = document.getElementById('textExtractionOcrActivationDisclosureIntro');
   const itemSelectedFiles = document.getElementById('textExtractionOcrActivationDisclosureSelectedFiles');
-  const itemLocalStorage = document.getElementById('textExtractionOcrActivationDisclosureLocalStorage');
+  const itemLocalToken = document.getElementById('textExtractionOcrActivationDisclosureLocalToken');
   const itemRemoteCleanup = document.getElementById('textExtractionOcrActivationDisclosureRemoteCleanup');
   const itemDisconnect = document.getElementById('textExtractionOcrActivationDisclosureDisconnect');
   const privacyLink = document.getElementById('textExtractionOcrActivationDisclosurePrivacy');
@@ -50,7 +50,7 @@
       && title
       && intro
       && itemSelectedFiles
-      && itemLocalStorage
+      && itemLocalToken
       && itemRemoteCleanup
       && itemDisconnect
       && privacyLink
@@ -76,7 +76,7 @@
     title.textContent = tRenderer('renderer.text_extraction.ocr_activation_disclosure.title');
     intro.textContent = tRenderer('renderer.text_extraction.ocr_activation_disclosure.intro');
     itemSelectedFiles.textContent = tRenderer('renderer.text_extraction.ocr_activation_disclosure.selected_files');
-    itemLocalStorage.textContent = tRenderer('renderer.text_extraction.ocr_activation_disclosure.local_storage');
+    itemLocalToken.textContent = tRenderer('renderer.text_extraction.ocr_activation_disclosure.local_token');
     itemRemoteCleanup.textContent = tRenderer('renderer.text_extraction.ocr_activation_disclosure.remote_cleanup');
     itemDisconnect.textContent = tRenderer('renderer.text_extraction.ocr_activation_disclosure.disconnect');
     privacyLink.textContent = tRenderer('renderer.text_extraction.ocr_activation_disclosure.privacy_link');

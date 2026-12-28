@@ -470,9 +470,6 @@ async function runGoogleDriveOcrRoute({
   filePath,
   credentialsPath,
   tokenPath,
-  bundledCredentialsFailureCode = '',
-  bundledCredentialsFailureReason = '',
-  bundledCredentialsFailureDetailsSafeForLogs = {},
   ocrLanguage = '',
   isAborted,
   cancellationSignal,
@@ -511,24 +508,6 @@ async function runGoogleDriveOcrRoute({
     });
   }
 
-  if (bundledCredentialsFailureCode) {
-    const message = bundledCredentialsFailureCode === 'credentials_missing'
-      ? 'OCR credentials are missing.'
-      : (bundledCredentialsFailureCode === 'credentials_invalid'
-        ? 'OCR credentials are invalid.'
-        : 'OCR credentials could not be prepared due to a runtime/platform error.');
-    return buildPreflightResultWithError({
-      summary: 'OCR route failed before upload: bundled credentials are unavailable.',
-      provenance,
-      code: bundledCredentialsFailureCode,
-      message,
-      detailsSafeForLogs: {
-        reason: bundledCredentialsFailureReason || 'bundled_credentials_unavailable',
-        ...bundledCredentialsFailureDetailsSafeForLogs,
-      },
-    });
-  }
-
   let credentialsJson = null;
   let snapshot;
 
@@ -544,8 +523,7 @@ async function runGoogleDriveOcrRoute({
       message: 'OCR credentials are missing or invalid.',
       detailsSafeForLogs: {
         reason: credentialsCode,
-        credentialsReadCode: credentialsRead.code || 'invalid_shape',
-        errorName: credentialsRead.errorName || '',
+        credentialsReadCode: credentialsRead.code,
       },
     });
   }

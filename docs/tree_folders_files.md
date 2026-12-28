@@ -17,7 +17,6 @@ tot/
 ├── build-resources/               # {recursos solo de packaging (electron-builder)}
 ├── config/                        # {generada en primer arranque} {carpeta ignorada por git}
 │ ├── ocr_google_drive/
-│ │ ├── credentials.json
 │ │ └── token.json
 │ ├── presets_defaults/
 │ │ ├── defaults_presets.json   
@@ -71,7 +70,6 @@ tot/
 │ │ ├── epub_text_extraction.js
 │ │ ├── native_extraction_route.js
 │ │ ├── native_pdf_selectable_text_probe.js
-│ │ ├── ocr_google_drive_bundled_credentials.js
 │ │ ├── ocr_google_drive_credentials_file.js
 │ │ ├── ocr_google_drive_oauth_client.js
 │ │ ├── ocr_google_drive_operation.js
@@ -324,7 +322,7 @@ tot/
 
 - `electron/application_termination.js` — Coordinador del cierre interactivo: atiende el cierre de Main y Quit, solicita la disposición de Task Editor, coordina la finalización de extracción y Reading Test y cierra las ventanas dependientes antes de entregar el control a `app.quit()`; ante una negativa o fallo restaura la interacción cuando corresponde.
 - `electron/application_termination_renderer_bridge.js` — Bridge IPC de terminación hacia el renderer de Main: envía comandos del ciclo de extracción y espera sus respuestas, asociadas a la solicitud y al `webContents` autorizado.
-- `electron/fs_storage.js`: Persistencia JSON sincrónica del main; resuelve rutas bajo `app.getPath('userData')/config` (requiere `initStorage(app)`); ensure dirs + loadJson/saveJson + getters de `settings/current_text/editor_state`, estado del picker text extraction, estado externo del pool del reading speed test, credenciales/tokens OCR runtime y ruta de credenciales OCR empaquetadas en `electron/assets/ocr_google_drive/credentials.json`.
+- `electron/fs_storage.js`: Persistencia JSON sincrónica del main. Requiere `initStorage(app)`, crea directorios y ofrece `loadJson`, `saveJson` y getters de rutas. Bajo `app.getPath('userData')/config` resuelve ajustes, texto actual, estado del editor, directorio del selector de extracción, estado externo del pool del test de lectura y token OCR. La ruta del cliente OAuth apunta a `electron/assets/ocr_google_drive/credentials.json` en los recursos de la app.
 - `electron/language_resources.js` — Owner main del catálogo `i18n/languages.json`: lo carga y valida una vez, y expone descriptores y opciones seleccionables a los consumidores main.
 - `electron/settings.js`: estado de settings globales: valida IDs declarados, persiste preferencias por `preferenceScopeId` (`presetsByScope`, `selectedPresetByScope`, `disabledDefaultPresetsByScope`, `numberFormattingByScope`) y resuelve defaults numéricos completos mediante la cadena declarada de recursos; registra IPC de settings y difunde `settings-updated`.
 - `electron/spellcheck.js` — Política/controlador del spellcheck de Electron: recibe el `localeTag` declarado del idioma activo, resuelve el diccionario compatible y configura la capacidad/diccionario de `session.defaultSession`; la preferencia de habilitación pertenece al Editor de Texto y se aplica localmente en su renderer. Los documentos renderer de la aplicación declaran `spellcheck="false"` en su raíz; únicamente el textarea principal del Editor puede habilitarlo según su preferencia y la disponibilidad del diccionario. Los nuevos documentos renderer deben conservar esta exclusión por defecto.
@@ -368,8 +366,7 @@ tot/
 - `electron/text_extraction_platform/text_extraction_pdf_selection_pipeline.js` — Owner del estado y trabajo local de page-range para PDFs: inspect de `totalPages`, canonicalización de `pdfPageSelection`/`generatedPdfArtifactPolicy`, nombres visibles del `processingInputFile`, materialización del subset PDF, cleanup/retención y warnings técnicos de cleanup.
 - `electron/text_extraction_platform/native_extraction_route.js` — Ruta de extracción nativa para `txt`, `md`, `html`, `docx`, `epub` y PDFs con text layer; consume el contrato compartido de formatos y opera sobre el `processingInputFile` efectivo, que puede ser un subset PDF materializado.
 - `electron/text_extraction_platform/native_pdf_selectable_text_probe.js` — Probe de PDF para detectar si existe texto seleccionable utilizable antes de decidir la ruta; ahora puede sondear solo el rango seleccionado en vez del documento completo.
-- `electron/text_extraction_platform/ocr_google_drive_bundled_credentials.js` — Bootstrap del modelo OCR de producción: consume el lector compartido de `credentials.json`, valida las credenciales OAuth desktop empaquetadas y materializa/repara el espejo runtime bajo `config/ocr_google_drive/credentials.json` sin pedir importación manual al usuario.
-- `electron/text_extraction_platform/ocr_google_drive_credentials_file.js` — Lector/validador low-level compartido para `credentials.json`: lectura BOM-safe, parse JSON, clasificación (`missing_file`/`empty_file`/`invalid_json`/`invalid_shape`/`read_failed`) y validación de la shape OAuth desktop/web.
+- `electron/text_extraction_platform/ocr_google_drive_credentials_file.js` — Lector compartido de `credentials.json` desde los recursos de la app. Lee UTF-8 con BOM opcional, analiza el JSON y valida la estructura OAuth de escritorio o web. Los diagnósticos y las respuestas de fallo usan códigos fijos (`missing_file`, `read_failed`, `empty_file`, `invalid_json`, `invalid_shape`).
 - `electron/text_extraction_platform/ocr_google_drive_oauth_client.js` — Helpers compartidos OAuth para OCR: lectura/normalización de `credentials.json`, construcción del cliente OAuth2 y selección del token preferido para revocación.
 - `electron/text_extraction_platform/ocr_google_drive_operation.js` — Admite una sola operación de activación o desconexión OCR en Main. Los handlers conservan la exclusión durante OAuth, la validación, la revocación y los cambios del token local. El módulo comparte una señal de terminación para descartar escrituras pendientes y evitar que se inicie una revocación después de admitir el cierre.
 - `electron/text_extraction_platform/ocr_google_drive_secure_oauth.js` — Helper propio de activación OAuth desktop segura para Google OCR: reutiliza el cliente OAuth instalado ya empaquetado, abre navegador externo del sistema, levanta callback loopback efímero, aplica `state` + PKCE antes de intercambiar el código y admite cancelación con cierre del listener.
@@ -481,7 +478,6 @@ Estos módulos encapsulan lógica compartida del lado UI; `public/renderer.js` s
 - `config/text_extraction_state.json` — Estado local del picker de text extraction (por ejemplo, última carpeta utilizada).
 - `config/reading_test_pool_state.json` — Estado externo del pool del reading speed test; guarda la preferencia `showBundledEntries`, el `used` por `snapshotRelPath` y, para starter files actualmente gestionados por la app, el `managedBundledHash` de su contenido instalado. Si el contenido runtime ya no coincide, la entrada deja de ser gestionada; el hash no conserva procedencia histórica.
 - `config/reading_test_pool_import_state.json` — Estado local del picker del importador del pool del reading speed test (última carpeta utilizada).
-- `config/ocr_google_drive/credentials.json` — Espejo/copia runtime gestionado por la app para la configuración OAuth de Google OCR; en el modelo actual se materializa desde credenciales empaquetadas de la app y no forma parte del onboarding manual del usuario.
 - `config/ocr_google_drive/token.json` — Estado local del token OAuth del usuario final para la ruta OCR de Google Drive/Docs; se elimina al desconectar Google OCR tras revocación exitosa.
 - `config/saved_current_texts/` — Carpeta runtime con snapshots canónicos del texto actual: `type: "text snapshot"`, `meta.savedAt`, `meta.savedWith`, `text` y `tags`; puede contener subcarpetas. `readingTest` es el único campo opcional permitido. La carga normal aplica solo `text` al current text y rechaza cualquier shape no canónica.
 - `config/saved_current_texts/reading_speed_test_pool/` — Subcarpeta runtime dedicada al pool del reading speed test; recibe starter files canónicos sincronizados al arranque desde `electron/reading_test_pool/`, puede incluir el campo opcional validado `readingTest` y delega el estado mutable del pool a `config/reading_test_pool_state.json`; sigue siendo compatible con el flujo normal de snapshots.
@@ -492,7 +488,7 @@ Estos módulos encapsulan lógica compartida del lado UI; `public/renderer.js` s
 ### 5.1) Material OCR empaquetado
 
 - `electron/assets/ocr_google_drive/credentials.json` — Credenciales desktop OAuth de Google OCR provistas por el owner para builds de producción; no forman parte del setup manual del usuario final y deben permanecer fuera de git.
-- `electron/assets/ocr_google_drive/README.md` — Contrato operativo para ese material empaquetado: nombre esperado del archivo, ubicación, protección `.gitignore` y relación con el espejo runtime bajo `config/ocr_google_drive/credentials.json`.
+- `electron/assets/ocr_google_drive/README.md` — Provisión de la configuración OAuth para desarrollo y packaging. Documenta el archivo esperado, su ubicación, la exclusión mediante `.gitignore` y el almacenamiento separado del token.
 
 #### 5.2) Presets por defecto (dos capas)
 

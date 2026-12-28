@@ -311,6 +311,9 @@ for (const stage of ['create', 'delete']) {
           upload = params.media.body;
           if (stage === 'create') return drive.files.create(params, options);
           upload.destroy();
+          if (!upload.closed) {
+            await new Promise((resolve) => upload.once('close', resolve));
+          }
           return { data: { id: 'id' } };
         },
         async delete(params, options) { return drive.files.delete(params, options); },

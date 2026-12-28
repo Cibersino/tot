@@ -88,9 +88,7 @@ test('generated PDF reveal IPC reveals retained artifacts inside the allowed roo
   const ipcMain = createIpcMainDouble();
   revealIpc.registerIpc(ipcMain, {
     getWindows: () => ({ mainWin: senderWin }),
-    resolvePaths: () => ({
-      retainedGeneratedPdfArtifactsDir: retainedRoot,
-    }),
+    retainedGeneratedPdfArtifactsDir: retainedRoot,
     shellApi: {
       showItemInFolder(filePath) {
         revealedPaths.push(filePath);
@@ -129,9 +127,7 @@ test('generated PDF reveal IPC rejects artifacts outside the allowed root', asyn
   const ipcMain = createIpcMainDouble();
   revealIpc.registerIpc(ipcMain, {
     getWindows: () => ({ mainWin: senderWin }),
-    resolvePaths: () => ({
-      retainedGeneratedPdfArtifactsDir: retainedRoot,
-    }),
+    retainedGeneratedPdfArtifactsDir: retainedRoot,
     shellApi: {
       showItemInFolder(filePath) {
         revealedPaths.push(filePath);

@@ -289,58 +289,15 @@ function mapAuthenticateError(error) {
   });
 }
 
-function validateStoredCredentialsFile({
-  credentialsPath,
-  bundledCredentialsFailureCode = '',
-  bundledCredentialsFailureReason = '',
-  bundledCredentialsFailureDetailsSafeForLogs = {},
-  stage = 'credentials_validate',
-} = {}) {
-  if (bundledCredentialsFailureCode) {
-    return buildFailure({
-      state: 'failure',
-      code: bundledCredentialsFailureCode,
-      detailsSafeForLogs: {
-        stage,
-        reason: bundledCredentialsFailureReason || 'bundled_credentials_unavailable',
-        ...bundledCredentialsFailureDetailsSafeForLogs,
-      },
-    });
-  }
-
+function validateBundledCredentials(credentialsPath, stage) {
   const credentialsRead = readGoogleOAuthCredentialsFile(credentialsPath);
-  if (!credentialsRead.ok && credentialsRead.code === 'missing_file') {
-    return buildFailure({
-      state: 'failure',
-      code: 'credentials_missing',
-      detailsSafeForLogs: {
-        stage,
-        reason: 'credentials_missing',
-      },
-    });
-  }
-
-  if (!credentialsRead.ok && credentialsRead.code !== 'invalid_shape') {
-    return buildFailure({
-      state: 'failure',
-      code: 'credentials_invalid',
-      alertKey: 'renderer.text_extraction.alerts.ocr.setup_invalid_credentials',
-      detailsSafeForLogs: {
-        stage,
-        reason: 'read_failed',
-        errorName: credentialsRead.errorName || '',
-      },
-    });
-  }
-
   if (!credentialsRead.ok) {
     return buildFailure({
       state: 'failure',
-      code: 'credentials_invalid',
-      alertKey: 'renderer.text_extraction.alerts.ocr.setup_invalid_credentials',
+      code: credentialsRead.code === 'missing_file' ? 'credentials_missing' : 'credentials_invalid',
       detailsSafeForLogs: {
         stage,
-        reason: 'invalid_credentials_shape',
+        credentialsReadCode: credentialsRead.code,
       },
     });
   }
@@ -386,26 +343,6 @@ function extractSerializableCredentials(authClient) {
   return { ...candidate };
 }
 
-function resolveRuntimePaths(resolvePaths) {
-  const paths = resolvePaths();
-  return {
-    credentialsPath: String(paths && paths.credentialsPath ? paths.credentialsPath : ''),
-    tokenPath: String(paths && paths.tokenPath ? paths.tokenPath : ''),
-    bundledCredentialsFailureCode: String(
-      paths && paths.bundledCredentialsFailureCode ? paths.bundledCredentialsFailureCode : ''
-    ),
-    bundledCredentialsFailureReason: String(
-      paths && paths.bundledCredentialsFailureReason ? paths.bundledCredentialsFailureReason : ''
-    ),
-    bundledCredentialsFailureDetailsSafeForLogs:
-      paths
-      && paths.bundledCredentialsFailureDetailsSafeForLogs
-      && typeof paths.bundledCredentialsFailureDetailsSafeForLogs === 'object'
-        ? paths.bundledCredentialsFailureDetailsSafeForLogs
-        : {},
-  };
-}
-
 // =============================================================================
 // IPC registration / handler
 // =============================================================================
@@ -414,7 +351,8 @@ function registerIpc(
   ipcMain,
   {
     getWindows,
-    resolvePaths,
+    credentialsPath,
+    tokenPath,
     launchSecureGoogleOAuth = authenticateGoogleLoopback,
   } = {}
 ) {
@@ -424,8 +362,8 @@ function registerIpc(
   if (typeof getWindows !== 'function') {
     throw new Error('[text_extraction_ocr_activation] registerIpc requires getWindows()');
   }
-  if (typeof resolvePaths !== 'function') {
-    throw new Error('[text_extraction_ocr_activation] registerIpc requires resolvePaths()');
+  if (typeof credentialsPath !== 'string' || !credentialsPath.trim() || typeof tokenPath !== 'string' || !tokenPath.trim()) {
+    throw new Error('[text_extraction_ocr_activation] registerIpc requires credentialsPath and tokenPath');
   }
   if (typeof launchSecureGoogleOAuth !== 'function') {
     throw new Error('[text_extraction_ocr_activation] registerIpc requires launchSecureGoogleOAuth()');
@@ -454,35 +392,7 @@ function registerIpc(
         });
       }
 
-      const {
-        credentialsPath,
-        tokenPath,
-        bundledCredentialsFailureCode,
-        bundledCredentialsFailureReason,
-        bundledCredentialsFailureDetailsSafeForLogs,
-      } = resolveRuntimePaths(resolvePaths);
-      if (!credentialsPath || !tokenPath) {
-        log.error('text extraction OCR activation prepare runtime paths unavailable:', {
-          stage: 'resolve_paths',
-          credentialsPathPresent: !!credentialsPath,
-          tokenPathPresent: !!tokenPath,
-        });
-        return buildPrepareFailure({
-          code: 'platform_runtime_failed',
-          detailsSafeForLogs: {
-            stage: 'resolve_paths',
-            reason: 'missing_runtime_paths',
-          },
-        });
-      }
-
-      const readiness = validateStoredCredentialsFile({
-        credentialsPath,
-        bundledCredentialsFailureCode,
-        bundledCredentialsFailureReason,
-        bundledCredentialsFailureDetailsSafeForLogs,
-        stage: 'credentials_prepare_validate',
-      });
+      const readiness = validateBundledCredentials(credentialsPath, 'credentials_prepare_validate');
       if (!readiness.ok) {
         const safeFailure = toPrepareFailure(readiness);
         log.warn('text extraction OCR activation prepare blocked during bundled credentials readiness:', {
@@ -532,37 +442,9 @@ function registerIpc(
         };
       }
 
-      const {
-        credentialsPath,
-        tokenPath,
-        bundledCredentialsFailureCode,
-        bundledCredentialsFailureReason,
-        bundledCredentialsFailureDetailsSafeForLogs,
-      } = resolveRuntimePaths(resolvePaths);
-      if (!credentialsPath || !tokenPath) {
-        log.error('text extraction OCR availability check runtime paths unavailable:', {
-          stage: 'resolve_paths',
-          credentialsPathPresent: !!credentialsPath,
-          tokenPathPresent: !!tokenPath,
-        });
-        return {
-          ok: false,
-          available: false,
-          state: 'failure',
-          code: 'platform_runtime_failed',
-          detailsSafeForLogs: {
-            stage: 'resolve_paths',
-            reason: 'missing_runtime_paths',
-          },
-        };
-      }
-
       const validation = await validateGoogleDriveOcrSetup({
         credentialsPath,
         tokenPath,
-        bundledCredentialsFailureCode,
-        bundledCredentialsFailureReason,
-        bundledCredentialsFailureDetailsSafeForLogs,
         probeApiPath: true,
       });
       const result = mapValidationToAvailabilityResult(validation);
@@ -635,36 +517,7 @@ function registerIpc(
         recoveryAbortController = currentRecoveryController;
       }
 
-      const {
-        credentialsPath,
-        tokenPath,
-        bundledCredentialsFailureCode,
-        bundledCredentialsFailureReason,
-        bundledCredentialsFailureDetailsSafeForLogs,
-      } = resolveRuntimePaths(resolvePaths);
-      if (!credentialsPath || !tokenPath) {
-        log.error('text extraction OCR activation launch runtime paths unavailable:', {
-          stage: 'resolve_paths',
-          credentialsPathPresent: !!credentialsPath,
-          tokenPathPresent: !!tokenPath,
-        });
-        return buildFailure({
-          state: 'failure',
-          code: 'platform_runtime_failed',
-          detailsSafeForLogs: {
-            stage: 'resolve_paths',
-            reason: 'missing_runtime_paths',
-          },
-        });
-      }
-
-      const credentialsValidation = validateStoredCredentialsFile({
-        credentialsPath,
-        bundledCredentialsFailureCode,
-        bundledCredentialsFailureReason,
-        bundledCredentialsFailureDetailsSafeForLogs,
-        stage: 'credentials_launch_validate',
-      });
+      const credentialsValidation = validateBundledCredentials(credentialsPath, 'credentials_launch_validate');
       if (!credentialsValidation.ok) {
         log.warn('text extraction OCR activation launch blocked because credentials are not ready:', {
           state: credentialsValidation.state,

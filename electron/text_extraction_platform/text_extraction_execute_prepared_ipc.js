@@ -112,7 +112,7 @@ function warnInvalidPreparedIdAndBuildResponse(prepareId, reason, extraFields = 
 
 async function handleExecutePrepared(event, payload = {}, {
   selection,
-  resolvePaths,
+  paths,
   controller,
   isTerminationAdmitted = () => false,
 } = {}) {
@@ -214,7 +214,7 @@ async function handleExecutePrepared(event, payload = {}, {
       processingContext: request.processingContext,
       reuseActiveProcessingLock: request.reuseActiveProcessingLock,
       heavySplitFailurePolicy: request.heavySplitFailurePolicy,
-      resolvePaths,
+      paths,
       controller,
     });
 
@@ -259,7 +259,7 @@ async function handleExecutePrepared(event, payload = {}, {
 // IPC registration
 // =============================================================================
 
-function registerIpc(ipcMain, { selection, resolvePaths, controller, isTerminationAdmitted = () => false } = {}) {
+function registerIpc(ipcMain, { selection, paths, controller, isTerminationAdmitted = () => false } = {}) {
   if (!ipcMain || typeof ipcMain.handle !== 'function') {
     log.error('[text_extraction_execute_prepared_ipc] registerIpc requires ipcMain');
     throw new Error('[text_extraction_execute_prepared_ipc] registerIpc requires ipcMain');
@@ -267,9 +267,9 @@ function registerIpc(ipcMain, { selection, resolvePaths, controller, isTerminati
   if (!selection) {
     throw new Error('[text_extraction_execute_prepared_ipc] registerIpc requires selection');
   }
-  if (typeof resolvePaths !== 'function') {
-    log.error('[text_extraction_execute_prepared_ipc] registerIpc requires resolvePaths()');
-    throw new Error('[text_extraction_execute_prepared_ipc] registerIpc requires resolvePaths()');
+  if (!paths || typeof paths !== 'object') {
+    log.error('[text_extraction_execute_prepared_ipc] registerIpc requires paths');
+    throw new Error('[text_extraction_execute_prepared_ipc] registerIpc requires paths');
   }
   if (!controller
     || typeof controller.enter !== 'function'
@@ -287,7 +287,7 @@ function registerIpc(ipcMain, { selection, resolvePaths, controller, isTerminati
       payload,
       {
         selection,
-        resolvePaths,
+        paths,
         controller,
         isTerminationAdmitted,
       }

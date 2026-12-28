@@ -164,10 +164,6 @@ function getOcrGoogleDriveDir() {
   return path.join(getConfigDir(), 'ocr_google_drive');
 }
 
-function getOcrGoogleDriveCredentialsFile() {
-  return path.join(getOcrGoogleDriveDir(), 'credentials.json');
-}
-
 function getOcrGoogleDriveTokenFile() {
   return path.join(getOcrGoogleDriveDir(), 'token.json');
 }
@@ -599,7 +595,6 @@ module.exports = {
   getReadingTestPoolImportStateFile,
   getReadingTestPoolStateFile,
   getOcrGoogleDriveDir,
-  getOcrGoogleDriveCredentialsFile,
   getOcrGoogleDriveTokenFile,
   getBundledOcrGoogleDriveCredentialsFile,
 

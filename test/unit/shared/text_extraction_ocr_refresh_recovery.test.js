@@ -27,7 +27,9 @@ function loadMain(name, overrides) {
 function createFixture(t, oauthResponse) {
   const dir = createTestTempDir('ocr-refresh-recovery');
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  const paths = { tokenPath: path.join(dir, 'token.json'), credentialsPath: path.join(dir, 'credentials.json') };
+  const appAssets = path.join(dir, 'app-assets');
+  fs.mkdirSync(appAssets);
+  const paths = { tokenPath: path.join(dir, 'token.json'), credentialsPath: path.join(appAssets, 'credentials.json') };
   const envelope = JSON.stringify({ enc: Buffer.from('v11synthetic').toString('base64') });
   fs.writeFileSync(paths.tokenPath, envelope);
   fs.writeFileSync(paths.credentialsPath, JSON.stringify({
@@ -39,7 +41,15 @@ function createFixture(t, oauthResponse) {
   fs.writeFileSync(native, 'synthetic selectable text');
 
   const browser = { BrowserWindow: { fromWebContents: (sender) => sender.window } };
-  const quietLog = { '../log': { get: () => log } };
+  const diagnostics = [];
+  const quietLog = {
+    '../log': { get: () => ({
+      ...log,
+      warn: (...args) => diagnostics.push(args),
+      warnOnce: (...args) => diagnostics.push(args),
+      error: (...args) => diagnostics.push(args),
+    }) },
+  };
   const offline = { ...quietLog, electron: browser };
   const oauthOwner = require(path.join(mainDirectory, 'ocr_google_drive_oauth_client.js'));
   const requests = [];
@@ -67,6 +77,7 @@ function createFixture(t, oauthResponse) {
   });
   const googleDependencies = {
     ...offline,
+    './ocr_google_drive_credentials_file': loadMain('ocr_google_drive_credentials_file', quietLog),
     './ocr_google_drive_token_storage': tokenStorage,
     './ocr_google_drive_oauth_client': oauthClient,
   };
@@ -82,18 +93,19 @@ function createFixture(t, oauthResponse) {
   const selection = require(path.join(mainDirectory, 'text_extraction_file_selection.js'))
     .createController({ getMainWindow: () => mainWin });
   selection.registerIpc(ipcMain);
-  const ipcOptions = { getWindows: () => ({ mainWin }), resolvePaths: () => paths, selection };
+
   loadMain('text_extraction_prepare_ipc', {
     ...offline, './text_extraction_prepare_execute_core': core,
-  }).registerIpc(ipcMain, ipcOptions);
+  }).registerIpc(ipcMain, { selection, paths });
   loadMain('text_extraction_pdf_inspect_ipc', {
     ...offline, './text_extraction_prepare_execute_core': core,
-  }).registerIpc(ipcMain, ipcOptions);
+  }).registerIpc(ipcMain, { selection });
   let launches = 0;
   loadMain('text_extraction_ocr_activation_ipc', {
     ...googleDependencies, './ocr_google_drive_setup_validation': setup,
   }).registerIpc(ipcMain, {
-    ...ipcOptions,
+    getWindows: () => ({ mainWin }),
+    ...paths,
     async launchSecureGoogleOAuth() { launches += 1; throw new Error('Unexpected browser launch'); },
   });
   const event = { sender: mainWin.webContents, senderFrame: mainWin.webContents.mainFrame };
@@ -174,7 +186,7 @@ function createFixture(t, oauthResponse) {
     }),
   });
   return {
-    window, methods, image, native, route, paths, requests, errors, alerts, toasts,
+    window, methods, image, native, route, paths, requests, errors, alerts, toasts, diagnostics,
     dropFiles(filePaths) {
       pendingDrop = filePaths;
       return entry.startFromDrop();
@@ -236,6 +248,34 @@ test('a rejected Google refresh offers single-file and batch recovery with the s
   assert.deepEqual(h.errors, []);
   assert.ok(h.requests.length > 0);
   assert.ok(h.requests.every(({ method, endpoint }) => method === 'POST' && endpoint === 'https://oauth2.googleapis.com/token'));
+  h.assertSavedTokenUnchanged();
+});
+
+test('malformed bundled client configuration reports only fixed codes and leaves native extraction available', async (t) => {
+  const h = createFixture(t);
+  const marker = 'FIXTURE';
+  fs.writeFileSync(h.paths.credentialsPath, `{"fixture":${marker}}`);
+
+  const readiness = await h.methods.prepareTextExtractionOcrActivation();
+  const launch = await h.methods.launchTextExtractionOcrActivation({});
+  const availability = await h.methods.checkTextExtractionOcrAvailability();
+  const preparation = await h.prepareFile(h.image);
+  const execution = await h.route.runGoogleDriveOcrRoute({ ...h.paths, filePath: h.image });
+
+  assert.equal(readiness.code, 'credentials_invalid');
+  assert.equal(readiness.alertKey, 'renderer.text_extraction.alerts.ocr.setup_invalid_credentials');
+  assert.equal(readiness.detailsSafeForLogs.credentialsReadCode, 'invalid_json');
+  assert.equal(launch.code, 'credentials_invalid');
+  assert.equal(availability.code, 'credentials_invalid');
+  assert.equal(preparation.error.code, 'credentials_invalid');
+  assert.equal(execution.error.code, 'credentials_invalid');
+  assert.ok(h.diagnostics.some(([key, , details]) =>
+    key === 'ocrGoogleDriveCredentials.invalid_json' && details.code === 'invalid_json'));
+  assert.equal(JSON.stringify({ readiness, launch, availability, preparation, execution, diagnostics: h.diagnostics })
+    .includes(marker), false);
+  assert.equal((await h.prepareFile(h.native)).prepareReady, true);
+  assert.equal(h.counts().launches, 0);
+  assert.deepEqual(h.requests, []);
   h.assertSavedTokenUnchanged();
 });
 

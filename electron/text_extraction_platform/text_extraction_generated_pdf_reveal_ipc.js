@@ -56,15 +56,15 @@ function resolveRealPathOrFallback(candidatePath) {
 // IPC registration / handler
 // =============================================================================
 
-function registerIpc(ipcMain, { getWindows, resolvePaths, shellApi } = {}) {
+function registerIpc(ipcMain, { getWindows, retainedGeneratedPdfArtifactsDir, shellApi } = {}) {
   if (!ipcMain || typeof ipcMain.handle !== 'function') {
     throw new Error('[text_extraction_generated_pdf_reveal_ipc] registerIpc requires ipcMain');
   }
   if (typeof getWindows !== 'function') {
     throw new Error('[text_extraction_generated_pdf_reveal_ipc] registerIpc requires getWindows()');
   }
-  if (typeof resolvePaths !== 'function') {
-    throw new Error('[text_extraction_generated_pdf_reveal_ipc] registerIpc requires resolvePaths()');
+  if (typeof retainedGeneratedPdfArtifactsDir !== 'string' || !retainedGeneratedPdfArtifactsDir.trim()) {
+    throw new Error('[text_extraction_generated_pdf_reveal_ipc] registerIpc requires retainedGeneratedPdfArtifactsDir');
   }
   if (!shellApi || typeof shellApi.showItemInFolder !== 'function') {
     throw new Error('[text_extraction_generated_pdf_reveal_ipc] registerIpc requires shellApi.showItemInFolder()');
@@ -86,15 +86,6 @@ function registerIpc(ipcMain, { getWindows, resolvePaths, shellApi } = {}) {
 
       if (!payload.artifactPath) {
         return { ok: false, code: 'INVALID_ARTIFACT_PATH' };
-      }
-
-      const paths = resolvePaths() || {};
-      const retainedGeneratedPdfArtifactsDir = typeof paths.retainedGeneratedPdfArtifactsDir === 'string'
-        ? paths.retainedGeneratedPdfArtifactsDir.trim()
-        : '';
-      if (!retainedGeneratedPdfArtifactsDir) {
-        log.error('Generated PDF artifacts root unavailable; reveal request rejected.');
-        return { ok: false, code: 'REVEAL_GENERATED_PDF_FAILED' };
       }
 
       const resolvedAllowedRoot = resolveRealPathOrFallback(retainedGeneratedPdfArtifactsDir);

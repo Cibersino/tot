@@ -101,15 +101,15 @@ function buildPrepareFingerprintFailure(routeMetadata, error) {
 // IPC registration / handler
 // =============================================================================
 
-function registerIpc(ipcMain, { selection, resolvePaths } = {}) {
+function registerIpc(ipcMain, { selection, paths } = {}) {
   if (!ipcMain || typeof ipcMain.handle !== 'function') {
     throw new Error('[text_extraction_prepare_ipc] registerIpc requires ipcMain');
   }
   if (!selection) {
     throw new Error('[text_extraction_prepare_ipc] registerIpc requires selection');
   }
-  if (typeof resolvePaths !== 'function') {
-    throw new Error('[text_extraction_prepare_ipc] registerIpc requires resolvePaths()');
+  if (!paths || typeof paths !== 'object') {
+    throw new Error('[text_extraction_prepare_ipc] registerIpc requires paths');
   }
 
   ipcMain.handle('text-extraction-prepare-selected-file', async (event, payload = {}) => {
@@ -126,7 +126,7 @@ function registerIpc(ipcMain, { selection, resolvePaths } = {}) {
         forceHeavySplitFullSource: request.forceHeavySplitFullSource,
         pdfPageSelection: request.pdfPageSelection,
         generatedPdfArtifactPolicy: request.generatedPdfArtifactPolicy,
-        resolvePaths,
+        paths,
       });
       const liveSelection = selection.resolveFile(event, selected);
       if (!liveSelection.ok) return liveSelection;

@@ -38,7 +38,6 @@ const {
   getSnapshotTagsFile,
   getCurrentTextFile,
   getBundledOcrGoogleDriveCredentialsFile,
-  getOcrGoogleDriveCredentialsFile,
   getOcrGoogleDriveTokenFile,
   loadJson,
   loadJsonWithStatus,
@@ -98,11 +97,6 @@ const textExtractionSelection = textExtractionFileSelection.createController({
 
 // Shared utilities
 const stopwatchTimeCore = require('../public/js/lib/stopwatch_time_core');
-
-// OCR Google Drive bundled credentials
-const {
-  materializeBundledCredentials,
-} = require('./text_extraction_platform/ocr_google_drive_bundled_credentials');
 
 // =============================================================================
 // Logger and early dependency wiring
@@ -359,36 +353,6 @@ function showFlotanteInitialDocumentFailureDisclosure(window) {
     sourceWindow: window,
     logContext: 'Floating Stopwatch initial document load',
   });
-}
-
-function resolveTextExtractionRuntimePaths() {
-  const credentialsPath = getOcrGoogleDriveCredentialsFile();
-  const tokenPath = getOcrGoogleDriveTokenFile();
-  const bundledCredentialsPath = getBundledOcrGoogleDriveCredentialsFile();
-
-  const bundledCredentialsBootstrap = materializeBundledCredentials({
-    runtimeCredentialsPath: credentialsPath,
-    bundledCredentialsPath,
-  });
-
-  return {
-    credentialsPath,
-    tokenPath,
-    bundledCredentialsFailureCode: bundledCredentialsBootstrap && bundledCredentialsBootstrap.ok !== true
-      ? String(bundledCredentialsBootstrap.errorCode || '')
-      : '',
-    bundledCredentialsFailureReason: bundledCredentialsBootstrap && bundledCredentialsBootstrap.ok !== true
-      ? String(bundledCredentialsBootstrap.reason || '')
-      : '',
-    bundledCredentialsFailureDetailsSafeForLogs:
-      bundledCredentialsBootstrap
-      && bundledCredentialsBootstrap.ok !== true
-      && bundledCredentialsBootstrap.detailsSafeForLogs
-      && typeof bundledCredentialsBootstrap.detailsSafeForLogs === 'object'
-        ? bundledCredentialsBootstrap.detailsSafeForLogs
-        : {},
-    retainedGeneratedPdfArtifactsDir: path.join(app.getPath('userData'), 'tot-generated-pdfs'),
-  };
 }
 
 // =============================================================================
@@ -2552,11 +2516,15 @@ app.whenReady().then(() => {
     });
 
     startupRegistrationOperation = 'text-extraction OCR activation IPC registration';
+    const ocrPaths = {
+      credentialsPath: getBundledOcrGoogleDriveCredentialsFile(),
+      tokenPath: getOcrGoogleDriveTokenFile(),
+    };
     ocrActivationLifecycle = textExtractionOcrActivationIpc.registerIpc(ipcMain, {
       getWindows: () => ({
         mainWin,
       }),
-      resolvePaths: () => resolveTextExtractionRuntimePaths(),
+      ...ocrPaths,
     });
 
     startupRegistrationOperation = 'text-extraction OCR disconnect IPC registration';
@@ -2564,7 +2532,7 @@ app.whenReady().then(() => {
       getWindows: () => ({
         mainWin,
       }),
-      resolvePaths: () => resolveTextExtractionRuntimePaths(),
+      tokenPath: ocrPaths.tokenPath,
     });
 
     startupRegistrationOperation = 'text-extraction PDF inspection IPC registration';
@@ -2575,13 +2543,14 @@ app.whenReady().then(() => {
     startupRegistrationOperation = 'text-extraction preparation IPC registration';
     textExtractionPrepareIpc.registerIpc(ipcMain, {
       selection: textExtractionSelection,
-      resolvePaths: () => resolveTextExtractionRuntimePaths(),
+      paths: ocrPaths,
     });
 
     startupRegistrationOperation = 'text-extraction execution IPC registration';
+    const retainedGeneratedPdfArtifactsDir = path.join(app.getPath('userData'), 'tot-generated-pdfs');
     textExtractionExecutePreparedIpc.registerIpc(ipcMain, {
       selection: textExtractionSelection,
-      resolvePaths: () => resolveTextExtractionRuntimePaths(),
+      paths: { ...ocrPaths, retainedGeneratedPdfArtifactsDir },
       controller: textExtractionProcessingModeController,
       isTerminationAdmitted: () => terminationInteractionHeld,
     });
@@ -2591,7 +2560,7 @@ app.whenReady().then(() => {
       getWindows: () => ({
         mainWin,
       }),
-      resolvePaths: () => resolveTextExtractionRuntimePaths(),
+      retainedGeneratedPdfArtifactsDir,
       shellApi: shell,
     });
 

@@ -97,11 +97,11 @@ Google OCR es una función opcional de reconocimiento óptico de caracteres que 
 
 - Al finalizar el procesamiento, la app intenta eliminar de inmediato el documento temporal creado en Google y muestra una advertencia si detecta que no pudo eliminarlo. Las interrupciones o los fallos de comunicación pueden dejar documentos temporales en Google Drive sin que la app pueda detectarlo.
 
-- Las **credenciales OAuth** gestionadas por la app para OCR y los **tokens locales** de esa integración se almacenan localmente en la instancia de la app.
+- La app lee la configuración del cliente OAuth directamente de sus recursos. El token de Google OCR se guarda por separado en el perfil local de la app.
 
 - El token OCR se cifra mediante **Electron safeStorage** y los mecanismos de protección del sistema operativo. Si no está disponible un mecanismo de protección compatible, Google OCR no puede utilizarse y la app conserva el token local existente, si lo hubiera.
 
-- Si el usuario elige `Menú > Preferencias > Desconectar Google OCR`, la app intenta revocar el token guardado de Google y, si eso tiene éxito, elimina el archivo de token local de OCR. Las credenciales OAuth locales gestionadas por la app pueden mantenerse para permitir una reconexión posterior.
+- Si el usuario elige `Menú > Preferencias > Desconectar Google OCR`, la app intenta revocar el token guardado de Google y, si eso tiene éxito, elimina el archivo de token local de OCR.
 
 - Como control externo adicional, el usuario también puede revocar el acceso de la app desde los controles de permisos o seguridad de su Cuenta de Google.
 

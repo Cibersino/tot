@@ -364,9 +364,7 @@ Config is stored under Electron `app.getPath('userData')/config` and includes:
   - `saved_current_texts/reading_speed_test_pool/*.json` (runtime reading-test pool content files; optional `readingTest`, no inline usage state)
 - `reading_test_pool_state.json` (external reading-test pool state: `showBundledEntries`, `used` rows, and managed bundled starter hashes)
 - `reading_test_pool_import_state.json` (last picker directory for reading-test pool import)
-- `ocr_google_drive/`
-  - `ocr_google_drive/credentials.json` (runtime mirrored OAuth client; app-managed)
-  - `ocr_google_drive/token.json` (local OCR sign-in state; present only after activation)
+- `ocr_google_drive/token.json` (encrypted local OCR sign-in state after activation). The client configuration is read directly from `electron/assets/ocr_google_drive/credentials.json` in the app resources.
 - `tasks/` (created on first use of the task editor)
   - `tasks/lists/*.json` (saved task lists)
   - `tasks/library.json` (task row library)
@@ -2173,7 +2171,6 @@ nonconforming persisted data without migration or repair.
 4. Close the app.
 5. Inspect config:
    - `text_extraction_state.json` exists and records the last used directory
-   - `ocr_google_drive/credentials.json` exists in OCR-enabled builds
    - `ocr_google_drive/token.json` exists after successful OCR activation
    - if keep-mode PDF retention was used, the generated subset PDF exists under the app-owned generated-PDF folder rooted at `app.getPath('userData')/tot-generated-pdfs/`
 6. Relaunch the app and open **Text extraction** (`text-extraction-wide` SVG icon) again.
@@ -2181,7 +2178,7 @@ nonconforming persisted data without migration or repair.
 
 **Expected:**
 - Picker state persists and reopens in the last-used directory when that directory still exists.
-- OCR runtime files exist only when the relevant state has actually been created.
+- Successful OCR activation persists the encrypted token in the profile. The client configuration is read from the app resources.
 - Keep-mode retained subset PDFs are stored under the app-owned generated-PDF root, not beside the original source PDF.
 - The retained PDF artifact can persist on disk after the run, but the keep-generated-PDF choice itself is not persisted in config and should reopen at the default unchecked/delete state after restart.
 - Relaunch preserves OCR-connected state until disconnect is requested.

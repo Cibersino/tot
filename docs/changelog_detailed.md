@@ -433,6 +433,7 @@ Reglas:
 
 ### Arreglado
 
+- Google OCR. Main lee el cliente OAuth directamente de los recursos de la app y deja de crear una copia en el perfil. Los diagnósticos del lector se limitan a la categoría del fallo para proteger el contenido del archivo.
 - Extracción de texto. Main autoriza el acceso solo a archivos elegidos en el selector nativo o capturados por el preload aislado en un evento de drop confiable. La preparación rechaza formatos y rangos de PDF inválidos que pueden detectarse sin acceder al archivo.
 - Seguridad de build: se resuelven los hallazgos críticos de `cross-spawn` y `tar`. El audit completo registra 11 hallazgos de desarrollo, cinco altos y seis moderados. `npm audit --omit=dev` registra cero hallazgos en Windows y WSL.
 - AppImage: el launcher actualizado evita componentes vacíos en la ruta de búsqueda de bibliotecas al arrancar sin `LD_LIBRARY_PATH` o al heredar un directorio absoluto.

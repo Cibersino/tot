@@ -4,7 +4,7 @@
 // =============================================================================
 // Overview
 // =============================================================================
-// Shared Google OAuth credentials-file reader/validator.
+// Reads the app's bundled Google OAuth client configuration.
 // Responsibilities:
 // - Read credentials.json with BOM-safe UTF-8 parsing.
 // - Validate the supported Google desktop/web OAuth credentials shape.
@@ -15,6 +15,9 @@
 // =============================================================================
 
 const fs = require('fs');
+const Log = require('../log');
+
+const log = Log.get('ocr-google-drive-credentials');
 
 // =============================================================================
 // Helpers
@@ -24,16 +27,10 @@ function hasNonEmptyString(value) {
   return typeof value === 'string' && value.trim() !== '';
 }
 
-function safeErrorName(error) {
-  if (!error || typeof error !== 'object') return 'Error';
-  const candidate = String(error.name || '').trim();
-  return candidate || 'Error';
-}
-
-function safeErrorMessage(error) {
-  if (!error || typeof error !== 'object') return String(error || '');
-  const candidate = String(error.message || '').trim();
-  return candidate || '';
+function credentialReadFailure(code) {
+  // A batch can recheck the same bundled file for each input.
+  log.warnOnce(`ocrGoogleDriveCredentials.${code}`, 'Bundled Google OCR credentials are unavailable:', { code });
+  return { ok: false, code };
 }
 
 function hasValidCredentialsShape(parsedCredentials) {
@@ -49,82 +46,32 @@ function hasValidCredentialsShape(parsedCredentials) {
 
 function readGoogleOAuthCredentialsFile(filePath) {
   if (!hasNonEmptyString(filePath)) {
-    return {
-      ok: false,
-      code: 'missing_file',
-      parsed: null,
-      errorName: '',
-      errorMessage: '',
-    };
+    return credentialReadFailure('missing_file');
   }
 
   let raw = '';
   try {
     raw = fs.readFileSync(filePath, 'utf8').replace(/^\uFEFF/, '');
   } catch (error) {
-    if (error && error.code === 'ENOENT') {
-      return {
-        ok: false,
-        code: 'missing_file',
-        parsed: null,
-        errorName: '',
-        errorMessage: '',
-      };
-    }
-
-    return {
-      ok: false,
-      code: 'read_failed',
-      parsed: null,
-      errorName: safeErrorName(error),
-      errorMessage: safeErrorMessage(error),
-    };
+    return credentialReadFailure(error?.code === 'ENOENT' ? 'missing_file' : 'read_failed');
   }
 
   if (!raw.trim()) {
-    try {
-      JSON.parse(raw);
-    } catch (error) {
-      return {
-        ok: false,
-        code: 'empty_file',
-        parsed: null,
-        errorName: safeErrorName(error),
-        errorMessage: safeErrorMessage(error),
-      };
-    }
+    return credentialReadFailure('empty_file');
   }
 
   let parsed = null;
   try {
     parsed = JSON.parse(raw);
-  } catch (error) {
-    return {
-      ok: false,
-      code: 'invalid_json',
-      parsed: null,
-      errorName: safeErrorName(error),
-      errorMessage: safeErrorMessage(error),
-    };
+  } catch {
+    return credentialReadFailure('invalid_json');
   }
 
   if (!hasValidCredentialsShape(parsed)) {
-    return {
-      ok: false,
-      code: 'invalid_shape',
-      parsed: null,
-      errorName: '',
-      errorMessage: '',
-    };
+    return credentialReadFailure('invalid_shape');
   }
 
-  return {
-    ok: true,
-    code: '',
-    parsed,
-    errorName: '',
-    errorMessage: '',
-  };
+  return { ok: true, parsed };
 }
 
 // =============================================================================

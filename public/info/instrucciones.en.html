@@ -688,7 +688,7 @@ Emojis: 👨‍👩‍👧‍👦 + 📚 + 👍🏽</code></pre>
           <li><strong>Current text</strong> (text status).</li>
           <li><strong>Saved text snapshots</strong> (snapshot files under <code>config/saved_current_texts/</code>).</li>
           <li><strong>Configuration</strong> (e.g. language, current WPM, counting mode).</li>
-          <li><strong>Google OCR setup state</strong>: app-managed local Google OAuth credentials and, when OCR is connected, the local Google OCR token state.</li>
+          <li><strong>Google OCR sign-in state</strong>: when OCR is connected, the encrypted Google token is saved locally. The OAuth client configuration is included in the app resources.</li>
           <li><strong>Locally generated PDFs from PDF extraction</strong>: if you extract a PDF page range, or if the app automatically splits a heavy full PDF for OCR, it may create temporary local PDFs in an app-owned temp area. The app attempts best-effort cleanup during processing and at normal shutdown; retained copies are stored in the <code>tot-generated-pdfs</code> folder, alongside <code>config</code>.</li>
           <li><strong>Presets</strong> (custom and default preset status).</li>
           <li><strong>Reading speed test</strong>: local test-text pool and its external local usage state file.</li>
@@ -701,7 +701,7 @@ Emojis: 👨‍👩‍👧‍👦 + 📚 + 👍🏽</code></pre>
           <li>If you work with sensitive text, use <strong>🗑</strong> at the end and consider total cleanup.</li>
         </ul>
 
-        <p>If you only want to disconnect Google OCR without deleting the rest of the app configuration, use <strong>Menu &gt; Preferences &gt; Disconnect Google OCR</strong>. On success, the app revokes the saved Google token and deletes the local OCR token file. App-managed local Google OAuth credentials may remain so OCR can reconnect later. As an external fallback/control, you can also revoke the app's access from your Google Account permissions/security controls.</p>
+        <p>To disconnect Google OCR, use <strong>Menu &gt; Preferences &gt; Disconnect Google OCR</strong>. The app attempts to revoke the saved Google token and deletes the local token file if revocation succeeds. You can also revoke the app's access from your Google Account permissions or security controls.</p>
 
         <h4>9.2 Total cleanup (clean reinstallation) — with paths per system</h4>
 

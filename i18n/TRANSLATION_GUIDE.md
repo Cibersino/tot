@@ -587,12 +587,12 @@ Estados de revisión recomendados:
         // [CONCEPTO_APP] Google OCR
         // [PROTEGIDO] `Google OCR`
       },
-      "disconnect_google_ocr_detail": {
-        "es": "Esto revoca el token guardado de inicio de sesión de Google OCR y elimina el archivo de token local de esta app. Las credenciales OAuth de Google locales gestionadas por la app pueden mantenerse para que OCR pueda reconectarse más adelante.",
-        "en": "This revokes the saved Google OCR sign-in token and deletes the local token file from this app. App-managed local Google OAuth credentials may remain so OCR can reconnect later."
-        // [PROPÓSITO] Explica que la desconexión afecta el token/estado local de inicio de sesión de Google OCR; las credenciales OAuth gestionadas por la app pueden quedar disponibles para reconectar.
-        // [CONCEPTO_APP] Google OCR; token local OCR; credenciales OAuth OCR
-        // [PROTEGIDO] `Google OCR`; `OAuth`; `Google`; `OCR`
+      "disconnect_google_ocr_token_detail": {
+        "es": "La app intentará revocar el token de Google OCR. Si lo logra, eliminará el archivo de token local.",
+        "en": "The app will try to revoke the Google OCR token. If revocation succeeds, it will delete the local token file."
+        // [PROPÓSITO] Explica que el borrado del archivo local depende de la revocación del token.
+        // [CONCEPTO_APP] Google OCR; token local OCR
+        // [PROTEGIDO] `Google OCR`
       },
       "delete_preset_confirm": {
         "es": "¿Eliminar el preset \"{name}\"?",
@@ -1585,9 +1585,10 @@ Estados de revisión recomendados:
           // [CONCEPTO_APP] Google OCR
           // [PROTEGIDO] `Google`; `OCR`
         },
-        "local_storage": {
-          "es": "Esta app guarda las credenciales OAuth de Google para OCR, gestionadas por la app, y el estado local del token de Google en esta instancia.",
-          "en": "This app saves app-managed Google OCR OAuth credentials and the local state of the Google token in this instance."
+        "local_token": {
+          "es": "La app incluye el cliente OAuth de Google OCR. El token de Google se guarda cifrado en tu equipo.",
+          "en": "The app includes the Google OCR OAuth client. The Google token is encrypted and stored on your device."
+          // [PROPÓSITO] Distingue el cliente incluido con la app del token de autorización cifrado que se guarda en el equipo.
           // [CONCEPTO_APP] Google OCR; token local OCR; credenciales OAuth OCR
           // [PROTEGIDO] `OAuth`; `Google`; `OCR`
         },

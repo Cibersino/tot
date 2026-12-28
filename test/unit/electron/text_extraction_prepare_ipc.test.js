@@ -120,14 +120,11 @@ test('prepare IPC forwards PDF selection and generated artifact policy into prep
   const selected = await select(path.resolve(__dirname, '../../fixtures/pdf/selectable_text_fixture_12_pages.pdf'));
   prepareIpc.registerIpc(ipcMain, {
     selection,
-    resolvePaths: () => ({
+    paths: {
       credentialsPath: path.resolve(__dirname, '../../fixtures/missing-ocr-credentials.json'),
       tokenPath: path.resolve(__dirname, '../../fixtures/missing-ocr-token.json'),
-      bundledCredentialsFailureCode: '',
-      bundledCredentialsFailureReason: '',
-      bundledCredentialsFailureDetailsSafeForLogs: {},
       retainedGeneratedPdfArtifactsDir: path.resolve(__dirname, '../../../tmp-generated-pdfs-test'),
-    }),
+    },
   });
 
   const result = await ipcMain.invoke(
@@ -169,7 +166,7 @@ test('prepare IPC forwards PDF selection and generated artifact policy into prep
 
   const executeIpc = require('../../../electron/text_extraction_platform/text_extraction_execute_prepared_ipc');
   const { createController } = require('../../../electron/text_extraction_platform/text_extraction_processing_mode_ipc');
-  executeIpc.registerIpc(ipcMain, { selection, resolvePaths: () => ({}), controller: createController() });
+  executeIpc.registerIpc(ipcMain, { selection, paths: {}, controller: createController() });
   await ipcMain.invoke('text-extraction-release-selection', event, selected.selectionId);
   const execution = await ipcMain.invoke('text-extraction-execute-prepared', event, { prepareId: result.prepareId });
   assert.equal(execution.code, 'PREPARED_ID_INVALID');
@@ -182,7 +179,7 @@ test('prepare IPC reports an unreadable file when fingerprint acquisition fails'
   t.after(restore);
   const ipcMain = createIpcMainDouble();
   const { event, selection, select } = registerSelection(ipcMain, senderWin);
-  prepareIpc.registerIpc(ipcMain, { selection, resolvePaths: () => ({}) });
+  prepareIpc.registerIpc(ipcMain, { selection, paths: {} });
   const selected = await select(path.resolve(__dirname, '../../fixtures/nonexistent-fingerprint-source.txt'));
   const result = await ipcMain.invoke('text-extraction-prepare-selected-file', event, selected);
   assert.equal(result.prepareFailed, true);
@@ -201,7 +198,7 @@ test('prepare performs no source lookup for rejected callers or selections', asy
   t.after(restore);
   const ipcMain = createIpcMainDouble();
   const { event, selection, select } = registerSelection(ipcMain, senderWin);
-  prepareIpc.registerIpc(ipcMain, { selection, resolvePaths: () => ({}) });
+  prepareIpc.registerIpc(ipcMain, { selection, paths: {} });
 
   const selected = await select(filePath);
   const prepare = (caller, request) => ipcMain.invoke('text-extraction-prepare-selected-file', caller, request);
@@ -219,7 +216,7 @@ test('prepare rejects unsupported extensions and invalid PDF page requests witho
   t.after(restore);
   const ipcMain = createIpcMainDouble();
   const { event, selection, select } = registerSelection(ipcMain, senderWin);
-  prepareIpc.registerIpc(ipcMain, { selection, resolvePaths: () => ({}) });
+  prepareIpc.registerIpc(ipcMain, { selection, paths: {} });
 
   const pdf = path.resolve(__dirname, '../../fixtures/pdf/selectable_text_fixture_12_pages.pdf');
   const unsupported = path.resolve('unsupported-fixture.bin');
@@ -415,14 +412,11 @@ test('prepare IPC forwards forceHeavySplitFullSource into prepareSelectedFile an
   const { event, selection, select } = registerSelection(ipcMain, senderWin);
   prepareIpc.registerIpc(ipcMain, {
     selection,
-    resolvePaths: () => ({
+    paths: {
       credentialsPath: path.resolve(__dirname, '../../fixtures/missing-ocr-credentials.json'),
       tokenPath: path.resolve(__dirname, '../../fixtures/missing-ocr-token.json'),
-      bundledCredentialsFailureCode: '',
-      bundledCredentialsFailureReason: '',
-      bundledCredentialsFailureDetailsSafeForLogs: {},
       retainedGeneratedPdfArtifactsDir: path.resolve(__dirname, '../../../tmp-generated-pdfs-test'),
-    }),
+    },
   });
 
   const result = await ipcMain.invoke(
