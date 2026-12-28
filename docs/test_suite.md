@@ -722,7 +722,8 @@ Record each test as Pass/Fail. If Fail, file an issue and reference it in the ru
 - The pool-management row exposes acquisition/import entry points without leaving the modal.
 - The Drive link opens externally using the app's normal allowlisted external-link path.
 - Valid imports update the pool in place without forcing the user to close/reopen the modal.
-- Duplicate handling is explicit and based on destination filename in the runtime pool.
+- Duplicate handling uses the filesystem-resolved destination in the runtime pool. Case variants of the same destination count as one conflict, and the first candidate retains its place in the batch.
+- Replace applies to the destinations counted before confirmation. A conflict that appears later is skipped. Cancel leaves the pool entries untouched.
 
 ### SM-16 Task editor: open + basic save
 **Goal:** save and load tasks.

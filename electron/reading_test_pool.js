@@ -1357,6 +1357,7 @@ module.exports = {
   BUNDLED_POOL_SOURCE_DIR,
   resolvePoolContext,
   resolvePoolDestination,
+  resolvePoolEntryPhysicalIdentity,
   writePoolJsonEntry,
   normalizeSnapshotRelPath,
   buildPoolSnapshotRelPath,
