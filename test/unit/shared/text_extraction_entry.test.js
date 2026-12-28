@@ -1289,9 +1289,10 @@ test('single-file malformed nominal success fails closed instead of opening no-t
   assert.deepEqual(harness.notifications, ['renderer.text_extraction.alerts.ocr.runtime_error']);
 });
 
-test('individual execution distinguishes an active lock, prepared invalidation and generic IPC failure', async () => {
+test('individual execution distinguishes a busy operation, prepared invalidation and generic IPC failure', async () => {
   const cases = [
     [{ ok: false, code: 'ALREADY_ACTIVE', state: { active: true } }, 'operation_in_progress'],
+    [{ ok: false, code: 'ALREADY_ACTIVE', state: { active: false } }, 'operation_in_progress'],
     [{ ok: false, code: 'PREPARED_ID_INVALID', invalidReason: 'fingerprint_mismatch', primaryAlertKey: 'renderer.text_extraction.alerts.prepare_invalid' }, 'prepare_invalid'],
     [{ ok: false, code: 'PREPARED_ID_INVALID', invalidReason: 'prepared_id_invalid', primaryAlertKey: 'renderer.text_extraction.alerts.prepare_invalid' }, 'prepare_invalid'],
     [{ ok: false, code: 'EXECUTE_PREPARED_IPC_FAILED' }, 'execution_error'],
@@ -1306,6 +1307,25 @@ test('individual execution distinguishes an active lock, prepared invalidation a
       toast ? [[key, 'long']] : []);
     assert.equal(harness.getExecutePreparedTextExtractionCallCount(), 1);
   }
+});
+
+test('a busy execution reply applies the inactive lock state and preserves cancellation finalization', async (t) => {
+  const state = { active: false, lockId: 1, reason: 'user_abort_button' };
+  const harness = createHarness({
+    executePreparedTextExtractionResult: { ok: false, code: 'ALREADY_ACTIVE', state },
+  });
+  const applyState = t.mock.method(harness.textExtractionStatusUi, 'applyProcessingModeState');
+  harness.textExtractionStatusUi.beginAbortFinalization();
+
+  await harness.dropFiles(['C:\\docs\\book.pdf']);
+
+  assert.equal(applyState.mock.callCount(), 1);
+  assert.equal(applyState.mock.calls[0].arguments[0], state);
+  assert.equal(harness.getSyncMainInteractionLockUiCallCount(), 1);
+  assert.equal(harness.isAbortFinalizationActive(), true);
+  assert.deepEqual(harness.toasts, ['renderer.text_extraction.alerts.operation_in_progress']);
+  assert.deepEqual(harness.notifications, []);
+  assert.equal(harness.entry.isOperationActive(), false);
 });
 
 test('individual execution reports an invalid heavy-split plan as an execution failure', async () => {

@@ -64,7 +64,9 @@ function loadPrepareIpcWithElectronMock(senderWin, coreOverrides = null) {
     __dirname,
     '../../../electron/text_extraction_platform/text_extraction_prepare_ipc.js'
   );
+  const executeIpcModulePath = require.resolve('../../../electron/text_extraction_platform/text_extraction_execute_prepared_ipc');
   const originalCoreModule = require.cache[coreModulePath];
+  const originalExecuteIpcModule = require.cache[executeIpcModulePath];
   const restoreElectronModule = installElectronModuleMock({
     BrowserWindow: {
       fromWebContents(webContents) {
@@ -88,9 +90,16 @@ function loadPrepareIpcWithElectronMock(senderWin, coreOverrides = null) {
   };
   delete require.cache[prepareIpcModulePath];
   const prepareIpc = require(prepareIpcModulePath);
+  delete require.cache[executeIpcModulePath];
+  const executeIpc = require(executeIpcModulePath);
 
   function restore() {
     delete require.cache[prepareIpcModulePath];
+    if (originalExecuteIpcModule) {
+      require.cache[executeIpcModulePath] = originalExecuteIpcModule;
+    } else {
+      delete require.cache[executeIpcModulePath];
+    }
     if (originalCoreModule) {
       require.cache[coreModulePath] = originalCoreModule;
     } else {
@@ -101,6 +110,7 @@ function loadPrepareIpcWithElectronMock(senderWin, coreOverrides = null) {
 
   return {
     prepareIpc,
+    executeIpc,
     restore,
   };
 }
@@ -112,7 +122,7 @@ test('prepare IPC forwards PDF selection and generated artifact policy into prep
     },
     webContents: {},
   };
-  const { prepareIpc, restore } = loadPrepareIpcWithElectronMock(senderWin);
+  const { prepareIpc, executeIpc, restore } = loadPrepareIpcWithElectronMock(senderWin);
   t.after(restore);
 
   const ipcMain = createIpcMainDouble();
@@ -164,13 +174,100 @@ test('prepare IPC forwards PDF selection and generated artifact policy into prep
   });
   assert.equal(result.processingInputFileName, 'selectable_text_fixture_12_pages_pages_02_03.pdf');
 
-  const executeIpc = require('../../../electron/text_extraction_platform/text_extraction_execute_prepared_ipc');
   const { createController } = require('../../../electron/text_extraction_platform/text_extraction_processing_mode_ipc');
   executeIpc.registerIpc(ipcMain, { selection, paths: {}, controller: createController() });
   await ipcMain.invoke('text-extraction-release-selection', event, selected.selectionId);
   const execution = await ipcMain.invoke('text-extraction-execute-prepared', event, { prepareId: result.prepareId });
   assert.equal(execution.code, 'PREPARED_ID_INVALID');
   assert.equal(execution.invalidReason, 'selection_ended');
+});
+
+test('prepared execution stays exclusive until settlement across processing lock replacement', async (t) => {
+  const senderWin = { isDestroyed: () => false, webContents: {} };
+  const nativeRoute = require('../../../electron/text_extraction_platform/native_extraction_route');
+  const firstRouteStarted = Promise.withResolvers();
+  const finishFirstRoute = Promise.withResolvers();
+  const nativeSuccess = { state: 'success', text: 'Fixture text' };
+  const runNative = t.mock.method(nativeRoute, 'runNativeExtractionRoute', async () => {
+    if (runNative.mock.callCount() === 0) {
+      firstRouteStarted.resolve();
+      return finishFirstRoute.promise;
+    }
+    return nativeSuccess;
+  });
+  const { executeIpc, restore } = loadPrepareIpcWithElectronMock(senderWin);
+  t.after(restore);
+
+  const { createController } = require('../../../electron/text_extraction_platform/text_extraction_processing_mode_ipc');
+  const { createPreparedRecord, readSourceFileFingerprint } = require('../../../electron/text_extraction_platform/text_extraction_prepared_store');
+  const ipcMain = createIpcMainDouble();
+  const { event, selection, select } = registerSelection(ipcMain, senderWin);
+  const selected = await select(path.resolve(__dirname, '../../fixtures/pdf/selectable_text_fixture_12_pages.pdf'));
+  const controller = createController({ onStateChanged() {} });
+  executeIpc.registerIpc(ipcMain, { selection, paths: {}, controller });
+
+  function prepare() {
+    return createPreparedRecord({
+      selectionId: selected.selectionId,
+      fileInfo: {
+        filePath: selected.filePath,
+        fileName: path.basename(selected.filePath),
+        sourceFileExt: 'pdf',
+        sourceFileKind: 'pdf',
+      },
+      routeMetadata: { availableRoutes: ['native'], chosenRoute: 'native' },
+      sourceFileFingerprint: readSourceFileFingerprint(selected.filePath),
+    }).prepareId;
+  }
+
+  const execute = (prepareId, reuseActiveProcessingLock = false) => ipcMain.invoke(
+    'text-extraction-execute-prepared', event, { prepareId, reuseActiveProcessingLock }
+  );
+  const firstExecution = execute(prepare());
+  t.after(async () => {
+    finishFirstRoute.resolve(nativeSuccess);
+    await firstExecution;
+  });
+  await Promise.race([
+    firstRouteStarted.promise,
+    firstExecution.then(() => assert.fail('Execution returned before the native route started')),
+  ]);
+  const retryId = prepare();
+  const originalLock = controller.getState().lockId;
+  const busy = await execute(retryId, true);
+  assert.equal(busy.code, 'ALREADY_ACTIVE');
+  assert.equal(busy.state.active, true);
+  assert.equal(busy.state.lockId, originalLock);
+
+  assert.equal(controller.requestAbort().ok, true);
+  const busyDuringAbort = await execute(retryId);
+  assert.equal(busyDuringAbort.code, 'ALREADY_ACTIVE');
+  assert.equal(busyDuringAbort.state.active, false);
+
+  const replacement = controller.enter();
+  assert.equal(replacement.changed, true);
+  const busyWithReplacement = await execute(retryId, true);
+  assert.equal(busyWithReplacement.code, 'ALREADY_ACTIVE');
+  assert.equal(busyWithReplacement.state.lockId, replacement.state.lockId);
+  assert.equal(runNative.mock.callCount(), 1);
+
+  finishFirstRoute.resolve(nativeSuccess);
+  const cancelled = await firstExecution;
+  assert.equal(cancelled.result.state, 'cancelled');
+  assert.equal((await execute(retryId, true)).result.state, 'success');
+
+  runNative.mock.mockImplementationOnce(async () => {
+    throw new Error('Fixture native route failure');
+  });
+  assert.equal((await execute(prepare(), true)).result.state, 'failure');
+  assert.equal((await execute(prepare(), true)).result.state, 'success');
+  assert.equal(controller.getState().lockId, replacement.state.lockId);
+  assert.equal(controller.isActive(), true);
+
+  controller.exit();
+  assert.equal((await execute(prepare(), true)).code, 'ACTIVE_SESSION_REQUIRED');
+  assert.equal((await execute(prepare())).result.state, 'success');
+  assert.equal(controller.isActive(), false);
 });
 
 test('prepare IPC reports an unreadable file when fingerprint acquisition fails', async (t) => {

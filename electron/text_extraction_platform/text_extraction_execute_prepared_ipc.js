@@ -9,6 +9,7 @@
 // - Validate registration dependencies for the execute IPC path.
 // - Authorize the sender against the main window before execution starts.
 // - Re-check prepared-record freshness before consuming the prepared ID.
+// - Admit one prepared execution at a time through settlement and cleanup.
 // - Log execute start/completion with route and probe metadata for diagnosis.
 // - Delegate the actual route execution to text_extraction_prepare_execute_core.
 
@@ -110,6 +111,9 @@ function warnInvalidPreparedIdAndBuildResponse(prepareId, reason, extraFields = 
 // IPC handler
 // =============================================================================
 
+// Abort or exit can clear the processing lock while execution is still settling.
+let executionInFlight = false;
+
 async function handleExecutePrepared(event, payload = {}, {
   selection,
   paths,
@@ -117,6 +121,7 @@ async function handleExecutePrepared(event, payload = {}, {
   isTerminationAdmitted = () => false,
 } = {}) {
   const request = resolveExecutePayload(payload);
+  let ownsExecutionSlot = false;
 
   try {
     if (!selection.isAuthorized(event)) {
@@ -179,7 +184,7 @@ async function handleExecutePrepared(event, payload = {}, {
       return warnInvalidPreparedIdAndBuildResponse(request.prepareId, 'fingerprint_mismatch');
     }
 
-    if (controller.isActive() && request.reuseActiveProcessingLock !== true) {
+    if (executionInFlight || (controller.isActive() && request.reuseActiveProcessingLock !== true)) {
       return {
         ok: false,
         code: 'ALREADY_ACTIVE',
@@ -187,6 +192,8 @@ async function handleExecutePrepared(event, payload = {}, {
       };
     }
 
+    executionInFlight = true;
+    ownsExecutionSlot = true;
     const consumeResult = consumePreparedRecord(request.prepareId);
     if (!consumeResult.ok || !consumeResult.record) {
       const invalidReason = consumeResult.reason || 'invalid_or_expired';
@@ -252,6 +259,8 @@ async function handleExecutePrepared(event, payload = {}, {
       code: 'EXECUTE_PREPARED_IPC_FAILED',
       error: String(error),
     };
+  } finally {
+    if (ownsExecutionSlot) executionInFlight = false;
   }
 }
 

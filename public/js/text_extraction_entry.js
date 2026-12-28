@@ -769,17 +769,25 @@
         return;
       }
       if (!execution || execution.ok !== true || !execution.result) {
+        if (execution?.code === 'ALREADY_ACTIVE') {
+          // A rejected request can observe another execution still settling after abort.
+          textExtractionStatusUi.clearPendingExecutionContext();
+          if (execution.state) {
+            textExtractionStatusUi.applyProcessingModeState(execution.state, { source: 'execute_already_active' });
+            syncMainInteractionLockUi();
+          }
+          log.info('text extraction execution rejected because another operation is active.');
+          if (!terminationAttempt) {
+            window.Notify.toast('renderer.text_extraction.alerts.operation_in_progress', { duration: 'long' });
+          }
+          return;
+        }
         completeAbortFinalization({ textExtractionStatusUi });
         textExtractionStatusUi.clearPendingExecutionContext();
-        if (execution && execution.code === 'ALREADY_ACTIVE' && execution.state) {
-          textExtractionStatusUi.applyProcessingModeState(execution.state, { source: 'execute_already_active' });
-        }
         log.error('text extraction execution IPC failed:', execution);
         if (!terminationAttempt) {
           const key = resolvePrimaryAlertKey(execution, 'renderer.text_extraction.alerts.execution_error');
-          if (execution?.code === 'ALREADY_ACTIVE') {
-            window.Notify.toast('renderer.text_extraction.alerts.operation_in_progress', { duration: 'long' });
-          } else if (execution?.code === 'PREPARED_ID_INVALID') {
+          if (execution?.code === 'PREPARED_ID_INVALID') {
             window.Notify.toast('renderer.text_extraction.alerts.prepare_invalid', { duration: 'long' });
           } else {
             window.Notify.alert(key);
