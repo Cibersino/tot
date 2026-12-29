@@ -1,129 +1,185 @@
+# Baseline operativo legal de release — requisitos y plantilla
+
+## Parte A. Requisitos legales (no reproducir en el documento versionado)
+
+### Objeto y modelo de redistribución
+
+Este baseline establece los requisitos especializados para determinar si los artefactos del release de toT son legalmente redistribuibles. `docs/releases/release_checklist.md` rige la cumplimentación, la separación de las investigaciones, la reutilización de evaluaciones, las condiciones de avance, la revalidación y el significado de los veredictos. El veredicto legal se refiere a los artefactos finales y a las obligaciones documentales correspondientes, no solo al código fuente, y no constituye una autorización de publicación.
+
+- toT se distribuye como aplicación de escritorio empaquetada, que puede incorporar runtime, dependencias de producción, recursos visuales, documentación in-app y otros materiales entregados al usuario.
+
+- Las superficies legales, informativas y de privacidad comprenden el artefacto distribuido, la documentación del repositorio, la información in-app y el sitio web público.
+
+- Los servicios externos y los flujos de datos a terceros deben tener una cobertura legal y documental coherente con su funcionamiento real.
+
+### Inventarios especializados
+
+El baseline legal es responsable de la clasificación y evaluación legal de los elementos pertinentes y de sus obligaciones y cobertura documental. La titularidad de los hechos técnicos sobre composición del runtime, conectividad, flujos de datos, material sensible o controlado e insumos no versionados relevantes del build corresponde a seguridad. Utilizar la información y evidencia técnica disponible durante la revisión legal, sin esperar a que se incorporen al baseline de seguridad. Incorporar los resultados legales una vez resueltos todos los hallazgos de su propia revisión, identificando inequívocamente los elementos evaluados y sin duplicar los inventarios técnicos. Antes del cierre definitivo de los gates, comprobar la correspondencia de los hechos y acreditaciones compartidos en ambos documentos conforme al checklist rector. Integrar la clasificación, tratamiento legal y obligaciones pertinentes de los insumos no versionados en el inventario que corresponda a su naturaleza.
+
+- **Componentes redistribuidos de terceros:** clasificar todos los componentes previstos para redistribución y reconciliar esa clasificación con los efectivamente redistribuidos, incluidas las dependencias transitivas distribuidas y los módulos nativos. Vincular cada clasificación con el nombre y versión exacta o identificador inequívoco del componente, registrar origen, licencia o términos aplicables, decisión justificada de redistribución, obligaciones de notice, atribución, copia de licencia u otros textos y demás condiciones pertinentes, y el archivo o superficie que cubre cada obligación. Agrupar elementos solo si se conserva la correspondencia inequívoca entre cada componente, sus condiciones y su cobertura.
+
+- **Assets, fonts y marcas de terceros:** identificar todas las fuentes, imágenes, íconos, logos y demás assets no propios previstos para distribución con la app o inclusión en el sitio público pertinente, así como los efectivamente distribuidos o incluidos. Registrar su procedencia, permiso de uso y, cuando corresponda, de redistribución, obligaciones documentales y ubicaciones en el repositorio y previstas en el artefacto o sitio público, según corresponda. Acreditar las ubicaciones efectivas en el artefacto tras su inspección y distinguir las ubicaciones previstas de las publicadas en el sitio, sin duplicar las coincidentes. Referenciar los datos o las condiciones ya registrados para componentes que los incorporen cuando esa clasificación y cobertura sean suficientes para los assets específicos.
+
+- **Servicios externos, privacidad y disclosures:** identificar los terceros con los que interactúa la app y relacionarlos con los servicios, flujos conectados y aperturas pertinentes del inventario de seguridad. Evaluar los términos y obligaciones aplicables al uso de esos servicios y al tratamiento de los datos. Registrar la evaluación y la cobertura documental del propósito, el dato que sale del dispositivo, su destinatario, la condición que dispara el envío y los requisitos de cuenta, permisos, scopes, consentimiento o autenticación cuando correspondan, por referencia a los hechos técnicos de seguridad, sin volver a inventariarlos.
+
+- **Material controlado por la aplicación:** identificar por referencia a seguridad las credenciales, configuraciones u otros materiales distribuidos intencionalmente por el responsable de la app. Registrar la razón de su inclusión, su admisibilidad legal, las condiciones aplicables a su uso y distribución y su tratamiento separado de los notices de terceros. Acreditar, por referencia al baseline de seguridad, la coherencia de las políticas técnicas de inclusión y exclusión en Git y packaging y de rotación (o la no aplicabilidad acreditada de esta última) con el modelo del producto y las condiciones legales aplicables, sin revelar valores sensibles.
+
+- **Documentos legales e información al usuario:** identificar los documentos, notices, atribuciones y demás textos exigibles para el release, así como las superficies legales o informativas expuestas por la app o el sitio público. Distinguir los documentos que deben acompañar al artefacto de las demás formas de entrega o puesta a disposición. Registrar la cobertura prevista y el lugar o modo de entrega exigido en cada caso, distinguiendo las obligaciones exigibles antes de autorizar la publicación de las que deban cumplirse durante ella. Registrar la presencia, ubicación y accesibilidad efectivas de los documentos y notices que deban acompañar al artefacto tras su inspección; cuando coincidan con lo previsto, acreditar la correspondencia sin duplicar la lista.
+
+El inventario legal efectivo del artefacto queda constituido por la clasificación de los componentes y assets efectivamente redistribuidos, la evaluación del material sensible o controlado observado y los documentos y notices efectivamente presentes. Relacionar estos resultados con cada artefacto destinado a publicación; compartir los datos comunes sin repetirlos. La acreditación definitiva se vincula con la composición técnica efectiva del mismo conjunto en seguridad. Registrar las diferencias legales pertinentes respecto de lo previsto, de forma que pueda determinarse la cobertura legal de todo el conjunto.
+
+### Delta y decisiones legales
+
+El delta legal recoge, agrupadas por su relevancia para la evaluación, las diferencias respecto de la referencia común que afectan materialmente a las condiciones legales o documentales de redistribución, uso de terceros, privacidad o publicación. Considerar incorporaciones, modificaciones y retiradas de componentes y assets de terceros, servicios externos, disclosures, documentos legales y material controlado, cambios en la postura pública del release y cambios externos relevantes de los términos, permisos u obligaciones aplicables. Identificar sus consecuencias para la evaluación y las comprobaciones legales, sin reproducir los inventarios ni el delta general.
+
+Justificar explícitamente la admisibilidad legal del delta mediante los resultados acreditados y las decisiones vigentes, refiriéndose a las justificaciones que ya consten en esos registros. Registrar en el apartado de decisiones los riesgos residuales, las excepciones admisibles y las demás decisiones legales que no consten ya en los inventarios, con la justificación, condiciones y seguimiento exigidos por el checklist rector. Una decisión de aceptación no sustituye una autorización, permiso u obligación legal exigible.
+
+### Requisitos previos al packaging
+
+Cada control de los gates de la Parte B acredita todos los requisitos de su ámbito definidos en esta Parte A. Añadir, junto al control correspondiente, la evidencia necesaria que no conste ya en los inventarios u otros registros inequívocamente relacionados. El gate previo solo se cierra cuando sus resultados son vigentes para el candidato definitivo identificado en el checklist y su documentación.
+
+#### Redistribución de terceros
+
+- Clasificar legalmente todo componente de terceros cuya redistribución esté prevista, incluidos los assets y materiales de terceros, y acreditar que la distribución o el uso previstos están autorizados por los permisos, licencias o términos aplicables. No dejar elementos sin clasificación o de admisibilidad ambigua.
+
+- Acreditar la cobertura prevista de cada obligación de notice, atribución, copia de licencia, texto de terceros y demás condiciones de redistribución o uso. La mera identificación de una licencia o un permiso no acredita por sí sola el cumplimiento de sus obligaciones.
+
+#### Servicios externos, privacidad y disclosures
+
+- Cada servicio externo y flujo conectado debe estar cubierto por una descripción user-facing coherente con la implementación real. La documentación aclara qué datos salen del dispositivo, por qué acción o condición y hacia qué tercero, y documenta los requisitos de cuenta, permisos, scopes, consentimientos y pasos de autenticación cuando correspondan.
+
+- Evaluar la admisibilidad legal de los flujos y las condiciones aplicables a los servicios y datos, y acreditar la cobertura de las obligaciones pertinentes. No prometer comportamiento offline, local-only, sin terceros o equivalente si existen excepciones no descritas.
+
+- La identidad del operador, los canales de soporte, el correo de contacto, el tracker público y las rutas oficiales de descarga deben ser coherentes entre sí.
+
+#### Material controlado por la aplicación
+
+- La inclusión intencional de cada elemento de material sensible o controlado debe estar justificada y revisada desde el ámbito legal, separada de los notices de terceros; su tratamiento y obligaciones deben ser coherentes con las políticas técnicas acreditadas en seguridad conforme al inventario.
+
+#### Documentos legales y alineación documental
+
+- Debe existir una lista explícita de los documentos que han de entregarse con el artefacto, incluyendo al menos `LICENSE` y `PRIVACY.md`, así como los notices y demás textos de distribución obligatoria. La disponibilidad de esos documentos en otras superficies no sustituye su inclusión en el build.
+
+- Las superficies in-app, `README.md`, changelogs, sitio web público y notas públicas que describan el release deben ser coherentes con su postura legal y de privacidad real. Si cambia dicha postura, reflejar el cambio en la documentación pública e interna pertinente.
+
+- Las rutas de ayuda, privacidad, soporte y documentación enlazadas desde la app o el sitio deben ser válidas para el release.
+
+El control de correspondencia documental previo al packaging cubre la documentación exigible en esa etapa y las afirmaciones de las notas públicas ya disponibles, sin exigir finalizar anticipadamente esas notas. Antes de autorizar la publicación, acreditar también la coherencia de las afirmaciones incorporadas o modificadas posteriormente, actualizando la acreditación del control conforme a las reglas de revalidación del checklist rector. La verificación técnica de las afirmaciones de seguridad y privacidad pertenece al baseline de seguridad; su evaluación y cobertura legal corresponden a este baseline.
+
+#### Configuración de packaging
+
+- Verificar que la configuración prevista incluye los documentos legales, notices y demás textos que deban distribuirse y que el contenido previsto puede reconciliarse con la clasificación legal de componentes, assets, documentos y material controlado.
+
+- Acreditar que la configuración prevista excluye borradores, backups, secretos accidentales o no admitidos, tokens mutables del usuario final, estado personal, evidencia interna y demás materiales no distribuibles. Utilizar la evidencia técnica compartida para las exclusiones comunes, conforme a las reglas de disponibilidad e incorporación de resultados; revisar adicionalmente las exclusiones y condiciones específicamente legales.
+
+### Requisitos de validación del artefacto final
+
+El gate del artefacto final cubre todo el conjunto exacto destinado a publicación identificado por nombre y SHA-256. Registrar el alcance, método y resultados de la inspección legal y de la comprobación de las superficies documentales del build empaquetado para los artefactos correspondientes. Si una inspección o prueba técnica sirve a varios ámbitos, utilizar la evidencia compartida disponible durante la revisión y acreditar aquí su resultado para los requisitos legales; referenciar la evidencia en su documento responsable en lugar de reproducirla. Aplicar las reglas de revalidación del checklist rector.
+
+- Inspeccionar el contenido empaquetado real contra el inventario legal previsto. Reconciliar los componentes runtime, dependencias, módulos nativos, fonts, assets y demás materiales redistribuidos efectivamente observados con su clasificación legal, permisos y obligaciones. Acreditar la clasificación y cobertura de todo el contenido efectivo y resolver las discrepancias antes de cerrar el gate, aplicando la revalidación coordinada cuando afecten a controles ya acreditados. No rectificar lo previsto por el mero hecho de que el resultado del packaging difiera.
+
+- Verificar que los documentos legales, notices, atribuciones, copias de licencias y demás textos que deban distribuirse están efectivamente presentes en el build final, son los exigibles y resultan razonablemente accesibles para el usuario. Para las demás formas de entrega o puesta a disposición, acreditar el cumplimiento de las exigibles antes de la autorización y la preparación de las que deban materializarse durante la publicación. Satisfacerlas cuando resulten exigibles y completar al cierre del release los inventarios y la acreditación de su cumplimiento efectivo, por referencia a los registros de publicación del checklist cuando corresponda.
+
+- Verificar que se cumplen las exclusiones de materiales no distribuibles y que el artefacto no contiene terceros no inventariados o sin clasificación aplicable, tokens mutables del usuario, estado personal, secretos accidentales ni material sensible no declarado. El material controlado intencionalmente distribuido debe coincidir con el evaluado y cumplir las condiciones legales pertinentes. Utilizar la evidencia compartida de la inspección técnica para las exclusiones comunes, sin sustituir la reconciliación legal del contenido real.
+
+- Comprobar en el build empaquetado que las superficies in-app que abren documentos legales o páginas públicas apuntan a destinos válidos para el release.
+
+### Condiciones de bloqueo y veredicto especializado
+
+El incumplimiento conocido de un requisito legal exigible para la distribución constituye una condición de bloqueo. En particular:
+
+- Uso o redistribución, previstos o efectivos, de un componente o asset de terceros cuando la evaluación determine que no se dispone de licencia, permiso o términos aplicables suficientes para sustentarlos, o constate el incumplimiento de sus condiciones.
+
+- Falta de un notice, atribución, copia de licencia, documento legal u otra cobertura obligatoria para el release en la etapa en que resulte exigible.
+
+- Existencia de un servicio externo o flujo de datos a terceros sin disclosure coherente o que incumpla una obligación legal aplicable.
+
+- Inclusión en la distribución de tokens mutables del usuario, estado personal, un secreto accidental o material sensible no declarado.
+
+- Contradicción entre la documentación pública o in-app y la postura legal o de privacidad real del release.
+
+Distinguir una carencia o un incumplimiento legal comprobado de la mera falta de completar una clasificación, evaluación o acreditación, o de incorporar sus resultados al registro versionado. Una clasificación legal aún en curso, por sí sola, no constituye una condición de bloqueo; si se determina que falta un fundamento legal suficiente para el uso o la redistribución, existe un bloqueo aunque otras evaluaciones continúen pendientes. En ausencia de una condición de bloqueo conocida, la falta de clasificación legal cerrada de un componente, servicio o material controlado, de inventarios o delta exigibles, de decisiones justificadas sobre riesgos residuales con el seguimiento exigido o la indicación expresa de que no se requiere, o de la acreditación vigente de cualquiera de los gates impide el `PASS`. Aplicar los criterios de veredicto y las reglas de separación de la investigación del checklist rector.
+
+---
+
+## Parte B. Plantilla reproducible
+
 # Baseline operativo legal de release
 
-Este documento responde una sola pregunta: `¿el artefacto evaluado es legalmente redistribuible?`
+## Identificación
 
-La plantilla reusable debe contener solo controles estables.  
-Todo inventario exacto del release debe vivir en su documento versionado:
-`docs/releases/<release-id>/legal_baseline_<release_file_id>.md`
-Aquí, `<release_file_id>` significa el identificador del release normalizado para nombre de archivo.
+- Fecha de ejecución:
 
-## Reglas de mantenimiento
+- Release ID:
 
-- No fijar aquí versiones exactas de dependencias, rutas cambiantes, licencias concretas por release, hosts, hashes ni evidencia puntual.
-- Todo valor exacto debe quedar en el baseline versionado del release.
-- Si una excepción aplica solo a un release, documentarla solo en el baseline versionado.
-- Actualizar los controles de esta plantilla solo cuando cambie la postura legal base del producto o su modelo de redistribución.
-- El veredicto vale solo para el artefacto inspeccionado. Si se reempaqueta, se repite el gate del artefacto.
-- El baseline versionado documenta el estado del release y la evidencia exigida por sus inventarios y controles. Registrar los diagnósticos, hallazgos, deliberaciones y su tratamiento en documentos de trabajo separados. No reproducir en el baseline el registro de investigación ni incluir referencias a esos documentos de trabajo.
-- Incorporar o actualizar en el baseline versionado los inventarios y resultados de los controles del gate previo al packaging solo después de resolver todos los hallazgos de esa revisión. Aplicar el mismo criterio al gate del artefacto final. Registrar únicamente resultados vigentes y excluir referencias y resultados específicos de candidatos o artefactos descartados. Mantener pendientes las comprobaciones todavía no acreditadas.
+- Referencia base exacta para comparar delta:
 
-## Campos mínimos del release versionado
+- Commit freeze:
 
-- Fecha de ejecución: `<YYYY-MM-DD>`
-- Release ID: `<release-id>`
-- Commit freeze: `<sha>`
-- Artefactos inspeccionados: `<artifacto-1>, <artifacto-2>`
-- Hashes de artefacto: `<sha256>`
-- Referencia base para comparar delta: `<release-id|commit>`
-- Veredicto final: `<PASS | BLOCKER | PENDING>`
+- Artefactos destinados a publicación (nombre exacto y SHA-256):
 
-## 1. Hechos estables del producto que este baseline asume
+## 1. Inventarios legales
 
-- El producto se distribuye como app de escritorio empaquetada.
-- El artefacto puede redistribuir runtime, dependencias de producción, recursos visuales, documentación in-app y otros materiales entregados al usuario final.
-- La app mantiene superficies legales y de privacidad en más de un lugar: artefacto distribuido, documentación del repo, superficies informativas in-app y sitio web público.
-- Algunas features pueden abrir servicios externos o enviar datos a terceros solo bajo flujos definidos por la app; esos flujos deben tener cobertura legal y documental alineada.
-- El veredicto legal es por artefacto final, no solo por estado del repo.
+### Componentes redistribuidos de terceros
 
-## 2. Inventarios obligatorios del release
+- Clasificación, decisiones de redistribución, obligaciones y cobertura (composición prevista y efectiva):
 
-- [ ] Inventario de componentes redistribuidos de terceros cerrado.
-Registro requerido en el baseline versionado: cada componente redistribuido por el artefacto, su versión exacta, origen, licencia o términos aplicables, obligación de notice/atribución y archivo o superficie donde esa obligación queda cubierta.
+### Assets, fonts y marcas de terceros
 
-- [ ] Inventario de assets, fonts y marcas de terceros cerrado.
-Registro requerido en el baseline versionado: procedencia, permiso de uso, obligación documental y ubicación efectiva en repo y artefacto para todo asset no propio que viaje con la app o con el sitio público relevante para el release.
+- Procedencia, permisos, obligaciones, cobertura y ubicaciones (previstas y efectivas cuando corresponda):
 
-- [ ] Inventario de servicios externos y disclosures cerrado.
-Registro requerido en el baseline versionado: terceros con los que interactúa la app, propósito, datos que salen del dispositivo, condición que dispara el flujo, cuenta o permisos requeridos, y documentación user-facing que cubre ese comportamiento.
+### Servicios externos, privacidad y disclosures
 
-- [ ] Inventario de material controlado por la app cerrado.
-Registro requerido en el baseline versionado: cualquier credencial, configuración u otro material distribuido intencionalmente por el owner de la app, la razón por la que viaja en el artefacto, su tratamiento separado de notices de terceros y su política de inclusión/exclusión en git y packaging.
+- Evaluación legal de servicios y flujos de datos y cobertura documental:
 
-- [ ] Inventario de documentos legales cerrado.
-Registro requerido en el baseline versionado: documentos que deben entregarse al usuario en este release, incluyendo al menos `LICENSE`, `PRIVACY.md` y cualquier superficie legal o informativa que el artefacto actual exponga in-app o vía sitio público.
+### Material controlado por la aplicación
 
-- [ ] Delta legal del release cerrado.
-Registro requerido en el baseline versionado: altas, bajas o cambios en terceros redistribuidos, servicios externos, disclosures, documentos legales, material controlado y postura pública del release respecto de la referencia base.
+- Justificación de inclusión, admisibilidad, obligaciones y tratamiento legal:
 
-- [ ] Inventario legal del artefacto final cerrado.
-Registro requerido en el baseline versionado: lista efectiva de documentos, notices, componentes runtime y material sensible o controlado observado en el build final.
+### Documentos legales e información al usuario
+
+- Documentos y notices exigibles y cobertura prevista:
+
+- Documentos y notices efectivamente distribuidos y cumplimiento efectivo de las demás formas de entrega o puesta a disposición:
+
+- Superficies legales e informativas, identidad, contacto y rutas públicas:
+
+## 2. Delta y decisiones legales
+
+- Delta legal e implicaciones para su evaluación:
+
+- Riesgos residuales, excepciones vigentes y demás decisiones legales no registradas en los inventarios (decisión, justificación, condiciones y seguimiento):
 
 ## 3. Gate previo al packaging
 
-### 3.1 Redistribución de terceros
+- Candidato del gate previo (referencia inequívoca a su identificación en el checklist):
 
-- [ ] Todo componente redistribuido queda clasificado con nombre, versión, origen, licencia o términos aplicables y decisión de redistribución.
-- [ ] Toda obligación de notice, atribución, copia de licencia o texto de terceros tiene una cobertura explícita en el release.
-- [ ] Ningún componente de terceros queda en estado ambiguo o sin clasificación legal.
-- [ ] Fonts, imágenes, íconos, logos y otros assets de terceros tienen procedencia y permiso de uso identificados.
+- [ ] Los componentes y assets de terceros previstos tienen clasificación legal, permisos o términos aplicables, decisiones de redistribución o uso y cobertura prevista de sus obligaciones acreditados.
 
-### 3.2 Servicios externos, privacidad y disclosures
+- [ ] Los servicios externos y flujos de datos cumplen las condiciones legales y tienen disclosures coherentes y suficientes.
 
-- [ ] Todo servicio externo o flujo conectado tiene una descripción user-facing coherente con la implementación real.
-- [ ] La documentación user-facing aclara qué dato sale del dispositivo, bajo qué acción o condición y hacia qué tercero.
-- [ ] Cuentas, permisos, scopes, consentimientos o pasos de autenticación requeridos por una feature conectada quedan documentados cuando apliquen.
-- [ ] La app no promete comportamiento `offline`, `local-only`, `sin terceros` o equivalente si el release real tiene excepciones no descritas.
-- [ ] Identidad del operador, canales de soporte, correo de contacto, tracker público y rutas oficiales de descarga son coherentes entre sí.
+- [ ] La inclusión intencional del material controlado de distribución está justificada legalmente y su tratamiento cumple las condiciones aplicables.
 
-### 3.3 Material controlado por la app
+- [ ] La cobertura de los documentos legales exigibles y la coherencia y validez de las superficies legales e informativas, datos de contacto y rutas pertinentes están acreditadas hasta la etapa en curso.
 
-- [ ] Todo material sensible o controlado distribuido intencionalmente por la app queda documentado por separado de los notices de terceros.
-- [ ] La razón por la que ese material viaja en el artefacto queda explícita y revisada.
-- [ ] La política de git, packaging y rotación de ese material queda documentada de forma coherente con el modelo del producto.
-- [ ] Ningún token mutable del usuario final, estado personal o secreto accidental forma parte del artefacto distribuible.
+- [ ] La configuración de packaging satisface los requisitos legales de inclusión, cobertura, correspondencia y exclusión.
 
-### 3.4 Documentos legales y alineación documental
-
-- [ ] Existe una lista explícita de documentos que el release debe entregar al usuario.
-- [ ] `LICENSE` y `PRIVACY.md` quedan cubiertos por el release.
-- [ ] Las superficies in-app, `README.md`, changelogs y sitio web público que describen la app son coherentes con la postura legal y de privacidad real del release.
-- [ ] Si el release cambia la postura legal o de privacidad, el cambio queda reflejado en la documentación pública e interna pertinente.
-- [ ] Las rutas de ayuda, privacidad, soporte y documentación enlazadas desde la app o el sitio siguen siendo válidas para este release.
-
-### 3.5 Higiene de packaging
-
-- [ ] La configuración de build incluye los documentos legales y notices que el release debe distribuir.
-- [ ] El build no arrastra borradores, backups, secretos, evidencia interna ni otros materiales no distribuibles.
-- [ ] El inventario de terceros, documentos y material controlado puede reconciliarse con lo que el packaging realmente pretende incluir.
+- [ ] Los inventarios y el delta exigibles antes del packaging están completos y vigentes para el candidato definitivo y su documentación; las decisiones legales, riesgos residuales y excepciones satisfacen las condiciones aplicables.
 
 ## 4. Gate del artefacto final
 
-- [ ] El artefacto inspeccionado queda identificado por nombre exacto y hash.
-- [ ] El contenido empaquetado real se inspecciona contra el inventario legal del release.
-- [ ] Los documentos legales y notices requeridos están presentes en el build final y son accesibles de forma razonable para el usuario.
-- [ ] Las dependencias runtime, módulos nativos, fonts, assets y demás componentes redistribuidos observados en el artefacto coinciden con el inventario clasificado.
-- [ ] El build final no contiene terceros no inventariados, tokens de usuario, secretos accidentales ni material sensible no declarado.
-- [ ] Las superficies in-app que abren documentos legales o páginas públicas siguen apuntando a destinos válidos para este release.
-- [ ] Si el artefacto cambia después de esta revisión, el gate del artefacto se repite completo.
+- Inspección legal del contenido empaquetado (artefactos, alcance, método y resultado):
 
-## 5. Criterio de veredicto
+- [ ] El contenido real de todo el conjunto destinado a publicación ha sido inspeccionado y reconciliado con la clasificación legal, decisiones y obligaciones aplicables, con las discrepancias resueltas.
 
-`BLOCKER` si ocurre cualquiera:
+- [ ] Los documentos legales, notices y demás textos que deben acompañar al artefacto están presentes en el build final y son razonablemente accesibles; están acreditados el cumplimiento de las demás formas de entrega o puesta a disposición exigibles hasta la etapa en curso y la preparación de las exigibles durante la publicación.
 
-- Hay un componente redistribuido sin licencia o términos identificados.
-- Falta un notice, atribución o documento legal obligatorio para el artefacto final.
-- Existe un servicio externo o flujo de datos a terceros sin disclosure coherente.
-- El build incluye un token mutable de usuario, un secreto accidental o material sensible no declarado.
-- La documentación pública o in-app contradice la postura legal o de privacidad real del release.
+- [ ] El conjunto inspeccionado cumple las condiciones de exclusión y de tratamiento del material sensible o controlado.
 
-`PENDING` si ocurre cualquiera:
+- Comprobación de superficies legales en el build empaquetado (artefactos, alcance, método y resultados):
 
-- Falta cualquier inventario obligatorio del release.
-- Falta ejecutar el gate del artefacto final sobre el build exacto que se quiere publicar.
-- Existe un componente, servicio o material controlado cuya clasificación legal aún no está cerrada.
+- [ ] Las superficies in-app que abren documentos legales o páginas públicas apuntan a destinos válidos para el release.
 
-`PASS` solo cuando:
+## 5. Veredicto legal
 
-- El gate previo al packaging y el gate del artefacto final están cerrados para el mismo artefacto.
-- El delta legal del release quedó documentado de forma explícita.
-- No queda ningún blocker abierto para publicación.
+- Veredicto final: `PENDING`
