@@ -2516,6 +2516,7 @@ test('Main uses a shared catalog denial notice, preserving cancellation and conf
     for (const [outcome, notice] of [
       [{ ok: false, code: 'CANCELLED' }, null],
       [{ ok: false, code: 'DEFAULT_CATALOG_UNAVAILABLE' }, { method: 'toast', key: 'renderer.presets.alerts.catalog_operation_unavailable' }],
+      [{ ok: false, code: 'INVALID_CONFIRMATION' }, failureNotice],
       [{ ok: false }, failureNotice],
       [{ ok: true, preferenceScopeId: 'en', settingsSnapshot: { language: 'en' } },
         button === 'btnResetDefaultPresets' ? { method: 'toast', key: 'renderer.presets.alerts.restore_success' } : null],

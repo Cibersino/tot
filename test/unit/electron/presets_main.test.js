@@ -951,6 +951,19 @@ for (const scenario of presetMutationCases.filter((entry) => entry.channel !== '
   });
 }
 
+for (const { name, channel, payload } of protectedPresetIpcCases.filter((entry) => entry.name === 'delete' || entry.name === 'restore')) {
+  for (const confirmation of [2, '0', null]) {
+    test(`preset ${name} rejects an unexpected confirmation response (${JSON.stringify(confirmation)})`, async (t) => {
+      const harness = createPresetHarness(t, { confirmation });
+      const result = await harness.invoke(channel, payload);
+
+      assert.deepEqual(result, { ok: false, code: 'INVALID_CONFIRMATION' });
+      assert.equal(harness.getDisk(), harness.initialDisk);
+      assert.deepEqual(harness.sent, []);
+    });
+  }
+}
+
 for (const scenario of presetMutationCases.filter((entry) => entry.channel !== 'create-preset')) {
   test(`preset ${scenario.name} passes blank resolved confirmation copy to the dialog`, async (t) => {
     const harness = createPresetHarness(t, {
