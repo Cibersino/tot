@@ -56,7 +56,10 @@
       "public/**",
       "i18n/**",
       "LICENSE",
-      "PRIVACY.md"
+      "PRIVACY.md",
+      "!electron/assets/ocr_google_drive/README.md",
+      "!i18n/TRANSLATION_GUIDE.md",
+      "!i18n/*/LANGUAGE_GUIDE_*.md"
     ],
     "win": {
       "artifactName": "toT-${version}-win-${arch}.${ext}",
