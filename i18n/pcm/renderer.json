@@ -646,6 +646,7 @@
       },
       "alerts": {
         "task_unavailable": "Task feature no dey available.",
+        "task_close_in_progress": "Finish or cancel closing di task editor, then try again.",
         "task_open_error": "Could not open task editor.",
         "task_load_error": "Could not load task.",
         "task_save_error": "Dem no fit confirm say dem save di task list.",

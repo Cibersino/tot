@@ -646,6 +646,7 @@
       },
       "alerts": {
         "task_unavailable": "タスク機能は利用できません。",
+        "task_close_in_progress": "タスクエディターの終了を完了するかキャンセルしてから、もう一度お試しください。",
         "task_open_error": "タスクエディターを開けませんでした。",
         "task_load_error": "タスクを読み込めませんでした。",
         "task_save_error": "タスクリストが保存されたか確認できませんでした。",

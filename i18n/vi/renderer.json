@@ -646,6 +646,7 @@
       },
       "alerts": {
         "task_unavailable": "Chức năng tác vụ không khả dụng.",
+        "task_close_in_progress": "Hoàn tất hoặc hủy việc đóng trình chỉnh sửa tác vụ, sau đó thử lại.",
         "task_open_error": "Không thể mở trình chỉnh sửa tác vụ.",
         "task_load_error": "Không thể tải tác vụ.",
         "task_save_error": "Không thể xác nhận danh sách tác vụ đã được lưu.",

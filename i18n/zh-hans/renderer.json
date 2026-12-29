@@ -646,6 +646,7 @@
       },
       "alerts": {
         "task_unavailable": "任务功能不可用。",
+        "task_close_in_progress": "请完成或取消关闭任务编辑器，然后重试。",
         "task_open_error": "无法打开任务编辑器。",
         "task_load_error": "无法加载任务。",
         "task_save_error": "无法确认任务列表是否已保存。",

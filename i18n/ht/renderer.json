@@ -646,6 +646,7 @@
       },
       "alerts": {
         "task_unavailable": "Fonksyon travay la pa disponib.",
+        "task_close_in_progress": "Fini oswa anile fèmti editè travay la, epi eseye ankò.",
         "task_open_error": "Pa t kapab louvri editè travay la.",
         "task_load_error": "Pa t kapab chaje travay la.",
         "task_save_error": "Yo pa t kapab konfime si lis travay la te sove.",

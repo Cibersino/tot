@@ -646,6 +646,7 @@
       },
       "alerts": {
         "task_unavailable": "Görev işlevi kullanılamıyor.",
+        "task_close_in_progress": "Görev düzenleyicinin kapatılmasını tamamlayın veya iptal edin, ardından yeniden deneyin.",
         "task_open_error": "Görev düzenleyici açılamadı.",
         "task_load_error": "Görev yüklenemedi.",
         "task_save_error": "Görev listesinin kaydedildiği doğrulanamadı.",

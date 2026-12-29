@@ -646,6 +646,7 @@
       },
       "alerts": {
         "task_unavailable": "Tembiaporã función ndojepurukuaái.",
+        "task_close_in_progress": "Emohu’ã térã eheja editor tembiaporã rehegua ñemboty, ha eha’ã jey.",
         "task_open_error": "Ndaikatúi ojepe’a editor tembiaporã rehegua.",
         "task_load_error": "Ndaikatúi oñemyanyhẽ tembiaporã.",
         "task_save_error": "Ndaikatúi oñemoañete oñeñongatu hague tembiaporã lista.",

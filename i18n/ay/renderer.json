@@ -646,6 +646,7 @@
       },
       "alerts": {
         "task_unavailable": "Tareas lurawi janiw utjkiti.",
+        "task_close_in_progress": "Tarea editor jist’antaña tukuyam jan ukax suyt’ayam, ukat wasitat yant’am.",
         "task_open_error": "Tarea editor janiw jist’araskiti.",
         "task_load_error": "Tarea janiw cargaskiti.",
         "task_save_error": "Tarea lista imatätap janiw chiqapchañjamäkänti.",

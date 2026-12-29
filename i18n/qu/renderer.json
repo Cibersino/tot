@@ -646,6 +646,7 @@
       },
       "alerts": {
         "task_unavailable": "Llamk'ana ruwana mana kanchu.",
+        "task_close_in_progress": "Llamk'ana editor wichq'ayta tukuchiy utaq saqiy, hinaspa wakmanta ruwapay.",
         "task_open_error": "Llamk'ana editor mana kichakunchu.",
         "task_load_error": "Llamk'ana mana kargakunchu.",
         "task_save_error": "Llamk'ana lista waqaychasqa kasqanta mana chiqaqchayta atikurqachu.",

@@ -646,6 +646,7 @@
       },
       "alerts": {
         "task_unavailable": "Fonctionnalité de tâches non disponible.",
+        "task_close_in_progress": "Terminez ou annulez la fermeture de l’éditeur de tâches, puis réessayez.",
         "task_open_error": "Impossible d'ouvrir l'éditeur de tâches.",
         "task_load_error": "Impossible de charger la tâche.",
         "task_save_error": "L’enregistrement de la liste de tâches n’a pas pu être confirmé.",

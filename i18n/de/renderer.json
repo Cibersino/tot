@@ -646,6 +646,7 @@
       },
       "alerts": {
         "task_unavailable": "Aufgabenfunktionalität ist nicht verfügbar.",
+        "task_close_in_progress": "Schließen Sie den Schließvorgang des Aufgabeneditors ab oder brechen Sie ihn ab. Versuchen Sie es dann erneut.",
         "task_open_error": "Konnte den Aufgabeneditor nicht öffnen.",
         "task_load_error": "Konnte die Aufgabe nicht laden.",
         "task_save_error": "Das Speichern der Aufgabenliste konnte nicht bestätigt werden.",

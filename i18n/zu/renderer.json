@@ -646,6 +646,7 @@
       },
       "alerts": {
         "task_unavailable": "Isici semisebenzi asitholakali.",
+        "task_close_in_progress": "Qedela noma ukhansele ukuvalwa komhleli wemisebenzi, bese uzama futhi.",
         "task_open_error": "Ayikwazanga ukuvula umhleli wemisebenzi.",
         "task_load_error": "Ayikwazanga ukulayisha umsebenzi.",
         "task_save_error": "Akukwazanga ukuqinisekiswa ukuthi uhlu lwemisebenzi lulondoloziwe.",

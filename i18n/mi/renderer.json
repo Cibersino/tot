@@ -646,6 +646,7 @@
       },
       "alerts": {
         "task_unavailable": "Kāore te āheinga tūmahi e wātea ana.",
+        "task_close_in_progress": "Whakaotia, whakakorea rānei te kati i te ētita tūmahi, kātahi ka ngana anō.",
         "task_open_error": "Kāore i taea te whakatuwhera i te ētita tūmahi.",
         "task_load_error": "Kāore i taea te uta i te tūmahi.",
         "task_save_error": "Kāore i taea te whakaū kua tiakina te rārangi tūmahi.",

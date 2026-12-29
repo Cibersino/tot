@@ -646,6 +646,7 @@
       },
       "alerts": {
         "task_unavailable": "Fitur tugas tidak tersedia.",
+        "task_close_in_progress": "Selesaikan atau batalkan penutupan editor tugas, lalu coba lagi.",
         "task_open_error": "Tidak dapat membuka editor tugas.",
         "task_load_error": "Tidak dapat memuat tugas.",
         "task_save_error": "Penyimpanan daftar tugas tidak dapat dikonfirmasi.",

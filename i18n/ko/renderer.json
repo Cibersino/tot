@@ -646,6 +646,7 @@
       },
       "alerts": {
         "task_unavailable": "작업 기능을 사용할 수 없습니다.",
+        "task_close_in_progress": "작업 편집기 닫기를 완료하거나 취소한 다음 다시 시도하세요.",
         "task_open_error": "작업 편집기를 열 수 없습니다.",
         "task_load_error": "작업을 불러올 수 없습니다.",
         "task_save_error": "작업 목록이 저장되었는지 확인할 수 없습니다.",

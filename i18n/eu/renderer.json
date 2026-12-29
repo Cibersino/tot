@@ -646,6 +646,7 @@
       },
       "alerts": {
         "task_unavailable": "Atazen funtzionalitatea ez dago erabilgarri.",
+        "task_close_in_progress": "Osatu edo bertan behera utzi ataza-editorearen ixtea, eta saiatu berriro.",
         "task_open_error": "Ezin izan da ataza-editorea ireki.",
         "task_load_error": "Ezin izan da ataza kargatu.",
         "task_save_error": "Ezin izan da ataza-zerrenda gorde dela egiaztatu.",

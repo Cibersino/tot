@@ -646,6 +646,7 @@
       },
       "alerts": {
         "task_unavailable": "任務功能無法使用。",
+        "task_close_in_progress": "請完成或取消關閉任務編輯器，然後重試。",
         "task_open_error": "無法開啟任務編輯器。",
         "task_load_error": "無法載入任務。",
         "task_save_error": "無法確認任務清單是否已儲存。",

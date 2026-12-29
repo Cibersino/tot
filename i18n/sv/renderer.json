@@ -646,6 +646,7 @@
       },
       "alerts": {
         "task_unavailable": "Uppgiftsfunktionen är inte tillgänglig.",
+        "task_close_in_progress": "Slutför eller avbryt stängningen av uppgiftsredigeraren och försök sedan igen.",
         "task_open_error": "Kunde inte öppna uppgiftsredigeraren.",
         "task_load_error": "Kunde inte läsa in uppgiften.",
         "task_save_error": "Det gick inte att bekräfta att uppgiftslistan sparades.",

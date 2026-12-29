@@ -646,6 +646,7 @@
       },
       "alerts": {
         "task_unavailable": "Tarea küzawtuwe ngelay.",
+        "task_close_in_progress": "Tarea editor nürüfün afümnge kam katrütnge, ka wiño küdaw.",
         "task_open_error": "Chem welulkuy nülan tarea mu.",
         "task_load_error": "Chem welulkuy kintun tarea mu.",
         "task_save_error": "Tarea lista ñi elküntun pepi confirmangelay.",

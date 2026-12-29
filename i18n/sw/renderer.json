@@ -646,6 +646,7 @@
       },
       "alerts": {
         "task_unavailable": "Utendaji wa majukumu haupatikani.",
+        "task_close_in_progress": "Kamilisha au ghairi kufunga Kihariri cha Majukumu, kisha ujaribu tena.",
         "task_open_error": "Kihariri cha Majukumu hakikuweza kufunguliwa.",
         "task_load_error": "Jukumu halikuweza kupakiwa.",
         "task_save_error": "Haikuweza kuthibitishwa kuwa orodha ya kazi imehifadhiwa.",

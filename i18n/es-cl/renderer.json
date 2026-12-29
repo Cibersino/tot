@@ -646,6 +646,7 @@
       },
       "alerts": {
         "task_unavailable": "Operacionalidad de misiones no disponible.",
+        "task_close_in_progress": "Termina o cancela el cierre del editor de misiones y prueba de nuevo.",
         "task_open_error": "No se pudo abrir el editor de misiones.",
         "task_load_error": "No se pudo cargar la misión.",
         "task_save_error": "No se pudo confirmar que se haya guardado la misión.",

@@ -646,6 +646,7 @@
       },
       "alerts": {
         "task_unavailable": "Funzionalità di attività non disponibile.",
+        "task_close_in_progress": "Completa o annulla la chiusura dell’editor delle attività, poi riprova.",
         "task_open_error": "Impossibile aprire l'editor delle attività.",
         "task_load_error": "Impossibile caricare l'attività.",
         "task_save_error": "Non è stato possibile confermare il salvataggio della lista di attività.",

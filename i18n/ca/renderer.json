@@ -646,6 +646,7 @@
       },
       "alerts": {
         "task_unavailable": "La funcionalitat de tasques no està disponible.",
+        "task_close_in_progress": "Completa o cancel·la el tancament de l’editor de tasques i torna-ho a provar.",
         "task_open_error": "No s’ha pogut obrir l’editor de tasques.",
         "task_load_error": "No s’ha pogut carregar la tasca.",
         "task_save_error": "No s’ha pogut confirmar que s’hagi desat la tasca.",
