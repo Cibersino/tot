@@ -6,7 +6,6 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const { EventEmitter } = require('node:events');
-const Log = require('../../../electron/log');
 const {
   installElectronModuleMock,
 } = require('../../helpers/electron_module_mock');
@@ -213,6 +212,8 @@ test('open-task-editor reports a pending close before opening New or the Load pi
 });
 
 test('open-task-editor logs unavailable preparation and quietly forwards a close rejection', async (t) => {
+  // Other suites can reload log.js before this test runs. Mock the instance tasks_main will load.
+  const Log = require('../../../electron/log');
   const getLogger = Log.get;
   const tasksLogger = getLogger('tasks-main');
   const error = t.mock.method(tasksLogger, 'error', () => {});
