@@ -1004,8 +1004,8 @@ function registerIpc(ipcMain, { getWindows, ensureTaskEditorWindow, taskEditorLi
       );
       if (!taskEditorWin) return { ok: false, code: 'UNAUTHORIZED' };
 
-      if (!isPlainObject(payload) || typeof payload.path !== 'string' || !payload.path) {
-        log.warn('task-list-delete received invalid path payload:', payload);
+      if (!isPlainObject(payload) || typeof payload.path !== 'string' || !path.isAbsolute(payload.path)) {
+        log.warn('task-list-delete requires an absolute path.');
         return { ok: false, code: 'INVALID_REQUEST' };
       }
       const target = payload.path;
@@ -1017,12 +1017,18 @@ function registerIpc(ipcMain, { getWindows, ensureTaskEditorWindow, taskEditorLi
         log.error('task-list-delete failed to canonicalize tasks root:', rootRealRes.error);
         return { ok: false, code: 'WRITE_FAILED' };
       }
+      const rootReal = rootRealRes.path;
+      // Load and Save return paths under the canonical root.
+      if (!isPathInsideRoot(rootReal, target)) {
+        log.warn('task-list-delete rejected a target outside the managed tasks root before lookup.');
+        return { ok: false, code: 'PATH_OUTSIDE_TASKS' };
+      }
+
       const targetRealRes = resolveRealpath(target);
       if (!targetRealRes.ok) {
         log.error('task-list-delete failed to canonicalize target path:', targetRealRes.error);
         return { ok: false, code: 'WRITE_FAILED' };
       }
-      const rootReal = rootRealRes.path;
       const targetReal = targetRealRes.path;
       if (!isPathInsideRoot(rootReal, targetReal)) {
         log.warn('task-list-delete rejected path outside managed tasks root:', targetReal);

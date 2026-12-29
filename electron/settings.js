@@ -20,6 +20,7 @@
 const Log = require('./log');
 const {
   DEFAULT_LANG,
+  PRESET_NAME_MAX,
 } = require('./constants_main');
 
 const log = Log.get('settings');
@@ -873,7 +874,7 @@ function registerIpc(ipcMain, menuDependencies = {}) {
   ipcMain.handle('set-selected-preset', async (_event, presetName) => {
     try {
       const name = typeof presetName === 'string' ? presetName.trim() : '';
-      if (!name) {
+      if (!name || name.length > PRESET_NAME_MAX) {
         log.warn(
           'set-selected-preset called with empty/invalid preset name (ignored).'
         );

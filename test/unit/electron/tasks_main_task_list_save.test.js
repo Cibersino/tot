@@ -853,6 +853,59 @@ test('task-list-save aborts when an inside destination parent cannot be canonica
   assert.equal(fs.existsSync(saveDialogPath), false);
 });
 
+test('task-list-delete checks containment before target lookup and before confirmation', async (t) => {
+  const tempDir = createTestTempDir('tasks-main-delete-containment');
+  const tasksRoot = path.join(tempDir, 'lists');
+  fs.mkdirSync(tasksRoot, { recursive: true });
+  const insidePath = path.join(fs.realpathSync(tasksRoot), 'Managed.json');
+  const aliasPath = path.join(path.dirname(insidePath), 'Outside alias.json');
+  const outsidePath = path.join(fs.realpathSync(tempDir), 'Outside.json');
+  fs.writeFileSync(insidePath, '{}', 'utf8');
+  fs.writeFileSync(outsidePath, '{}', 'utf8');
+
+  let response = 1;
+  const { tasksMain, restore, messageBoxCalls } = loadFreshTasksMainForSave({
+    tasksRoot,
+    confirm: () => ({ response }),
+  });
+  t.after(() => {
+    restore();
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  });
+  const originalRealpathSync = fs.realpathSync;
+  const outsideTargets = [outsidePath];
+  if (process.platform === 'win32') outsideTargets.push(String.raw`\\server.example.test\share\Outside.json`);
+  const outsideLookups = [];
+  t.mock.method(fs, 'realpathSync', (candidate, ...args) => {
+    if (outsideTargets.includes(candidate)) {
+      outsideLookups.push(candidate);
+      return outsidePath;
+    }
+    if (candidate === aliasPath) return outsidePath;
+    return originalRealpathSync(candidate, ...args);
+  });
+
+  const ipcMain = createIpcMainMock();
+  const taskEditorWin = createWindow('task-editor');
+  tasksMain.registerIpc(ipcMain, { getWindows: () => ({ taskEditorWin }) });
+  const event = { sender: taskEditorWin.webContents };
+  const deleteTask = (target) => ipcMain.invoke('task-list-delete', event, { path: target });
+
+  assert.deepEqual(await deleteTask(path.basename(insidePath)), { ok: false, code: 'INVALID_REQUEST' });
+  for (const target of [...outsideTargets, aliasPath]) {
+    assert.deepEqual(await deleteTask(target), { ok: false, code: 'PATH_OUTSIDE_TASKS' });
+  }
+  assert.deepEqual(outsideLookups, []);
+  assert.equal(messageBoxCalls.length, 0);
+  assert.equal(fs.existsSync(outsidePath), true);
+
+  assert.deepEqual(await deleteTask(insidePath), { ok: false, code: 'CONFIRM_DENIED' });
+  assert.equal(fs.existsSync(insidePath), true);
+  response = 0;
+  assert.deepEqual(await deleteTask(insidePath), { ok: true });
+  assert.equal(fs.existsSync(insidePath), false);
+});
+
 test('task-list-delete maps root and target canonicalization failures to WRITE_FAILED', async (t) => {
   const tempDir = createTestTempDir('tasks-main-delete-realpath-failure');
   const tasksRoot = path.join(tempDir, 'lists');
