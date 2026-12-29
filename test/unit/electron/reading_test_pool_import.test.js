@@ -502,6 +502,31 @@ function createConflictFixture(t) {
   };
 }
 
+test('Replace compares the pool root and destination using the same canonical path form', async (t) => {
+  const fixture = createConflictFixture(t);
+  fixture.put('story.json', 'Original.');
+  const poolRoot = fs.realpathSync(fixture.poolDir);
+  const destination = path.join(poolRoot, 'story.json');
+  const nativePoolRoot = path.join(path.dirname(poolRoot), 'expanded', path.basename(poolRoot));
+  const nativeRealpath = fs.realpathSync.native;
+  // Model the different spellings produced for a Windows 8.3 alias without requiring one on this host.
+  t.mock.method(fs.realpathSync, 'native', (targetPath, ...args) => {
+    if (targetPath === poolRoot) return nativePoolRoot;
+    if (targetPath === destination) return path.join(nativePoolRoot, 'story.json');
+    return nativeRealpath(targetPath, ...args);
+  });
+
+  const result = await importSelectedFiles({
+    poolDir: fixture.poolDir,
+    selectedPaths: [fixture.zip([['story.json', 'Replacement.']])],
+    resolveConflictStrategy: async () => IMPORT_CONFLICT_STRATEGY.REPLACE,
+  });
+
+  assert.equal(result.failedWrites, 0);
+  assert.deepEqual(result.writtenDestinationNames, ['story.json']);
+  assert.equal(fixture.read('story.json'), 'Replacement.');
+});
+
 for (const existingConflict of ['same destination', 'unrelated destination']) {
   test(`Replace respects filesystem name equivalence with a conflict at the ${existingConflict}`, async (t) => {
     const fixture = createConflictFixture(t);

@@ -209,11 +209,11 @@ function countUniqueDestinationNames(candidates) {
   return destinationNames.size;
 }
 
-function resolveImportDestinationIdentity(poolContext, destinationPath) {
+function resolveImportDestinationIdentity(nativePoolRoot, destinationPath) {
   const identity = readingTestPool.resolvePoolEntryPhysicalIdentity(destinationPath);
   if (!identity.ok) return identity;
 
-  const destinationName = path.relative(poolContext.poolCanonical, identity.path);
+  const destinationName = path.relative(nativePoolRoot, identity.path);
   if (!destinationName || normalizeDestinationName(destinationName) !== destinationName) {
     return { ok: false, code: 'INVALID_POOL_DESTINATION' };
   }
@@ -251,11 +251,15 @@ async function importSelectedFiles({
   const poolContext = readingTestPool.resolvePoolContext(
     requestedPoolDir ? { poolDir: requestedPoolDir } : {}
   );
-  if (!poolContext.ok) {
-    if (poolContext.error) {
-      log.error('Reading-test import failed to resolve the pool context:', poolContext.code, poolContext.error);
+  // Use the same path form for the root and its destinations, including Windows short-name aliases.
+  const poolIdentity = poolContext.ok
+    ? readingTestPool.resolvePoolEntryPhysicalIdentity(poolContext.poolCanonical)
+    : poolContext;
+  if (!poolIdentity.ok) {
+    if (poolIdentity.error) {
+      log.error('Reading-test import failed to resolve the pool context:', poolIdentity.code, poolIdentity.error);
     } else {
-      log.error('Reading-test import failed to resolve the pool context:', poolContext.code);
+      log.error('Reading-test import failed to resolve the pool context:', poolIdentity.code);
     }
     return buildImportResult(scanInfo, {
       failedWrites: countUniqueDestinationNames(scanInfo.candidates),
@@ -279,7 +283,7 @@ async function importSelectedFiles({
       continue;
     }
 
-    const identity = resolveImportDestinationIdentity(poolContext, destinationInfo.destinationPath);
+    const identity = resolveImportDestinationIdentity(poolIdentity.path, destinationInfo.destinationPath);
     if (!identity.ok) {
       log.warn('Reading-test import could not identify an existing destination:', candidate.destinationName, identity.code, identity.error);
       unreplaceableNames.add(candidate.destinationName);
@@ -341,7 +345,7 @@ async function importSelectedFiles({
     let destinationName = candidate.destinationName;
     let replace = false;
     if (destinationInfo.entry.kind === 'file' && conflictStrategy === IMPORT_CONFLICT_STRATEGY.REPLACE) {
-      const identity = resolveImportDestinationIdentity(poolContext, destinationInfo.destinationPath);
+      const identity = resolveImportDestinationIdentity(poolIdentity.path, destinationInfo.destinationPath);
       if (!identity.ok) {
         failedWrites += 1;
         log.error('Reading-test import could not identify a replacement destination:', destinationName, identity.code, identity.error);
@@ -364,7 +368,7 @@ async function importSelectedFiles({
       imported += 1;
       writtenDestinationNames.push(destinationName);
       if (writeInfo.created && conflictStrategy === IMPORT_CONFLICT_STRATEGY.REPLACE && existingDestinations.size > 0) {
-        const identity = resolveImportDestinationIdentity(poolContext, writeInfo.destinationPath);
+        const identity = resolveImportDestinationIdentity(poolIdentity.path, writeInfo.destinationPath);
         if (identity.ok) {
           existingDestinations.delete(identity.path);
         } else {
