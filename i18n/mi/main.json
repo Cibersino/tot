@@ -70,7 +70,7 @@
       "task_path_confirm": "Whakatuwheratia tēnei kōnae paetata?",
       "disconnect_google_ocr_title": "Momotu Google OCR",
       "disconnect_google_ocr_confirm": "Momotu Google OCR?",
-      "disconnect_google_ocr_detail": "Ka whakakore tēnei i te tōkena takiuru Google OCR kua tiakina, ā, ka muku hoki i te kōnae tōkena paetata o tēnei taupānga. Ka noho pea ngā raraunga OAuth Google paetata e whakahaerehia ana e te taupānga kia taea ai te tūhono anō i te OCR ā muri ake.",
+      "disconnect_google_ocr_token_detail": "Ka ngana te taupānga ki te whakakore i te tōkena Google OCR. Ki te angitu te whakakorenga, ka mukua te kōnae tōkena paetata.",
       "delete_preset_confirm": "Muku te preset \"{name}\"?",
       "restore_defaults_confirm": "Whakahokia ngā preset taunoa whānui me ngā preset taunoa mō te reo \"{lang}\"? Ka whakahokia ngā preset taunoa i tangohia, ā, ka tangohia ngā preset ritenga e whakakapi ana i aua preset. Ka pupuritia ērā atu preset ritenga.",
       "create_preset_overwrite_confirm": "Kei reira kē tētahi preset ritenga ko \"{name}\" te ingoa. Tuhia anō ki ngā uara o te puka?",

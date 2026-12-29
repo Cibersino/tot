@@ -217,10 +217,16 @@ function registerIpc(
 
   ipcMain.handle('set-snapshot-tag-preferences', async (_event, rawSnapshotTags) => {
     try {
-      if (!snapshotTagCatalog.isPlainObject(rawSnapshotTags)) {
+      // A replacement may omit categories or collections and use their defaults.
+      const structuralError = getStructuralAdmissionError(rawSnapshotTags);
+      if (structuralError) {
         log.warn(
           'set-snapshot-tag-preferences called with invalid payload (ignored).',
-          { type: typeof rawSnapshotTags, isArray: Array.isArray(rawSnapshotTags) }
+          {
+            reason: structuralError.message,
+            type: typeof rawSnapshotTags,
+            isArray: Array.isArray(rawSnapshotTags),
+          }
         );
         return { ok: false, error: 'invalid' };
       }

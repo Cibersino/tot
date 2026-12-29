@@ -160,8 +160,8 @@
       "ocr_activation_disclosure": {
         "title": "Granska aktivering av Google OCR",
         "intro": "toT använder Googles tjänster för OCR. Om du fortsätter öppnas din webbläsare så att du kan auktorisera denna app.",
-        "selected_files": "Endast filer du väljer för OCR skickas till Google.",
-        "local_storage": "Den här appen lagrar apphanterade Google OAuth-uppgifter för OCR och lokal Google-tokenstatus i denna appinstans.",
+        "selected_files": "När Google OCR har aktiverats kan filer du väljer för textextrahering eller filer som skapats utifrån dem automatiskt skickas till Google när de bearbetas med OCR.",
+        "local_token": "Appen innehåller OAuth-klienten för Google OCR. Google-token krypteras och lagras på din enhet.",
         "remote_cleanup": "Efter export försöker appen ta bort det tillfälliga Google-dokumentet från din Google Drive.",
         "disconnect": "Du kan senare koppla från via Inställningar > Koppla från Google OCR.",
         "proceed_button": "Fortsätt till Google",
@@ -646,6 +646,7 @@
       },
       "alerts": {
         "task_unavailable": "Uppgiftsfunktionen är inte tillgänglig.",
+        "task_close_in_progress": "Slutför eller avbryt stängningen av uppgiftsredigeraren och försök sedan igen.",
         "task_open_error": "Kunde inte öppna uppgiftsredigeraren.",
         "task_load_error": "Kunde inte läsa in uppgiften.",
         "task_save_error": "Det gick inte att bekräfta att uppgiftslistan sparades.",

@@ -110,8 +110,10 @@ function loadFreshReadingTestPoolImportForIpc({
         return {
           ok,
           poolDir,
+          poolCanonical: ok ? fs.realpathSync(poolDir) : '',
         };
       },
+      resolvePoolEntryPhysicalIdentity: originalPoolModule.exports.resolvePoolEntryPhysicalIdentity,
       resolvePoolDestination(_context, destinationName) {
         const destinationPath = path.join(poolDir, destinationName);
         if (!fs.existsSync(destinationPath)) {
@@ -141,7 +143,7 @@ function loadFreshReadingTestPoolImportForIpc({
           encoding: 'utf8',
           ...(exists ? {} : { flag: 'wx' }),
         });
-        return { ok: true };
+        return { ok: true, created: !exists, destinationPath };
       },
       buildPoolSnapshotRelPath(destinationName) {
         const normalizedName = String(destinationName || '').trim();
@@ -472,6 +474,224 @@ test('importSelectedFiles replaces duplicate destination filenames when conflict
   const imported = JSON.parse(fs.readFileSync(path.join(poolDir, 'duplicate.json'), 'utf8'));
   assert.equal(imported.text, 'Replacement text.');
   assert.deepEqual(imported.tags.language, ['pt']);
+});
+
+function createConflictFixture(t) {
+  const dir = makeTempDir();
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const poolDir = path.join(dir, 'reading_speed_test_pool');
+  fs.mkdirSync(poolDir);
+  return {
+    dir,
+    poolDir,
+    put(name, text) {
+      writeJson(path.join(poolDir, name), createSnapshotData({ text }));
+    },
+    read(name) {
+      return JSON.parse(fs.readFileSync(path.join(poolDir, name), 'utf8')).text;
+    },
+    zip(entries) {
+      const archive = new AdmZip();
+      for (const [name, text] of entries) {
+        archive.addFile(name, Buffer.from(JSON.stringify(createSnapshotData({ text }))));
+      }
+      const zipPath = path.join(dir, 'selected.zip');
+      archive.writeZip(zipPath);
+      return zipPath;
+    },
+  };
+}
+
+test('Replace compares the pool root and destination using the same canonical path form', async (t) => {
+  const fixture = createConflictFixture(t);
+  fixture.put('story.json', 'Original.');
+  const poolRoot = fs.realpathSync(fixture.poolDir);
+  const destination = path.join(poolRoot, 'story.json');
+  const nativePoolRoot = path.join(path.dirname(poolRoot), 'expanded', path.basename(poolRoot));
+  const nativeRealpath = fs.realpathSync.native;
+  // Model the different spellings produced for a Windows 8.3 alias without requiring one on this host.
+  t.mock.method(fs.realpathSync, 'native', (targetPath, ...args) => {
+    if (targetPath === poolRoot) return nativePoolRoot;
+    if (targetPath === destination) return path.join(nativePoolRoot, 'story.json');
+    return nativeRealpath(targetPath, ...args);
+  });
+
+  const result = await importSelectedFiles({
+    poolDir: fixture.poolDir,
+    selectedPaths: [fixture.zip([['story.json', 'Replacement.']])],
+    resolveConflictStrategy: async () => IMPORT_CONFLICT_STRATEGY.REPLACE,
+  });
+
+  assert.equal(result.failedWrites, 0);
+  assert.deepEqual(result.writtenDestinationNames, ['story.json']);
+  assert.equal(fixture.read('story.json'), 'Replacement.');
+});
+
+for (const existingConflict of ['same destination', 'unrelated destination']) {
+  test(`Replace respects filesystem name equivalence with a conflict at the ${existingConflict}`, async (t) => {
+    const fixture = createConflictFixture(t);
+    const { poolDir } = fixture;
+    fixture.put('CaseProbe.json', 'probe');
+    const caseInsensitive = fs.existsSync(path.join(poolDir, 'caseprobe.json'));
+    const entries = [['a/Story.json', 'First.'], ['b/story.json', 'Second.']];
+    let expectedConflictCount = 1;
+    if (existingConflict === 'same destination') {
+      fixture.put('Story.json', 'Original.');
+      if (!caseInsensitive) {
+        fixture.put('story.json', 'Distinct original.');
+        expectedConflictCount = 2;
+      }
+    } else {
+      fixture.put('anchor.json', 'Original anchor.');
+      entries.push(['z/anchor.json', 'Replacement anchor.']);
+    }
+
+    const result = await importSelectedFiles({
+      poolDir,
+      selectedPaths: [fixture.zip(entries)],
+      resolveConflictStrategy({ duplicateCount, duplicateNames }) {
+        assert.equal(duplicateCount, expectedConflictCount);
+        if (existingConflict === 'same destination' && caseInsensitive) {
+          assert.deepEqual(duplicateNames, ['Story.json']);
+        }
+        return IMPORT_CONFLICT_STRATEGY.REPLACE;
+      },
+    });
+
+    assert.equal(result.failedWrites, 0);
+    assert.equal(result.skippedDuplicates, caseInsensitive ? 1 : 0);
+    const expectedNames = caseInsensitive ? ['Story.json'] : ['Story.json', 'story.json'];
+    if (existingConflict === 'unrelated destination') expectedNames.push('anchor.json');
+    assert.equal(result.imported, expectedNames.length);
+    assert.deepEqual(result.writtenDestinationNames, expectedNames);
+    assert.equal(fixture.read('Story.json'), 'First.');
+    assert.equal(fixture.read('story.json'), caseInsensitive ? 'First.' : 'Second.');
+  });
+}
+
+test('Replace uses the resolved filesystem spelling rather than the conflict label', async (t) => {
+  const fixture = createConflictFixture(t);
+  fixture.put('Story.json', 'Original.');
+  if (!fs.existsSync(path.join(fixture.poolDir, 'story.json'))) {
+    t.skip('The fixture filesystem distinguishes names by case');
+    return;
+  }
+
+  const result = await importSelectedFiles({
+    poolDir: fixture.poolDir,
+    selectedPaths: [fixture.zip([['story.json', 'Replacement.']])],
+    resolveConflictStrategy({ duplicateNames }) {
+      assert.deepEqual(duplicateNames, ['story.json']);
+      return IMPORT_CONFLICT_STRATEGY.REPLACE;
+    },
+  });
+
+  assert.deepEqual(result.writtenDestinationNames, ['Story.json']);
+  assert.equal(fixture.read('Story.json'), 'Replacement.');
+});
+
+test('Skip, Replace and Cancel preserve a conflict that appeared during confirmation', async (t) => {
+  for (const strategy of Object.values(IMPORT_CONFLICT_STRATEGY)) {
+    const fixture = createConflictFixture(t);
+    fixture.put('anchor.json', 'Original anchor.');
+    const result = await importSelectedFiles({
+      poolDir: fixture.poolDir,
+      selectedPaths: [fixture.zip([
+        ['anchor.json', 'Replacement anchor.'],
+        ['fresh.json', 'Fresh entry.'],
+        ['late.json', 'Incoming late entry.'],
+      ])],
+      resolveConflictStrategy({ duplicateNames }) {
+        assert.deepEqual(duplicateNames, ['anchor.json']);
+        fixture.put('late.json', 'Late entry from another writer.');
+        return strategy;
+      },
+    });
+
+    assert.equal(fixture.read('late.json'), 'Late entry from another writer.');
+    assert.equal(fixture.read('anchor.json'), strategy === IMPORT_CONFLICT_STRATEGY.REPLACE
+      ? 'Replacement anchor.' : 'Original anchor.');
+    if (strategy === IMPORT_CONFLICT_STRATEGY.CANCEL) {
+      assert.equal(result.canceled, true);
+      assert.deepEqual(result.writtenDestinationNames, []);
+      assert.equal(fs.existsSync(path.join(fixture.poolDir, 'fresh.json')), false);
+    } else {
+      assert.equal(result.canceled, false);
+      assert.equal(result.skippedDuplicates, strategy === IMPORT_CONFLICT_STRATEGY.REPLACE ? 1 : 2);
+      assert.equal(fixture.read('fresh.json'), 'Fresh entry.');
+    }
+  }
+});
+
+test('an exclusive create collision is skipped during Replace', async (t) => {
+  const fixture = createConflictFixture(t);
+  fixture.put('anchor.json', 'Original anchor.');
+  const zipPath = fixture.zip([['anchor.json', 'Replacement anchor.'], ['late.json', 'Incoming late entry.']]);
+  const latePath = path.join(fixture.poolDir, 'late.json');
+  const writeFileSync = fs.writeFileSync;
+  t.mock.method(fs, 'writeFileSync', (filePath, data, options) => {
+    if (filePath === latePath && options?.flag === 'wx') {
+      writeFileSync(filePath, JSON.stringify(createSnapshotData({ text: 'Concurrent entry.' })));
+    }
+    return writeFileSync(filePath, data, options);
+  });
+
+  const result = await importSelectedFiles({
+    poolDir: fixture.poolDir,
+    selectedPaths: [zipPath],
+    resolveConflictStrategy: () => IMPORT_CONFLICT_STRATEGY.REPLACE,
+  });
+
+  assert.equal(result.skippedDuplicates, 1);
+  assert.deepEqual(result.writtenDestinationNames, ['anchor.json']);
+  assert.equal(fixture.read('late.json'), 'Concurrent entry.');
+});
+
+test('recreating an approved destination consumes its approval before a later alias', async (t) => {
+  const fixture = createConflictFixture(t);
+  fixture.put('Story.json', 'Original.');
+  if (!fs.existsSync(path.join(fixture.poolDir, 'story.json'))) {
+    t.skip('The fixture filesystem distinguishes names by case');
+    return;
+  }
+
+  const result = await importSelectedFiles({
+    poolDir: fixture.poolDir,
+    selectedPaths: [fixture.zip([['a/Story.json', 'First.'], ['b/story.json', 'Second.']])],
+    resolveConflictStrategy() {
+      fs.unlinkSync(path.join(fixture.poolDir, 'Story.json'));
+      return IMPORT_CONFLICT_STRATEGY.REPLACE;
+    },
+  });
+  assert.equal(result.skippedDuplicates, 1);
+  assert.deepEqual(result.writtenDestinationNames, ['Story.json']);
+  assert.equal(fixture.read('Story.json'), 'First.');
+});
+
+test('failed canonicalization after creation preserves unrelated replacement approvals', async (t) => {
+  const fixture = createConflictFixture(t);
+  fixture.put('z-anchor.json', 'Original.');
+  const zipPath = fixture.zip([['fresh.json', 'Fresh entry.'], ['z-anchor.json', 'Replacement.']]);
+  const freshPath = path.join(fixture.poolDir, 'fresh.json');
+  const realpathNative = fs.realpathSync.native;
+  let lookups = 0;
+  t.mock.method(fs.realpathSync, 'native', (filePath, ...options) => {
+    if (filePath === freshPath) {
+      lookups += 1;
+      throw new Error('Simulated post-create identity lookup failure');
+    }
+    return realpathNative(filePath, ...options);
+  });
+
+  const result = await importSelectedFiles({
+    poolDir: fixture.poolDir,
+    selectedPaths: [zipPath],
+    resolveConflictStrategy: () => IMPORT_CONFLICT_STRATEGY.REPLACE,
+  });
+  assert.equal(lookups, 1);
+  assert.equal(result.failedWrites, 0);
+  assert.deepEqual(result.writtenDestinationNames, ['fresh.json', 'z-anchor.json']);
+  assert.equal(fixture.read('z-anchor.json'), 'Replacement.');
 });
 
 test('importSelectedFiles rejects a redirected replacement destination', async (t) => {

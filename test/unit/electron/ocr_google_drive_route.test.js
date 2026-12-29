@@ -6,6 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const http = require('http');
+const { buffer } = require('node:stream/consumers');
 const { google } = require('googleapis');
 const path = require('path');
 const { createTestTempDir } = require('../../helpers/test_temp_paths');
@@ -226,6 +227,7 @@ test('cancellation and storage unavailability during token preflight prevent OCR
       const result = await pending;
       assert.equal(result.error.code, cancel ? 'aborted_by_user' : 'platform_runtime_failed');
       assert.equal(result.error.detailsSafeForLogs.stage, 'preflight');
+      assert.deepEqual(result.cleanupWarnings ?? [], []);
       assert.equal(uploads, 0);
     } finally {
       restore();
@@ -311,6 +313,9 @@ for (const stage of ['create', 'delete']) {
           upload = params.media.body;
           if (stage === 'create') return drive.files.create(params, options);
           upload.destroy();
+          if (!upload.closed) {
+            await new Promise((resolve) => upload.once('close', resolve));
+          }
           return { data: { id: 'id' } };
         },
         async delete(params, options) { return drive.files.delete(params, options); },
@@ -653,6 +658,188 @@ for (const status of [500, 503, 408, null]) {
     }
   });
 }
+
+function createDriveWithAdapter(adapter, { refreshRequired = false } = {}) {
+  const oauthClient = new google.auth.OAuth2('client', 'secret');
+  oauthClient.setCredentials(refreshRequired
+    ? { refresh_token: 'dummy' }
+    : { access_token: 'dummy', expiry_date: Date.now() + 3600_000 });
+  oauthClient.transporter.defaults.adapter = adapter;
+  return { oauthClient, drive: google.drive({ version: 'v3', auth: oauthClient }) };
+}
+
+async function adapterResponse(config, status, data = {}) {
+  const response = new Response(JSON.stringify(data), { status });
+  return Object.assign(response, { config, data: await response.json() });
+}
+
+test('non-cancelled create warnings distinguish Drive upload failures from OAuth and connection setup failures', async (t) => {
+  const tempDir = createTestTempDir('ocr-create-unknown-outcome');
+  t.after(() => fs.rmSync(tempDir, { recursive: true, force: true }));
+  const source = path.join(tempDir, 'source.png');
+  fs.writeFileSync(source, 'image');
+
+  const cases = [
+    ['Drive server error', { status: 503 }, 'connectivity_failed', true],
+    ['Drive HTTP timeout', { status: 408 }, 'ocr_conversion_failed', true],
+    ['Drive socket reset', { code: 'ECONNRESET' }, 'connectivity_failed', true],
+    ['Drive read timeout', { code: 'ETIMEDOUT', erroredSysCall: 'read' }, 'connectivity_failed', true],
+    ['unclassified Drive error without a response', {}, 'ocr_conversion_failed', false],
+    ['OAuth server error', { status: 503, refreshRequired: true }, 'connectivity_failed', false],
+    ['OAuth socket reset', { code: 'ECONNRESET', refreshRequired: true }, 'connectivity_failed', false],
+    ['explicit Drive rejection', { status: 401 }, 'auth_failed', false],
+    ['create response without an ID', { status: 200 }, 'ocr_conversion_failed', true],
+  ];
+
+  for (const [name, outcome, primaryCode, warns] of cases) {
+    await t.test(name, async (t) => {
+      const requests = [];
+      const { oauthClient, drive } = createDriveWithAdapter(async (config) => {
+        requests.push(config.url.pathname);
+        if (config.body?.pipe) await buffer(config.body);
+        if (outcome.status) return adapterResponse(config, outcome.status);
+        throw Object.assign(new Error(name), { code: outcome.code, erroredSysCall: outcome.erroredSysCall });
+      }, outcome);
+      const warn = t.mock.fn();
+      const exportDocument = t.mock.fn();
+      const deleteDocument = t.mock.fn();
+      const { loadedModule, restore } = loadRouteModuleWithMocks({
+        oauthClient,
+        logDouble: { warn, warnOnce() {}, error() {}, errorOnce() {}, debug() {}, info() {} },
+        normalizeImageForOcrUpload: async () => ({ uploadFilePath: source }),
+        driveFilesOverrides: {
+          async create(params, options) {
+            try {
+              return await drive.files.create(params, options);
+            } finally {
+              const upload = params.media.body;
+              upload.destroy();
+              if (!upload.closed) await new Promise((resolve) => upload.once('close', resolve));
+            }
+          },
+          export: exportDocument,
+          delete: deleteDocument,
+        },
+      });
+      t.after(restore);
+
+      const result = await loadedModule.runGoogleDriveOcrRoute({ filePath: source });
+
+      assert.ok(requests.length > 0);
+      assert.ok(requests.every((requestPath) => requestPath === (outcome.refreshRequired ? '/token' : '/upload/drive/v3/files')));
+      assert.equal(result.state, 'failure');
+      assert.equal(result.error.code, primaryCode);
+      assert.equal(result.error.detailsSafeForLogs.stage, 'upload_convert');
+      assert.deepEqual(result.cleanupWarnings ?? [], warns
+        ? [{ origin: 'remote', warningCode: 'cleanup:ocr_create_outcome_unknown' }]
+        : []);
+      const unknownOutcomeLogs = warn.mock.calls.filter(({ arguments: args }) =>
+        args[0] === 'OCR create has an unknown temporary document outcome.');
+      assert.equal(unknownOutcomeLogs.length, warns ? 1 : 0);
+      if (warns) assert.deepEqual(unknownOutcomeLogs[0].arguments[1], { cancelled: false });
+      assert.equal(exportDocument.mock.callCount(), 0);
+      assert.equal(deleteDocument.mock.callCount(), 0);
+    });
+  }
+});
+
+test('the installed Drive transport identifies a connect timeout before upload', async (t) => {
+  const tempDir = createTestTempDir('ocr-create-connect-timeout');
+  t.after(() => fs.rmSync(tempDir, { recursive: true, force: true }));
+  const source = path.join(tempDir, 'source.png');
+  fs.writeFileSync(source, 'image');
+
+  const agent = new http.Agent();
+  t.after(() => agent.destroy());
+  const connect = t.mock.method(agent, 'createConnection', (_options, callback) => {
+    const error = Object.assign(new Error('connect timed out'), { code: 'ETIMEDOUT', syscall: 'connect' });
+    queueMicrotask(() => callback(error));
+  });
+  const { oauthClient, drive } = createDriveWithAdapter();
+  let transportError;
+  const { loadedModule, restore } = loadRouteModuleWithMocks({
+    oauthClient,
+    normalizeImageForOcrUpload: async () => ({ uploadFilePath: source }),
+    driveFilesOverrides: {
+      async create(params, options) {
+        try {
+          return await drive.files.create(params, { ...options, agent, rootUrl: 'http://127.0.0.1:1/' });
+        } catch (error) {
+          transportError = error;
+          throw error;
+        } finally {
+          const upload = params.media.body;
+          upload.destroy();
+          if (!upload.closed) await new Promise((resolve) => upload.once('close', resolve));
+        }
+      },
+    },
+  });
+  t.after(restore);
+
+  const result = await loadedModule.runGoogleDriveOcrRoute({ filePath: source });
+
+  assert.equal(connect.mock.callCount(), 1);
+  assert.equal(transportError?.code, 'ETIMEDOUT');
+  assert.equal(transportError?.cause?.erroredSysCall, 'connect');
+  assert.equal(result.error.code, 'connectivity_failed');
+  assert.deepEqual(result.cleanupWarnings ?? [], []);
+});
+
+test('an uncertain Drive attempt survives the retry and its cleanup outcome', async (t) => {
+  const tempDir = createTestTempDir('ocr-create-retry-outcome');
+  t.after(() => fs.rmSync(tempDir, { recursive: true, force: true }));
+  const source = path.join(tempDir, 'source.png');
+  fs.writeFileSync(source, 'image');
+
+  const cases = [
+    ['retry returns an ID and deletion succeeds', true, false],
+    ['retry returns an ID and deletion fails', true, true],
+    ['retry returns a definite rejection', false, false],
+  ];
+  for (const [name, retrySucceeds, deletionFails] of cases) {
+    await t.test(name, async (t) => {
+      const { oauthClient, drive } = createDriveWithAdapter(async (config) => {
+        await buffer(config.body);
+        return adapterResponse(config, 503, { error: { errors: [{ reason: 'rateLimitExceeded' }] } });
+      });
+      let attempts = 0;
+      const deleteDocument = t.mock.fn(async () => {
+        if (deletionFails) throw Object.assign(new Error('connection lost'), { code: 'ECONNRESET' });
+        return {};
+      });
+      const { loadedModule, restore } = loadRouteModuleWithMocks({
+        oauthClient,
+        normalizeImageForOcrUpload: async () => ({ uploadFilePath: source }),
+        driveFilesOverrides: {
+          async create(params, options) {
+            attempts += 1;
+            if (attempts === 1) return drive.files.create(params, options);
+            if (retrySucceeds) return { data: { id: 'retry-document' } };
+            throw Object.assign(new Error('Unauthorized'), { response: { status: 401 } });
+          },
+          delete: deleteDocument,
+        },
+      });
+      t.after(restore);
+
+      const result = await loadedModule.runGoogleDriveOcrRoute({ filePath: source });
+
+      assert.equal(attempts, 2);
+      assert.equal(result.state, retrySucceeds ? 'success' : 'failure');
+      const expectedWarningCodes = ['cleanup:ocr_create_outcome_unknown'];
+      if (deletionFails) expectedWarningCodes.push('cleanup:connectivity_failed');
+      assert.deepEqual(result.warnings, expectedWarningCodes);
+      assert.deepEqual(result.cleanupWarnings, expectedWarningCodes.map((warningCode) => ({ origin: 'remote', warningCode })));
+      assert.equal(deleteDocument.mock.callCount(), retrySucceeds ? 1 : 0);
+      if (retrySucceeds) {
+        assert.deepEqual(deleteDocument.mock.calls[0].arguments[0], { fileId: 'retry-document' });
+      } else {
+        assert.equal(result.error.code, 'auth_failed');
+      }
+    });
+  }
+});
 
 test('runGoogleDriveOcrRoute logs structured upload cleanup details with warning identity', async () => {
   const tempDir = createTestTempDir('ocr-google-drive-route');

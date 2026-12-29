@@ -70,7 +70,7 @@
       "task_path_confirm": "Öppna den här lokala filen?",
       "disconnect_google_ocr_title": "Koppla från Google OCR",
       "disconnect_google_ocr_confirm": "Koppla från Google OCR?",
-      "disconnect_google_ocr_detail": "Detta återkallar den sparade inloggningstoken för Google OCR och tar bort den lokala tokenfilen från den här appen. Lokala Google OAuth-uppgifter som hanteras av appen kan finnas kvar så att OCR kan anslutas igen senare.",
+      "disconnect_google_ocr_token_detail": "Appen försöker återkalla Google OCR-token. Om återkallelsen lyckas raderar den den lokala tokenfilen.",
       "delete_preset_confirm": "Ta bort förinställningen \"{name}\"?",
       "restore_defaults_confirm": "Återställa de allmänna standardförinställningarna och standardförinställningarna för \"{lang}\"? Borttagna standardförinställningar återställs och anpassade förinställningar som ersätter dem tas bort. Övriga anpassade förinställningar behålls.",
       "create_preset_overwrite_confirm": "En anpassad förinställning med namnet \"{name}\" finns redan. Skriva över den med värdena i formuläret?",

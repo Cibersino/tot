@@ -160,8 +160,8 @@
       "ocr_activation_disclosure": {
         "title": "Google OCR の有効化を確認",
         "intro": "toT は OCR に Google サービスを使用します。続行すると、このアプリを認可するためにブラウザが開きます。",
-        "selected_files": "OCR のために選択したファイルのみが Google に送信されます。",
-        "local_storage": "このアプリは、OCR 用にアプリが管理する Google OAuth 認証情報と、Google トークンのローカル状態をこのアプリインスタンスに保存します。",
+        "selected_files": "Google OCR が有効になると、あなたがテキスト抽出のために選択したファイルや、それらから生成されたファイルが OCR で処理される際に、Google に自動的に送信されることがあります。",
+        "local_token": "アプリには Google OCR の OAuth クライアントが含まれています。Google トークンは暗号化され、お使いの端末に保存されます。",
         "remote_cleanup": "エクスポート後、アプリは Google Drive から一時 Google ドキュメントを削除しようとします。",
         "disconnect": "後で 設定 > Google OCR を切断 からこの接続を切断できます。",
         "proceed_button": "Google で続行",
@@ -646,6 +646,7 @@
       },
       "alerts": {
         "task_unavailable": "タスク機能は利用できません。",
+        "task_close_in_progress": "タスクエディターの終了を完了するかキャンセルしてから、もう一度お試しください。",
         "task_open_error": "タスクエディターを開けませんでした。",
         "task_load_error": "タスクを読み込めませんでした。",
         "task_save_error": "タスクリストが保存されたか確認できませんでした。",

@@ -160,8 +160,8 @@
       "ocr_activation_disclosure": {
         "title": "Controlla l'attivazione di Google OCR",
         "intro": "toT usa i servizi Google per l'OCR. Se continui, il browser si aprirà per consentirti di autorizzare questa app.",
-        "selected_files": "Solo i file che scegli per l'OCR vengono inviati a Google.",
-        "local_storage": "Questa app salva un file locale credentials.json e lo stato locale del token Google in questa istanza dell'app.",
+        "selected_files": "Una volta attivato Google OCR, i file che selezioni per l'estrazione del testo o i file da essi derivati possono essere inviati automaticamente a Google quando vengono elaborati tramite OCR.",
+        "local_token": "L'app include il client OAuth di Google OCR. Il token Google viene salvato in forma cifrata sul tuo dispositivo.",
         "remote_cleanup": "Dopo l'esportazione, l'app tenta di rimuovere il documento Google temporaneo dal tuo Google Drive.",
         "disconnect": "In seguito puoi disconnettere questo collegamento da Preferenze > Disconnetti Google OCR.",
         "proceed_button": "Continua con Google",
@@ -646,6 +646,7 @@
       },
       "alerts": {
         "task_unavailable": "Funzionalità di attività non disponibile.",
+        "task_close_in_progress": "Completa o annulla la chiusura dell’editor delle attività, poi riprova.",
         "task_open_error": "Impossibile aprire l'editor delle attività.",
         "task_load_error": "Impossibile caricare l'attività.",
         "task_save_error": "Non è stato possibile confermare il salvataggio della lista di attività.",

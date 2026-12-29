@@ -70,7 +70,7 @@
       "task_path_confirm": "Louvri fichye lokal sa a?",
       "disconnect_google_ocr_title": "Dekonekte Google OCR",
       "disconnect_google_ocr_confirm": "Dekonekte Google OCR?",
-      "disconnect_google_ocr_detail": "Sa a revoke token koneksyon Google OCR ki sove a epi li efase fichye token lokal la nan app sa a. Kalifikasyon Google OAuth lokal app la jere yo ka rete pou OCR ka rekonekte pita.",
+      "disconnect_google_ocr_token_detail": "App la ap eseye revoke token Google OCR la. Si revokasyon an reyisi, li pral efase fichye token lokal la.",
       "delete_preset_confirm": "Efase preset \"{name}\" la?",
       "restore_defaults_confirm": "Retabli preset pa defo jeneral yo ak sa pou lang \"{lang}\" la? Yo pral retabli preset pa defo ki te efase yo epi retire preset pèsonalize ki ranplase yo. Lòt preset pèsonalize yo ap rete.",
       "create_preset_overwrite_confirm": "Gen yon preset pèsonalize ki rele \"{name}\" deja. Èske pou ranplase li ak valè ki nan fòm nan?",

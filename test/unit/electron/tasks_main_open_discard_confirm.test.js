@@ -9,6 +9,7 @@ const { EventEmitter } = require('node:events');
 const {
   installElectronModuleMock,
 } = require('../../helpers/electron_module_mock');
+const { createController } = require('../../../electron/task_editor_window_lifecycle');
 
 function createIpcMainMock() {
   const handlers = new Map();
@@ -63,11 +64,14 @@ function createTaskEditorLifecycle({ allowReplacement = true } = {}) {
       return true;
     },
     async confirmReplacement() {
-      return allowReplacement;
+      return allowReplacement ? { ok: true } : { ok: false, code: 'CONFIRM_DENIED' };
+    },
+    getInitializationBlockCode() {
+      return null;
     },
     prepareInitialization(_win, payload) {
       nextInitId += 1;
-      return { ...payload, initId: nextInitId };
+      return { ok: true, payload: { ...payload, initId: nextInitId } };
     },
     acceptInitializationIssued() {
       return true;
@@ -179,6 +183,81 @@ test('open-task-editor returns CONFIRM_DENIED when the Task lifecycle denies rep
   } finally {
     restore();
   }
+});
+
+test('open-task-editor reports a pending close before opening New or the Load picker', async (t) => {
+  const { tasksMain, restore } = loadFreshTasksMain();
+  t.after(restore);
+  const ipcMain = createIpcMainMock();
+  const mainWin = createWindow('main');
+  const taskEditorWin = createWindow('task-editor');
+  const taskEditorLifecycle = createController({
+    dialog: { showMessageBox() { assert.fail('closing Task Editor must not ask to discard'); } },
+  });
+  taskEditorLifecycle.attachWindow(taskEditorWin);
+  tasksMain.registerIpc(ipcMain, {
+    getWindows: () => ({ mainWin, taskEditorWin }),
+    ensureTaskEditorWindow() { assert.fail('closing Task Editor must not be reused'); },
+    taskEditorLifecycle,
+  });
+
+  const closeRequest = taskEditorLifecycle.requestNativeClose(taskEditorWin);
+  for (const mode of ['new', 'load']) {
+    const result = await ipcMain.invoke('open-task-editor', { sender: mainWin.webContents }, { mode });
+    assert.deepEqual(result, { ok: false, code: 'TASK_EDITOR_CLOSING' });
+  }
+  assert.deepEqual(taskEditorWin.sentMessages, [{ channel: 'task-editor-request-close', payload: undefined }]);
+  taskEditorLifecycle.handleCloseResponse({ sender: taskEditorWin.webContents }, { kind: 'normal', allow: false });
+  assert.equal(await closeRequest, false);
+});
+
+test('open-task-editor logs unavailable preparation and quietly forwards a close rejection', async (t) => {
+  // Other suites can reload log.js before this test runs. Mock the instance tasks_main will load.
+  const Log = require('../../../electron/log');
+  const getLogger = Log.get;
+  const tasksLogger = getLogger('tasks-main');
+  const error = t.mock.method(tasksLogger, 'error', () => {});
+  const warn = t.mock.method(tasksLogger, 'warn', () => {});
+  t.mock.method(Log, 'get', (scope) => scope === 'tasks-main' ? tasksLogger : getLogger(scope));
+  const { tasksMain, restore } = loadFreshTasksMain();
+  t.after(restore);
+  const ipcMain = createIpcMainMock();
+  const mainWin = createWindow('main');
+  const taskEditorWin = createWindow('task-editor');
+  const taskEditorLifecycle = createController({
+    dialog: { showMessageBox() { assert.fail('clean Task Editor must not ask to discard'); } },
+  });
+  taskEditorLifecycle.attachWindow(taskEditorWin);
+  const { payload } = taskEditorLifecycle.prepareInitialization(taskEditorWin, { mode: 'new' });
+  taskEditorLifecycle.acceptInitializationIssued(taskEditorWin, payload.initId);
+  const taskEvent = { sender: taskEditorWin.webContents };
+  taskEditorLifecycle.acceptDirtyState(taskEvent, { initId: payload.initId, dirty: false });
+  let closeRequest;
+  let ensure = () => {
+    closeRequest = taskEditorLifecycle.requestNativeClose(taskEditorWin);
+  };
+  tasksMain.registerIpc(ipcMain, {
+    getWindows: () => ({ mainWin, taskEditorWin }),
+    ensureTaskEditorWindow() { ensure(); },
+    taskEditorLifecycle,
+  });
+
+  const mainEvent = { sender: mainWin.webContents };
+  const closing = await ipcMain.invoke('open-task-editor', mainEvent, { mode: 'new' });
+  assert.deepEqual(closing, { ok: false, code: 'TASK_EDITOR_CLOSING' });
+  assert.deepEqual(taskEditorWin.sentMessages, [{ channel: 'task-editor-request-close', payload: undefined }]);
+  assert.equal(error.mock.callCount(), 0);
+  assert.equal(warn.mock.callCount(), 0);
+  taskEditorLifecycle.handleCloseResponse(taskEvent, { kind: 'normal', allow: false });
+  assert.equal(await closeRequest, false);
+
+  ensure = () => taskEditorLifecycle.attachWindow(createWindow('replacement'));
+  const unavailable = await ipcMain.invoke('open-task-editor', mainEvent, { mode: 'new' });
+  assert.deepEqual(unavailable, { ok: false, code: 'UNAVAILABLE' });
+  assert.equal(taskEditorWin.sentMessages.length, 1);
+  assert.deepEqual(error.mock.calls.map((call) => call.arguments), [
+    ['Task Editor initialization could not be prepared:', { code: 'UNAVAILABLE' }],
+  ]);
 });
 
 test('open-task-editor issues a correlated task-editor-init after replacement is authorized', async () => {

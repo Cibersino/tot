@@ -107,7 +107,7 @@ test('drag/drop configuration wires an untranslated overlay until Main applies t
       canAcceptDrop() {
         return false;
       },
-      async startFromDroppedFiles() {},
+      async startFromDrop() {},
     });
   });
   assert.ok(harness.getOverlay());
@@ -121,25 +121,24 @@ test('drag/drop configuration wires an untranslated overlay until Main applies t
   assert.equal(harness.getOverlayMessage().textContent, 'Drop files here');
 });
 
-test('drag/drop forwards raw files to the admitted Entry root', async () => {
+test('drag/drop starts Entry without sending page-owned file data', async () => {
   const harness = createHarness();
-  const droppedFiles = [{ name: 'first.pdf' }, { name: 'second.pdf' }];
   const starts = [];
   harness.dragDrop.configure({
     canAcceptDrop() {
       return true;
     },
-    async startFromDroppedFiles(payload) {
-      starts.push(payload);
+    async startFromDrop(...args) {
+      starts.push(args);
     },
   });
 
   let prevented = false;
   let propagationStopped = false;
   await harness.getListener('drop')({
+    isTrusted: true,
     dataTransfer: {
       types: ['Files'],
-      files: droppedFiles,
     },
     preventDefault() {
       prevented = true;
@@ -151,9 +150,5 @@ test('drag/drop forwards raw files to the admitted Entry root', async () => {
 
   assert.equal(prevented, true);
   assert.equal(propagationStopped, true);
-  assert.equal(starts.length, 1);
-  assert.equal(starts[0].source, 'drop');
-  assert.equal(starts[0].files.length, 2);
-  assert.equal(starts[0].files[0], droppedFiles[0]);
-  assert.equal(starts[0].files[1], droppedFiles[1]);
+  assert.deepEqual(starts, [[]]);
 });

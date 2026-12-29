@@ -97,7 +97,9 @@ function createHarness({
     const load = (id) => Object.hasOwn(mocks, id) ? mocks[id] : require(id);
     const wrapper = vm.runInThisContext(`(function(require, module, exports) { ${fs.readFileSync(filename, 'utf8')}\n})`, { filename });
     wrapper(load, module, module.exports);
-    const lifecycle = module.exports.registerIpc(ipcMain, { getWindows: () => ({ mainWin }), resolvePaths: () => ({ credentialsPath: 'credentials', tokenPath: 'token' }) });
+    const options = { getWindows: () => ({ mainWin }), tokenPath: 'token' };
+    if (name === 'text_extraction_ocr_activation_ipc') options.credentialsPath = 'credentials';
+    const lifecycle = module.exports.registerIpc(ipcMain, options);
     if (name === 'text_extraction_ocr_activation_ipc') activationLifecycle = lifecycle;
   }
   const event = { sender: { window: mainWin } };

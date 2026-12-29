@@ -20,6 +20,7 @@ const fs = require('fs');
 const path = require('path');
 const { BrowserWindow } = require('electron');
 
+const languageResources = require('../language_resources');
 const Log = require('../log');
 const { PROVIDER_API_DISABLED_CODE } = require('./ocr_google_drive_provider_failure');
 const { validateGoogleDriveOcrSetup } = require('./ocr_google_drive_setup_validation');
@@ -32,6 +33,7 @@ const {
   inspectPdfFile,
   materializePdfPageSelectionInput,
   resolveProcessingInputFileName,
+  validatePdfPageSelectionRequest,
 } = require('./text_extraction_pdf_selection_pipeline');
 const {
   OCR_PROVIDER_LIMIT_BYTES,
@@ -50,21 +52,23 @@ const log = Log.get('text-extraction-prepare-execute-core');
 // IPC wrapper boundary helpers
 // =============================================================================
 
-function resolveInspectPayload(payload) {
-  const raw = payload && typeof payload === 'object' ? payload : {};
-  return {
-    filePath: typeof raw.filePath === 'string' ? raw.filePath.trim() : '',
-  };
-}
-
 function resolvePreparePayload(payload) {
   const raw = payload && typeof payload === 'object' ? payload : {};
+  const ocrLanguage = typeof raw.ocrLanguage === 'string' ? raw.ocrLanguage.trim() : '';
+  const hasCatalogOcrLanguage = ocrLanguage !== '' && languageResources.getGraph().languages.some(
+    ({ ocrLocaleTag }) => ocrLocaleTag === ocrLanguage
+  );
+  if (ocrLanguage !== '' && !hasCatalogOcrLanguage) {
+    log.warnOnce(
+      'prepare.ocrLanguageOutsideCatalog',
+      'Omitted an OCR language hint outside the application catalog.'
+    );
+  }
   const planningMode = typeof raw.planningMode === 'string'
     ? raw.planningMode.trim().toLowerCase()
     : '';
   return {
-    filePath: typeof raw.filePath === 'string' ? raw.filePath.trim() : '',
-    ocrLanguage: typeof raw.ocrLanguage === 'string' ? raw.ocrLanguage.trim() : '',
+    ocrLanguage: hasCatalogOcrLanguage ? ocrLanguage : '',
     planningMode: planningMode === 'batch' ? 'batch' : 'single',
     forceHeavySplitFullSource: raw.forceHeavySplitFullSource === true,
     pdfPageSelection: raw.pdfPageSelection && typeof raw.pdfPageSelection === 'object' && !Array.isArray(raw.pdfPageSelection)
@@ -126,7 +130,7 @@ function isAuthorizedSender(event, mainWin, log, channelName) {
 // Shared file/setup metadata helpers
 // =============================================================================
 
-function getFileInfo(filePath) {
+function describeSourcePath(filePath) {
   const normalizedPath = typeof filePath === 'string' ? filePath.trim() : '';
   const resolvedPath = path.resolve(normalizedPath || '');
   const fileName = path.basename(resolvedPath);
@@ -136,22 +140,28 @@ function getFileInfo(filePath) {
   const sourceFileKind = sourceFileExt === 'pdf'
     ? 'pdf'
     : (sourceMimeType.startsWith('image/') ? 'image' : 'text_document');
-  let sourceFileSizeBytes = 0;
-  try {
-    const stats = fs.statSync(resolvedPath);
-    sourceFileSizeBytes = Number.isFinite(stats.size) ? Math.floor(stats.size) : 0;
-  } catch {
-    sourceFileSizeBytes = 0;
-  }
-
   return {
     filePath: normalizedPath,
     resolvedPath,
     fileName,
     sourceFileExt,
     sourceFileKind,
-    sourceFileSizeBytes,
+    sourceFileSizeBytes: 0,
   };
+}
+
+function withSourceFileSize(fileInfo) {
+  try {
+    const { size } = fs.statSync(fileInfo.resolvedPath);
+    if (Number.isFinite(size)) return { ...fileInfo, sourceFileSizeBytes: Math.floor(size) };
+  } catch {
+    // Unavailable source metadata is represented by the default size.
+  }
+  return fileInfo;
+}
+
+function getFileInfo(filePath) {
+  return withSourceFileSize(describeSourcePath(filePath));
 }
 
 function getRendererSafeFileInfo(fileInfo) {
@@ -506,38 +516,30 @@ function buildPdfPrepareFailure({
   });
 }
 
-function buildOcrSetupValidationRuntimeFailure(error) {
-  return {
-    ok: false,
-    state: 'failure',
-    summary: 'Google OCR setup validation failed due to a platform/runtime error.',
-    error: {
-      code: 'platform_runtime_failed',
-      message: 'Google OCR setup validation failed due to a platform/runtime error.',
-      detailsSafeForLogs: {
-        errorMessage: String(error && error.message ? error.message : error || ''),
-      },
-    },
-  };
-}
-
-// Keep unexpected resolvePaths()/validation exceptions on the same structured
-// OCR-unavailable prepare path instead of letting prepare IPC fall through to
-// a generic handler failure.
-async function validateOcrSetup(resolvePaths) {
+// Keep unexpected setup validation exceptions on the same structured OCR-unavailable prepare path instead of letting prepare IPC fall through to a generic handler failure.
+async function validateOcrSetup(paths) {
   try {
-    const paths = resolvePaths();
-    return validateGoogleDriveOcrSetup({
+    return await validateGoogleDriveOcrSetup({
       credentialsPath: paths.credentialsPath,
       tokenPath: paths.tokenPath,
-      bundledCredentialsFailureCode: paths.bundledCredentialsFailureCode,
-      bundledCredentialsFailureReason: paths.bundledCredentialsFailureReason,
-      bundledCredentialsFailureDetailsSafeForLogs: paths.bundledCredentialsFailureDetailsSafeForLogs,
       probeApiPath: true,
     });
   } catch (error) {
-    log.error('Google OCR setup validation failed unexpectedly:', error);
-    return buildOcrSetupValidationRuntimeFailure(error);
+    const message = 'Google OCR setup validation failed unexpectedly.';
+    const errorType = [RangeError, ReferenceError, SyntaxError, TypeError].find((type) => error instanceof type);
+    const errorName = errorType?.name || 'Error';
+    const detailsSafeForLogs = { stage: 'setup_validation', errorName };
+    log.error(message, detailsSafeForLogs);
+    return {
+      ok: false,
+      state: 'failure',
+      summary: message,
+      error: {
+        code: 'platform_runtime_failed',
+        message,
+        detailsSafeForLogs,
+      },
+    };
   }
 }
 
@@ -608,10 +610,10 @@ function resolveNonPdfNativePreparation(fileInfo, ocrLanguage) {
 async function resolveNonPdfOcrPreparation({
   fileInfo,
   ocrLanguage,
-  resolvePaths,
+  paths,
 }) {
   const processingInputFileName = fileInfo.fileName;
-  const validation = await validateOcrSetup(resolvePaths);
+  const validation = await validateOcrSetup(paths);
   if (!validation || validation.ok !== true) {
     return buildOcrPrepareFailure({
       fileInfo,
@@ -650,7 +652,7 @@ async function resolvePdfPreparation({
   forceHeavySplitFullSource = false,
   requestedPdfPageSelection,
   requestedGeneratedPdfArtifactPolicy,
-  resolvePaths,
+  paths,
 }) {
   const pdfInspection = await inspectPdfFile({ fileInfo });
   if (!pdfInspection || pdfInspection.ok !== true || pdfInspection.isPdf !== true) {
@@ -677,10 +679,7 @@ async function resolvePdfPreparation({
     });
   }
 
-  const requestedExecutionScope = forceHeavySplitFullSource === true
-    ? { mode: 'all' }
-    : requestedPdfPageSelection;
-  const canonicalPdfPageSelection = canonicalizePdfPageSelection(requestedExecutionScope, {
+  const canonicalPdfPageSelection = canonicalizePdfPageSelection(requestedPdfPageSelection, {
     totalPages: pdfInspection.totalPages,
   });
   if (!canonicalPdfPageSelection.ok) {
@@ -743,7 +742,7 @@ async function resolvePdfPreparation({
   const nativeProbeSuccess = getProbeSuccessDetails(nativeProbeResult);
   const nativeAvailable = !!(nativeProbeSuccess && nativeProbeSuccess.selectableText === 'present');
 
-  const ocrValidation = await validateOcrSetup(resolvePaths);
+  const ocrValidation = await validateOcrSetup(paths);
   const ocrReady = !!(ocrValidation && ocrValidation.ok === true);
   const ocrSetupState = resolveSetupState(ocrValidation);
   const ocrSetupCode = resolveSetupCode(ocrValidation);
@@ -875,34 +874,45 @@ async function prepareSelectedFile({
   forceHeavySplitFullSource = false,
   pdfPageSelection,
   generatedPdfArtifactPolicy,
-  resolvePaths,
+  paths,
 }) {
-  const fileInfo = getFileInfo(filePath);
-  const nativeParser = getNativeParserForExt(fileInfo.sourceFileExt);
-  const driveSourceMimeType = getOcrSourceMimeTypeForExt(fileInfo.sourceFileExt);
+  const source = describeSourcePath(filePath);
+  const nativeParser = getNativeParserForExt(source.sourceFileExt);
+  const driveSourceMimeType = getOcrSourceMimeTypeForExt(source.sourceFileExt);
 
-  if (fileInfo.sourceFileKind === 'pdf') {
+  if (source.sourceFileKind === 'pdf') {
+    const scope = forceHeavySplitFullSource === true ? { mode: 'all' } : pdfPageSelection;
+    const validation = validatePdfPageSelectionRequest(scope);
+    if (!validation.ok) {
+      return buildPdfPrepareFailure({
+        fileInfo: source,
+        triageReason: 'pdf_page_selection_invalid',
+        error: validation.error,
+        processingInputFileName: source.fileName,
+      });
+    }
     return resolvePdfPreparation({
-      fileInfo,
+      fileInfo: withSourceFileSize(source),
       ocrLanguage,
       planningMode,
       forceHeavySplitFullSource,
-      requestedPdfPageSelection: pdfPageSelection,
+      requestedPdfPageSelection: validation.selection,
       requestedGeneratedPdfArtifactPolicy: generatedPdfArtifactPolicy,
-      resolvePaths,
+      paths,
     });
   }
 
-  if (fileInfo.sourceFileKind === 'image' || (!nativeParser && driveSourceMimeType)) {
+  if (!nativeParser && !driveSourceMimeType) {
+    return buildUnsupportedFormatPrepareFailure(source);
+  }
+
+  const fileInfo = withSourceFileSize(source);
+  if (fileInfo.sourceFileKind === 'image' || !nativeParser) {
     return resolveNonPdfOcrPreparation({
       fileInfo,
       ocrLanguage,
-      resolvePaths,
+      paths,
     });
-  }
-
-  if (!nativeParser) {
-    return buildUnsupportedFormatPrepareFailure(fileInfo);
   }
 
   return resolveNonPdfNativePreparation(fileInfo, ocrLanguage);
@@ -1419,7 +1429,7 @@ async function executePreparedHeavySplitUnit({
   preparedRecord,
   routeMetadata,
   productRoute,
-  resolvePaths,
+  paths,
   controller,
   executionOwnsController,
   cancellationSignal,
@@ -1490,7 +1500,6 @@ async function executePreparedHeavySplitUnit({
     };
     updateControllerProcessingContext(controller, childProcessingContext);
 
-    const paths = resolvePaths();
     const materializedInput = await materializePdfPageSelectionInput({
       fileInfo: preparedRecord.fileInfo,
       pdfPageSelection: generatedInput.pdfPageSelection,
@@ -1595,9 +1604,6 @@ async function executePreparedHeavySplitUnit({
         filePath: materializedInput.effectiveFilePath,
         credentialsPath: paths.credentialsPath,
         tokenPath: paths.tokenPath,
-        bundledCredentialsFailureCode: paths.bundledCredentialsFailureCode,
-        bundledCredentialsFailureReason: paths.bundledCredentialsFailureReason,
-        bundledCredentialsFailureDetailsSafeForLogs: paths.bundledCredentialsFailureDetailsSafeForLogs,
         ocrLanguage: preparedRecord.ocrLanguage,
         isAborted: () => !executionOwnsController(),
         cancellationSignal,
@@ -1853,7 +1859,7 @@ async function executePreparedImport({
   processingContext = null,
   reuseActiveProcessingLock = false,
   heavySplitFailurePolicy = 'finish_unit_after_last_success',
-  resolvePaths,
+  paths,
   controller,
 }) {
   const resolvedRoute = resolvePreparedRoute(preparedRecord, routePreference);
@@ -1939,7 +1945,7 @@ async function executePreparedImport({
         preparedRecord,
         routeMetadata: preparedRecord.routeMetadata,
         productRoute,
-        resolvePaths,
+        paths,
         controller,
         executionOwnsController,
         cancellationSignal,
@@ -1951,7 +1957,6 @@ async function executePreparedImport({
       return executionResult;
     }
 
-    const paths = resolvePaths();
     const materializedInput = await materializePdfPageSelectionInput({
       fileInfo,
       pdfPageSelection: preparedRecord.pdfPageSelection,
@@ -2065,9 +2070,6 @@ async function executePreparedImport({
           filePath: materializedInput.effectiveFilePath,
           credentialsPath: paths.credentialsPath,
           tokenPath: paths.tokenPath,
-          bundledCredentialsFailureCode: paths.bundledCredentialsFailureCode,
-          bundledCredentialsFailureReason: paths.bundledCredentialsFailureReason,
-          bundledCredentialsFailureDetailsSafeForLogs: paths.bundledCredentialsFailureDetailsSafeForLogs,
           ocrLanguage: preparedRecord.ocrLanguage,
           isAborted: () => !executionOwnsController(),
           cancellationSignal,
@@ -2167,7 +2169,6 @@ module.exports = {
   inspectSelectedFile,
   isAuthorizedSender,
   prepareSelectedFile,
-  resolveInspectPayload,
   resolvePreparedRoute,
   resolveExecutePayload,
   resolvePreparePayload,

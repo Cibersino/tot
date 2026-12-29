@@ -160,8 +160,8 @@
       "ocr_activation_disclosure": {
         "title": "Kagua uanzishaji wa Google OCR",
         "intro": "toT hutumia huduma za Google kwa OCR. Ukiendelea, kivinjari chako kitafunguka ili uidhinishe programu hii.",
-        "selected_files": "Ni faili unazochagua kwa OCR pekee zinazotumwa kwa Google.",
-        "local_storage": "Programu hii huhifadhi vitambulisho vya Google OCR OAuth vinavyosimamiwa na programu pamoja na hali ya ndani ya tokeni ya Google katika usakinishaji huu.",
+        "selected_files": "Google OCR ikishawashwa, faili unazochagua ili kutoa maandishi au faili zinazotokana nazo zinaweza kutumwa kwa Google kiotomatiki zinapochakatwa kwa OCR.",
+        "local_token": "Programu inajumuisha kiteja cha OAuth cha Google OCR. Tokeni ya Google huhifadhiwa kwa njia fiche kwenye kifaa chako.",
         "remote_cleanup": "Baada ya kuhamisha, programu hujaribu kuondoa hati ya muda ya Google kutoka Google Drive yako.",
         "disconnect": "Baadaye unaweza kutenganisha kupitia Mapendeleo > Tenganisha Google OCR.",
         "proceed_button": "Endelea kwenda Google",
@@ -646,6 +646,7 @@
       },
       "alerts": {
         "task_unavailable": "Utendaji wa majukumu haupatikani.",
+        "task_close_in_progress": "Kamilisha au ghairi kufunga Kihariri cha Majukumu, kisha ujaribu tena.",
         "task_open_error": "Kihariri cha Majukumu hakikuweza kufunguliwa.",
         "task_load_error": "Jukumu halikuweza kupakiwa.",
         "task_save_error": "Haikuweza kuthibitishwa kuwa orodha ya kazi imehifadhiwa.",

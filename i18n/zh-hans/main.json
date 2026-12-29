@@ -70,7 +70,7 @@
       "task_path_confirm": "打开此本地文件？",
       "disconnect_google_ocr_title": "断开 Google OCR 连接",
       "disconnect_google_ocr_confirm": "断开 Google OCR 连接？",
-      "disconnect_google_ocr_detail": "这会撤销已保存的 Google OCR 登录令牌，并从此应用中删除本地令牌文件。应用管理的本地 Google OAuth 凭据可能会保留，以便以后重新连接 OCR。",
+      "disconnect_google_ocr_token_detail": "应用会尝试撤销 Google OCR 令牌。如果撤销成功，应用将删除本地令牌文件。",
       "delete_preset_confirm": "删除预设“{name}”？",
       "restore_defaults_confirm": "恢复通用默认预设和语言“{lang}”的默认预设？已删除的默认预设将被恢复，替代它们的自定义预设将被移除。其他自定义预设将被保留。",
       "create_preset_overwrite_confirm": "名为“{name}”的自定义预设已存在。要用表单中的值覆盖它吗？",

@@ -1,6 +1,6 @@
 # Bundled Google OCR Credentials
 
-Place the owner-provided production desktop OAuth `credentials.json` in this directory before packaging a production build:
+Place the maintainer-provided desktop OAuth `credentials.json` in this directory to use Google OCR during development or to package a production build:
 
 - expected file name: `credentials.json`
 - expected runtime contract:
@@ -14,6 +14,6 @@ Important rules:
 
 - Do not commit the real `credentials.json` to git.
 - `.gitignore` excludes `electron/assets/ocr_google_drive/credentials.json`.
-- The app copies or repairs an app-managed runtime mirror under:
-  - `app.getPath('userData')/config/ocr_google_drive/credentials.json`
-- Ordinary end users must not be asked to obtain, browse for, or import this file.
+- Main reads this resource directly from the application directory or from `app.asar` in a packaged build.
+- The user authorization token is stored separately under `app.getPath('userData')/config/ocr_google_drive/token.json`.
+- End users authorize Google OCR through the system browser.

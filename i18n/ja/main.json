@@ -70,7 +70,7 @@
       "task_path_confirm": "このローカルファイルを開きますか？",
       "disconnect_google_ocr_title": "Google OCR を切断",
       "disconnect_google_ocr_confirm": "Google OCR を切断しますか？",
-      "disconnect_google_ocr_detail": "保存された Google OCR のログイントークンを取り消し、このアプリのローカルトークンファイルを削除します。後で OCR に再接続できるように、アプリが管理するローカルの Google OAuth 認証情報は残る場合があります。",
+      "disconnect_google_ocr_token_detail": "アプリは Google OCR のトークンの取り消しを試みます。取り消しに成功した場合、ローカルのトークンファイルを削除します。",
       "delete_preset_confirm": "プリセット「{name}」を削除しますか？",
       "restore_defaults_confirm": "共通および言語「{lang}」のデフォルトプリセットを復元しますか？削除されたデフォルトプリセットが復元され、それらを置き換えているカスタムプリセットは削除されます。その他のカスタムプリセットは維持されます。",
       "create_preset_overwrite_confirm": "「{name}」というカスタムプリセットはすでに存在します。フォームの値で上書きしますか？",

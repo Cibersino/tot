@@ -15,7 +15,6 @@
 // Imports
 // =============================================================================
 
-const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { PDFDocument } = require('pdf-lib');
@@ -85,31 +84,21 @@ function toPositiveIntegerOrNull(rawValue) {
   return value;
 }
 
-function classifyPdfLoadError(error, stage) {
-  if (isPdfPasswordProtectedError(error)) {
-    return buildError(
-      'native_encrypted_or_password_protected',
-      'Selected PDF is encrypted or password-protected.',
-      {
-        stage,
-        errorName: String(error && error.name ? error.name : 'Error'),
-        errorCode: String(error && error.code ? error.code : ''),
-        errorMessage: String(error && error.message ? error.message : error || ''),
-      }
-    );
-  }
+function classifyPdfError(error, stage) {
+  const detailsSafeForLogs = {
+    stage,
+    errorName: String(error && error.name ? error.name : 'Error'),
+    errorCode: String(error && error.code ? error.code : ''),
+    errorMessage: String(error && error.message ? error.message : error || ''),
+  };
 
-  if (isUnreadableOrCorruptPdfError(error)) {
-    return buildError(
-      'unreadable_or_corrupt',
-      'Selected PDF is unreadable or corrupt.',
-      {
-        stage,
-        errorName: String(error && error.name ? error.name : 'Error'),
-        errorCode: String(error && error.code ? error.code : ''),
-        errorMessage: String(error && error.message ? error.message : error || ''),
-      }
-    );
+  if (stage !== 'write_subset') {
+    if (isPdfPasswordProtectedError(error)) {
+      return buildError('native_encrypted_or_password_protected', 'Selected PDF is encrypted or password-protected.', detailsSafeForLogs);
+    }
+    if (isUnreadableOrCorruptPdfError(error)) {
+      return buildError('unreadable_or_corrupt', 'Selected PDF is unreadable or corrupt.', detailsSafeForLogs);
+    }
   }
 
   return buildError(
@@ -117,12 +106,7 @@ function classifyPdfLoadError(error, stage) {
     stage === 'inspect'
       ? 'PDF page count could not be inspected.'
       : 'Selected-page PDF subset could not be created.',
-    {
-      stage,
-      errorName: String(error && error.name ? error.name : 'Error'),
-      errorCode: String(error && error.code ? error.code : ''),
-      errorMessage: String(error && error.message ? error.message : error || ''),
-    }
+    detailsSafeForLogs
   );
 }
 
@@ -211,20 +195,12 @@ async function inspectPdfFile({ fileInfo } = {}) {
       ok: true,
       isPdf: true,
       totalPages: null,
-      error: classifyPdfLoadError(error, 'inspect'),
+      error: classifyPdfError(error, 'inspect'),
     };
   }
 }
 
-function canonicalizePdfPageSelection(requestedSelection, { totalPages } = {}) {
-  const safeTotalPages = toPositiveIntegerOrNull(totalPages);
-  if (!safeTotalPages) {
-    return {
-      ok: false,
-      error: buildPdfPageCountUnavailableError('prepare', 'missing_total_pages'),
-    };
-  }
-
+function validatePdfPageSelectionRequest(requestedSelection) {
   const rawSelection = requestedSelection && typeof requestedSelection === 'object'
     ? requestedSelection
     : {};
@@ -233,16 +209,7 @@ function canonicalizePdfPageSelection(requestedSelection, { totalPages } = {}) {
     : '';
 
   if (!requestedMode || requestedMode === 'all') {
-    return {
-      ok: true,
-      pdfPageSelection: {
-        mode: 'all',
-        fromPage: 1,
-        toPage: safeTotalPages,
-        selectedPageCount: safeTotalPages,
-        totalPages: safeTotalPages,
-      },
-    };
+    return { ok: true, selection: { mode: 'all' } };
   }
 
   if (requestedMode !== 'range') {
@@ -272,12 +239,26 @@ function canonicalizePdfPageSelection(requestedSelection, { totalPages } = {}) {
       error: buildPdfPageSelectionInvalidError('prepare', 'from_page_after_to_page', {
         fromPage,
         toPage,
-        totalPages: safeTotalPages,
       }),
     };
   }
 
-  if (fromPage < 1 || toPage > safeTotalPages) {
+  return { ok: true, selection: { mode: 'range', fromPage, toPage } };
+}
+
+function canonicalizePdfPageSelection(requestedSelection, { totalPages } = {}) {
+  const safeTotalPages = toPositiveIntegerOrNull(totalPages);
+  if (!safeTotalPages) {
+    return {
+      ok: false,
+      error: buildPdfPageCountUnavailableError('prepare', 'missing_total_pages'),
+    };
+  }
+
+  const validated = validatePdfPageSelectionRequest(requestedSelection);
+  if (!validated.ok) return validated;
+  const { mode, fromPage = 1, toPage = safeTotalPages } = validated.selection;
+  if (toPage > safeTotalPages) {
     return {
       ok: false,
       error: buildPdfPageSelectionInvalidError('prepare', 'bounds_out_of_range', {
@@ -291,7 +272,7 @@ function canonicalizePdfPageSelection(requestedSelection, { totalPages } = {}) {
   return {
     ok: true,
     pdfPageSelection: {
-      mode: 'range',
+      mode,
       fromPage,
       toPage,
       selectedPageCount: (toPage - fromPage) + 1,
@@ -353,15 +334,28 @@ function resolveProcessingInputFileName({ fileInfo, pdfPageSelection } = {}) {
 // Execute-time subset materialization
 // =============================================================================
 
-function cleanupMaterializationFailure(runDir) {
-  const cleanupWarning = cleanupRuntimeTempRunDir(runDir, { force: true });
-  if (!cleanupWarning) {
-    return null;
+function cleanupMaterializationFailure(runDir, policyMode) {
+  let cleanupDetails;
+  if (policyMode === 'keep') {
+    try {
+      fs.rmSync(runDir, { recursive: true, force: true });
+      return null;
+    } catch (error) {
+      cleanupDetails = {
+        errorName: String(error?.name ?? ''),
+        errorCode: String(error?.code ?? ''),
+        errorMessage: String(error?.message ?? ''),
+      };
+    }
+  } else {
+    const cleanupWarning = cleanupRuntimeTempRunDir(runDir, { force: true });
+    if (!cleanupWarning) return null;
+    cleanupDetails = cleanupWarning.detailsSafeForLogs;
   }
   const cleanupFailure = {
-    ...cleanupWarning.detailsSafeForLogs,
+    ...cleanupDetails,
     stage: 'cleanup_materialization_failure',
-    runDir: typeof runDir === 'string' ? runDir.trim() : '',
+    runDir,
   };
   log.warn('Generated PDF materialization cleanup failed (ignored):', cleanupFailure);
   return cleanupFailure;
@@ -413,30 +407,23 @@ async function materializePdfPageSelectionInput({
     };
   }
 
-  const runDir = safePolicy.mode === 'keep'
-    ? path.join(path.resolve(retainedArtifactsDirRaw), `run-${crypto.randomUUID()}`)
-    : createRuntimeTempRunDir('generated-pdf-subsets');
   const subsetFileName = processingInputFileName;
-  const subsetFilePath = path.join(runDir, subsetFileName);
+  let runDir = null;
+  let errorStage = 'materialize_subset';
 
   try {
-    fs.mkdirSync(runDir, { recursive: true });
-
     const sourceBytes = fs.readFileSync(sourceFilePath);
     const sourcePdf = await PDFDocument.load(sourceBytes, { ignoreEncryption: false });
     const sourceTotalPages = sourcePdf.getPageCount();
     if (!Number.isInteger(sourceTotalPages)
       || sourceTotalPages < 1
       || safeSelection.toPage > sourceTotalPages) {
-      const cleanupFailure = cleanupMaterializationFailure(runDir);
       return {
         ok: false,
-        ...(cleanupFailure ? { cleanupWarning: { origin: 'local', warningCode: 'cleanup:pdf_subset_cleanup_failed' } } : {}),
         error: buildPdfPageSelectionInvalidError('materialize_subset', 'bounds_out_of_range', {
           fromPage: safeSelection.fromPage,
           toPage: safeSelection.toPage,
           totalPages: sourceTotalPages,
-          ...(cleanupFailure ? { cleanupFailure } : {}),
         }),
       };
     }
@@ -453,6 +440,16 @@ async function materializePdfPageSelectionInput({
     });
 
     const subsetBytes = await subsetPdf.save();
+
+    errorStage = 'write_subset';
+    if (safePolicy.mode === 'keep') {
+      const retainedRoot = path.resolve(retainedArtifactsDirRaw);
+      fs.mkdirSync(retainedRoot, { recursive: true });
+      runDir = fs.mkdtempSync(path.join(retainedRoot, 'run-'));
+    } else {
+      runDir = createRuntimeTempRunDir('generated-pdf-subsets');
+    }
+    const subsetFilePath = path.join(runDir, subsetFileName);
     fs.writeFileSync(subsetFilePath, subsetBytes);
 
     return {
@@ -493,8 +490,8 @@ async function materializePdfPageSelectionInput({
       },
     };
   } catch (error) {
-    const cleanupFailure = cleanupMaterializationFailure(runDir);
-    const classifiedError = classifyPdfLoadError(error, 'materialize_subset');
+    const cleanupFailure = runDir ? cleanupMaterializationFailure(runDir, safePolicy.mode) : null;
+    const classifiedError = classifyPdfError(error, errorStage);
     return {
       ok: false,
       ...(cleanupFailure ? { cleanupWarning: { origin: 'local', warningCode: 'cleanup:pdf_subset_cleanup_failed' } } : {}),
@@ -523,6 +520,7 @@ module.exports = {
   inspectPdfFile,
   materializePdfPageSelectionInput,
   resolveProcessingInputFileName,
+  validatePdfPageSelectionRequest,
 };
 
 // =============================================================================

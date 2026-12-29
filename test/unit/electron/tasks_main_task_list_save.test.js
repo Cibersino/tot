@@ -61,10 +61,11 @@ function createTaskEditorLifecycle() {
   let nextInitId = 0;
   return {
     acceptDirtyState() { return true; },
-    async confirmReplacement() { return true; },
+    async confirmReplacement() { return { ok: true }; },
+    getInitializationBlockCode() { return null; },
     prepareInitialization(_win, payload) {
       nextInitId += 1;
-      return { ...payload, initId: nextInitId };
+      return { ok: true, payload: { ...payload, initId: nextInitId } };
     },
     acceptInitializationIssued() { return true; },
   };
@@ -852,6 +853,59 @@ test('task-list-save aborts when an inside destination parent cannot be canonica
   assert.equal(fs.existsSync(saveDialogPath), false);
 });
 
+test('task-list-delete checks containment before target lookup and before confirmation', async (t) => {
+  const tempDir = createTestTempDir('tasks-main-delete-containment');
+  const tasksRoot = path.join(tempDir, 'lists');
+  fs.mkdirSync(tasksRoot, { recursive: true });
+  const insidePath = path.join(fs.realpathSync(tasksRoot), 'Managed.json');
+  const aliasPath = path.join(path.dirname(insidePath), 'Outside alias.json');
+  const outsidePath = path.join(fs.realpathSync(tempDir), 'Outside.json');
+  fs.writeFileSync(insidePath, '{}', 'utf8');
+  fs.writeFileSync(outsidePath, '{}', 'utf8');
+
+  let response = 1;
+  const { tasksMain, restore, messageBoxCalls } = loadFreshTasksMainForSave({
+    tasksRoot,
+    confirm: () => ({ response }),
+  });
+  t.after(() => {
+    restore();
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  });
+  const originalRealpathSync = fs.realpathSync;
+  const outsideTargets = [outsidePath];
+  if (process.platform === 'win32') outsideTargets.push(String.raw`\\server.example.test\share\Outside.json`);
+  const outsideLookups = [];
+  t.mock.method(fs, 'realpathSync', (candidate, ...args) => {
+    if (outsideTargets.includes(candidate)) {
+      outsideLookups.push(candidate);
+      return outsidePath;
+    }
+    if (candidate === aliasPath) return outsidePath;
+    return originalRealpathSync(candidate, ...args);
+  });
+
+  const ipcMain = createIpcMainMock();
+  const taskEditorWin = createWindow('task-editor');
+  tasksMain.registerIpc(ipcMain, { getWindows: () => ({ taskEditorWin }) });
+  const event = { sender: taskEditorWin.webContents };
+  const deleteTask = (target) => ipcMain.invoke('task-list-delete', event, { path: target });
+
+  assert.deepEqual(await deleteTask(path.basename(insidePath)), { ok: false, code: 'INVALID_REQUEST' });
+  for (const target of [...outsideTargets, aliasPath]) {
+    assert.deepEqual(await deleteTask(target), { ok: false, code: 'PATH_OUTSIDE_TASKS' });
+  }
+  assert.deepEqual(outsideLookups, []);
+  assert.equal(messageBoxCalls.length, 0);
+  assert.equal(fs.existsSync(outsidePath), true);
+
+  assert.deepEqual(await deleteTask(insidePath), { ok: false, code: 'CONFIRM_DENIED' });
+  assert.equal(fs.existsSync(insidePath), true);
+  response = 0;
+  assert.deepEqual(await deleteTask(insidePath), { ok: true });
+  assert.equal(fs.existsSync(insidePath), false);
+});
+
 test('task-list-delete maps root and target canonicalization failures to WRITE_FAILED', async (t) => {
   const tempDir = createTestTempDir('tasks-main-delete-realpath-failure');
   const tasksRoot = path.join(tempDir, 'lists');
@@ -1246,6 +1300,100 @@ test('task-library-save persists library entries through saveJsonStrict', async 
     comentario: 'Review key ideas',
     snapshotRelPath: '/snapshots/chapter-1.json',
   }]);
+});
+
+test('task file confirmation displays the exact path opened on approval and blocks opening on cancel', async (t) => {
+  const root = createTestTempDir('tasks-main-file-link-consent');
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const filePath = path.join(root, 'Chapter 1 $& notes.txt');
+  fs.writeFileSync(filePath, 'Fixture');
+  const taskEditorWin = createWindow('task-editor');
+  const openedPaths = [];
+  let response = 1;
+  const { tasksMain, restore, messageBoxCalls } = loadFreshTasksMainForSave({
+    tasksRoot: path.join(root, 'lists'),
+    confirm: () => ({ response }),
+    shell: { async openPath(target) { openedPaths.push(target); return ''; } },
+  });
+  t.after(restore);
+
+  const ipc = createIpcMainMock();
+  tasksMain.registerIpc(ipc, { getWindows: () => ({ taskEditorWin }) });
+  const invoke = () => ipc.invoke('task-open-link', { sender: taskEditorWin.webContents }, { raw: ` ${filePath} ` });
+
+  assert.deepEqual(await invoke(), { ok: false, code: 'CONFIRM_DENIED' });
+  assert.deepEqual(openedPaths, []);
+  response = 0;
+  assert.deepEqual(await invoke(), { ok: true });
+  assert.deepEqual(openedPaths, [filePath]);
+
+  assert.equal(messageBoxCalls.length, 2);
+  for (const { owner, options } of messageBoxCalls) {
+    assert.equal(owner, taskEditorWin);
+    assert.equal(options.message, 'task_path_confirm');
+    assert.equal(options.detail, openedPaths[0]);
+  }
+});
+
+test('task file links check the destination only after approval by the current Task Editor', async (t) => {
+  const root = createTestTempDir('tasks-main-file-link-checks');
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const filePath = String.raw`\\server.example.test\reading\chapter 1.txt`;
+  const denied = { ok: false, code: 'CONFIRM_DENIED' };
+  const cases = [
+    ['cancelled', { response: 1 }, ['confirm'], denied],
+    ['editor replaced during confirmation', { replaceEditor: true }, ['confirm'], denied],
+    ['regular file', {}, ['confirm', 'exists', 'stat', 'open'], { ok: true }],
+    ['missing file', { destination: 'missing' }, ['confirm', 'exists'], { ok: false, code: 'LINK_MISSING' }],
+    ['directory', { destination: 'directory' }, ['confirm', 'exists', 'stat'], { ok: false, code: 'LINK_BLOCKED' }],
+  ];
+
+  for (const [name, options, expectedCalls, expectedResult] of cases) {
+    await t.test(name, async (t) => {
+      const { response = 0, destination = 'file', replaceEditor = false } = options;
+      const calls = [];
+      const taskEditorWin = createWindow('task-editor');
+      let currentWindow = taskEditorWin;
+      const { tasksMain, restore } = loadFreshTasksMainForSave({
+        tasksRoot: path.join(root, 'lists'),
+        confirm(owner, options) {
+          assert.equal(owner, taskEditorWin);
+          assert.equal(options.detail, filePath);
+          calls.push('confirm');
+          if (replaceEditor) currentWindow = createWindow('replacement');
+          return { response };
+        },
+        shell: {
+          async openPath(target) {
+            assert.equal(target, filePath);
+            calls.push('open');
+            return '';
+          },
+        },
+      });
+      t.after(restore);
+
+      const existsSync = fs.existsSync;
+      const statSync = fs.statSync;
+      t.mock.method(fs, 'existsSync', (target) => {
+        if (target !== filePath) return existsSync(target);
+        calls.push('exists');
+        return destination !== 'missing';
+      });
+      t.mock.method(fs, 'statSync', (target, ...args) => {
+        if (target !== filePath) return statSync(target, ...args);
+        calls.push('stat');
+        return { isFile: () => destination === 'file' };
+      });
+
+      const ipc = createIpcMainMock();
+      tasksMain.registerIpc(ipc, { getWindows: () => ({ taskEditorWin: currentWindow }) });
+      const result = await ipc.invoke('task-open-link', { sender: taskEditorWin.webContents }, { raw: filePath });
+
+      assert.deepEqual(result, expectedResult);
+      assert.deepEqual(calls, expectedCalls);
+    });
+  }
 });
 
 test('task links preserve independent outcomes for an authorized open and an explicitly requested trust write', async (t) => {

@@ -70,7 +70,7 @@
       "task_path_confirm": "Bu yerel dosya açılsın mı?",
       "disconnect_google_ocr_title": "Google OCR bağlantısını kes",
       "disconnect_google_ocr_confirm": "Google OCR bağlantısı kesilsin mi?",
-      "disconnect_google_ocr_detail": "Bu işlem kayıtlı Google OCR oturum açma token'ını iptal eder ve yerel token dosyasını bu uygulamadan siler. Uygulama tarafından yönetilen yerel Google OAuth kimlik bilgileri, OCR'nin daha sonra yeniden bağlanabilmesi için kalabilir.",
+      "disconnect_google_ocr_token_detail": "Uygulama, Google OCR tokenını iptal etmeyi deneyecek. İptal başarılı olursa yerel token dosyasını silecek.",
       "delete_preset_confirm": "\"{name}\" ön ayarı silinsin mi?",
       "restore_defaults_confirm": "Genel ve \"{lang}\" dili için varsayılan ön ayarlar geri yüklensin mi? Kaldırılan varsayılan ön ayarlar geri yüklenecek ve bunların yerini alan özel ön ayarlar kaldırılacak. Diğer özel ön ayarlar korunacak.",
       "create_preset_overwrite_confirm": "\"{name}\" adlı bir özel ön ayar zaten var. Formdaki değerlerle üzerine yazılsın mı?",

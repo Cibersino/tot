@@ -160,8 +160,8 @@
       "ocr_activation_disclosure": {
         "title": "Google OCR activación kintun",
         "intro": "toT mütrümuy Google servicios OCR mew. Amulngechi, navegador nülageay tüfachi app autorizaael.",
-        "selected_files": "Müten tüfachi archivos tami düllingelu OCR mew, Google mew amuy.",
-        "local_storage": "Tüfachi app elkünuy local credentials.json archivo ka Google token estado faw tüfachi instancia mew.",
+        "selected_files": "Google OCR activado ngelu, tami düllingelu archivos texto extracción mew kam fey mew dewmalu archivos Google mew automático amupayay, OCR mew küdawngelu.",
+        "local_token": "Tüfachi app mew müley Google OCR OAuth cliente. Google token cifrado tami equipo mew elküngeay.",
         "remote_cleanup": "Exportar mülechiw, app kintuy Google Drive mu tami temporal Google documento ñamümael.",
         "disconnect": "Müpeltu, Preferencias > Desconectar Google OCR mu pepi nürüfimi tüfachi conexión.",
         "proceed_button": "Amulnge Google mew",
@@ -646,6 +646,7 @@
       },
       "alerts": {
         "task_unavailable": "Tarea küzawtuwe ngelay.",
+        "task_close_in_progress": "Tarea editor nürüfün afümnge kam katrütnge, ka wiño küdaw.",
         "task_open_error": "Chem welulkuy nülan tarea mu.",
         "task_load_error": "Chem welulkuy kintun tarea mu.",
         "task_save_error": "Tarea lista ñi elküntun pepi confirmangelay.",

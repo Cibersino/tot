@@ -160,8 +160,8 @@
       "ocr_activation_disclosure": {
         "title": "查看 Google OCR 激活说明",
         "intro": "toT 使用 Google 服务进行 OCR。如果继续，将打开浏览器以便你授权此应用。",
-        "selected_files": "只有你选择用于 OCR 的文件会发送给 Google。",
-        "local_storage": "此应用会在本应用实例中保存由应用管理的 Google OAuth OCR 凭据和本地 Google 令牌状态。",
+        "selected_files": "启用 Google OCR 后，你选择用于提取文本的文件或由这些文件生成的文件，在通过 OCR 处理时可能会自动发送给 Google。",
+        "local_token": "应用包含 Google OCR OAuth 客户端。Google 令牌经过加密并存储在你的设备上。",
         "remote_cleanup": "导出后，应用会尝试从你的 Google Drive 中移除临时 Google 文档。",
         "disconnect": "以后你可以通过“偏好设置 > 断开 Google OCR 连接”来断开此连接。",
         "proceed_button": "继续使用 Google",
@@ -646,6 +646,7 @@
       },
       "alerts": {
         "task_unavailable": "任务功能不可用。",
+        "task_close_in_progress": "请完成或取消关闭任务编辑器，然后重试。",
         "task_open_error": "无法打开任务编辑器。",
         "task_load_error": "无法加载任务。",
         "task_save_error": "无法确认任务列表是否已保存。",

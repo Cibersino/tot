@@ -53,28 +53,38 @@
     </div>
 
     <div class="box">
-      <p><strong>toT</strong> is designed to be local-first for writing, editing, counting, and most day-to-day use. Most app content stays on your device unless you choose a feature that connects to a third-party service.</p>
+      <p><strong>toT</strong> is a primarily local app. Text you enter, paste, or edit is processed on your device without being sent to external services. Native text extraction from files also takes place locally. The app does not collect telemetry or usage metrics or integrate analytics, advertising, or tracking services.</p>
 
       <p><strong>Data the app stores or processes locally</strong></p>
       <ul>
-        <li>current text, saved text snapshots, settings, window state, and task-related data on your device</li>
-        <li>local reading speed test state, including the local test-text pool and optional question payloads stored in pool files</li>
-        <li>local Google OCR connection and token state when you choose to use Google OCR</li>
+        <li>current text, settings, window and session state, WPM presets, saved snapshots, and Task Editor data</li>
+        <li>local reading speed test state, including the text pool and comprehension questions where applicable</li>
+        <li>temporary files generated during file processing</li>
+        <li>local Google OCR connection and token state if you enable this integration</li>
+      </ul>
+      <p>The app uses this data to provide its features. The reading speed test runs locally: its text, measured WPM, and comprehension answers are not sent over the Internet.</p>
+
+      <p><strong>Connectivity and third parties</strong></p>
+      <ul>
+        <li>Updates: the app may automatically check public release information on GitHub. It does not send your text during that check or download or install updates automatically.</li>
+        <li>External links: the app opens web links in the system browser and email and file links through the corresponding applications at your request. Accessing files in network locations, including checks before opening them, may involve connections and authentication handled by the operating system.</li>
+        <li>Google OCR: this is an optional feature. Once enabled, the app may use it to extract text from the files you select without requiring you to explicitly choose OCR for each file. Only files selected for extraction and processed through this service, or files derived from them by the app, are sent to Google. The data processed and the conditions of use are described in <a href="/en/app-privacy/google-ocr/">Google OCR Privacy</a>.</li>
+        <li>Spellchecker: on Windows and Linux, dictionaries needed for the configured language may be downloaded automatically from the Chromium (Google) dictionary distribution service if they are not already available locally. The service may receive information about the requested dictionary. Spellchecking takes place locally without sending the text to that service.</li>
+      </ul>
+      <p>External services may receive your IP address and standard connection metadata. The app does not send your text, OCR files, OCR results, snapshots, settings, task data, or window state to the developer.</p>
+
+      <p><strong>Storage and protection</strong>: the app's settings and persistent state are stored on your device. Protection of local data depends on your device, operating system, and account security. The Google OCR token is stored locally and encrypted using <code>Electron safeStorage</code> and operating-system protection mechanisms. If a compatible mechanism is unavailable, Google OCR cannot be used, and the app preserves the existing local token, if any.</p>
+
+      <p><strong>Retention and user control</strong></p>
+      <ul>
+        <li>You can remove local app data by deleting its settings or state. Uninstalling the app does not necessarily remove that data.</li>
+        <li>The app attempts to delete local temporary files during the operation and at normal shutdown, although cleanup may be incomplete, for example, if execution is interrupted. Generated PDFs you choose to keep are stored outside the temporary directory and are not included in that cleanup.</li>
+        <li>To disconnect Google OCR, use the corresponding option in the app preferences. The local token data remains until you successfully disconnect Google OCR or remove local app data. Access revocation and deletion of temporary documents on Google are described in <a href="/en/app-privacy/google-ocr/">Google OCR Privacy</a>.</li>
       </ul>
 
-      <p><strong>How the app uses this data</strong>: the app uses locally stored data to provide its writing, counting, planning, snapshot, task, reading speed test, and window-state features.</p>
+      <p><strong>Support data</strong>: if you contact the developer by email or through GitHub Issues, the developer receives only the information you choose to include. Support messages and files or text you voluntarily send may be retained only as long as reasonably necessary to respond, troubleshoot, or comply with legal obligations. You can request deletion of developer-controlled support data by contacting <a href="mailto:cibersino@gmail.com">cibersino@gmail.com</a>.</p>
 
-      <p><strong>Connectivity model</strong>: except for checking public release/update information on GitHub, the app only connects to external services when you explicitly trigger a connected action, such as opening a user-requested link or using optional Google OCR. The app does not download or install updates automatically.</p>
-
-      <p><strong>Third-party sharing</strong>: your local text, snapshots, settings, task data, and window state are not sent to the developer by the app. If you enable Google OCR, Google receives the data needed for that OCR operation as described on the dedicated <a href="/en/app-privacy/google-ocr/">Google OCR Privacy</a> page. If you contact the developer through email or GitHub Issues, the developer receives only the information you choose to include in that support request.</p>
-
-      <p><strong>Storage and protection</strong>: local app data is stored in the app's local data directory on your device. Protection of that local data depends on your device, operating system, and account security. Google OCR token state is stored locally and protected using <code>Electron safeStorage</code> and the operating-system protection mechanisms available to the app on your platform. If a compatible protection mechanism is unavailable, Google OCR cannot be used, and the app preserves the existing local token, if any.</p>
-
-      <p><strong>Retention and deletion</strong>: persistent local app data remains on your device until you edit it, delete it, or remove the app's local data. Uninstalling the app does not necessarily remove that data. Some processing workflows may create local temporary files that the app attempts to delete during the operation and at normal shutdown. Generated PDFs that you explicitly choose to keep are stored outside the temporary directory and are not included in that cleanup. Google OCR token state remains until you successfully disconnect Google OCR or remove local app data. Support messages and any files or text you voluntarily send to the developer may be retained only as long as reasonably necessary to respond, troubleshoot, or comply with legal obligations. You can request deletion of developer-controlled support data by contacting <a href="mailto:cibersino@gmail.com">cibersino@gmail.com</a>.</p>
-
-      <p><strong>Google OCR-specific disclosures</strong>: if you choose to use Google OCR, only the files you explicitly select for OCR are sent to Google for that operation. The app does not send those OCR files or the extracted OCR text to the developer. For the Google OCR-specific data accessed, use, sharing, storage, retention, and deletion terms, see the dedicated <a href="/en/app-privacy/google-ocr/">Google OCR Privacy</a> page.</p>
-
-      <p>If you want website-only information about hosting, cookies, or Cloudflare-delivered technical cookies, see <a href="/en/privacy-cookies/">Website Privacy / Cookies</a>.</p>
+      <p>For information about website hosting and cookies, including Cloudflare technical cookies, see <a href="/en/privacy-cookies/">Website Privacy / Cookies</a>.</p>
 
       <p class="muted">Last updated: December 27, 2026.</p>
     </div>

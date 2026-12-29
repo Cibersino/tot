@@ -301,6 +301,50 @@ test('snapshot-tag IPC retains admitted preferences without a later shared JSON 
   assert.equal(harness.getWrites().length, 2);
 });
 
+test('snapshot-tag IPC rejects malformed fields and still accepts a sparse replacement', async () => {
+  const snapshotTagSettings = loadFreshSnapshotTagSettingsModule();
+  const harness = createSnapshotTagSettingsHarness({ type: { custom: [{ label: 'Essay' }] } });
+  const ipcMain = createIpcMainDouble();
+  let publishCount = 0;
+  snapshotTagSettings.init({
+    loadJsonWithStatus: harness.loadJsonWithStatus,
+    saveJsonStrict: harness.saveJsonStrict,
+    snapshotTagsFile: 'C:\\fake\\snapshot_tags.json',
+  });
+  const initialPreferences = structuredClone(harness.getStoredValue());
+  snapshotTagSettings.registerIpc(ipcMain, {
+    publishSettingsUpdate() { publishCount += 1; },
+  });
+  const writesBeforeUpdate = harness.getWrites().length;
+
+  for (const payload of [
+    { type: [] },
+    { type: { custom: {} } },
+    { type: { order: null } },
+    { type: { custom: ['Essay'] } },
+    { type: { custom: [{ label: '' }] } },
+  ]) {
+    const rejected = await ipcMain.invoke('set-snapshot-tag-preferences', payload);
+    assert.deepEqual(rejected, { ok: false, error: 'invalid' });
+  }
+  assert.equal(harness.getWrites().length, writesBeforeUpdate);
+  assert.deepEqual(harness.getStoredValue(), initialPreferences);
+  assert.deepEqual(snapshotTagSettings.getSnapshotTagPreferences(), initialPreferences);
+  assert.equal(publishCount, 0);
+
+  const accepted = await ipcMain.invoke('set-snapshot-tag-preferences', {
+    difficulty: { custom: [{ label: '  A challenge  ' }] },
+  });
+  const expected = snapshotTagCatalog.createEmptySnapshotTagPreferences();
+  expected.difficulty.custom.push({
+    label: 'A challenge',
+    value: snapshotTagCatalog.buildCustomTagValue('difficulty', 'A challenge'),
+  });
+  assert.deepEqual(accepted, { ok: true, snapshotTags: expected });
+  assert.deepEqual(harness.getStoredValue(), expected);
+  assert.equal(publishCount, 1);
+});
+
 test('registerIpc persists snapshot-tag preferences and requests settings publish on success', async () => {
   const snapshotTagSettings = loadFreshSnapshotTagSettingsModule();
   const harness = createSnapshotTagSettingsHarness({});

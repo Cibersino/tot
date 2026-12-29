@@ -70,7 +70,7 @@
       "task_path_confirm": "Kay local archivota kichaychu?",
       "disconnect_google_ocr_title": "Google OCR nisqamanta t'aqakuy",
       "disconnect_google_ocr_confirm": "Google OCR nisqamanta t'aqakuychu?",
-      "disconnect_google_ocr_detail": "Kayqa waqaychasqa Google OCR yaykuna tokenta qhichun, hinaspa kay apppa local token archivonta pichan. Apppa kamachisqan local Google OAuth credencialkuna qhipaman OCR wakmanta t'inkikunanpaq qhipakunman.",
+      "disconnect_google_ocr_token_detail": "Appqa Google OCR token revokayta yant'anqa. Revocación allin lluqsiptin, local token archivota pichanqa.",
       "delete_preset_confirm": "Preset \"{name}\" nisqata chinkachiychu?",
       "restore_defaults_confirm": "General chaymanta \"{lang}\" rimaypaq kikinmanta presetkunata kutichiychu? Chinkachisqa kikinmanta presetkuna kutichisqa kanqa, rantinpi kaq personalizado presetkunataq qichusqa kanqa. Huk personalizado presetkunaqa qhipanqa.",
       "create_preset_overwrite_confirm": "\"{name}\" sutiyuq personalizado preset ñam kan. Formulario valorkunawan sobrescribiychu?",

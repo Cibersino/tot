@@ -108,7 +108,7 @@ async function confirmDisconnect(mainWin) {
   const cancelLabel = resolveDialogText(dialogTexts, 'cancel_button');
   const title = resolveDialogText(dialogTexts, 'disconnect_google_ocr_title');
   const message = resolveDialogText(dialogTexts, 'disconnect_google_ocr_confirm');
-  const detail = resolveDialogText(dialogTexts, 'disconnect_google_ocr_detail');
+  const detail = resolveDialogText(dialogTexts, 'disconnect_google_ocr_token_detail');
 
   const result = await dialog.showMessageBox(mainWin || null, {
     type: 'none',
@@ -156,15 +156,15 @@ async function revokeStoredToken({ tokenJson }) {
 // IPC registration / handler
 // =============================================================================
 
-function registerIpc(ipcMain, { getWindows, resolvePaths } = {}) {
+function registerIpc(ipcMain, { getWindows, tokenPath } = {}) {
   if (!ipcMain || typeof ipcMain.handle !== 'function') {
     throw new Error('[text_extraction_ocr_disconnect] registerIpc requires ipcMain');
   }
   if (typeof getWindows !== 'function') {
     throw new Error('[text_extraction_ocr_disconnect] registerIpc requires getWindows()');
   }
-  if (typeof resolvePaths !== 'function') {
-    throw new Error('[text_extraction_ocr_disconnect] registerIpc requires resolvePaths()');
+  if (typeof tokenPath !== 'string' || !tokenPath.trim()) {
+    throw new Error('[text_extraction_ocr_disconnect] registerIpc requires tokenPath');
   }
 
   const resolveMainWin = () => {
@@ -195,21 +195,6 @@ function registerIpc(ipcMain, { getWindows, resolvePaths } = {}) {
         return buildFailure({
           code: 'ocr_operation_in_progress',
           alertKey: 'renderer.text_extraction.alerts.ocr.operation_in_progress',
-        });
-      }
-
-      const paths = resolvePaths();
-      const tokenPath = String(paths && paths.tokenPath ? paths.tokenPath : '');
-      if (!tokenPath) {
-        log.error('text extraction OCR disconnect runtime paths unavailable:', {
-          stage: 'resolve_paths',
-          tokenPathPresent: !!tokenPath,
-        });
-        return buildFailure({
-          detailsSafeForLogs: {
-            stage: 'resolve_paths',
-            reason: 'missing_runtime_paths',
-          },
         });
       }
 

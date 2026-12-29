@@ -70,7 +70,7 @@
       "task_path_confirm": "開啟此本機檔案？",
       "disconnect_google_ocr_title": "中斷 Google OCR 連線",
       "disconnect_google_ocr_confirm": "中斷 Google OCR 連線？",
-      "disconnect_google_ocr_detail": "這會撤銷已儲存的 Google OCR 登入權杖，並從此應用程式中刪除本機權杖檔案。應用程式管理的本機 Google OAuth 憑證可能會保留，以便以後重新連線 OCR。",
+      "disconnect_google_ocr_token_detail": "應用程式會嘗試撤銷 Google OCR 權杖。如果撤銷成功，應用程式將刪除本機權杖檔案。",
       "delete_preset_confirm": "刪除預設“{name}”？",
       "restore_defaults_confirm": "還原通用預設值和語言「{lang}」的預設值？已刪除的預設值將被還原，取代它們的自訂預設將被移除。其他自訂預設將被保留。",
       "create_preset_overwrite_confirm": "名為「{name}」的自訂預設已存在。要用表單中的值覆寫它嗎？",

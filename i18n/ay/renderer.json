@@ -160,8 +160,8 @@
       "ocr_activation_disclosure": {
         "title": "Google OCR activación uñakipaña",
         "intro": "toT ukax OCR ukatak Google servicios apnaqi. Sarantaskakïta ukhax aka app autorizañatak navegador jist’aratani.",
-        "selected_files": "Google ukarux OCR ukatakix jumax ajllkta uka archivunakakiw apayatäni.",
-        "local_storage": "Aka appax appamp apnaqata Google OAuth credencialanaka OCR ukatak ukat local Google token estado aka instancia ukan imaraki.",
+        "selected_files": "Google OCR activataxipanxa, qillqatanaka apsuñatak ajllkta uka archivunaka jan ukax ukanakat lurata archivunakax OCR ukamp apnaqasipki ukhaxa Google ukarux automáticamente apayatäspawa.",
+        "local_token": "Appax Google OCR OAuth cliente apani. Google token cifrataw jumankir equipo ukan imasi.",
         "remote_cleanup": "Exportar tukuyasinxa, appax Google Drive ukamat temporal Google documento chhaqtayañ yanti.",
         "disconnect": "Qhipanxa Preferencias > Desconectar Google OCR tuqiw aka mayachawi apsusma.",
         "proceed_button": "Google ukamp sarantaña",
@@ -646,6 +646,7 @@
       },
       "alerts": {
         "task_unavailable": "Tareas lurawi janiw utjkiti.",
+        "task_close_in_progress": "Tarea editor jist’antaña tukuyam jan ukax suyt’ayam, ukat wasitat yant’am.",
         "task_open_error": "Tarea editor janiw jist’araskiti.",
         "task_load_error": "Tarea janiw cargaskiti.",
         "task_save_error": "Tarea lista imatätap janiw chiqapchañjamäkänti.",

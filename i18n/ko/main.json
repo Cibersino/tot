@@ -70,7 +70,7 @@
       "task_path_confirm": "이 로컬 파일을 열까요?",
       "disconnect_google_ocr_title": "Google OCR 연결 해제",
       "disconnect_google_ocr_confirm": "Google OCR 연결을 해제할까요?",
-      "disconnect_google_ocr_detail": "저장된 Google OCR 로그인 토큰을 취소하고 이 앱의 로컬 토큰 파일을 삭제합니다. 나중에 OCR을 다시 연결할 수 있도록 앱에서 관리하는 로컬 Google OAuth 자격 증명은 남아 있을 수 있습니다.",
+      "disconnect_google_ocr_token_detail": "앱이 Google OCR 토큰 해지를 시도합니다. 해지에 성공하면 로컬 토큰 파일을 삭제합니다.",
       "delete_preset_confirm": "프리셋 \"{name}\"을(를) 삭제할까요?",
       "restore_defaults_confirm": "일반 기본 프리셋과 \"{lang}\" 언어의 기본 프리셋을 복원할까요? 삭제된 기본 프리셋은 복원되고 이를 대체하는 사용자 지정 프리셋은 제거됩니다. 다른 사용자 지정 프리셋은 유지됩니다.",
       "create_preset_overwrite_confirm": "이름이 \"{name}\"인 사용자 지정 프리셋이 이미 있습니다. 양식의 값으로 덮어쓸까요?",

@@ -160,8 +160,8 @@
       "ocr_activation_disclosure": {
         "title": "Google OCR activayta qhaway",
         "intro": "toTqa OCRpaq Googlepa serviciokunata llamk'achin. Hinalla rinki chayqa, kay appta autorizanaykipaq navegador kichakunqa.",
-        "selected_files": "Googlemanqa OCRpaq qan akllasqayki archivokunalla apachikun.",
-        "local_storage": "Kay appqa apppa kamachisqan Google OAuth credencialkunata OCRpaq, hinallataq kay instanciapi Google token local estadonta waqaychan.",
+        "selected_files": "Google OCR activasqa kaptin, qillqa qichunapaq akllasqayki archivokuna utaq chaykunamanta ruwasqa archivokuna OCRwan procesasqa kaptinku, Googleman automáticamente apachikuyta atinku.",
+        "local_token": "Appqa Google OCR OAuth clienteta charin. Google token cifradosqa qanpa equipoykipi waqaychasqa.",
         "remote_cleanup": "Exportar tukuspa, appqa Google Drive nisqaykimanta temporal Google documentota pichayta munan.",
         "disconnect": "Qhipaman kay t'inkiyta Preferencias > Desconectar Google OCR nisqamanta t'aqayta atinki.",
         "proceed_button": "Googlewan hinalla riy",
@@ -646,6 +646,7 @@
       },
       "alerts": {
         "task_unavailable": "Llamk'ana ruwana mana kanchu.",
+        "task_close_in_progress": "Llamk'ana editor wichq'ayta tukuchiy utaq saqiy, hinaspa wakmanta ruwapay.",
         "task_open_error": "Llamk'ana editor mana kichakunchu.",
         "task_load_error": "Llamk'ana mana kargakunchu.",
         "task_save_error": "Llamk'ana lista waqaychasqa kasqanta mana chiqaqchayta atikurqachu.",

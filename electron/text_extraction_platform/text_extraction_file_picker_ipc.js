@@ -16,7 +16,7 @@
 // Imports / logger
 // =============================================================================
 
-const { dialog, app, BrowserWindow } = require('electron');
+const { dialog, app } = require('electron');
 const Log = require('../log');
 const menuBuilder = require('../menu_builder');
 const settingsState = require('../settings');
@@ -92,22 +92,6 @@ function persistPickerState(statePath, nextState) {
   }
 }
 
-function isAuthorizedSender(event, mainWin) {
-  try {
-    const senderWin = event && event.sender
-      ? BrowserWindow.fromWebContents(event.sender)
-      : null;
-    if (!mainWin || senderWin !== mainWin) {
-      log.warn('text-extraction-open-picker unauthorized (ignored).');
-      return false;
-    }
-    return true;
-  } catch (error) {
-    log.warn('text-extraction-open-picker sender validation failed:', error);
-    return false;
-  }
-}
-
 function getSupportedPickerExtensions() {
   const ordered = [
     ...getSupportedOcrSourceExtensions(),
@@ -130,12 +114,15 @@ function resolveDialogText(dialogTexts, key) {
 // IPC registration / handlers
 // =============================================================================
 
-function registerIpc(ipcMain, { getWindows } = {}) {
+function registerIpc(ipcMain, { getWindows, selection } = {}) {
   if (!ipcMain || typeof ipcMain.handle !== 'function') {
     throw new Error('[text_extraction_picker] registerIpc requires ipcMain');
   }
   if (typeof getWindows !== 'function') {
     throw new Error('[text_extraction_picker] registerIpc requires getWindows');
+  }
+  if (!selection) {
+    throw new Error('[text_extraction_picker] registerIpc requires selection');
   }
 
   const resolveMainWin = () => {
@@ -144,12 +131,11 @@ function registerIpc(ipcMain, { getWindows } = {}) {
   };
 
   ipcMain.handle('text-extraction-open-picker', async (event) => {
+    const admission = selection.begin(event);
+    if (!admission.ok) return admission;
+    let retained = false;
     try {
       const mainWin = resolveMainWin();
-      if (!isAuthorizedSender(event, mainWin)) {
-        return { ok: false, code: 'UNAUTHORIZED' };
-      }
-
       const stateInfo = readPickerState();
       const defaultPath = resolvePickerDefaultPath(stateInfo.state);
       const dialogTexts = getDialogTexts();
@@ -178,30 +164,20 @@ function registerIpc(ipcMain, { getWindows } = {}) {
         return { ok: true, canceled: true };
       }
 
-      const selectedPaths = dialogResult.filePaths
-        .map((filePath) => platformAdapter.normalizeSelectedFilePath(filePath))
-        .filter(Boolean);
-      if (!selectedPaths.length) {
-        log.warn('text-extraction-open-picker returned empty selection (treated as cancelled).');
-        return { ok: true, canceled: true };
-      }
-      const selectedPath = selectedPaths[0];
-
-      const selectedDirectory = platformAdapter.normalizeSelectedDirectory(selectedPath);
+      const accepted = selection.accept(event, admission.selectionId, dialogResult.filePaths);
+      if (!accepted.ok) return accepted;
+      const selectedDirectory = platformAdapter.normalizeSelectedDirectory(accepted.filePaths[0]);
       if (selectedDirectory) {
         persistPickerState(stateInfo.statePath, { lastDirectory: selectedDirectory });
       }
 
-      return {
-        ok: true,
-        canceled: false,
-        filePath: selectedPath,
-        filePaths: selectedPaths,
-        selectedDirectory,
-      };
+      retained = true;
+      return { ...accepted, canceled: false };
     } catch (error) {
       log.error('text-extraction-open-picker failed:', error);
       return { ok: false, code: 'PICKER_FAILED', error: String(error) };
+    } finally {
+      if (!retained) selection.release(event, admission.selectionId);
     }
   });
 }

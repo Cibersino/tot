@@ -517,10 +517,12 @@
   function createPlannerState(inputs, {
     flowKind = 'batch',
     source = 'picker',
+    selectionId,
   } = {}) {
     const state = {
       flowKind,
       source,
+      selectionId,
       inputs: inputs.map((input) => ({ ...input })),
       unitMetaByKey: {},
       unitOrder: [],
@@ -855,7 +857,7 @@
   // Batch planning and start validation
   // =============================================================================
 
-  async function preparePlanInputs(files, canContinue = () => !isTerminationAdmitted()) {
+  async function preparePlanInputs(files, selectionId, canContinue = () => !isTerminationAdmitted()) {
     const {
       getOcrLanguage,
       requestPreparedImport,
@@ -882,6 +884,7 @@
         preparationRun = await requestPreparedImport({
           prepareTextExtractionSelectedFile,
           preparationRequest: {
+            selectionId,
             filePath,
             ocrLanguage: hasOcrLanguageGetter ? (getOcrLanguage() || '') : '',
             planningMode: 'batch',
@@ -959,7 +962,7 @@
   }
 
   async function refreshOcrPreparations(state, inputs, canContinue, onPlanRefreshed) {
-    const refreshedInputs = await preparePlanInputs(inputs, canContinue);
+    const refreshedInputs = await preparePlanInputs(inputs, state.selectionId, canContinue);
     if (!canContinue()) return false;
     if (!refreshedInputs) {
       window.Notify.alert('renderer.text_extraction.alerts.prepare_error');
@@ -1712,6 +1715,7 @@
             log.warn('getOcrLanguage dependency unavailable; using empty OCR language fallback.');
           }
           const preparationRequest = {
+            selectionId: state.selectionId,
             filePath: input.filePath,
             ocrLanguage: hasOcrLanguageGetter ? (getOcrLanguage() || '') : '',
             planningMode: 'batch',
@@ -2040,7 +2044,8 @@
 
     if (isTerminationAdmitted()) return;
 
-    const inputs = await preparePlanInputs(normalizedFilePaths.map((filePath) => ({ filePath })));
+    const { selectionId } = operation;
+    const inputs = await preparePlanInputs(normalizedFilePaths.map((filePath) => ({ filePath })), selectionId);
     if (!inputs) {
       if (!isTerminationAttempt()) window.Notify.alert('renderer.text_extraction.alerts.prepare_error');
       return;
@@ -2048,7 +2053,7 @@
 
     if (isTerminationAttempt()) return;
 
-    const plannerState = createPlannerState(inputs, { flowKind, source });
+    const plannerState = createPlannerState(inputs, { flowKind, source, selectionId });
     const plannerController = buildPlannerController(plannerState);
     let plannerDecision = null;
     try {

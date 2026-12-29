@@ -160,8 +160,8 @@
       "ocr_activation_disclosure": {
         "title": "Revisar ativação do Google OCR",
         "intro": "toT usa serviços do Google para OCR. Se você continuar, o navegador será aberto para que você autorize este aplicativo.",
-        "selected_files": "Somente os arquivos que você escolher para OCR são enviados ao Google.",
-        "local_storage": "Este aplicativo armazena as credenciais OAuth do Google OCR gerenciadas pelo app e o estado local do token do Google nesta instância.",
+        "selected_files": "Depois que o Google OCR for ativado, os arquivos que você selecionar para extrair texto ou arquivos derivados deles poderão ser enviados automaticamente ao Google quando forem processados por OCR.",
+        "local_token": "O app inclui o cliente OAuth do Google OCR. O token do Google é criptografado e armazenado no seu dispositivo.",
         "remote_cleanup": "Após a exportação, o aplicativo tenta remover o documento temporário do Google do seu Google Drive.",
         "disconnect": "Depois, você pode desconectar esse acesso em Preferências > Desconectar Google OCR.",
         "proceed_button": "Continuar com o Google",
@@ -646,6 +646,7 @@
       },
       "alerts": {
         "task_unavailable": "Funcionalidade de tarefas indisponível.",
+        "task_close_in_progress": "Conclua ou cancele o fechamento do Editor de Tarefas e tente novamente.",
         "task_open_error": "Não foi possível abrir o Editor de Tarefas.",
         "task_load_error": "Não foi possível carregar a tarefa.",
         "task_save_error": "Não foi possível confirmar que a tarefa foi salva.",

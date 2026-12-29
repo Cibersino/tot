@@ -9,6 +9,7 @@
 // - Validate registration dependencies for the execute IPC path.
 // - Authorize the sender against the main window before execution starts.
 // - Re-check prepared-record freshness before consuming the prepared ID.
+// - Admit one prepared execution at a time through settlement and cleanup.
 // - Log execute start/completion with route and probe metadata for diagnosis.
 // - Delegate the actual route execution to text_extraction_prepare_execute_core.
 
@@ -25,7 +26,6 @@ const {
 } = require('./text_extraction_prepared_store');
 const {
   executePreparedImport,
-  isAuthorizedSender,
   resolveExecutePayload,
   resolvePreparedRoute,
 } = require('./text_extraction_prepare_execute_core');
@@ -111,17 +111,20 @@ function warnInvalidPreparedIdAndBuildResponse(prepareId, reason, extraFields = 
 // IPC handler
 // =============================================================================
 
+// Abort or exit can clear the processing lock while execution is still settling.
+let executionInFlight = false;
+
 async function handleExecutePrepared(event, payload = {}, {
-  resolveMainWin,
-  resolvePaths,
+  selection,
+  paths,
   controller,
   isTerminationAdmitted = () => false,
 } = {}) {
   const request = resolveExecutePayload(payload);
+  let ownsExecutionSlot = false;
 
   try {
-    const mainWin = resolveMainWin();
-    if (!isAuthorizedSender(event, mainWin, log, 'text-extraction-execute-prepared')) {
+    if (!selection.isAuthorized(event)) {
       return { ok: false, code: 'UNAUTHORIZED' };
     }
     if (isTerminationAdmitted()) return { ok: false, code: 'TERMINATION_ACTIVE' };
@@ -137,6 +140,11 @@ async function handleExecutePrepared(event, payload = {}, {
     }
 
     const preparedRecord = preparedLookup.record;
+    const selected = selection.resolveFile(event, {
+      selectionId: preparedRecord.selectionId,
+      filePath: preparedRecord.fileInfo.filePath,
+    });
+    if (!selected.ok) return warnInvalidPreparedIdAndBuildResponse(request.prepareId, 'selection_ended');
     const routeResolution = resolvePreparedRoute(preparedRecord, request.routePreference);
     if (!routeResolution.ok) {
       if (routeResolution.reason !== 'route_choice_required') {
@@ -165,7 +173,7 @@ async function handleExecutePrepared(event, payload = {}, {
 
     let currentFingerprint = null;
     try {
-      currentFingerprint = readSourceFileFingerprint(preparedRecord.fileInfo.filePath);
+      currentFingerprint = readSourceFileFingerprint(selected.filePath);
     } catch (error) {
       return warnInvalidPreparedIdAndBuildResponse(request.prepareId, 'fingerprint_read_failed', {
         errorMessage: String(error && error.message ? error.message : error || ''),
@@ -176,7 +184,7 @@ async function handleExecutePrepared(event, payload = {}, {
       return warnInvalidPreparedIdAndBuildResponse(request.prepareId, 'fingerprint_mismatch');
     }
 
-    if (controller.isActive() && request.reuseActiveProcessingLock !== true) {
+    if (executionInFlight || (controller.isActive() && request.reuseActiveProcessingLock !== true)) {
       return {
         ok: false,
         code: 'ALREADY_ACTIVE',
@@ -184,6 +192,8 @@ async function handleExecutePrepared(event, payload = {}, {
       };
     }
 
+    executionInFlight = true;
+    ownsExecutionSlot = true;
     const consumeResult = consumePreparedRecord(request.prepareId);
     if (!consumeResult.ok || !consumeResult.record) {
       const invalidReason = consumeResult.reason || 'invalid_or_expired';
@@ -211,7 +221,7 @@ async function handleExecutePrepared(event, payload = {}, {
       processingContext: request.processingContext,
       reuseActiveProcessingLock: request.reuseActiveProcessingLock,
       heavySplitFailurePolicy: request.heavySplitFailurePolicy,
-      resolvePaths,
+      paths,
       controller,
     });
 
@@ -249,6 +259,8 @@ async function handleExecutePrepared(event, payload = {}, {
       code: 'EXECUTE_PREPARED_IPC_FAILED',
       error: String(error),
     };
+  } finally {
+    if (ownsExecutionSlot) executionInFlight = false;
   }
 }
 
@@ -256,18 +268,17 @@ async function handleExecutePrepared(event, payload = {}, {
 // IPC registration
 // =============================================================================
 
-function registerIpc(ipcMain, { getWindows, resolvePaths, controller, isTerminationAdmitted = () => false } = {}) {
+function registerIpc(ipcMain, { selection, paths, controller, isTerminationAdmitted = () => false } = {}) {
   if (!ipcMain || typeof ipcMain.handle !== 'function') {
     log.error('[text_extraction_execute_prepared_ipc] registerIpc requires ipcMain');
     throw new Error('[text_extraction_execute_prepared_ipc] registerIpc requires ipcMain');
   }
-  if (typeof getWindows !== 'function') {
-    log.error('[text_extraction_execute_prepared_ipc] registerIpc requires getWindows()');
-    throw new Error('[text_extraction_execute_prepared_ipc] registerIpc requires getWindows()');
+  if (!selection) {
+    throw new Error('[text_extraction_execute_prepared_ipc] registerIpc requires selection');
   }
-  if (typeof resolvePaths !== 'function') {
-    log.error('[text_extraction_execute_prepared_ipc] registerIpc requires resolvePaths()');
-    throw new Error('[text_extraction_execute_prepared_ipc] registerIpc requires resolvePaths()');
+  if (!paths || typeof paths !== 'object') {
+    log.error('[text_extraction_execute_prepared_ipc] registerIpc requires paths');
+    throw new Error('[text_extraction_execute_prepared_ipc] registerIpc requires paths');
   }
   if (!controller
     || typeof controller.enter !== 'function'
@@ -279,18 +290,13 @@ function registerIpc(ipcMain, { getWindows, resolvePaths, controller, isTerminat
     throw new Error('[text_extraction_execute_prepared_ipc] registerIpc requires processing-mode controller');
   }
 
-  const resolveMainWin = () => {
-    const windows = getWindows() || {};
-    return windows.mainWin || null;
-  };
-
   try {
     ipcMain.handle('text-extraction-execute-prepared', (event, payload = {}) => handleExecutePrepared(
       event,
       payload,
       {
-        resolveMainWin,
-        resolvePaths,
+        selection,
+        paths,
         controller,
         isTerminationAdmitted,
       }

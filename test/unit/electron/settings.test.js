@@ -7,6 +7,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('path');
 const Log = require('../../../electron/log');
+const { PRESET_NAME_MAX } = require('../../../electron/constants_main');
 const {
   createTestTempDir,
 } = require('../../helpers/test_temp_paths');
@@ -1013,6 +1014,47 @@ test('set-preview-spoiler-enabled strictly saves the main-window preference with
   assert.equal(harness.getStoredValue().previewSpoilerEnabled, false);
 });
 
+test('set-mode-conteo rejects invalid updates without saving or publishing', async () => {
+  const settings = loadFreshSettingsModule();
+  const harness = createSettingsHarness({ modeConteo: 'simple' });
+  const ipcMain = createIpcMainDouble();
+  const sent = [];
+
+  initializeSettings(settings, harness);
+  settings.configurePublication({
+    getWindows: () => ({
+      mainWin: {
+        isDestroyed: () => false,
+        webContents: { send: (channel, payload) => sent.push({ channel, payload }) },
+      },
+    }),
+    decorateSettings: (nextSettings) => nextSettings,
+  });
+  registerSettingsIpc(settings, ipcMain);
+  const writesBeforeUpdates = harness.getWrites().length;
+
+  for (const invalidMode of [undefined, { mode: 'preciso' }, 'unknown']) {
+    assert.deepEqual(await ipcMain.invoke('set-mode-conteo', invalidMode), {
+      ok: false,
+      code: 'INVALID_COUNTING_MODE',
+    });
+  }
+  assert.equal(settings.getSettings().modeConteo, 'simple');
+  assert.equal(harness.getStoredValue().modeConteo, 'simple');
+  assert.equal(harness.getWrites().length, writesBeforeUpdates);
+  assert.deepEqual(sent, []);
+
+  for (const mode of ['preciso', 'simple']) {
+    assert.deepEqual(await ipcMain.invoke('set-mode-conteo', mode), { ok: true, mode });
+    assert.equal(settings.getSettings().modeConteo, mode);
+    assert.equal(harness.getStoredValue().modeConteo, mode);
+  }
+  assert.deepEqual(sent.map(({ channel, payload }) => [channel, payload.modeConteo]), [
+    ['settings-updated', 'preciso'],
+    ['settings-updated', 'simple'],
+  ]);
+});
+
 test('registerIpc does not publish settings-updated or mutate persisted settings when strict save fails', async () => {
   const settings = loadFreshSettingsModule();
   const initialStoredValue = {
@@ -1207,6 +1249,26 @@ test('Precise-counting fallback remains committed when settings or notice delive
 
   assert.deepEqual(result, { ok: true, changed: true, mode: 'simple', persistenceFailed: false });
   assert.equal(harness.getStoredValue().modeConteo, 'simple');
+});
+
+test('set-selected-preset rejects names beyond the preset limit without saving', async () => {
+  const settings = loadFreshSettingsModule();
+  const harness = createSettingsHarness({ language: 'en', selectedPresetByScope: { en: 'default' } });
+  const ipcMain = createIpcMainDouble();
+  initializeSettings(settings, harness);
+  registerSettingsIpc(settings, ipcMain);
+  const writesBeforeSelection = harness.getWrites().length;
+  const nameAtLimit = 'a'.repeat(PRESET_NAME_MAX);
+
+  const rejected = await ipcMain.invoke('set-selected-preset', `${nameAtLimit}a`);
+  assert.deepEqual(rejected, { ok: false, error: 'invalid' });
+  assert.equal(harness.getWrites().length, writesBeforeSelection);
+  assert.equal(harness.getStoredValue().selectedPresetByScope.en, 'default');
+  assert.equal(settings.getSettings().selectedPresetByScope.en, 'default');
+
+  const accepted = await ipcMain.invoke('set-selected-preset', ` ${nameAtLimit} `);
+  assert.deepEqual(accepted, { ok: true, preferenceScopeId: 'en', name: nameAtLimit });
+  assert.equal(harness.getStoredValue().selectedPresetByScope.en, nameAtLimit);
 });
 
 test('set-selected-preset rejects on strict save failure and keeps persisted selection unchanged', async () => {

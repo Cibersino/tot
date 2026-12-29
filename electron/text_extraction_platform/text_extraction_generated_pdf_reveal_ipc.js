@@ -7,7 +7,7 @@
 // Main-process IPC wrapper for revealing retained generated PDF artifacts.
 // Responsibilities:
 // - Authorize the sender against the main window before revealing any file.
-// - Restrict reveal requests to files inside the app-owned generated-PDF root.
+// - Require canonical containment within the app-owned generated-PDF root.
 // - Reject missing or invalid retained-artifact paths with structured responses.
 // - Delegate the actual reveal action to the injected shell API.
 
@@ -44,27 +44,24 @@ function isPathInsideRoot(targetPath, rootPath) {
     && !path.isAbsolute(relativePath);
 }
 
-function resolveRealPathOrFallback(candidatePath) {
-  try {
-    return fs.realpathSync(candidatePath);
-  } catch {
-    return path.resolve(candidatePath);
-  }
+function rejectArtifactOutsideRoot(artifactPath, allowedRoot) {
+  log.warn('Generated PDF reveal rejected for path outside allowed root:', { allowedRoot, artifactPath });
+  return { ok: false, code: 'ARTIFACT_OUTSIDE_ALLOWED_ROOT' };
 }
 
 // =============================================================================
 // IPC registration / handler
 // =============================================================================
 
-function registerIpc(ipcMain, { getWindows, resolvePaths, shellApi } = {}) {
+function registerIpc(ipcMain, { getWindows, retainedGeneratedPdfArtifactsDir, shellApi } = {}) {
   if (!ipcMain || typeof ipcMain.handle !== 'function') {
     throw new Error('[text_extraction_generated_pdf_reveal_ipc] registerIpc requires ipcMain');
   }
   if (typeof getWindows !== 'function') {
     throw new Error('[text_extraction_generated_pdf_reveal_ipc] registerIpc requires getWindows()');
   }
-  if (typeof resolvePaths !== 'function') {
-    throw new Error('[text_extraction_generated_pdf_reveal_ipc] registerIpc requires resolvePaths()');
+  if (typeof retainedGeneratedPdfArtifactsDir !== 'string' || !retainedGeneratedPdfArtifactsDir.trim()) {
+    throw new Error('[text_extraction_generated_pdf_reveal_ipc] registerIpc requires retainedGeneratedPdfArtifactsDir');
   }
   if (!shellApi || typeof shellApi.showItemInFolder !== 'function') {
     throw new Error('[text_extraction_generated_pdf_reveal_ipc] registerIpc requires shellApi.showItemInFolder()');
@@ -88,23 +85,25 @@ function registerIpc(ipcMain, { getWindows, resolvePaths, shellApi } = {}) {
         return { ok: false, code: 'INVALID_ARTIFACT_PATH' };
       }
 
-      const paths = resolvePaths() || {};
-      const retainedGeneratedPdfArtifactsDir = typeof paths.retainedGeneratedPdfArtifactsDir === 'string'
-        ? paths.retainedGeneratedPdfArtifactsDir.trim()
-        : '';
-      if (!retainedGeneratedPdfArtifactsDir) {
-        log.error('Generated PDF artifacts root unavailable; reveal request rejected.');
-        return { ok: false, code: 'REVEAL_GENERATED_PDF_FAILED' };
+      if (!isPathInsideRoot(payload.artifactPath, retainedGeneratedPdfArtifactsDir)) {
+        return rejectArtifactOutsideRoot(payload.artifactPath, retainedGeneratedPdfArtifactsDir);
       }
 
-      const resolvedAllowedRoot = resolveRealPathOrFallback(retainedGeneratedPdfArtifactsDir);
-      const resolvedArtifactPath = resolveRealPathOrFallback(payload.artifactPath);
-      if (!isPathInsideRoot(resolvedArtifactPath, resolvedAllowedRoot)) {
-        log.warn('Generated PDF reveal rejected for path outside allowed root:', {
-          allowedRoot: resolvedAllowedRoot,
-          artifactPath: resolvedArtifactPath,
+      const resolvedAllowedRoot = fs.realpathSync(retainedGeneratedPdfArtifactsDir);
+      let resolvedArtifactPath;
+      try {
+        resolvedArtifactPath = fs.realpathSync(payload.artifactPath);
+      } catch (error) {
+        if (error?.code !== 'ENOENT' && error?.code !== 'ENOTDIR') throw error;
+        log.warn('Generated PDF reveal rejected because artifact path is missing:', {
+          artifactPath: payload.artifactPath,
+          errorCode: error.code,
         });
-        return { ok: false, code: 'ARTIFACT_OUTSIDE_ALLOWED_ROOT' };
+        return { ok: false, code: 'ARTIFACT_MISSING' };
+      }
+
+      if (!isPathInsideRoot(resolvedArtifactPath, resolvedAllowedRoot)) {
+        return rejectArtifactOutsideRoot(resolvedArtifactPath, resolvedAllowedRoot);
       }
 
       let artifactStats = null;

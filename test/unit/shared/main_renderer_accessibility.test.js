@@ -366,7 +366,7 @@ async function createRendererHarness({
         state: { active: false, requestId: 0, sinceEpochMs: null, source: '', action: '' },
       };
     },
-    getPathForFile() { return ''; },
+    async releaseTextExtractionSelection() { return { ok: true }; },
     async getSettings() { return { language: 'en', modeConteo: 'preciso' }; },
     async setModeConteo(mode) { return { ok: true, mode }; },
     async setPreviewSpoilerEnabled(enabled) { return { ok: true, enabled }; },
@@ -1037,7 +1037,7 @@ test('terminal renderer i18n failure waits for the real extraction owner after p
         sequencer.handleEvent(close);
       },
       async checkTextExtractionPreconditions() { return { ok: true, canStart: true }; },
-      async openTextExtractionPicker() { return { ok: true, canceled: false, filePaths: ['book.txt'] }; },
+      async openTextExtractionPicker() { return { ok: true, canceled: false, selectionId: 'picker-selection', filePaths: ['book.txt'] }; },
       async inspectTextExtractionSelectedFile() { return { ok: true, isPdf: false }; },
       async prepareTextExtractionSelectedFile() {
         return { ok: true, prepareReady: true, prepareFailed: false, prepareId: 'one',
@@ -2273,69 +2273,16 @@ test('main renderer maps canonical language IDs through OCR locale metadata for 
   assert.deepEqual(ocrLocaleCalls, ['app-french-canada', 'app-french-canada']);
 });
 
-test('main renderer wires Entry dropped-file resolution only through getPathForFile', async () => {
-  const droppedFile = { path: 'C:\\legacy\\drop.txt' };
-  let receivedFile = null;
-  const validHarness = await createRendererHarness({
-    electronMethodOverrides: {
-      getPathForFile(file) {
-        receivedFile = file;
-        return '  C:\\current\\drop.txt  ';
-      },
+test('main renderer wires drop presentation to the Entry operation', async () => {
+  let starts = 0;
+  const harness = await createRendererHarness({
+    textExtractionEntryOverrides: {
+      startFromDrop() { starts += 1; },
     },
   });
-  const validResolver = validHarness.getTextExtractionEntryConfig().resolveDroppedFilePath;
 
-  assert.equal(await validResolver(droppedFile), 'C:\\current\\drop.txt');
-  assert.equal(receivedFile, droppedFile);
-
-  const unresolvedCases = [
-    {
-      name: 'unavailable',
-      options: { absentElectronMethods: ['getPathForFile'] },
-      diagnostic: 'getPathForFile unavailable; dropped file path cannot be resolved.',
-    },
-    {
-      name: 'throwing',
-      options: {
-        electronMethodOverrides: {
-          getPathForFile() {
-            throw new Error('bridge failure');
-          },
-        },
-      },
-      diagnostic: 'getPathForFile failed; dropped file path unresolved:',
-    },
-    {
-      name: 'empty',
-      options: { electronMethodOverrides: { getPathForFile() { return ''; } } },
-      diagnostic: 'getPathForFile returned empty/invalid; dropped file path unresolved.',
-    },
-    {
-      name: 'invalid',
-      options: { electronMethodOverrides: { getPathForFile() { return {}; } } },
-      diagnostic: 'getPathForFile returned empty/invalid; dropped file path unresolved.',
-    },
-  ];
-
-  for (const { name, options, diagnostic } of unresolvedCases) {
-    const harness = await createRendererHarness(options);
-    const resolver = harness.getTextExtractionEntryConfig().resolveDroppedFilePath;
-
-    assert.equal(await resolver(droppedFile), '', `${name} result should leave the file unresolved`);
-    assert.ok(
-      harness.warnings.some((args) => args.includes(diagnostic)),
-      `${name} result should produce its resolver diagnostic`,
-    );
-    if (name === 'unavailable') {
-      assert.equal(await resolver(droppedFile), '');
-      assert.equal(
-        harness.warnings.filter((args) => args.includes(diagnostic)).length,
-        1,
-        'per-file dropped-path resolution should deduplicate the same unavailable bridge diagnostic',
-      );
-    }
-  }
+  await harness.getTextExtractionDragDropConfig().startFromDrop();
+  assert.equal(starts, 1);
 });
 
 test('main renderer reports non-hot optional bridge unavailability for each admitted action', async () => {
@@ -2569,6 +2516,7 @@ test('Main uses a shared catalog denial notice, preserving cancellation and conf
     for (const [outcome, notice] of [
       [{ ok: false, code: 'CANCELLED' }, null],
       [{ ok: false, code: 'DEFAULT_CATALOG_UNAVAILABLE' }, { method: 'toast', key: 'renderer.presets.alerts.catalog_operation_unavailable' }],
+      [{ ok: false, code: 'INVALID_CONFIRMATION' }, failureNotice],
       [{ ok: false }, failureNotice],
       [{ ok: true, preferenceScopeId: 'en', settingsSnapshot: { language: 'en' } },
         button === 'btnResetDefaultPresets' ? { method: 'toast', key: 'renderer.presets.alerts.restore_success' } : null],
@@ -3723,7 +3671,9 @@ test('Main distinguishes task selection limits and failures from cancelled or su
     [async () => ({ ok: false, code: 'ROWS_TOO_MANY' }), 'task_file_row_limit', 'long'],
     [async () => ({ ok: false, code: 'PATH_OUTSIDE_TASKS' }), 'task_path_outside', 'long'],
     [async () => ({ ok: false, code: 'INVALID_SCHEMA' }), 'task_invalid_file', 'long'],
+    [async () => ({ ok: false, code: 'TASK_EDITOR_CLOSING' }), 'task_close_in_progress', 'long'],
     [async () => ({ ok: false, code: 'CANCELLED' }), null, null],
+    [async () => ({ ok: false, code: 'CONFIRM_DENIED' }), null, null],
     [async () => ({ ok: true }), null, null],
     [async () => { throw new Error('reply lost'); }, 'task_load_error', 'alert'],
   ]) {

@@ -88,9 +88,7 @@ test('generated PDF reveal IPC reveals retained artifacts inside the allowed roo
   const ipcMain = createIpcMainDouble();
   revealIpc.registerIpc(ipcMain, {
     getWindows: () => ({ mainWin: senderWin }),
-    resolvePaths: () => ({
-      retainedGeneratedPdfArtifactsDir: retainedRoot,
-    }),
+    retainedGeneratedPdfArtifactsDir: retainedRoot,
     shellApi: {
       showItemInFolder(filePath) {
         revealedPaths.push(filePath);
@@ -108,7 +106,7 @@ test('generated PDF reveal IPC reveals retained artifacts inside the allowed roo
   assert.deepEqual(revealedPaths, [artifactPath]);
 });
 
-test('generated PDF reveal IPC rejects artifacts outside the allowed root', async (t) => {
+test('generated PDF reveal IPC rejects outside paths without probing their existence', async (t) => {
   const senderWin = {
     isDestroyed() {
       return false;
@@ -129,9 +127,7 @@ test('generated PDF reveal IPC rejects artifacts outside the allowed root', asyn
   const ipcMain = createIpcMainDouble();
   revealIpc.registerIpc(ipcMain, {
     getWindows: () => ({ mainWin: senderWin }),
-    resolvePaths: () => ({
-      retainedGeneratedPdfArtifactsDir: retainedRoot,
-    }),
+    retainedGeneratedPdfArtifactsDir: retainedRoot,
     shellApi: {
       showItemInFolder(filePath) {
         revealedPaths.push(filePath);
@@ -139,15 +135,84 @@ test('generated PDF reveal IPC rejects artifacts outside the allowed root', asyn
     },
   });
 
-  const result = await ipcMain.invoke(
-    'text-extraction-reveal-generated-pdf',
-    { sender: senderWin.webContents },
-    { artifactPath: outsideArtifactPath }
-  );
+  const realpathSync = t.mock.method(fs, 'realpathSync');
+  const statSync = t.mock.method(fs, 'statSync');
+  for (const artifactPath of [outsideArtifactPath, path.join(outsideRoot, 'missing.pdf')]) {
+    const result = await ipcMain.invoke('text-extraction-reveal-generated-pdf', { sender: senderWin.webContents }, { artifactPath });
+    assert.deepEqual(result, { ok: false, code: 'ARTIFACT_OUTSIDE_ALLOWED_ROOT' });
+  }
 
-  assert.deepEqual(result, {
-    ok: false,
-    code: 'ARTIFACT_OUTSIDE_ALLOWED_ROOT',
-  });
+  assert.equal(realpathSync.mock.callCount(), 0);
+  assert.equal(statSync.mock.callCount(), 0);
   assert.deepEqual(revealedPaths, []);
+});
+
+test('generated PDF reveal IPC requires canonical root and artifact paths', async (t) => {
+  const senderWin = { isDestroyed: () => false, webContents: {} };
+  const { revealIpc, restore } = loadRevealIpcWithElectronMock(senderWin);
+  t.after(restore);
+
+  const retainedRoot = createTestTempDir('retained-generated-pdfs-canonical');
+  t.after(() => fs.rmSync(retainedRoot, { recursive: true, force: true }));
+  const artifactPath = path.join(retainedRoot, 'saved_subset.pdf');
+  fs.writeFileSync(artifactPath, 'fixture');
+
+  const revealedPaths = [];
+  const ipcMain = createIpcMainDouble();
+  revealIpc.registerIpc(ipcMain, {
+    getWindows: () => ({ mainWin: senderWin }),
+    retainedGeneratedPdfArtifactsDir: retainedRoot,
+    shellApi: {
+      showItemInFolder(filePath) {
+        revealedPaths.push(filePath);
+      },
+    },
+  });
+
+  const invoke = (filePath) => ipcMain.invoke(
+    'text-extraction-reveal-generated-pdf', { sender: senderWin.webContents }, { artifactPath: filePath }
+  );
+  assert.deepEqual(await invoke(path.join(retainedRoot, 'missing.pdf')), { ok: false, code: 'ARTIFACT_MISSING' });
+  assert.deepEqual(revealedPaths, []);
+
+  const realpathSync = fs.realpathSync;
+  for (const [name, failedPath] of [['root', retainedRoot], ['artifact', artifactPath]]) {
+    await t.test(`rejects when the ${name} cannot be canonicalized`, async (t) => {
+      t.mock.method(fs, 'realpathSync', (filePath) => {
+        if (filePath === failedPath) {
+          throw Object.assign(new Error('Canonical path unavailable'), { code: 'EACCES' });
+        }
+        return realpathSync(filePath);
+      });
+
+      assert.deepEqual(await invoke(artifactPath), { ok: false, code: 'REVEAL_GENERATED_PDF_FAILED' });
+      assert.deepEqual(revealedPaths, []);
+    });
+  }
+
+  await t.test('rejects an in-root path that resolves outside the canonical root', async (t) => {
+    const outsideRoot = createTestTempDir('retained-generated-pdfs-redirect-target');
+    t.after(() => fs.rmSync(outsideRoot, { recursive: true, force: true }));
+    const outsidePath = path.join(outsideRoot, 'saved_subset.pdf');
+    fs.writeFileSync(outsidePath, 'fixture');
+    t.mock.method(fs, 'realpathSync', (filePath) => filePath === artifactPath ? outsidePath : realpathSync(filePath));
+
+    assert.deepEqual(await invoke(artifactPath), { ok: false, code: 'ARTIFACT_OUTSIDE_ALLOWED_ROOT' });
+    assert.deepEqual(revealedPaths, []);
+  });
+
+  await t.test('reveals an artifact beneath the canonical target of the configured root', async (t) => {
+    const canonicalRoot = createTestTempDir('retained-generated-pdfs-canonical-target');
+    t.after(() => fs.rmSync(canonicalRoot, { recursive: true, force: true }));
+    const canonicalArtifact = path.join(canonicalRoot, path.basename(artifactPath));
+    fs.writeFileSync(canonicalArtifact, 'fixture');
+    t.mock.method(fs, 'realpathSync', (filePath) => {
+      if (filePath === retainedRoot) return canonicalRoot;
+      if (filePath === artifactPath) return canonicalArtifact;
+      return realpathSync(filePath);
+    });
+
+    assert.deepEqual(await invoke(artifactPath), { ok: true });
+    assert.deepEqual(revealedPaths, [canonicalArtifact]);
+  });
 });

@@ -48,7 +48,6 @@ const {
   inspectSelectedFile,
   prepareSelectedFile,
   resolveExecutePayload,
-  resolveInspectPayload,
   resolvePreparePayload,
   resolvePreparedRoute,
 } = loadCoreExports();
@@ -403,16 +402,11 @@ function createHeavySplitGeneratedInputs(inputCount) {
   });
 }
 
-function resolveHeavySplitTestPaths() {
-  return {
-    credentialsPath: '',
-    tokenPath: '',
-    bundledCredentialsFailureCode: '',
-    bundledCredentialsFailureReason: '',
-    bundledCredentialsFailureDetailsSafeForLogs: {},
-    retainedGeneratedPdfArtifactsDir: RETAINED_GENERATED_PDF_ARTIFACTS_TEST_DIR,
-  };
-}
+const heavySplitPaths = {
+  credentialsPath: '',
+  tokenPath: '',
+  retainedGeneratedPdfArtifactsDir: RETAINED_GENERATED_PDF_ARTIFACTS_TEST_DIR,
+};
 
 test('resolvePreparePayload trims supported fields and drops invalid values', () => {
   assert.deepEqual(
@@ -432,7 +426,6 @@ test('resolvePreparePayload trims supported fields and drops invalid values', ()
       ignored: true,
     }),
     {
-      filePath: 'C:\\temp\\sample.pdf',
       ocrLanguage: 'es',
       planningMode: 'batch',
       forceHeavySplitFullSource: true,
@@ -450,7 +443,6 @@ test('resolvePreparePayload trims supported fields and drops invalid values', ()
   assert.deepEqual(
     resolvePreparePayload(null),
     {
-      filePath: '',
       ocrLanguage: '',
       planningMode: 'single',
       forceHeavySplitFullSource: false,
@@ -460,23 +452,29 @@ test('resolvePreparePayload trims supported fields and drops invalid values', ()
   );
 });
 
-test('resolveInspectPayload trims filePath and drops invalid values', () => {
-  assert.deepEqual(
-    resolveInspectPayload({
-      filePath: '  C:\\temp\\sample.pdf  ',
-      ignored: true,
-    }),
-    {
-      filePath: 'C:\\temp\\sample.pdf',
-    }
-  );
+test('resolvePreparePayload omits out-of-catalog OCR hints and requests a deduplicated warning without the value', (t) => {
+  const warn = t.mock.fn();
+  const warnOnce = t.mock.fn();
+  const { core, restore } = loadCoreWithMocks({ mockLog: { warn, warnOnce } });
+  t.after(restore);
 
-  assert.deepEqual(
-    resolveInspectPayload({ filePath: 123 }),
-    {
-      filePath: '',
-    }
-  );
+  for (const tag of ['es-CL', 'arn', 'zh-Hans']) {
+    assert.equal(core.resolvePreparePayload({ ocrLanguage: ` ${tag} ` }).ocrLanguage, tag);
+  }
+  for (const hint of [undefined, '  ', { language: 'es' }]) {
+    assert.equal(core.resolvePreparePayload({ ocrLanguage: hint }).ocrLanguage, '');
+  }
+  assert.equal(warnOnce.mock.callCount(), 0);
+
+  for (const hint of ['en-US', 'unsupported hint']) {
+    assert.equal(core.resolvePreparePayload({ ocrLanguage: hint }).ocrLanguage, '');
+  }
+  const expectedWarning = [
+    'prepare.ocrLanguageOutsideCatalog',
+    'Omitted an OCR language hint outside the application catalog.',
+  ];
+  assert.deepEqual(warnOnce.mock.calls.map(({ arguments: args }) => args), [expectedWarning, expectedWarning]);
+  assert.equal(warn.mock.callCount(), 0);
 });
 
 test('resolveExecutePayload trims ids and only accepts native or ocr route preferences', () => {
@@ -598,9 +596,6 @@ test('prepareSelectedFile returns a native-ready result for plain text inputs', 
   const result = await prepareSelectedFile({
     filePath: 'sample.txt',
     ocrLanguage: 'es',
-    resolvePaths: () => {
-      throw new Error('resolvePaths should not be used for native text preparation');
-    },
     log: silentLog,
   });
 
@@ -620,9 +615,6 @@ test('prepareSelectedFile returns a native-ready result for EPUB inputs', async 
   const result = await prepareSelectedFile({
     filePath: 'novel.epub',
     ocrLanguage: 'es',
-    resolvePaths: () => {
-      throw new Error('resolvePaths should not be used for EPUB native preparation');
-    },
     log: silentLog,
   });
 
@@ -647,14 +639,11 @@ test('prepareSelectedFile returns an OCR-ready result for JP2 inputs when OCR se
   const result = await core.prepareSelectedFile({
     filePath: 'scan.jp2',
     ocrLanguage: 'es',
-    resolvePaths: () => ({
+    paths: {
       credentialsPath: '',
       tokenPath: '',
-      bundledCredentialsFailureCode: '',
-      bundledCredentialsFailureReason: '',
-      bundledCredentialsFailureDetailsSafeForLogs: {},
       retainedGeneratedPdfArtifactsDir: RETAINED_GENERATED_PDF_ARTIFACTS_TEST_DIR,
-    }),
+    },
     log: silentLog,
   });
 
@@ -668,6 +657,34 @@ test('prepareSelectedFile returns an OCR-ready result for JP2 inputs when OCR se
   assert.equal(result.routeMetadata.pdfTriage, 'not_pdf');
   assert.equal(result.routeMetadata.triageReason, 'non_pdf');
   assert.equal(result.routeMetadata.ocrSetupState, 'ready');
+});
+
+test('unexpected OCR setup failures report a fixed diagnostic category without exception contents', async (t) => {
+  const marker = 'synthetic-private-detail';
+  const unexpected = new TypeError(marker, { cause: new Error(marker) });
+  unexpected.code = marker;
+  let raised = unexpected;
+  const diagnostics = [];
+  const { core, restore } = loadCoreWithMocks({
+    mockValidateGoogleDriveOcrSetup: async () => { throw raised; },
+    mockLog: { ...silentLog, error: (...args) => diagnostics.push(args) },
+  });
+  t.after(restore);
+
+  const request = { filePath: 'scan.jp2', paths: {} };
+  const result = await core.prepareSelectedFile(request);
+  raised = Object.assign(new Error(marker), { name: marker });
+  const unknown = await core.prepareSelectedFile(request);
+
+  assert.equal(result.prepareFailed, true);
+  assert.equal(result.error.code, 'platform_runtime_failed');
+  assert.deepEqual(result.error.detailsSafeForLogs, { stage: 'setup_validation', errorName: 'TypeError' });
+  assert.deepEqual(unknown.error.detailsSafeForLogs, { stage: 'setup_validation', errorName: 'Error' });
+  assert.deepEqual(diagnostics, [
+    ['Google OCR setup validation failed unexpectedly.', result.error.detailsSafeForLogs],
+    ['Google OCR setup validation failed unexpectedly.', unknown.error.detailsSafeForLogs],
+  ]);
+  assert.equal(JSON.stringify({ result, unknown }).includes(marker), false);
 });
 
 test('prepareSelectedFile preserves the OCR-unavailable prepare failure for JP2 inputs when setup is not ready', async (t) => {
@@ -690,14 +707,11 @@ test('prepareSelectedFile preserves the OCR-unavailable prepare failure for JP2 
   const result = await core.prepareSelectedFile({
     filePath: 'scan.jp2',
     ocrLanguage: 'es',
-    resolvePaths: () => ({
+    paths: {
       credentialsPath: '',
       tokenPath: '',
-      bundledCredentialsFailureCode: '',
-      bundledCredentialsFailureReason: '',
-      bundledCredentialsFailureDetailsSafeForLogs: {},
       retainedGeneratedPdfArtifactsDir: RETAINED_GENERATED_PDF_ARTIFACTS_TEST_DIR,
-    }),
+    },
     log: silentLog,
   });
 
@@ -721,9 +735,6 @@ test('prepareSelectedFile returns a structured unsupported-format failure when n
   const result = await prepareSelectedFile({
     filePath: 'archive.zip',
     ocrLanguage: 'es',
-    resolvePaths: () => {
-      throw new Error('resolvePaths should not be used for unsupported-format preparation');
-    },
     log: silentLog,
   });
 
@@ -742,8 +753,8 @@ test('preparation classifies generic PDF probe and OCR availability failures by 
     mockValidateGoogleDriveOcrSetup: async () => ({ ok: false, state: 'failure', error: { code: 'platform_runtime_failed' } }),
   });
   t.after(restore);
-  const pdf = await core.prepareSelectedFile({ filePath: SELECTABLE_PDF_FIXTURE, resolvePaths: resolveHeavySplitTestPaths, log: silentLog });
-  const image = await core.prepareSelectedFile({ filePath: 'scan.png', resolvePaths: resolveHeavySplitTestPaths, log: silentLog });
+  const pdf = await core.prepareSelectedFile({ filePath: SELECTABLE_PDF_FIXTURE, paths: heavySplitPaths, log: silentLog });
+  const image = await core.prepareSelectedFile({ filePath: 'scan.png', paths: heavySplitPaths, log: silentLog });
   assert.equal(pdf.error.code, 'native_extraction_failed');
   assert.equal(pdf.primaryAlertKey, 'renderer.text_extraction.alerts.prepare_error');
   assert.equal(image.error.code, 'platform_runtime_failed');
@@ -779,7 +790,7 @@ test('execution uses route-specific and file-specific messages while preserving 
         requiresRouteChoice: false,
       },
       routePreference: '',
-      resolvePaths: resolveHeavySplitTestPaths,
+      paths: heavySplitPaths,
       controller: createExecutingController(),
     });
     assert.equal(result.result.error.code, code);
@@ -836,9 +847,9 @@ test('executePreparedImport reports execution-time unsupported format specifical
       routeChoiceOptions: [],
     },
     routePreference: '',
-    resolvePaths: () => ({
+    paths: {
       retainedGeneratedPdfArtifactsDir: RETAINED_GENERATED_PDF_ARTIFACTS_TEST_DIR,
-    }),
+    },
     controller,
     log: silentLog,
   });
@@ -880,14 +891,11 @@ test('inspectSelectedFile returns neutral PDF alert keys for encrypted PDFs', as
 
 test('prepareSelectedFile triages the selected PDF range instead of the whole document', async (t) => {
   const mixedPdfPath = await createMixedPdfFixture(t);
-  const resolvePaths = () => ({
+  const paths = {
     credentialsPath: path.join('missing', 'credentials.json'),
     tokenPath: path.join('missing', 'token.json'),
-    bundledCredentialsFailureCode: 'credentials_missing',
-    bundledCredentialsFailureReason: 'bundled_credentials_missing',
-    bundledCredentialsFailureDetailsSafeForLogs: {},
     retainedGeneratedPdfArtifactsDir: RETAINED_GENERATED_PDF_ARTIFACTS_TEST_DIR,
-  });
+  };
 
   const scannedRangePreparation = await prepareSelectedFile({
     filePath: mixedPdfPath,
@@ -900,7 +908,7 @@ test('prepareSelectedFile triages the selected PDF range instead of the whole do
     generatedPdfArtifactPolicy: {
       mode: 'delete',
     },
-    resolvePaths,
+    paths,
     log: silentLog,
   });
 
@@ -922,7 +930,7 @@ test('prepareSelectedFile triages the selected PDF range instead of the whole do
     generatedPdfArtifactPolicy: {
       mode: 'delete',
     },
-    resolvePaths,
+    paths,
     log: silentLog,
   });
 
@@ -938,14 +946,11 @@ test('prepareSelectedFile triages the selected PDF range instead of the whole do
 
 test('prepareSelectedFile uses source-PDF triage in batch planning mode even when the selected range is image-only', async (t) => {
   const mixedPdfPath = await createMixedPdfFixture(t);
-  const resolvePaths = () => ({
+  const paths = {
     credentialsPath: path.join('missing', 'credentials.json'),
     tokenPath: path.join('missing', 'token.json'),
-    bundledCredentialsFailureCode: 'credentials_missing',
-    bundledCredentialsFailureReason: 'bundled_credentials_missing',
-    bundledCredentialsFailureDetailsSafeForLogs: {},
     retainedGeneratedPdfArtifactsDir: RETAINED_GENERATED_PDF_ARTIFACTS_TEST_DIR,
-  });
+  };
 
   const batchPlanningPreparation = await prepareSelectedFile({
     filePath: mixedPdfPath,
@@ -959,7 +964,7 @@ test('prepareSelectedFile uses source-PDF triage in batch planning mode even whe
     generatedPdfArtifactPolicy: {
       mode: 'delete',
     },
-    resolvePaths,
+    paths,
     log: silentLog,
   });
 
@@ -1041,14 +1046,11 @@ test('prepareSelectedFile preserves forced full-source heavy split as main-owned
     generatedPdfArtifactPolicy: {
       mode: 'delete',
     },
-    resolvePaths: () => ({
+    paths: {
       credentialsPath: '',
       tokenPath: '',
-      bundledCredentialsFailureCode: '',
-      bundledCredentialsFailureReason: '',
-      bundledCredentialsFailureDetailsSafeForLogs: {},
       retainedGeneratedPdfArtifactsDir: RETAINED_GENERATED_PDF_ARTIFACTS_TEST_DIR,
-    }),
+    },
     log: silentLog,
   });
 
@@ -1110,14 +1112,11 @@ test('prepareSelectedFile fails instead of silently demoting a forced full-sourc
     generatedPdfArtifactPolicy: {
       mode: 'delete',
     },
-    resolvePaths: () => ({
+    paths: {
       credentialsPath: '',
       tokenPath: '',
-      bundledCredentialsFailureCode: '',
-      bundledCredentialsFailureReason: '',
-      bundledCredentialsFailureDetailsSafeForLogs: {},
       retainedGeneratedPdfArtifactsDir: RETAINED_GENERATED_PDF_ARTIFACTS_TEST_DIR,
-    }),
+    },
     log: silentLog,
   });
 
@@ -1139,9 +1138,6 @@ test('prepareSelectedFile returns neutral PDF alert keys for encrypted PDFs', as
   const result = await prepareSelectedFile({
     filePath: ENCRYPTED_PDF_FIXTURE,
     ocrLanguage: 'es',
-    resolvePaths: () => {
-      throw new Error('resolvePaths should not run after encrypted PDF inspect failure');
-    },
     log: silentLog,
   });
 
@@ -1166,7 +1162,7 @@ test('executePreparedImport rejects unresolved route choice before starting work
       ocrLanguage: 'es',
     },
     routePreference: '',
-    resolvePaths: () => ({}),
+    paths: {},
     controller,
     log: silentLog,
   });
@@ -1192,7 +1188,7 @@ test('executePreparedImport returns ALREADY_ACTIVE when the controller stays act
       ocrLanguage: 'es',
     },
     routePreference: '',
-    resolvePaths: () => ({}),
+    paths: {},
     controller,
     log: silentLog,
   });
@@ -1292,14 +1288,11 @@ test('executePreparedImport maps oversized OCR image uploads to the dedicated al
       routeChoiceOptions: [],
     },
     routePreference: '',
-    resolvePaths: () => ({
+    paths: {
       credentialsPath: '',
       tokenPath: '',
-      bundledCredentialsFailureCode: '',
-      bundledCredentialsFailureReason: '',
-      bundledCredentialsFailureDetailsSafeForLogs: {},
       retainedGeneratedPdfArtifactsDir: RETAINED_GENERATED_PDF_ARTIFACTS_TEST_DIR,
-    }),
+    },
     controller,
     log: silentLog,
   });
@@ -1346,7 +1339,7 @@ test('OCR execution receives the actual controller cancellation and surfaces its
       routeMetadata: { availableRoutes: ['ocr'], chosenRoute: 'ocr', heavySplitEligible: false },
       requiresRouteChoice: false, routeChoiceOptions: [],
     },
-    resolvePaths: () => ({}), controller,
+    paths: {}, controller,
   });
   await started;
   controller.requestAbort();
@@ -1370,7 +1363,7 @@ test('individual OCR warnings use producer origins and retain diagnostic warning
   const fileInfo = getFileInfo('scan.png');
   const result = await core.executePreparedImport({
     preparedRecord: { fileInfo, ocrLanguage: 'es', routeMetadata: { availableRoutes: ['ocr'], chosenRoute: 'ocr' } },
-    resolvePaths: resolveHeavySplitTestPaths,
+    paths: heavySplitPaths,
     controller: createExecutingController(),
   });
   assert.deepEqual(result.result.warnings, ['empty_extraction', 'cleanup:image_normalization_cleanup_failed', 'cleanup:provider_specific_failure']);
@@ -1455,9 +1448,9 @@ test('executePreparedImport materializes the selected PDF range for native succe
       routeChoiceOptions: [],
     },
     routePreference: '',
-    resolvePaths: () => ({
+    paths: {
       retainedGeneratedPdfArtifactsDir: RETAINED_GENERATED_PDF_ARTIFACTS_TEST_DIR,
-    }),
+    },
     controller,
     log: silentLog,
   });
@@ -1561,9 +1554,9 @@ test('executePreparedImport skips route dispatch after cancellation during subse
       routeChoiceOptions: [],
     },
     routePreference: '',
-    resolvePaths: () => ({
+    paths: {
       retainedGeneratedPdfArtifactsDir: RETAINED_GENERATED_PDF_ARTIFACTS_TEST_DIR,
-    }),
+    },
     controller,
     log: silentLog,
   });
@@ -1644,9 +1637,9 @@ test('executePreparedImport does not release a replacement processing lock after
       routeChoiceOptions: [],
     },
     routePreference: '',
-    resolvePaths: () => ({
+    paths: {
       retainedGeneratedPdfArtifactsDir: RETAINED_GENERATED_PDF_ARTIFACTS_TEST_DIR,
-    }),
+    },
     controller,
     log: silentLog,
   });
@@ -1744,9 +1737,9 @@ test('executePreparedImport logs structured generated-PDF cleanup warnings and p
       routeChoiceOptions: [],
     },
     routePreference: '',
-    resolvePaths: () => ({
+    paths: {
       retainedGeneratedPdfArtifactsDir: RETAINED_GENERATED_PDF_ARTIFACTS_TEST_DIR,
-    }),
+    },
     controller,
     log: silentLog,
   });
@@ -1783,7 +1776,7 @@ test('PDF materialization failure retains its cleanup warning in the ordinary re
   const fileInfo = getFileInfo(SELECTABLE_PDF_FIXTURE);
   const result = await core.executePreparedImport({
     preparedRecord: { fileInfo, routeMetadata: { availableRoutes: ['native'], chosenRoute: 'native' } },
-    resolvePaths: resolveHeavySplitTestPaths,
+    paths: heavySplitPaths,
     controller: createExecutingController(),
   });
   assert.equal(result.result.state, 'failure');
@@ -1812,7 +1805,7 @@ test('invalid heavy-split execution metadata returns a classified execution resu
       requiresRouteChoice: false,
     },
     routePreference: 'ocr',
-    resolvePaths: resolveHeavySplitTestPaths,
+    paths: heavySplitPaths,
     controller,
     log: silentLog,
   });
@@ -1913,14 +1906,11 @@ test('executePreparedImport processes heavy split through generated child PDFs i
       routeChoiceOptions: ['native', 'ocr'],
     },
     routePreference: 'ocr',
-    resolvePaths: () => ({
+    paths: {
       credentialsPath: '',
       tokenPath: '',
-      bundledCredentialsFailureCode: '',
-      bundledCredentialsFailureReason: '',
-      bundledCredentialsFailureDetailsSafeForLogs: {},
       retainedGeneratedPdfArtifactsDir: RETAINED_GENERATED_PDF_ARTIFACTS_TEST_DIR,
-    }),
+    },
     controller,
     log: silentLog,
   });
@@ -2070,14 +2060,11 @@ test('executePreparedImport preserves heavy split child statuses on cancellation
       routeChoiceOptions: ['native', 'ocr'],
     },
     routePreference: 'ocr',
-    resolvePaths: () => ({
+    paths: {
       credentialsPath: '',
       tokenPath: '',
-      bundledCredentialsFailureCode: '',
-      bundledCredentialsFailureReason: '',
-      bundledCredentialsFailureDetailsSafeForLogs: {},
       retainedGeneratedPdfArtifactsDir: RETAINED_GENERATED_PDF_ARTIFACTS_TEST_DIR,
-    }),
+    },
     controller,
     log: silentLog,
   });
@@ -2236,14 +2223,11 @@ test('executePreparedImport logs structured generated-PDF cleanup warnings and p
       routeChoiceOptions: ['native', 'ocr'],
     },
     routePreference: 'ocr',
-    resolvePaths: () => ({
+    paths: {
       credentialsPath: '',
       tokenPath: '',
-      bundledCredentialsFailureCode: '',
-      bundledCredentialsFailureReason: '',
-      bundledCredentialsFailureDetailsSafeForLogs: {},
       retainedGeneratedPdfArtifactsDir: RETAINED_GENERATED_PDF_ARTIFACTS_TEST_DIR,
-    }),
+    },
     controller,
     log: silentLog,
   });
@@ -2329,7 +2313,7 @@ test('heavy split preserves cleanup incidents through success, failure, cancella
         preparedRecord: createHeavySplitPreparedRecord(createHeavySplitGeneratedInputs(scenario === 'failure_stop' ? 3 : 2)),
         routePreference: 'ocr',
         heavySplitFailurePolicy: scenario === 'failure_stop' ? 'finish_unit_after_last_success' : 'omit_failed_and_continue',
-        resolvePaths: resolveHeavySplitTestPaths,
+        paths: heavySplitPaths,
         controller,
         log: silentLog,
       });
@@ -2430,14 +2414,11 @@ test('executePreparedImport keeps retained generated PDFs only on heavy split ch
       routeChoiceOptions: ['native', 'ocr'],
     },
     routePreference: 'ocr',
-    resolvePaths: () => ({
+    paths: {
       credentialsPath: '',
       tokenPath: '',
-      bundledCredentialsFailureCode: '',
-      bundledCredentialsFailureReason: '',
-      bundledCredentialsFailureDetailsSafeForLogs: {},
       retainedGeneratedPdfArtifactsDir: retainedArtifactsDir,
-    }),
+    },
     controller,
     log: silentLog,
   });
@@ -2491,7 +2472,7 @@ test('executePreparedImport marks whitespace-only native success as no-text with
       routeChoiceOptions: [],
     },
     routePreference: '',
-    resolvePaths: resolveHeavySplitTestPaths,
+    paths: heavySplitPaths,
     controller: createExecutingController(),
     log: silentLog,
   });
@@ -2520,7 +2501,7 @@ test('executePreparedImport returns a no-text heavy parent when every child tech
   const result = await core.executePreparedImport({
     preparedRecord: createHeavySplitPreparedRecord(createHeavySplitGeneratedInputs(2)),
     routePreference: 'ocr',
-    resolvePaths: resolveHeavySplitTestPaths,
+    paths: heavySplitPaths,
     controller: createExecutingController(),
     log: silentLog,
   });
@@ -2580,7 +2561,7 @@ test('executePreparedImport continues later heavy children under omit_failed_and
     preparedRecord: createHeavySplitPreparedRecord(createHeavySplitGeneratedInputs(3)),
     routePreference: 'ocr',
     heavySplitFailurePolicy: 'omit_failed_and_continue',
-    resolvePaths: resolveHeavySplitTestPaths,
+    paths: heavySplitPaths,
     controller: createExecutingController(),
     log: silentLog,
   });
@@ -2615,7 +2596,7 @@ test('heavy split preserves an earlier child failure when a later child is cance
     preparedRecord: createHeavySplitPreparedRecord(createHeavySplitGeneratedInputs(3)),
     routePreference: 'ocr',
     heavySplitFailurePolicy: 'omit_failed_and_continue',
-    resolvePaths: resolveHeavySplitTestPaths,
+    paths: heavySplitPaths,
     controller: createExecutingController(),
     log: silentLog,
   });
@@ -2665,7 +2646,7 @@ test('executePreparedImport omits later heavy children under the stopping policy
     preparedRecord: createHeavySplitPreparedRecord(createHeavySplitGeneratedInputs(3)),
     routePreference: 'ocr',
     heavySplitFailurePolicy: 'finish_unit_after_last_success',
-    resolvePaths: resolveHeavySplitTestPaths,
+    paths: heavySplitPaths,
     controller: createExecutingController(),
     log: silentLog,
   });

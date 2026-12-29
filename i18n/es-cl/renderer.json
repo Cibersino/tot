@@ -160,8 +160,8 @@
       "ocr_activation_disclosure": {
         "title": "Revisar activación de Google OCR",
         "intro": "toT usa servicios de Google pa' OCR. Si seguís, se va a abrir el navegador pa' que autoricís esta app.",
-        "selected_files": "A Google solo se mandan los archivos que tú elijai pa' OCR.",
-        "local_storage": "Esta app guarda un archivo local credentials.json y el estado local del token de Google en esta instancia.",
+        "selected_files": "Una vez enchufado Google OCR, los archivos que elijai pa' extraer texto o los que se deriven de ellos pueden mandarse automáticamente a Google cuando se procesen con OCR.",
+        "local_token": "La app incluye el cliente OAuth de Google OCR. El token de Google se guarda cifrado en tu equipo.",
         "remote_cleanup": "Después de exportar, la app intenta borrar el documento temporal de Google de tu Google Drive.",
         "disconnect": "Después podís cortar esta conexión desde Preferencias > Desconectar Google OCR.",
         "proceed_button": "Seguir con Google",
@@ -646,6 +646,7 @@
       },
       "alerts": {
         "task_unavailable": "Operacionalidad de misiones no disponible.",
+        "task_close_in_progress": "Termina o cancela el cierre del editor de misiones y prueba de nuevo.",
         "task_open_error": "No se pudo abrir el editor de misiones.",
         "task_load_error": "No se pudo cargar la misión.",
         "task_save_error": "No se pudo confirmar que se haya guardado la misión.",

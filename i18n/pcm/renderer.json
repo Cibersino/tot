@@ -160,8 +160,8 @@
       "ocr_activation_disclosure": {
         "title": "Review Google OCR activation",
         "intro": "toT dey use Google services for OCR. If you continue, your browser go open make you authorize dis app.",
-        "selected_files": "Only files wey you choose for OCR go dey sent to Google.",
-        "local_storage": "Dis app stores app-managed Google OAuth credentials for OCR and local Google token state for dis app instance.",
+        "selected_files": "After dem enable Google OCR, dem fit automatically send di files wey you choose to extract text or files wey come from dem to Google when dem process di files with OCR.",
+        "local_token": "Di app include di Google OCR OAuth client. Di Google token dey encrypted and stored for your device.",
         "remote_cleanup": "After export, di app go try remove di temporary Google document from your Google Drive.",
         "disconnect": "You fit disconnect later through Preferences > Disconnect Google OCR.",
         "proceed_button": "Continue to Google",
@@ -646,6 +646,7 @@
       },
       "alerts": {
         "task_unavailable": "Task feature no dey available.",
+        "task_close_in_progress": "Finish or cancel closing di task editor, then try again.",
         "task_open_error": "Could not open task editor.",
         "task_load_error": "Could not load task.",
         "task_save_error": "Dem no fit confirm say dem save di task list.",

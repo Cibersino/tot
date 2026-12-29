@@ -81,9 +81,7 @@ const {
   const textExtractionEntry = window.TextExtractionEntry;
   if (!textExtractionEntry
     || typeof textExtractionEntry.configure !== 'function'
-    || typeof textExtractionEntry.startFromFilePath !== 'function'
-    || typeof textExtractionEntry.startFromFilePaths !== 'function'
-    || typeof textExtractionEntry.startFromDroppedFiles !== 'function'
+    || typeof textExtractionEntry.startFromDrop !== 'function'
     || typeof textExtractionEntry.startFromPicker !== 'function'
     || typeof textExtractionEntry.isCurrentOperation !== 'function'
     || typeof textExtractionEntry.isOperationActive !== 'function') {
@@ -1808,25 +1806,6 @@ async function maybeRecoverTextExtractionOcrSetupAndRetry({
   }
 }
 
-async function resolveDroppedFilePath(file) {
-  const getPathForFile = getOptionalElectronMethod('getPathForFile', {
-    unavailableWarningKey: 'renderer.ipc.getPathForFile.unavailable',
-    unavailableMessage: 'getPathForFile unavailable; dropped file path cannot be resolved.'
-  });
-  if (getPathForFile) {
-    try {
-      const resolvedPath = getPathForFile(file);
-      if (typeof resolvedPath === 'string' && resolvedPath.trim()) {
-        return resolvedPath.trim();
-      }
-      log.warn('getPathForFile returned empty/invalid; dropped file path unresolved.');
-    } catch (error) {
-      log.warn('getPathForFile failed; dropped file path unresolved:', error);
-    }
-  }
-  return '';
-}
-
 // renderer.js keeps only app-level wiring here.
 // Shared text extraction behavior stays in delegated window modules.
 function configureTextExtractionModules() {
@@ -1875,7 +1854,6 @@ function configureTextExtractionModules() {
     isLatestTextExtractionPrepareAttempt,
     maybeRecoverTextExtractionOcrSetupAndRetry,
     requestPreparedImport,
-    resolveDroppedFilePath,
   });
 
   textExtractionBatchFlow.configure({
@@ -1898,7 +1876,7 @@ function configureTextExtractionModules() {
   textExtractionDragDrop.configure({
     canAcceptDrop: canAcceptTextExtractionDrop,
     isTerminationAttempt: textExtractionEntry.isTerminationAttempt,
-    startFromDroppedFiles: textExtractionEntry.startFromDroppedFiles,
+    startFromDrop: textExtractionEntry.startFromDrop,
   });
 
   if (textExtractionOcrDisconnect
@@ -2200,6 +2178,10 @@ function handleTaskOpenResult(res, { mode } = {}) {
   if (res?.ok !== true) {
     const code = res?.ok === false && typeof res.code === 'string' ? res.code : 'READ_FAILED';
     if (code === 'CANCELLED' || code === 'CONFIRM_DENIED') return;
+    if (code === 'TASK_EDITOR_CLOSING') {
+      window.Notify.toast('renderer.tasks.alerts.task_close_in_progress', { duration: 'long' });
+      return;
+    }
     if (code === 'PATH_OUTSIDE_TASKS') {
       window.Notify.toast('renderer.tasks.alerts.task_path_outside', { duration: 'long' });
       return;

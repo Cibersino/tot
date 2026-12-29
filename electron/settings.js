@@ -20,6 +20,7 @@
 const Log = require('./log');
 const {
   DEFAULT_LANG,
+  PRESET_NAME_MAX,
 } = require('./constants_main');
 
 const log = Log.get('settings');
@@ -841,15 +842,13 @@ function registerIpc(ipcMain, menuDependencies = {}) {
   // set-mode-conteo: updates modeConteo and broadcasts
   ipcMain.handle('set-mode-conteo', async (_event, mode) => {
     try {
-      const settings = getSettings();
       if (mode !== 'simple' && mode !== 'preciso') {
-        log.warn(
-          'set-mode-conteo called with invalid value; defaulting to "preciso":',
-          { value: mode }
-        );
+        log.warn('set-mode-conteo rejected an invalid counting mode.');
+        return { ok: false, code: 'INVALID_COUNTING_MODE' };
       }
+      const settings = getSettings();
       const nextSettings = cloneSettingsForMutation(settings);
-      nextSettings.modeConteo = mode === 'simple' ? 'simple' : 'preciso';
+      nextSettings.modeConteo = mode;
       const savedSettings = saveAndPublishSettingsStrict(nextSettings);
 
       return { ok: true, mode: savedSettings.modeConteo };
@@ -875,7 +874,7 @@ function registerIpc(ipcMain, menuDependencies = {}) {
   ipcMain.handle('set-selected-preset', async (_event, presetName) => {
     try {
       const name = typeof presetName === 'string' ? presetName.trim() : '';
-      if (!name) {
+      if (!name || name.length > PRESET_NAME_MAX) {
         log.warn(
           'set-selected-preset called with empty/invalid preset name (ignored).'
         );

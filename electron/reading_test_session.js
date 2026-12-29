@@ -710,14 +710,19 @@ function createController(options = {}) {
       if (!isAuthorizedMainSender(event)) {
         return { ok: false, code: 'UNAUTHORIZED' };
       }
+      const sourceMode = payload?.sourceMode;
+      if (sourceMode !== 'pool' && sourceMode !== 'current_text') {
+        log.warn('Reading-test start rejected an invalid source mode.');
+        return { ok: false, code: 'INVALID_SOURCE_MODE' };
+      }
       const blocked = checkEntryPreconditions();
       if (blocked) {
         return { ok: false, code: blocked.code, guidanceKey: blocked.guidanceKey };
       }
-      if (payload && payload.sourceMode === 'current_text') {
+      if (sourceMode === 'current_text') {
         return startCurrentTextSession();
       }
-      return startPoolSession(payload && payload.selection);
+      return startPoolSession(payload.selection);
     });
 
     ipcMain.handle('reading-test-get-state', async () => getState());

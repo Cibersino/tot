@@ -51,8 +51,8 @@ const {
 
 function loadPdfPageSelectionModuleWithMocks({
   fsOverrides = {},
-  logDouble = null,
   appTempPathsOverrides = null,
+  warn = () => {},
 } = {}) {
   const modulePath = path.resolve(
     __dirname,
@@ -67,8 +67,8 @@ function loadPdfPageSelectionModuleWithMocks({
   const originalAppTempPathsModule = require.cache[appTempPathsModulePath];
   const realFs = require('fs');
   const mockFs = { ...realFs, ...fsOverrides };
-  const fakeLog = logDouble || {
-    warn() {},
+  const fakeLog = {
+    warn,
     warnOnce() {},
     error() {},
     errorOnce() {},
@@ -288,6 +288,7 @@ test('materializePdfPageSelectionInput retains subset PDFs under the caller-owne
   assert.equal(materialized.retainedArtifactPath.endsWith(path.join('', 'selectable_text_fixture_12_pages_pages_04_04.pdf')), true);
   assert.equal(fs.existsSync(materialized.retainedArtifactPath), true);
   assert.equal(materialized.cleanupGeneratedArtifact(), null);
+  assert.equal(fs.existsSync(materialized.retainedArtifactPath), true);
 });
 
 test('materializePdfPageSelectionInput preserves subordinate cleanup lineage inside route-owned cleanup warnings', async (t) => {
@@ -349,26 +350,41 @@ test('materializePdfPageSelectionInput preserves subordinate cleanup lineage ins
   });
 });
 
-test('failed PDF materialization classifies a cleanup failure at its producer', async (t) => {
+test('a failed temporary PDF write preserves the write error and cleanup warning', async (t) => {
   const tempDir = createTestTempDir('pdf-materialization-cleanup-failure');
   t.after(() => fs.rmSync(tempDir, { recursive: true, force: true }));
+  const warn = t.mock.fn();
   const { loadedModule, restore } = loadPdfPageSelectionModuleWithMocks({
+    warn,
+    fsOverrides: {
+      writeFileSync() {
+        throw Object.assign(new Error('write failed'), { code: 'ENOSPC' });
+      },
+    },
     appTempPathsOverrides: {
       createRuntimeTempRunDir() { return tempDir; },
-      cleanupRuntimeTempRunDir() {
+      cleanupRuntimeTempRunDir(runDir) {
+        assert.equal(runDir, tempDir);
         return { warningCode: 'cleanup:runtime_temp_run_dir_cleanup_failed', detailsSafeForLogs: { errorCode: 'EPERM' } };
       },
     },
   });
   t.after(restore);
   const result = await loadedModule.materializePdfPageSelectionInput({
-    fileInfo: { filePath: path.join(tempDir, 'missing.pdf'), fileName: 'missing.pdf', sourceFileKind: 'pdf' },
-    pdfPageSelection: { mode: 'range', fromPage: 1, toPage: 2, totalPages: 2, selectedPageCount: 2 },
+    fileInfo: getFileInfo(SELECTABLE_PDF_FIXTURE),
+    pdfPageSelection: { mode: 'range', fromPage: 1, toPage: 2, totalPages: 12, selectedPageCount: 2 },
     generatedPdfArtifactPolicy: { mode: 'delete' },
   });
   assert.equal(result.ok, false);
+  assert.equal(result.error.code, 'pdf_subset_creation_failed');
+  assert.equal(result.error.detailsSafeForLogs.errorCode, 'ENOSPC');
   assert.deepEqual(result.cleanupWarning, { origin: 'local', warningCode: 'cleanup:pdf_subset_cleanup_failed' });
-  assert.equal(result.error.detailsSafeForLogs.cleanupFailure.errorCode, 'EPERM');
+  const { cleanupFailure } = result.error.detailsSafeForLogs;
+  assert.equal(cleanupFailure.errorCode, 'EPERM');
+  assert.equal(cleanupFailure.stage, 'cleanup_materialization_failure');
+  assert.equal(cleanupFailure.runDir, tempDir);
+  assert.equal(warn.mock.callCount(), 1);
+  assert.deepEqual(warn.mock.calls[0].arguments, ['Generated PDF materialization cleanup failed (ignored):', cleanupFailure]);
 });
 
 test('resolveProcessingInputFileName pads range bounds to the source PDF page-count width', () => {
@@ -403,42 +419,12 @@ test('resolveProcessingInputFileName pads range bounds to the source PDF page-co
   );
 });
 
-test('materializePdfPageSelectionInput keeps page-selection failure primary and logs cleanup failure details', async (t) => {
-  const warnCalls = [];
-  const logDouble = {
-    warn(...args) {
-      warnCalls.push(args);
-    },
-    warnOnce() {},
-    error() {},
-    errorOnce() {},
-    debug() {},
-    info() {},
-  };
-  const { loadedModule, restore } = loadPdfPageSelectionModuleWithMocks({
-    appTempPathsOverrides: {
-      cleanupRuntimeTempRunDir(runDir) {
-        return {
-          warningCode: 'cleanup:runtime_temp_run_dir_cleanup_failed',
-          detailsSafeForLogs: {
-            stage: 'cleanup_runtime_temp_run_dir',
-            runDir,
-            resolvedRunDir: runDir,
-            runtimeTempRoot: path.join(os.tmpdir(), 'tot-temp'),
-            errorName: 'Error',
-            errorCode: 'EPERM',
-            errorMessage: 'cleanup denied',
-          },
-        };
-      },
-    },
-    logDouble,
-  });
-  t.after(restore);
-
-  const fileInfo = getFileInfo(SELECTABLE_PDF_FIXTURE);
-  const result = await loadedModule.materializePdfPageSelectionInput({
-    fileInfo,
+test('an out-of-range selection leaves the Keep destination unallocated', async (t) => {
+  const tempDir = createTestTempDir('pdf-unallocated-keep');
+  t.after(() => fs.rmSync(tempDir, { recursive: true, force: true }));
+  const retainedDir = path.join(tempDir, 'retained');
+  const result = await materializePdfPageSelectionInput({
+    fileInfo: getFileInfo(SELECTABLE_PDF_FIXTURE),
     pdfPageSelection: {
       mode: 'range',
       fromPage: 1,
@@ -446,14 +432,138 @@ test('materializePdfPageSelectionInput keeps page-selection failure primary and 
       selectedPageCount: 20,
       totalPages: 20,
     },
-    generatedPdfArtifactPolicy: { mode: 'delete' },
+    generatedPdfArtifactPolicy: { mode: 'keep' },
+    retainedArtifactsDir: retainedDir,
   });
 
   assert.equal(result.ok, false);
   assert.equal(result.error.code, 'pdf_page_selection_invalid');
   assert.equal(result.error.detailsSafeForLogs.reason, 'bounds_out_of_range');
-  assert.equal(result.error.detailsSafeForLogs.cleanupFailure.stage, 'cleanup_materialization_failure');
-  assert.equal(result.error.detailsSafeForLogs.cleanupFailure.errorCode, 'EPERM');
-  assert.equal(warnCalls.length, 1);
-  assert.equal(warnCalls[0][0], 'Generated PDF materialization cleanup failed (ignored):');
+  assert.equal(result.cleanupWarning, undefined);
+  assert.equal(fs.existsSync(retainedDir), false);
+});
+
+test('source, range, and serialization failures precede temporary run allocation', async (t) => {
+  const tempDir = createTestTempDir('pdf-unallocated-delete');
+  t.after(() => fs.rmSync(tempDir, { recursive: true, force: true }));
+  const createRunDir = t.mock.fn();
+  const { loadedModule, restore } = loadPdfPageSelectionModuleWithMocks({
+    appTempPathsOverrides: { createRuntimeTempRunDir: createRunDir },
+  });
+  t.after(restore);
+
+  const materialize = (fileInfo, toPage = 2) => loadedModule.materializePdfPageSelectionInput({
+    fileInfo,
+    pdfPageSelection: { mode: 'range', fromPage: 1, toPage, totalPages: Math.max(12, toPage), selectedPageCount: toPage },
+    generatedPdfArtifactPolicy: { mode: 'delete' },
+  });
+  const missing = await materialize({ filePath: path.join(tempDir, 'missing.pdf'), fileName: 'missing.pdf', sourceFileKind: 'pdf' });
+  assert.equal(missing.ok, false);
+  assert.equal(missing.error.code, 'unreadable_or_corrupt');
+  assert.equal(missing.error.detailsSafeForLogs.errorCode, 'ENOENT');
+  assert.equal(missing.cleanupWarning, undefined);
+
+  const fileInfo = getFileInfo(SELECTABLE_PDF_FIXTURE);
+  const invalid = await materialize(fileInfo, 20);
+  assert.equal(invalid.ok, false);
+  assert.equal(invalid.error.code, 'pdf_page_selection_invalid');
+  assert.equal(invalid.error.detailsSafeForLogs.reason, 'bounds_out_of_range');
+  assert.equal(invalid.cleanupWarning, undefined);
+
+  const { PDFDocument } = require('pdf-lib');
+  t.mock.method(PDFDocument.prototype, 'save', async () => {
+    throw new Error('serialization failed');
+  });
+  const result = await materialize(fileInfo);
+  assert.equal(result.ok, false);
+  assert.equal(result.error.detailsSafeForLogs.errorMessage, 'serialization failed');
+  assert.equal(result.cleanupWarning, undefined);
+  assert.equal(createRunDir.mock.callCount(), 0);
+});
+
+test('destination allocation failures report subset creation errors for Keep and Delete', async (t) => {
+  for (const mode of ['keep', 'delete']) {
+    await t.test(mode, async (t) => {
+      const retainedDir = createTestTempDir('pdf-subset-allocation-failure');
+      t.after(() => fs.rmSync(retainedDir, { recursive: true, force: true }));
+      const allocate = t.mock.fn(() => {
+        throw Object.assign(new Error('destination access denied'), { code: 'EACCES' });
+      });
+      const cleanup = t.mock.fn();
+      const { loadedModule, restore } = loadPdfPageSelectionModuleWithMocks({
+        fsOverrides: { mkdtempSync: allocate, rmSync: cleanup },
+        appTempPathsOverrides: { createRuntimeTempRunDir: allocate, cleanupRuntimeTempRunDir: cleanup },
+      });
+      t.after(restore);
+
+      const result = await loadedModule.materializePdfPageSelectionInput({
+        fileInfo: getFileInfo(SELECTABLE_PDF_FIXTURE),
+        pdfPageSelection: { mode: 'range', fromPage: 1, toPage: 2, totalPages: 12, selectedPageCount: 2 },
+        generatedPdfArtifactPolicy: { mode },
+        retainedArtifactsDir: retainedDir,
+      });
+
+      assert.equal(result.ok, false);
+      assert.equal(result.error.code, 'pdf_subset_creation_failed');
+      assert.equal(result.error.detailsSafeForLogs.stage, 'write_subset');
+      assert.equal(result.error.detailsSafeForLogs.errorCode, 'EACCES');
+      assert.equal(result.cleanupWarning, undefined);
+      assert.equal(allocate.mock.callCount(), 1);
+      assert.equal(cleanup.mock.callCount(), 0);
+    });
+  }
+});
+
+test('a failed Keep write attempts to remove only its own partial artifact', async (t) => {
+  for (const cleanupFails of [false, true]) {
+    await t.test(cleanupFails ? 'cleanup is denied' : 'cleanup succeeds', async (t) => {
+      const retainedDir = createTestTempDir('pdf-keep-write-failure');
+      t.after(() => fs.rmSync(retainedDir, { recursive: true, force: true }));
+      const previousRun = fs.mkdtempSync(path.join(retainedDir, 'run-'));
+      const previousFile = path.join(previousRun, 'kept.pdf');
+      fs.writeFileSync(previousFile, 'previous artifact');
+      let partialFile;
+      const warn = t.mock.fn();
+
+      const { loadedModule, restore } = loadPdfPageSelectionModuleWithMocks({
+        warn,
+        fsOverrides: {
+          writeFileSync(filePath, bytes) {
+            partialFile = filePath;
+            fs.writeFileSync(filePath, bytes.subarray(0, 64));
+            throw Object.assign(new Error('write failed'), { code: 'EACCES' });
+          },
+          rmSync(runDir, options) {
+            assert.equal(runDir, path.dirname(partialFile));
+            if (cleanupFails) throw Object.assign(new Error('cleanup denied'), { code: 'EPERM' });
+            fs.rmSync(runDir, options);
+          },
+        },
+      });
+      t.after(restore);
+
+      const result = await loadedModule.materializePdfPageSelectionInput({
+        fileInfo: getFileInfo(SELECTABLE_PDF_FIXTURE),
+        pdfPageSelection: { mode: 'range', fromPage: 1, toPage: 2, totalPages: 12, selectedPageCount: 2 },
+        generatedPdfArtifactPolicy: { mode: 'keep' },
+        retainedArtifactsDir: retainedDir,
+      });
+
+      assert.equal(result.ok, false);
+      assert.equal(result.error.code, 'pdf_subset_creation_failed');
+      assert.equal(result.error.detailsSafeForLogs.errorCode, 'EACCES');
+      assert.equal(fs.existsSync(path.dirname(partialFile)), cleanupFails);
+      assert.equal(fs.readFileSync(previousFile, 'utf8'), 'previous artifact');
+      assert.equal(warn.mock.callCount(), cleanupFails ? 1 : 0);
+      if (cleanupFails) {
+        assert.deepEqual(result.cleanupWarning, { origin: 'local', warningCode: 'cleanup:pdf_subset_cleanup_failed' });
+        const { cleanupFailure } = result.error.detailsSafeForLogs;
+        assert.equal(cleanupFailure.errorCode, 'EPERM');
+        assert.equal(cleanupFailure.runDir, path.dirname(partialFile));
+        assert.deepEqual(warn.mock.calls[0].arguments, ['Generated PDF materialization cleanup failed (ignored):', cleanupFailure]);
+      } else {
+        assert.equal(result.cleanupWarning, undefined);
+      }
+    });
+  }
 });

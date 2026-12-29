@@ -209,6 +209,17 @@ function countUniqueDestinationNames(candidates) {
   return destinationNames.size;
 }
 
+function resolveImportDestinationIdentity(nativePoolRoot, destinationPath) {
+  const identity = readingTestPool.resolvePoolEntryPhysicalIdentity(destinationPath);
+  if (!identity.ok) return identity;
+
+  const destinationName = path.relative(nativePoolRoot, identity.path);
+  if (!destinationName || normalizeDestinationName(destinationName) !== destinationName) {
+    return { ok: false, code: 'INVALID_POOL_DESTINATION' };
+  }
+  return { ok: true, path: identity.path, destinationName };
+}
+
 function buildImportResult(scanInfo, {
   canceled = false,
   imported = 0,
@@ -240,11 +251,15 @@ async function importSelectedFiles({
   const poolContext = readingTestPool.resolvePoolContext(
     requestedPoolDir ? { poolDir: requestedPoolDir } : {}
   );
-  if (!poolContext.ok) {
-    if (poolContext.error) {
-      log.error('Reading-test import failed to resolve the pool context:', poolContext.code, poolContext.error);
+  // Use the same path form for the root and its destinations, including Windows short-name aliases.
+  const poolIdentity = poolContext.ok
+    ? readingTestPool.resolvePoolEntryPhysicalIdentity(poolContext.poolCanonical)
+    : poolContext;
+  if (!poolIdentity.ok) {
+    if (poolIdentity.error) {
+      log.error('Reading-test import failed to resolve the pool context:', poolIdentity.code, poolIdentity.error);
     } else {
-      log.error('Reading-test import failed to resolve the pool context:', poolContext.code);
+      log.error('Reading-test import failed to resolve the pool context:', poolIdentity.code);
     }
     return buildImportResult(scanInfo, {
       failedWrites: countUniqueDestinationNames(scanInfo.candidates),
@@ -253,26 +268,37 @@ async function importSelectedFiles({
 
   const candidates = scanInfo.candidates;
 
-  const existingDestinations = new Set();
+  const existingDestinations = new Map();
+  const unreplaceableNames = new Set();
   for (const candidate of candidates) {
     const destinationInfo = readingTestPool.resolvePoolDestination(
       poolContext,
       candidate.destinationName
     );
-    if (!destinationInfo.ok) {
+    if (!destinationInfo.ok || !destinationInfo.entry.exists) {
       continue;
     }
-    if (destinationInfo.entry.exists) {
-      existingDestinations.add(candidate.destinationName);
+    if (destinationInfo.entry.kind !== 'file') {
+      unreplaceableNames.add(candidate.destinationName);
+      continue;
+    }
+
+    const identity = resolveImportDestinationIdentity(poolIdentity.path, destinationInfo.destinationPath);
+    if (!identity.ok) {
+      log.warn('Reading-test import could not identify an existing destination:', candidate.destinationName, identity.code, identity.error);
+      unreplaceableNames.add(candidate.destinationName);
+    } else if (!existingDestinations.has(identity.path)) {
+      existingDestinations.set(identity.path, candidate.destinationName);
     }
   }
 
   let conflictStrategy = IMPORT_CONFLICT_STRATEGY.SKIP;
-  if (existingDestinations.size > 0) {
+  const duplicateNames = [...existingDestinations.values(), ...unreplaceableNames];
+  if (duplicateNames.length > 0) {
     conflictStrategy = typeof resolveConflictStrategy === 'function'
       ? await resolveConflictStrategy({
-        duplicateCount: existingDestinations.size,
-        duplicateNames: [...existingDestinations].sort((a, b) => a.localeCompare(b)),
+        duplicateCount: duplicateNames.length,
+        duplicateNames: duplicateNames.sort((a, b) => a.localeCompare(b)),
       })
       : IMPORT_CONFLICT_STRATEGY.SKIP;
 
@@ -316,29 +342,39 @@ async function importSelectedFiles({
       continue;
     }
 
-    let writeInfo = readingTestPool.writePoolJsonEntry(
-      poolContext,
-      candidate.destinationName,
-      candidate.payload,
-      { replace: destinationExists && conflictStrategy === IMPORT_CONFLICT_STRATEGY.REPLACE }
-    );
-    if (!writeInfo.ok
-      && writeInfo.code === 'DESTINATION_EXISTS'
-      && conflictStrategy === IMPORT_CONFLICT_STRATEGY.REPLACE) {
-      writeInfo = readingTestPool.writePoolJsonEntry(
-        poolContext,
-        candidate.destinationName,
-        candidate.payload,
-        { replace: true }
-      );
+    let destinationName = candidate.destinationName;
+    let replace = false;
+    if (destinationInfo.entry.kind === 'file' && conflictStrategy === IMPORT_CONFLICT_STRATEGY.REPLACE) {
+      const identity = resolveImportDestinationIdentity(poolIdentity.path, destinationInfo.destinationPath);
+      if (!identity.ok) {
+        failedWrites += 1;
+        log.error('Reading-test import could not identify a replacement destination:', destinationName, identity.code, identity.error);
+        continue;
+      }
+      if (!existingDestinations.delete(identity.path)) {
+        skippedDuplicates += 1;
+        continue;
+      }
+      destinationName = identity.destinationName;
+      replace = true;
     }
+
+    const writeInfo = readingTestPool.writePoolJsonEntry(poolContext, destinationName, candidate.payload, { replace });
     if (!writeInfo.ok && writeInfo.code === 'DESTINATION_EXISTS') {
       skippedDuplicates += 1;
       continue;
     }
     if (writeInfo.ok) {
       imported += 1;
-      writtenDestinationNames.push(candidate.destinationName);
+      writtenDestinationNames.push(destinationName);
+      if (writeInfo.created && conflictStrategy === IMPORT_CONFLICT_STRATEGY.REPLACE && existingDestinations.size > 0) {
+        const identity = resolveImportDestinationIdentity(poolIdentity.path, writeInfo.destinationPath);
+        if (identity.ok) {
+          existingDestinations.delete(identity.path);
+        } else {
+          log.warn('Reading-test import could not identify a newly created destination:', destinationName, identity.code, identity.error);
+        }
+      }
     } else {
       failedWrites += 1;
       const diagnostic = {

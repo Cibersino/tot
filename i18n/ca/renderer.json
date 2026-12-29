@@ -160,8 +160,8 @@
       "ocr_activation_disclosure": {
         "title": "Revisar l’activació de Google OCR",
         "intro": "toT fa servir serveis de Google per a l’OCR. Si continues, s’obrirà el navegador perquè autoritzis aquesta app.",
-        "selected_files": "Només s’envien a Google els fitxers que tries per a OCR.",
-        "local_storage": "Aquesta app desa credencials OAuth de Google per a OCR gestionades per l’app i l’estat local del testimoni de Google en aquesta instància.",
+        "selected_files": "Un cop activat Google OCR, els fitxers que seleccionis per extreure text o els fitxers que se’n derivin es poden enviar automàticament a Google quan es processin amb OCR.",
+        "local_token": "L’app inclou el client OAuth de Google OCR. El token de Google es desa xifrat al teu dispositiu.",
         "remote_cleanup": "Després d’exportar, l’app intenta eliminar el document temporal de Google del teu Google Drive.",
         "disconnect": "Més tard pots desconnectar aquesta connexió des de Preferències > Desconnectar Google OCR.",
         "proceed_button": "Continuar amb Google",
@@ -646,6 +646,7 @@
       },
       "alerts": {
         "task_unavailable": "La funcionalitat de tasques no està disponible.",
+        "task_close_in_progress": "Completa o cancel·la el tancament de l’editor de tasques i torna-ho a provar.",
         "task_open_error": "No s’ha pogut obrir l’editor de tasques.",
         "task_load_error": "No s’ha pogut carregar la tasca.",
         "task_save_error": "No s’ha pogut confirmar que s’hagi desat la tasca.",

@@ -587,12 +587,12 @@ Estados de revisión recomendados:
         // [CONCEPTO_APP] Google OCR
         // [PROTEGIDO] `Google OCR`
       },
-      "disconnect_google_ocr_detail": {
-        "es": "Esto revoca el token guardado de inicio de sesión de Google OCR y elimina el archivo de token local de esta app. Las credenciales OAuth de Google locales gestionadas por la app pueden mantenerse para que OCR pueda reconectarse más adelante.",
-        "en": "This revokes the saved Google OCR sign-in token and deletes the local token file from this app. App-managed local Google OAuth credentials may remain so OCR can reconnect later."
-        // [PROPÓSITO] Explica que la desconexión afecta el token/estado local de inicio de sesión de Google OCR; las credenciales OAuth gestionadas por la app pueden quedar disponibles para reconectar.
-        // [CONCEPTO_APP] Google OCR; token local OCR; credenciales OAuth OCR
-        // [PROTEGIDO] `Google OCR`; `OAuth`; `Google`; `OCR`
+      "disconnect_google_ocr_token_detail": {
+        "es": "La app intentará revocar el token de Google OCR. Si lo logra, eliminará el archivo de token local.",
+        "en": "The app will try to revoke the Google OCR token. If revocation succeeds, it will delete the local token file."
+        // [PROPÓSITO] Explica que el borrado del archivo local depende de la revocación del token.
+        // [CONCEPTO_APP] Google OCR; token local OCR
+        // [PROTEGIDO] `Google OCR`
       },
       "delete_preset_confirm": {
         "es": "¿Eliminar el preset \"{name}\"?",
@@ -1580,14 +1580,15 @@ Estados de revisión recomendados:
           // [PROTEGIDO] `toT`; `Google`; `OCR`
         },
         "selected_files": {
-          "es": "Solo se envían a Google los archivos que eliges para OCR.",
-          "en": "Only files you choose for OCR are sent to Google."
+          "es": "Una vez habilitado Google OCR, los archivos que selecciones para extraer texto o sus derivados pueden enviarse automáticamente a Google cuando se procesen mediante OCR.",
+          "en": "Once Google OCR is enabled, files you select for text extraction or files derived from them may be automatically sent to Google when processed through OCR."
           // [CONCEPTO_APP] Google OCR
           // [PROTEGIDO] `Google`; `OCR`
         },
-        "local_storage": {
-          "es": "Esta app guarda las credenciales OAuth de Google para OCR, gestionadas por la app, y el estado local del token de Google en esta instancia.",
-          "en": "This app saves app-managed Google OCR OAuth credentials and the local state of the Google token in this instance."
+        "local_token": {
+          "es": "La app incluye el cliente OAuth de Google OCR. El token de Google se guarda cifrado en tu equipo.",
+          "en": "The app includes the Google OCR OAuth client. The Google token is encrypted and stored on your device."
+          // [PROPÓSITO] Distingue el cliente incluido con la app del token de autorización cifrado que se guarda en el equipo.
           // [CONCEPTO_APP] Google OCR; token local OCR; credenciales OAuth OCR
           // [PROTEGIDO] `OAuth`; `Google`; `OCR`
         },
@@ -3817,9 +3818,15 @@ Estados de revisión recomendados:
           "en": "Task functionality is unavailable."
           // [CONCEPTO_APP] tarea
         },
+        "task_close_in_progress": {
+          "es": "Completa o cancela el cierre del Editor de Tareas y vuelve a intentarlo.",
+          "en": "Finish or cancel closing the Task Editor, then try again."
+          // [CONCEPTO_APP] tarea
+        },
         "task_open_error": {
           "es": "No se pudo abrir el Editor de Tareas.",
           "en": "Could not open the Task Editor."
+          // [CONCEPTO_APP] tarea
         },
         "task_load_error": {
           "es": "No se pudo cargar la tarea.",

@@ -23,8 +23,6 @@ const {
   shortPrepareId,
 } = require('./text_extraction_prepared_store');
 const {
-  getFileInfo,
-  isAuthorizedSender,
   prepareSelectedFile,
   resolvePreparePayload,
 } = require('./text_extraction_prepare_execute_core');
@@ -59,8 +57,8 @@ function buildPrepareRouteLogFields(fileInfo, routeMetadata, { ocrSetupStateFall
     ? routeMetadata.pdfPageSelection
     : null;
   return {
-    sourceFileExt: fileInfo.sourceFileExt,
-    sourceFileKind: fileInfo.sourceFileKind,
+    sourceFileExt: fileInfo?.sourceFileExt,
+    sourceFileKind: fileInfo?.sourceFileKind,
     executionKind: routeMetadata ? routeMetadata.executionKind : null,
     pdfTriage: routeMetadata ? routeMetadata.pdfTriage : 'not_pdf',
     triageReason: routeMetadata ? routeMetadata.triageReason : '',
@@ -78,11 +76,6 @@ function buildPrepareRouteLogFields(fileInfo, routeMetadata, { ocrSetupStateFall
         : '',
     ...getNativeProbeLogFields(routeMetadata),
   };
-}
-
-function resolveMainWindow(getWindows) {
-  const windows = getWindows() || {};
-  return windows.mainWin || null;
 }
 
 function buildPrepareFingerprintFailure(routeMetadata, error) {
@@ -108,44 +101,36 @@ function buildPrepareFingerprintFailure(routeMetadata, error) {
 // IPC registration / handler
 // =============================================================================
 
-function registerIpc(ipcMain, { getWindows, resolvePaths } = {}) {
+function registerIpc(ipcMain, { selection, paths } = {}) {
   if (!ipcMain || typeof ipcMain.handle !== 'function') {
     throw new Error('[text_extraction_prepare_ipc] registerIpc requires ipcMain');
   }
-  if (typeof getWindows !== 'function') {
-    throw new Error('[text_extraction_prepare_ipc] registerIpc requires getWindows()');
+  if (!selection) {
+    throw new Error('[text_extraction_prepare_ipc] registerIpc requires selection');
   }
-  if (typeof resolvePaths !== 'function') {
-    throw new Error('[text_extraction_prepare_ipc] registerIpc requires resolvePaths()');
+  if (!paths || typeof paths !== 'object') {
+    throw new Error('[text_extraction_prepare_ipc] registerIpc requires paths');
   }
 
   ipcMain.handle('text-extraction-prepare-selected-file', async (event, payload = {}) => {
-    const request = resolvePreparePayload(payload);
-    const fileInfo = getFileInfo(request.filePath);
-
     try {
-      const mainWin = resolveMainWindow(getWindows);
-      if (!isAuthorizedSender(event, mainWin, log, 'text-extraction-prepare-selected-file')) {
-        return { ok: false, code: 'UNAUTHORIZED' };
-      }
-      if (!request.filePath) {
-        return { ok: false, code: 'INVALID_FILE_PATH' };
-      }
-
-      log.info('text extraction prepare started:', {
-        sourceFileExt: fileInfo.sourceFileExt,
-        sourceFileKind: fileInfo.sourceFileKind,
-      });
+      const selected = selection.resolveFile(event, payload);
+      if (!selected.ok) return selected;
+      const request = resolvePreparePayload(payload);
+      log.info('text extraction prepare started.');
 
       const preparation = await prepareSelectedFile({
-        filePath: request.filePath,
+        filePath: selected.filePath,
         ocrLanguage: request.ocrLanguage,
         planningMode: request.planningMode,
         forceHeavySplitFullSource: request.forceHeavySplitFullSource,
         pdfPageSelection: request.pdfPageSelection,
         generatedPdfArtifactPolicy: request.generatedPdfArtifactPolicy,
-        resolvePaths,
+        paths,
       });
+      const liveSelection = selection.resolveFile(event, selected);
+      if (!liveSelection.ok) return liveSelection;
+      const fileInfo = preparation?.fileInfo;
       const routeMetadata = preparation ? (preparation.routeMetadata || null) : null;
 
       if (preparation && preparation.ok === true && preparation.prepareFailed === true) {
@@ -166,7 +151,7 @@ function registerIpc(ipcMain, { getWindows, resolvePaths } = {}) {
 
       let sourceFileFingerprint = null;
       try {
-        sourceFileFingerprint = readSourceFileFingerprint(request.filePath);
+        sourceFileFingerprint = readSourceFileFingerprint(selected.filePath);
       } catch (error) {
         // Fingerprint loss invalidates execute-time freshness checks, so degrade
         // to a structured prepare failure instead of exposing a prepared ID.
@@ -176,6 +161,7 @@ function registerIpc(ipcMain, { getWindows, resolvePaths } = {}) {
 
       const preparedRecord = createPreparedRecord({
         ...preparation.preparedPayload,
+        selectionId: selected.selectionId,
         sourceFileFingerprint,
       });
 

@@ -160,8 +160,8 @@
       "ocr_activation_disclosure": {
         "title": "مراجعة تفعيل Google OCR",
         "intro": "يستخدم toT خدمات Google من أجل OCR. ستؤدي المتابعة إلى فتح متصفحك حتى تمنح هذا التطبيق الإذن.",
-        "selected_files": "تُرسل إلى Google فقط الملفات التي تختارها لـ OCR.",
-        "local_storage": "يخزّن هذا التطبيق بيانات اعتماد Google OAuth الخاصة بـ OCR التي يديرها التطبيق وحالة رمز Google المحلية في هذه النسخة من التطبيق.",
+        "selected_files": "بعد تفعيل Google OCR، قد تُرسل تلقائيًا إلى Google الملفات التي تختارها لاستخراج النص أو الملفات المشتقة منها عند معالجتها باستخدام OCR.",
+        "local_token": "يتضمن التطبيق عميل OAuth الخاص بـ Google OCR. يُحفظ رمز Google مشفّرًا على جهازك.",
         "remote_cleanup": "بعد التصدير، يحاول التطبيق إزالة مستند Google المؤقت من Google Drive الخاص بك.",
         "disconnect": "يمكنك لاحقًا قطع الاتصال من التفضيلات > فصل Google OCR.",
         "proceed_button": "المتابعة إلى Google",
@@ -646,6 +646,7 @@
       },
       "alerts": {
         "task_unavailable": "وظيفة المهام غير متاحة.",
+        "task_close_in_progress": "أكمل إغلاق محرر المهام أو ألغِه، ثم حاول مرة أخرى.",
         "task_open_error": "تعذّر فتح محرر المهام.",
         "task_load_error": "تعذّر تحميل المهمة.",
         "task_save_error": "تعذّر تأكيد حفظ قائمة المهام.",

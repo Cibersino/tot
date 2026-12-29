@@ -160,8 +160,8 @@
       "ocr_activation_disclosure": {
         "title": "Ehechajey Google OCR activación",
         "intro": "toT oipuru Google servicios OCR-pe g̃uarã. Resegíramo, ojepe’áta navegador reautoriza hag̃ua ko app.",
-        "selected_files": "Google-pe oñemondo umi archivo reiporavóva OCR-pe g̃uarãnte.",
-        "local_storage": "Ko app oñongatu credencial OAuth Google app oisãmbyhýva OCR-pe g̃uarã ha estado local token Google rehegua ko instancia-pe.",
+        "selected_files": "Google OCR oñemyandy rire, umi archivo reiporavóva texto extracción-pe g̃uarã térã chuguikuéra ojejapóva ikatu oñemondo automáticamente Google-pe oñeprocesa jave OCR rupive.",
+        "local_token": "App oguereko Google OCR OAuth cliente. Google token oñeñongatu cifrado nde dispositivo-pe.",
         "remote_cleanup": "Exportar rire, app oha’ã ombogue documento temporal Google-gui nde Google Drive-pe.",
         "disconnect": "Upe rire ikatu ejehekýi Preferencias > Desconectar Google OCR rupive.",
         "proceed_button": "Esegí Google ndive",
@@ -646,6 +646,7 @@
       },
       "alerts": {
         "task_unavailable": "Tembiaporã función ndojepurukuaái.",
+        "task_close_in_progress": "Emohu’ã térã eheja editor tembiaporã rehegua ñemboty, ha eha’ã jey.",
         "task_open_error": "Ndaikatúi ojepe’a editor tembiaporã rehegua.",
         "task_load_error": "Ndaikatúi oñemyanyhẽ tembiaporã.",
         "task_save_error": "Ndaikatúi oñemoañete oñeñongatu hague tembiaporã lista.",

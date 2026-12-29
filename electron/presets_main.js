@@ -459,7 +459,7 @@ function registerIpc(ipcMain, { getWindows } = {}) {
     };
   }
 
-  async function confirmPresetSave(parent, dialogTexts, key, params) {
+  async function confirmPresetMutation(parent, dialogTexts, key, params) {
     const { continueLabel, cancelLabel } = getConfirmButtonLabels(dialogTexts);
     const decision = await dialog.showMessageBox(parent, {
       type: 'none',
@@ -556,7 +556,7 @@ function registerIpc(ipcMain, { getWindows } = {}) {
       const collision = userPresets.find((entry) => entry.name === sanitizedPreset.name);
       if (collision) {
         const { dialogTexts } = getDialogContext(settings);
-        const denied = await confirmPresetSave(presetWin, dialogTexts, 'create_preset_overwrite_confirm', { name: collision.name });
+        const denied = await confirmPresetMutation(presetWin, dialogTexts, 'create_preset_overwrite_confirm', { name: collision.name });
         if (denied) return denied;
 
         settings = cloneCurrentSettingsForPresetMutation(lang);
@@ -612,24 +612,14 @@ function registerIpc(ipcMain, { getWindows } = {}) {
       // Bind the operation language and native text before awaiting confirmation.
       let settings = settingsState.getSettings();
       const { lang, dialogTexts } = getDialogContext(settings);
-      const { continueLabel, cancelLabel } = getConfirmButtonLabels(dialogTexts);
 
       if (!name) {
         log.warn('[presets_main] request-delete-preset called without a preset name (ignored).');
         return { ok: false, error: 'invalid name', code: 'INVALID_NAME' };
       }
 
-      const conf = await dialog.showMessageBox(mainWin || null, {
-        type: 'none',
-        buttons: [continueLabel, cancelLabel],
-        defaultId: 1,
-        cancelId: 1,
-        message:
-          interpolateDialogText(resolveDialogText(dialogTexts, 'delete_preset_confirm'), { name }),
-      });
-      if (conf.response === 1) {
-        return { ok: false, code: 'CANCELLED' };
-      }
+      const denied = await confirmPresetMutation(mainWin || null, dialogTexts, 'delete_preset_confirm', { name });
+      if (denied) return denied;
 
       // Resolve defaults from the same configured catalog returned to the renderer.
       const defaultCatalog = loadDefaultPresetsCombined(lang);
@@ -701,19 +691,9 @@ function registerIpc(ipcMain, { getWindows } = {}) {
       // Bind the operation language and native text before awaiting confirmation.
       let settings = settingsState.getSettings();
       const { lang, dialogLang, dialogTexts } = getDialogContext(settings);
-      const { continueLabel, cancelLabel } = getConfirmButtonLabels(dialogTexts);
 
-      const conf = await dialog.showMessageBox(mainWin || null, {
-        type: 'none',
-        buttons: [continueLabel, cancelLabel],
-        defaultId: 1,
-        cancelId: 1,
-        message:
-          interpolateDialogText(resolveDialogText(dialogTexts, 'restore_defaults_confirm'), { lang: dialogLang }),
-      });
-      if (conf.response === 1) {
-        return { ok: false, code: 'CANCELLED' };
-      }
+      const denied = await confirmPresetMutation(mainWin || null, dialogTexts, 'restore_defaults_confirm', { lang: dialogLang });
+      if (denied) return denied;
 
       const defaultCatalog = loadDefaultPresetsCombined(lang);
       if (!defaultCatalog.available) {
@@ -817,7 +797,7 @@ function registerIpc(ipcMain, { getWindows } = {}) {
       if (!targets) {
         return { ok: false, code: 'DEFAULT_CATALOG_UNAVAILABLE' };
       }
-      const denied = await confirmPresetSave(mainWin || null, dialogTexts,
+      const denied = await confirmPresetMutation(mainWin || null, dialogTexts,
         targets.collision ? 'edit_preset_overwrite_confirm' : 'edit_preset_confirm',
         { name: originalName, target: sanitizedPreset.name });
       if (denied) return denied;

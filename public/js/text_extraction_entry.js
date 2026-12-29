@@ -72,7 +72,6 @@
       isLatestTextExtractionPrepareAttempt: null,
       maybeRecoverTextExtractionOcrSetupAndRetry: null,
       requestPreparedImport: null,
-      resolveDroppedFilePath: null,
       ...nextDeps,
     };
   }
@@ -114,7 +113,10 @@
     }
 
     let resolveSettled;
-    const operation = { settled: new Promise((resolve) => { resolveSettled = resolve; }) };
+    const operation = {
+      selectionId: '',
+      settled: new Promise((resolve) => { resolveSettled = resolve; }),
+    };
     activeOperation = operation;
     try {
       await work(operation);
@@ -122,6 +124,18 @@
       if (terminationAdmitted) terminationFailure = error;
       throw error;
     } finally {
+      if (operation.selectionId) {
+        try {
+          const release = getOptionalElectronMethod('releaseTextExtractionSelection', {
+            unavailableMessage: 'releaseTextExtractionSelection unavailable.',
+          });
+          if (release && (await release(operation.selectionId))?.ok !== true) {
+            log.warn('Main did not acknowledge text extraction selection release.');
+          }
+        } catch (error) {
+          log.warn('Text extraction selection release failed:', error);
+        }
+      }
       if (isCurrentOperation(operation)) {
         activeOperation = null;
       }
@@ -179,25 +193,11 @@
     return textExtractionBatchFlow;
   }
 
-  async function resolveDroppedFilePaths(files) {
-    const { resolveDroppedFilePath: resolver } = requireConfiguredDeps();
-    if (typeof resolver !== 'function') {
-      log.warn('resolveDroppedFilePath dependency missing; dropped file paths cannot be resolved.');
-      return [];
+  function retainSelection(operation, result) {
+    if (result?.ok === true && typeof result.selectionId === 'string') {
+      operation.selectionId = result.selectionId;
     }
-
-    const filePaths = [];
-    for (const file of Array.isArray(files) ? files : []) {
-      try {
-        const filePath = normalizeFilePath(await resolver(file));
-        if (filePath) {
-          filePaths.push(filePath);
-        }
-      } catch (error) {
-        log.warn('Dropped file path resolution failed; file ignored:', error);
-      }
-    }
-    return filePaths;
+    return Boolean(operation.selectionId && Array.isArray(result.filePaths) && result.filePaths.length > 0);
   }
 
   // =============================================================================
@@ -514,7 +514,10 @@
       }
       let inspection;
       try {
-        inspection = await inspectTextExtractionSelectedFile({ filePath: normalizedFilePath });
+        inspection = await inspectTextExtractionSelectedFile({
+          selectionId: operation.selectionId,
+          filePath: normalizedFilePath,
+        });
       } catch (error) {
         completeAbortFinalization({ textExtractionStatusUi });
         textExtractionStatusUi.clearPendingExecutionContext();
@@ -555,6 +558,7 @@
       }
 
       const preparationRequest = {
+        selectionId: operation.selectionId,
         filePath: normalizedFilePath,
         ocrLanguage: typeof getOcrLanguage === 'function' ? (getOcrLanguage() || '') : '',
         pdfPageSelection: pdfOptions && pdfOptions.pdfPageSelection ? pdfOptions.pdfPageSelection : null,
@@ -765,17 +769,25 @@
         return;
       }
       if (!execution || execution.ok !== true || !execution.result) {
+        if (execution?.code === 'ALREADY_ACTIVE') {
+          // A rejected request can observe another execution still settling after abort.
+          textExtractionStatusUi.clearPendingExecutionContext();
+          if (execution.state) {
+            textExtractionStatusUi.applyProcessingModeState(execution.state, { source: 'execute_already_active' });
+            syncMainInteractionLockUi();
+          }
+          log.info('text extraction execution rejected because another operation is active.');
+          if (!terminationAttempt) {
+            window.Notify.toast('renderer.text_extraction.alerts.operation_in_progress', { duration: 'long' });
+          }
+          return;
+        }
         completeAbortFinalization({ textExtractionStatusUi });
         textExtractionStatusUi.clearPendingExecutionContext();
-        if (execution && execution.code === 'ALREADY_ACTIVE' && execution.state) {
-          textExtractionStatusUi.applyProcessingModeState(execution.state, { source: 'execute_already_active' });
-        }
         log.error('text extraction execution IPC failed:', execution);
         if (!terminationAttempt) {
           const key = resolvePrimaryAlertKey(execution, 'renderer.text_extraction.alerts.execution_error');
-          if (execution?.code === 'ALREADY_ACTIVE') {
-            window.Notify.toast('renderer.text_extraction.alerts.operation_in_progress', { duration: 'long' });
-          } else if (execution?.code === 'PREPARED_ID_INVALID') {
+          if (execution?.code === 'PREPARED_ID_INVALID') {
             window.Notify.toast('renderer.text_extraction.alerts.prepare_invalid', { duration: 'long' });
           } else {
             window.Notify.alert(key);
@@ -787,7 +799,7 @@
       const warningAlertKeys = Array.isArray(execution.warningAlertKeys)
         ? execution.warningAlertKeys
         : [];
-      warningAlertKeys.forEach((alertKey) => {
+      new Set(warningAlertKeys).forEach((alertKey) => {
         if (typeof alertKey === 'string' && alertKey.trim()) {
           if (!terminationAttempt) window.Notify.alert(alertKey);
         }
@@ -1075,17 +1087,14 @@
             log.error('text extraction picker request failed:', error);
           }
         }
-        if (terminationAdmitted) return;
-        if (!picker || picker.ok !== true) {
+        const hasSelection = retainSelection(operation, picker);
+        if (terminationAdmitted || picker?.canceled === true) return;
+        if (!hasSelection) {
           if (!terminationAttempt) window.Notify.toast('renderer.text_extraction.alerts.picker_error', { duration: 'long' });
           return;
         }
-        if (picker.canceled) return;
-        const selectedFilePaths = Array.isArray(picker.filePaths) && picker.filePaths.length
-          ? picker.filePaths
-          : [picker.filePath || ''].filter(Boolean);
         await runFromFilePaths({
-          filePaths: selectedFilePaths,
+          filePaths: picker.filePaths,
           source: 'picker',
           actionId: 'text-extraction-entrypoint',
           skipGuard: true,
@@ -1098,41 +1107,27 @@
     });
   }
 
-  async function startFromFilePath({ filePath, source = 'drop' } = {}) {
-    const actionId = `text-extraction-${source}`;
+  async function startFromDrop() {
+    const source = 'drop';
+    const actionId = 'text-extraction-drop';
     await runAdmittedOperation({ source, actionId }, async (operation) => {
-      await runSharedFlow({
-        filePath,
-        source,
-        actionId,
-        operation,
+      const claim = getOptionalElectronMethod('claimTextExtractionDrop', {
+        unavailableMessage: 'claimTextExtractionDrop unavailable; dropped files cannot be admitted.',
       });
-    });
-  }
-
-  async function startFromFilePaths({ filePaths, source = 'drop' } = {}) {
-    const actionId = `text-extraction-${source}`;
-    await runAdmittedOperation({ source, actionId }, async (operation) => {
-      await runFromFilePaths({
-        filePaths,
-        source,
-        actionId,
-        operation,
-      });
-    });
-  }
-
-  async function startFromDroppedFiles({ files, source = 'drop' } = {}) {
-    const actionId = `text-extraction-${source}`;
-    await runAdmittedOperation({ source, actionId }, async (operation) => {
-      const filePaths = await resolveDroppedFilePaths(files);
+      let dropped;
+      try {
+        dropped = await claim?.();
+      } catch (error) {
+        log.warn('Dropped file selection failed:', error);
+      }
+      const hasSelection = retainSelection(operation, dropped);
       if (terminationAdmitted) return;
-      if (!filePaths.length) {
+      if (!hasSelection) {
         if (!terminationAttempt) window.Notify.toast('renderer.text_extraction.alerts.drop_invalid_file');
         return;
       }
       await runFromFilePaths({
-        filePaths,
+        filePaths: dropped.filePaths,
         source,
         actionId,
         operation,
@@ -1151,9 +1146,7 @@
     waitForTerminationSettlement,
     isTerminationAttempt: () => terminationAttempt,
     isTerminationAdmitted: () => terminationAdmitted,
-    startFromFilePath,
-    startFromFilePaths,
-    startFromDroppedFiles,
+    startFromDrop,
     startFromPicker,
     isCurrentOperation,
     isOperationActive,

@@ -304,16 +304,12 @@ async function probeGoogleDriveApiPath({ oauthClient, timeoutMs = DEFAULT_TIMEOU
 async function validateGoogleDriveOcrSetup({
   credentialsPath,
   tokenPath,
-  bundledCredentialsFailureCode = '',
-  bundledCredentialsFailureReason = '',
-  bundledCredentialsFailureDetailsSafeForLogs = {},
   probeApiPath = true,
   activationRevalidation = false,
   timeoutMs = DEFAULT_TIMEOUT_MS,
   apiProbe = probeGoogleDriveApiPath,
 } = {}) {
   const checks = {
-    credentialsPresent: fs.existsSync(credentialsPath),
     tokenPresent: fs.existsSync(tokenPath),
     credentialsValid: false,
     tokenValid: false,
@@ -326,29 +322,6 @@ async function validateGoogleDriveOcrSetup({
     apiIssueSubtype: '',
   };
 
-  if (bundledCredentialsFailureCode) {
-    return buildFailureResult({
-      code: bundledCredentialsFailureCode,
-      summary: 'Google OCR setup validation blocked because bundled credentials are unavailable.',
-      checks,
-      detailsSafeForLogs: {
-        reason: bundledCredentialsFailureReason || 'bundled_credentials_unavailable',
-        ...bundledCredentialsFailureDetailsSafeForLogs,
-      },
-    });
-  }
-
-  if (!checks.credentialsPresent) {
-    return buildFailureResult({
-      code: 'credentials_missing',
-      summary: 'Google OCR setup validation blocked before API probe.',
-      checks,
-      detailsSafeForLogs: {
-        reason: 'credentials_missing',
-      },
-    });
-  }
-
   const credentialsRead = readGoogleOAuthCredentialsFile(credentialsPath);
   if (!credentialsRead.ok) {
     const credentialsCode = credentialsRead.code === 'missing_file'
@@ -359,10 +332,7 @@ async function validateGoogleDriveOcrSetup({
       summary: 'Google OCR credentials are missing or invalid.',
       checks,
       detailsSafeForLogs: {
-        credentialsReadCode: credentialsRead.code || 'invalid_shape',
-        credentialsErrorName: credentialsRead.code === 'read_failed'
-          ? (credentialsRead.errorName || '')
-          : '',
+        credentialsReadCode: credentialsRead.code,
       },
     });
   }

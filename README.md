@@ -55,6 +55,8 @@
 
 ## Instalación / Cómo ejecutar
 
+Si deseas comprobar la integridad del archivo descargado, puedes comparar su SHA-256 con el publicado para ese archivo en [GitHub Releases](https://github.com/Cibersino/tot/releases), en la versión correspondiente.
+
 ### Actualización desde versiones anteriores
 
 toT 2.0.0 introduce cambios incompatibles en los formatos de snapshots y listas de tareas. Los archivos que no cumplen los nuevos formatos se rechazan sin modificarlos y no se migran automáticamente. Algunas preferencias también pueden requerir una nueva configuración.
@@ -266,6 +268,8 @@ MIT — ver [`LICENSE`](LICENSE).
 ---
 
 ## Installation / How to run
+
+If you wish to check the integrity of the downloaded file, you can compare its SHA-256 with the one published for that file in the corresponding version on [GitHub Releases](https://github.com/Cibersino/tot/releases).
 
 ### Upgrading from previous versions
 

@@ -122,6 +122,7 @@ function getDialogTexts() {
 async function showContinueCancelDialog(ownerWin, {
   messageKey,
   messageReplacements,
+  detail,
 } = {}) {
   const dialogTexts = getDialogTexts();
   const continueLabel = resolveDialogText(dialogTexts, 'continue_button');
@@ -140,6 +141,7 @@ async function showContinueCancelDialog(ownerWin, {
     defaultId: 1,
     cancelId: 1,
     message,
+    ...(detail ? { detail } : {}),
   };
 
   return dialog.showMessageBox(ownerWin || null, dialogOptions);
@@ -547,26 +549,30 @@ function isAuthorizedSender(event, expectedWin, logMessage) {
 function sendTaskEditorInit(taskEditorWin, payload, taskEditorLifecycle) {
   if (!taskEditorWin || taskEditorWin.isDestroyed()) {
     log.error("taskEditorWin send('task-editor-init') unavailable.");
-    return false;
+    return { ok: false, code: 'UNAVAILABLE' };
   }
   if (!taskEditorLifecycle
     || typeof taskEditorLifecycle.prepareInitialization !== 'function'
     || typeof taskEditorLifecycle.acceptInitializationIssued !== 'function') {
     log.error('Task Editor initialization lifecycle unavailable.');
-    return false;
+    return { ok: false, code: 'UNAVAILABLE' };
   }
-  const correlatedPayload = taskEditorLifecycle.prepareInitialization(taskEditorWin, payload);
-  if (!correlatedPayload) {
-    log.error('Task Editor initialization could not be prepared.');
-    return false;
+  const initialization = taskEditorLifecycle.prepareInitialization(taskEditorWin, payload);
+  if (!initialization.ok) {
+    if (initialization.code !== 'TASK_EDITOR_CLOSING') {
+      log.error('Task Editor initialization could not be prepared:', { code: initialization.code });
+    }
+    return initialization;
   }
   try {
-    taskEditorWin.webContents.send('task-editor-init', correlatedPayload);
+    taskEditorWin.webContents.send('task-editor-init', initialization.payload);
   } catch (error) {
     log.error("taskEditorWin send('task-editor-init') failed:", error);
-    return false;
+    return { ok: false, code: 'UNAVAILABLE' };
   }
-  return taskEditorLifecycle.acceptInitializationIssued(taskEditorWin, correlatedPayload.initId);
+  return taskEditorLifecycle.acceptInitializationIssued(taskEditorWin, initialization.payload.initId)
+    ? { ok: true }
+    : { ok: false, code: 'UNAVAILABLE' };
 }
 
 function normalizeTaskFilePickerState(rawState) {
@@ -673,6 +679,7 @@ function registerIpc(ipcMain, { getWindows, ensureTaskEditorWindow, taskEditorLi
   const hasTaskEditorLifecycle = !!(taskEditorLifecycle
     && typeof taskEditorLifecycle.acceptDirtyState === 'function'
     && typeof taskEditorLifecycle.confirmReplacement === 'function'
+    && typeof taskEditorLifecycle.getInitializationBlockCode === 'function'
     && typeof taskEditorLifecycle.prepareInitialization === 'function'
     && typeof taskEditorLifecycle.acceptInitializationIssued === 'function');
   if (!hasTaskEditorLifecycle) {
@@ -716,12 +723,12 @@ function registerIpc(ipcMain, { getWindows, ensureTaskEditorWindow, taskEditorLi
         if (!hasTaskEditorLifecycle) {
           return { ok: false, code: 'UNAVAILABLE' };
         }
-        const allowDiscard = await taskEditorLifecycle.confirmReplacement(mainWin);
-        if (!allowDiscard) return { ok: false, code: 'CONFIRM_DENIED' };
+        const replacement = await taskEditorLifecycle.confirmReplacement(mainWin);
+        if (!replacement.ok) return replacement;
         ensureTaskEditorWindow();
         const taskEditorWin = resolveTaskEditorWin();
         const now = new Date().toISOString();
-        const didSendInit = sendTaskEditorInit(taskEditorWin, {
+        return sendTaskEditorInit(taskEditorWin, {
           mode: 'new',
           task: {
             type: TASK_TYPE,
@@ -735,10 +742,11 @@ function registerIpc(ipcMain, { getWindows, ensureTaskEditorWindow, taskEditorLi
           },
           sourcePath: null,
         }, taskEditorLifecycle);
-        if (!didSendInit) {
-          return { ok: false, code: 'UNAVAILABLE' };
-        }
-        return { ok: true };
+      }
+
+      if (hasTaskEditorLifecycle
+        && taskEditorLifecycle.getInitializationBlockCode(resolveTaskEditorWin()) === 'TASK_EDITOR_CLOSING') {
+        return { ok: false, code: 'TASK_EDITOR_CLOSING' };
       }
 
       // Load mode opens the managed tasks root with a JSON picker, then verifies containment.
@@ -808,20 +816,16 @@ function registerIpc(ipcMain, { getWindows, ensureTaskEditorWindow, taskEditorLi
         return { ok: false, code: 'UNAVAILABLE' };
       }
 
-      const allowDiscard = await taskEditorLifecycle.confirmReplacement(mainWin);
-      if (!allowDiscard) return { ok: false, code: 'CONFIRM_DENIED' };
+      const replacement = await taskEditorLifecycle.confirmReplacement(mainWin);
+      if (!replacement.ok) return replacement;
 
       ensureTaskEditorWindow();
       const taskEditorWin = resolveTaskEditorWin();
-      const didSendInit = sendTaskEditorInit(taskEditorWin, {
+      return sendTaskEditorInit(taskEditorWin, {
         mode: 'load',
         task: normalized.task,
         sourcePath: selectedReal,
       }, taskEditorLifecycle);
-      if (!didSendInit) {
-        return { ok: false, code: 'UNAVAILABLE' };
-      }
-      return { ok: true };
     } catch (error) {
       log.error('Error processing open-task-editor:', error);
       return { ok: false, code: 'READ_FAILED', message: String(error) };
@@ -1000,8 +1004,8 @@ function registerIpc(ipcMain, { getWindows, ensureTaskEditorWindow, taskEditorLi
       );
       if (!taskEditorWin) return { ok: false, code: 'UNAUTHORIZED' };
 
-      if (!isPlainObject(payload) || typeof payload.path !== 'string' || !payload.path) {
-        log.warn('task-list-delete received invalid path payload:', payload);
+      if (!isPlainObject(payload) || typeof payload.path !== 'string' || !path.isAbsolute(payload.path)) {
+        log.warn('task-list-delete requires an absolute path.');
         return { ok: false, code: 'INVALID_REQUEST' };
       }
       const target = payload.path;
@@ -1013,12 +1017,18 @@ function registerIpc(ipcMain, { getWindows, ensureTaskEditorWindow, taskEditorLi
         log.error('task-list-delete failed to canonicalize tasks root:', rootRealRes.error);
         return { ok: false, code: 'WRITE_FAILED' };
       }
+      const rootReal = rootRealRes.path;
+      // Load and Save return paths under the canonical root.
+      if (!isPathInsideRoot(rootReal, target)) {
+        log.warn('task-list-delete rejected a target outside the managed tasks root before lookup.');
+        return { ok: false, code: 'PATH_OUTSIDE_TASKS' };
+      }
+
       const targetRealRes = resolveRealpath(target);
       if (!targetRealRes.ok) {
         log.error('task-list-delete failed to canonicalize target path:', targetRealRes.error);
         return { ok: false, code: 'WRITE_FAILED' };
       }
-      const rootReal = rootRealRes.path;
       const targetReal = targetRealRes.path;
       if (!isPathInsideRoot(rootReal, targetReal)) {
         log.warn('task-list-delete rejected path outside managed tasks root:', targetReal);
@@ -1270,17 +1280,9 @@ function registerIpc(ipcMain, { getWindows, ensureTaskEditorWindow, taskEditorLi
       const looksLikePath = isWindowsPath || isPosixPath;
 
       if (looksLikePath) {
-        if (!fs.existsSync(raw)) {
-          return { ok: false, code: 'LINK_MISSING' };
-        }
-        const stats = fs.statSync(raw);
-        if (!stats.isFile()) {
-          return { ok: false, code: 'LINK_BLOCKED' };
-        }
-
         const dialogRes = await showContinueCancelDialog(taskEditorWin, {
           messageKey: 'task_path_confirm',
-          messageReplacements: { path: raw },
+          detail: raw,
         });
         if (!dialogRes || (dialogRes.response !== 0 && dialogRes.response !== 1)) {
           log.error('task-open-link confirmation dialog returned invalid result; treating as denied.', dialogRes);
@@ -1292,6 +1294,15 @@ function registerIpc(ipcMain, { getWindows, ensureTaskEditorWindow, taskEditorLi
         if (resolveTaskEditorWin() !== taskEditorWin || taskEditorWin.isDestroyed()) {
           log.warn('task-open-link discarded local path approval after its Task Editor closed.');
           return { ok: false, code: 'CONFIRM_DENIED' };
+        }
+
+        // Filesystem checks can contact a network location.
+        if (!fs.existsSync(raw)) {
+          return { ok: false, code: 'LINK_MISSING' };
+        }
+        const stats = fs.statSync(raw);
+        if (!stats.isFile()) {
+          return { ok: false, code: 'LINK_BLOCKED' };
         }
 
         const openRes = await shell.openPath(raw);

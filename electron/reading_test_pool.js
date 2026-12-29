@@ -60,11 +60,11 @@ function getCanonicalPath(targetPath) {
   return safeRealpath(targetPath) || path.resolve(targetPath);
 }
 
-function resolvePoolEntryPhysicalIdentity(filePath) {
+function resolvePoolEntryPhysicalIdentity(targetPath) {
   try {
     return {
       ok: true,
-      path: fs.realpathSync.native(filePath),
+      path: fs.realpathSync.native(targetPath),
     };
   } catch (error) {
     return {
@@ -1357,6 +1357,7 @@ module.exports = {
   BUNDLED_POOL_SOURCE_DIR,
   resolvePoolContext,
   resolvePoolDestination,
+  resolvePoolEntryPhysicalIdentity,
   writePoolJsonEntry,
   normalizeSnapshotRelPath,
   buildPoolSnapshotRelPath,

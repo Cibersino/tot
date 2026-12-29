@@ -70,7 +70,7 @@
       "task_path_confirm": "Vula leli fayela lendawo?",
       "disconnect_google_ocr_title": "Nqamula i-Google OCR",
       "disconnect_google_ocr_confirm": "Nqamula i-Google OCR?",
-      "disconnect_google_ocr_detail": "Lokhu kuhoxisa ithokheni yokungena ye-Google OCR egciniwe futhi kususe ifayela lethokheni lendawo kule app. Imininingwane ye-Google OAuth ephethwe yi-app ingase isale ukuze i-OCR ikwazi ukuxhuma futhi kamuva.",
+      "disconnect_google_ocr_token_detail": "I-app izozama ukuhoxisa ithokheni ye-Google OCR. Uma ukuhoxisa kuphumelela, izosusa ifayela lendawo lethokheni.",
       "delete_preset_confirm": "Susa iphrezethi \"{name}\"?",
       "restore_defaults_confirm": "Buyisela amaphrezethi azenzakalelayo ajwayelekile nawolimi \"{lang}\"? Amaphrezethi azenzakalelayo asusiwe azobuyiselwa, bese kususwa amaphrezethi enziwe ngokwezifiso awathathele indawo. Amanye amaphrezethi enziwe ngokwezifiso azogcinwa.",
       "create_preset_overwrite_confirm": "Iphrezethi eyenziwe ngokwezifiso ebizwa ngokuthi \"{name}\" isivele ikhona. Ibhalwe phezu kwayo ngamavelu efomu?",

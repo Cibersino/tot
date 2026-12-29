@@ -178,6 +178,7 @@ function createControllerHarness({
   sessionWindowsMock = null,
   listPoolEntriesImpl = null,
   elapsed = 0,
+  applyCurrentText = () => ({ ok: true }),
 } = {}) {
   const senderWin = {
     isDestroyed() {
@@ -220,7 +221,7 @@ function createControllerHarness({
     stopCrono() {},
     getCronoState: () => ({ elapsed }),
     getCurrentText: () => currentText,
-    applyCurrentText: () => ({ ok: true }),
+    applyCurrentText,
     openPresetWindow: () => null,
   });
 
@@ -341,6 +342,30 @@ test('reading-test start returns hidden-bundled guidance when no visible unused 
   } finally {
     harness.restore();
   }
+});
+
+test('reading-test start rejects an absent or unknown source mode before replacing current text', async (t) => {
+  const applyCurrentText = t.mock.fn(() => ({ ok: true }));
+  const harness = createControllerHarness({
+    currentText: 'Current text to keep.',
+    entries: [{
+      snapshotRelPath: '/reading_speed_test_pool/eligible.json',
+      fileName: 'eligible.json',
+      text: 'Eligible pool text.',
+      used: false,
+    }],
+    applyCurrentText,
+    sessionWindowsMock: { async openReadingSessionWindows() { return new Promise(() => {}); } },
+  });
+  t.after(harness.restore);
+
+  for (const payload of [undefined, { sourceMode: 'unknown' }]) {
+    const result = await harness.ipcMain.invoke('reading-test-start', harness.senderEvent, payload);
+    assert.deepEqual(result, { ok: false, code: 'INVALID_SOURCE_MODE' });
+  }
+  assert.equal(applyCurrentText.mock.callCount(), 0);
+  const state = await harness.ipcMain.invoke('reading-test-get-state', harness.senderEvent);
+  assert.equal(state.active, false);
 });
 
 test('reading-test start keeps no-matching guidance for ordinary filter mismatch', async () => {

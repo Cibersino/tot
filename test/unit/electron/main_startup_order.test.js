@@ -127,6 +127,7 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
   });
   const app = {
     getAppPath: () => 'test-app-path',
+    getPath: () => 'test-user-data',
     isPackaged: !development,
     on: (event, handler) => appListeners.set(event, handler),
     quit: onQuit,
@@ -161,10 +162,9 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
       createJsonStrict: noop,
       createSettingsStartupBackup: noop,
       ensureConfigDir: noop,
-      getBundledOcrGoogleDriveCredentialsFile: noop,
+      getBundledOcrGoogleDriveCredentialsFile: () => path.join('test-app-path', 'credentials.json'),
       getCurrentTextFile: noop,
-      getOcrGoogleDriveCredentialsFile: noop,
-      getOcrGoogleDriveTokenFile: noop,
+      getOcrGoogleDriveTokenFile: () => path.join('test-user-data', 'token.json'),
       getSettingsFile: noop,
       getSnapshotTagsFile: noop,
       initStorage: noop,
@@ -234,9 +234,6 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
     ['./link_openers', { registerLinkIpc: noop }],
     ['./stopwatch_main', require('../../../electron/stopwatch_main')],
     ['../public/js/lib/stopwatch_time_core', require('../../../public/js/lib/stopwatch_time_core')],
-    ['./text_extraction_platform/ocr_google_drive_bundled_credentials', {
-      materializeBundledCredentials: noop,
-    }],
   ]);
 
   for (const request of [
@@ -264,6 +261,9 @@ function createMainDecoratorHarness({ decorateSpellcheck, getSnapshotTagPreferen
   ]) {
     modules.set(request, noopModule);
   }
+  modules.set('./text_extraction_platform/text_extraction_file_selection', {
+    createController: () => ({ registerIpc: noop, attachWindow: noop }),
+  });
   modules.set('./presets_main', {
     registerIpc: noop,
     sanitizePresetInput: (preset) => require('../../../electron/presets_main').sanitizePresetInput(

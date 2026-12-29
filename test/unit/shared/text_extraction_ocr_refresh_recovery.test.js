@@ -27,7 +27,9 @@ function loadMain(name, overrides) {
 function createFixture(t, oauthResponse) {
   const dir = createTestTempDir('ocr-refresh-recovery');
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  const paths = { tokenPath: path.join(dir, 'token.json'), credentialsPath: path.join(dir, 'credentials.json') };
+  const appAssets = path.join(dir, 'app-assets');
+  fs.mkdirSync(appAssets);
+  const paths = { tokenPath: path.join(dir, 'token.json'), credentialsPath: path.join(appAssets, 'credentials.json') };
   const envelope = JSON.stringify({ enc: Buffer.from('v11synthetic').toString('base64') });
   fs.writeFileSync(paths.tokenPath, envelope);
   fs.writeFileSync(paths.credentialsPath, JSON.stringify({
@@ -39,7 +41,15 @@ function createFixture(t, oauthResponse) {
   fs.writeFileSync(native, 'synthetic selectable text');
 
   const browser = { BrowserWindow: { fromWebContents: (sender) => sender.window } };
-  const quietLog = { '../log': { get: () => log } };
+  const diagnostics = [];
+  const quietLog = {
+    '../log': { get: () => ({
+      ...log,
+      warn: (...args) => diagnostics.push(args),
+      warnOnce: (...args) => diagnostics.push(args),
+      error: (...args) => diagnostics.push(args),
+    }) },
+  };
   const offline = { ...quietLog, electron: browser };
   const oauthOwner = require(path.join(mainDirectory, 'ocr_google_drive_oauth_client.js'));
   const requests = [];
@@ -67,6 +77,7 @@ function createFixture(t, oauthResponse) {
   });
   const googleDependencies = {
     ...offline,
+    './ocr_google_drive_credentials_file': loadMain('ocr_google_drive_credentials_file', quietLog),
     './ocr_google_drive_token_storage': tokenStorage,
     './ocr_google_drive_oauth_client': oauthClient,
   };
@@ -78,18 +89,27 @@ function createFixture(t, oauthResponse) {
   const handlers = new Map();
   const ipcMain = { handle: (name, handler) => handlers.set(name, handler) };
   const mainWin = { isDestroyed: () => false };
-  const ipcOptions = { getWindows: () => ({ mainWin }), resolvePaths: () => paths };
+  mainWin.webContents = { window: mainWin, mainFrame: {} };
+  const selection = require(path.join(mainDirectory, 'text_extraction_file_selection.js'))
+    .createController({ getMainWindow: () => mainWin });
+  selection.registerIpc(ipcMain);
+
   loadMain('text_extraction_prepare_ipc', {
     ...offline, './text_extraction_prepare_execute_core': core,
-  }).registerIpc(ipcMain, ipcOptions);
+  }).registerIpc(ipcMain, { selection, paths });
+  loadMain('text_extraction_pdf_inspect_ipc', {
+    ...offline, './text_extraction_prepare_execute_core': core,
+  }).registerIpc(ipcMain, { selection });
   let launches = 0;
   loadMain('text_extraction_ocr_activation_ipc', {
     ...googleDependencies, './ocr_google_drive_setup_validation': setup,
   }).registerIpc(ipcMain, {
-    ...ipcOptions,
+    getWindows: () => ({ mainWin }),
+    ...paths,
     async launchSecureGoogleOAuth() { launches += 1; throw new Error('Unexpected browser launch'); },
   });
-  const invoke = (name, payload) => handlers.get(name)({ sender: { window: mainWin } }, payload);
+  const event = { sender: mainWin.webContents, senderFrame: mainWin.webContents.mainFrame };
+  const invoke = (name, payload) => handlers.get(name)(event, payload);
 
   let disclosures = 0;
   let executionAttempts = 0;
@@ -97,9 +117,16 @@ function createFixture(t, oauthResponse) {
   const toasts = [];
   const errors = [];
   const startExecution = async () => { executionAttempts += 1; return { ok: false }; };
+  let pendingDrop;
   const methods = {
     checkTextExtractionPreconditions: async () => ({ ok: true, canStart: true }),
-    inspectTextExtractionSelectedFile: ({ filePath }) => core.inspectSelectedFile({ filePath }),
+    claimTextExtractionDrop: () => {
+      const filePaths = pendingDrop;
+      pendingDrop = null;
+      return invoke('text-extraction-claim-drop', filePaths);
+    },
+    releaseTextExtractionSelection: (id) => invoke('text-extraction-release-selection', id),
+    inspectTextExtractionSelectedFile: (payload) => invoke('text-extraction-inspect-selected-file', payload),
     prepareTextExtractionSelectedFile: (payload) => invoke('text-extraction-prepare-selected-file', payload),
     checkTextExtractionOcrAvailability: () => invoke('text-extraction-check-ocr-availability'),
     prepareTextExtractionOcrActivation: () => invoke('text-extraction-prepare-ocr-activation'),
@@ -159,7 +186,20 @@ function createFixture(t, oauthResponse) {
     }),
   });
   return {
-    window, entry, methods, image, native, route, paths, requests, errors, alerts, toasts,
+    window, methods, image, native, route, paths, requests, errors, alerts, toasts, diagnostics,
+    dropFiles(filePaths) {
+      pendingDrop = filePaths;
+      return entry.startFromDrop();
+    },
+    async prepareFile(filePath) {
+      const selected = invoke('text-extraction-claim-drop', [filePath]);
+      assert.equal(selected.ok, true);
+      try {
+        return await methods.prepareTextExtractionSelectedFile({ selectionId: selected.selectionId, filePath });
+      } finally {
+        await methods.releaseTextExtractionSelection(selected.selectionId);
+      }
+    },
     counts: () => ({ disclosures, launches, executionAttempts }),
     assertSavedTokenUnchanged: () => assert.equal(fs.readFileSync(paths.tokenPath, 'utf8'), envelope),
   };
@@ -174,7 +214,7 @@ function validateFromPlanner(controller) {
 
 test('a rejected Google refresh offers single-file and batch recovery with the saved token intact', async (t) => {
   const h = createFixture(t, { error: 'invalid_grant', error_description: 'Token has been expired or revoked.' });
-  const preparation = await h.methods.prepareTextExtractionSelectedFile({ filePath: h.image });
+  const preparation = await h.prepareFile(h.image);
   assert.equal(preparation.prepareFailed, true);
   assert.equal(preparation.error.code, 'auth_failed');
   assert.equal(preparation.error.detailsSafeForLogs.statusCode, 400);
@@ -182,9 +222,9 @@ test('a rejected Google refresh offers single-file and batch recovery with the s
   assert.equal(preparation.error.detailsSafeForLogs.issueSubtype, 'refresh_token_rejected');
   assert.equal((await h.methods.checkTextExtractionOcrAvailability()).code, 'auth_failed');
 
-  await h.entry.startFromFilePath({ filePath: h.image });
+  await h.dropFiles([h.image]);
   assert.equal(h.counts().disclosures, 1);
-  await h.entry.startFromFilePath({ filePath: selectablePdf });
+  await h.dropFiles([selectablePdf]);
   assert.equal(h.counts().disclosures, 2);
 
   h.window.Notify.promptTextExtractionBatchPlan = async ({ controller }) => {
@@ -198,7 +238,7 @@ test('a rejected Google refresh offers single-file and batch recovery with the s
     assert.equal(JSON.stringify(controller.getFinalState()), before);
     return null;
   };
-  await h.entry.startFromFilePaths({ filePaths: [h.image, h.native] });
+  await h.dropFiles([h.image, h.native]);
 
   const execution = await h.route.runGoogleDriveOcrRoute({ ...h.paths, filePath: selectablePdf, isAborted: () => false });
   assert.equal(execution.error.code, 'auth_failed');
@@ -211,12 +251,40 @@ test('a rejected Google refresh offers single-file and batch recovery with the s
   h.assertSavedTokenUnchanged();
 });
 
+test('malformed bundled client configuration reports only fixed codes and leaves native extraction available', async (t) => {
+  const h = createFixture(t);
+  const marker = 'FIXTURE';
+  fs.writeFileSync(h.paths.credentialsPath, `{"fixture":${marker}}`);
+
+  const readiness = await h.methods.prepareTextExtractionOcrActivation();
+  const launch = await h.methods.launchTextExtractionOcrActivation({});
+  const availability = await h.methods.checkTextExtractionOcrAvailability();
+  const preparation = await h.prepareFile(h.image);
+  const execution = await h.route.runGoogleDriveOcrRoute({ ...h.paths, filePath: h.image });
+
+  assert.equal(readiness.code, 'credentials_invalid');
+  assert.equal(readiness.alertKey, 'renderer.text_extraction.alerts.ocr.setup_invalid_credentials');
+  assert.equal(readiness.detailsSafeForLogs.credentialsReadCode, 'invalid_json');
+  assert.equal(launch.code, 'credentials_invalid');
+  assert.equal(availability.code, 'credentials_invalid');
+  assert.equal(preparation.error.code, 'credentials_invalid');
+  assert.equal(execution.error.code, 'credentials_invalid');
+  assert.ok(h.diagnostics.some(([key, , details]) =>
+    key === 'ocrGoogleDriveCredentials.invalid_json' && details.code === 'invalid_json'));
+  assert.equal(JSON.stringify({ readiness, launch, availability, preparation, execution, diagnostics: h.diagnostics })
+    .includes(marker), false);
+  assert.equal((await h.prepareFile(h.native)).prepareReady, true);
+  assert.equal(h.counts().launches, 0);
+  assert.deepEqual(h.requests, []);
+  h.assertSavedTokenUnchanged();
+});
+
 test('another OAuth HTTP 400 keeps the unavailable outcome in single-file and batch extraction', async (t) => {
   const h = createFixture(t, { error: 'invalid_request', error_description: 'Bad Request' });
-  const preparation = await h.methods.prepareTextExtractionSelectedFile({ filePath: h.image });
+  const preparation = await h.prepareFile(h.image);
   assert.equal(preparation.error.code, 'platform_runtime_failed');
   assert.equal(preparation.error.detailsSafeForLogs.issueSubtype, 'http_failure');
-  await h.entry.startFromFilePath({ filePath: h.image });
+  await h.dropFiles([h.image]);
 
   let planChecked = false;
   h.window.Notify.promptTextExtractionBatchPlan = async ({ controller }) => {
@@ -225,7 +293,7 @@ test('another OAuth HTTP 400 keeps the unavailable outcome in single-file and ba
     planChecked = true;
     return null;
   };
-  await h.entry.startFromFilePaths({ filePaths: [selectablePdf, h.native] });
+  await h.dropFiles([selectablePdf, h.native]);
   assert.equal(planChecked, true);
   assert.deepEqual(h.counts(), { disclosures: 0, launches: 0, executionAttempts: 0 });
   assert.deepEqual(h.alerts, [

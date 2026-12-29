@@ -160,8 +160,8 @@
       "ocr_activation_disclosure": {
         "title": "Arotake whakahohe Google OCR",
         "intro": "Ka whakamahi a toT i ngā ratonga Google mō te OCR. Mā te haere tonu ka whakatuwhera tō pūtirotiro kia whakamana ai koe i tēnei taupānga.",
-        "selected_files": "Ko ngā kōnae anake ka kōwhiria e koe mō te OCR ka tukuna ki Google.",
-        "local_storage": "Ka tiaki tēnei taupānga i ngā raraunga Google OAuth e whakahaerehia ana e te taupānga mō te OCR me te āhua tōkena Google paetata i tēnei tāutanga.",
+        "selected_files": "Ina whakahohea a Google OCR, ka tukuna aunoatia pea ki Google ngā kōnae ka kōwhiria e koe hei tango kuputuhi, ngā kōnae rānei i ahu mai i aua kōnae, ina tukatukahia mā te OCR.",
+        "local_token": "Kei roto i te taupānga te kiritaki OAuth mō Google OCR. Ka whakamunatia, ka tiakina hoki te tōkena Google ki tō pūrere.",
         "remote_cleanup": "Whai muri i te kaweake, ka ngana te taupānga ki te tango i te tuhinga Google rangitahi i tō Google Drive.",
         "disconnect": "Ā muri ake ka taea te momotu mā Manakohanga > Momotu Google OCR.",
         "proceed_button": "Haere tonu ki Google",
@@ -646,6 +646,7 @@
       },
       "alerts": {
         "task_unavailable": "Kāore te āheinga tūmahi e wātea ana.",
+        "task_close_in_progress": "Whakaotia, whakakorea rānei te kati i te ētita tūmahi, kātahi ka ngana anō.",
         "task_open_error": "Kāore i taea te whakatuwhera i te ētita tūmahi.",
         "task_load_error": "Kāore i taea te uta i te tūmahi.",
         "task_save_error": "Kāore i taea te whakaū kua tiakina te rārangi tūmahi.",

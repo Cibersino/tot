@@ -160,8 +160,8 @@
       "ocr_activation_disclosure": {
         "title": "Vérifier l'activation de Google OCR",
         "intro": "toT utilise des services Google pour l'OCR. Si vous continuez, votre navigateur s'ouvrira pour vous permettre d'autoriser cette application.",
-        "selected_files": "Seuls les fichiers que vous choisissez pour l'OCR sont envoyés à Google.",
-        "local_storage": "Cette application stocke un fichier local credentials.json et l'état local du jeton Google dans cette instance de l'application.",
+        "selected_files": "Une fois Google OCR activé, les fichiers que vous sélectionnez pour extraire du texte ou les fichiers qui en sont dérivés peuvent être envoyés automatiquement à Google lorsqu’ils sont traités par OCR.",
+        "local_token": "L’application inclut le client OAuth de Google OCR. Le jeton Google est chiffré et enregistré sur votre appareil.",
         "remote_cleanup": "Après l'export, l'application tente de supprimer le document Google temporaire de votre Google Drive.",
         "disconnect": "Vous pourrez plus tard déconnecter cette liaison via Préférences > Déconnecter Google OCR.",
         "proceed_button": "Continuer avec Google",
@@ -646,6 +646,7 @@
       },
       "alerts": {
         "task_unavailable": "Fonctionnalité de tâches non disponible.",
+        "task_close_in_progress": "Terminez ou annulez la fermeture de l’éditeur de tâches, puis réessayez.",
         "task_open_error": "Impossible d'ouvrir l'éditeur de tâches.",
         "task_load_error": "Impossible de charger la tâche.",
         "task_save_error": "L’enregistrement de la liste de tâches n’a pas pu être confirmé.",
