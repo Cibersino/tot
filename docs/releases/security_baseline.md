@@ -12,8 +12,10 @@ Aquí, `<release_file_id>` significa el identificador del release normalizado pa
 - No fijar aquí nombres exactos de canales IPC, rutas internas cambiantes, hosts, hashes, versiones de dependencias ni evidencia de un release concreto.
 - Todo valor exacto debe quedar en el baseline versionado del release.
 - Si una excepción aplica solo a un release, documentarla solo en el baseline versionado.
-- Actualizar esta plantilla solo cuando cambie el modelo base de seguridad del producto.
+- Actualizar los controles de esta plantilla solo cuando cambie el modelo base de seguridad del producto.
 - El veredicto vale solo para el artefacto inspeccionado. Si se reempaqueta, se repite el gate del artefacto.
+- El baseline versionado documenta el estado del release y la evidencia exigida por sus inventarios y controles. Registrar los diagnósticos, hallazgos, deliberaciones y su tratamiento en documentos de trabajo separados. No reproducir en el baseline el registro de investigación ni incluir referencias a esos documentos de trabajo.
+- Incorporar o actualizar en el baseline versionado los inventarios y resultados de los controles del gate previo al packaging solo después de resolver todos los hallazgos de esa revisión. Aplicar el mismo criterio al gate del artefacto final. Registrar únicamente resultados vigentes y excluir referencias y resultados específicos de candidatos o artefactos descartados. Mantener pendientes las comprobaciones todavía no acreditadas.
 
 ## Campos mínimos del release versionado
 

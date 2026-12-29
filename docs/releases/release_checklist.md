@@ -5,14 +5,14 @@
 ### Uso y mantenimiento
 
 - Este checklist coordina el orden del release. Los controles específicos corresponden a `docs/releases/security_baseline.md`, `docs/releases/legal_baseline.md` y `docs/test_suite.md`; el procedimiento técnico de build, a la guía de packaging de cada plataforma.
-- Crear los tres documentos versionados al iniciar la preparación del release y completarlos progresivamente. El checklist se guarda en `docs/releases/<release-id>/release_checklist_<release_file_id>.md`, donde `<release_file_id>` es el identificador del release normalizado para nombre de archivo.
+- Crear los tres documentos versionados al iniciar la preparación del release y completarlos progresivamente con los resultados acreditados del release. El checklist se guarda en `docs/releases/<release-id>/release_checklist_<release_file_id>.md`, donde `<release_file_id>` es el identificador del release normalizado para nombre de archivo.
 - Copiar únicamente la parte B, desde el encabezado `# Checklist operativo de release` hasta el final del archivo. Conservar sus encabezados y casillas. Completar los campos con datos del release y mantener pendientes los que aún no tengan evidencia. Sustituir cada indicación «Registro requerido en el documento versionado» por la evidencia concreta del inventario; no conservar esa instrucción en el registro final.
 - Los tres documentos versionados deben apuntar al mismo `release-id`, al mismo `commit freeze` y al mismo conjunto de artefactos inspeccionados. No registrar datos mutables ni evidencia específica de un release en este documento rector.
 - Las excepciones de un release se documentan en su registro versionado. Actualizar estas reglas y la plantilla cuando cambie el proceso base, conservando la evidencia del proceso realmente ejecutado.
 
 ### Orden y condiciones de avance
 
-- Revisar los controles previos de seguridad y legalidad del candidato y resolver los hallazgos antes de finalizar la documentación del delta. Cerrar esos gates tras comprobar su vigencia para el candidato y su documentación definitivos.
+- Revisar los controles previos de seguridad y legalidad del candidato. Resolver todos los hallazgos de cada revisión antes de incorporar sus resultados al baseline versionado correspondiente. Finalizar la documentación del delta después de resolver los hallazgos de ambas revisiones. Cerrar esos gates tras comprobar su vigencia para el candidato y su documentación definitivos.
 - No realizar el freeze definitivo sin cerrar la sección 3 de la plantilla. Empaquetar el candidato a publicación únicamente desde el commit freeze registrado, no desde el HEAD cambiante de una rama.
 - Preparar el inventario de publicación antes de autorizarla; completarlo con los resultados efectivos después. No crear el tag público ni publicar sin cerrar las secciones 3 a 5 y registrar la autorización en la sección 6. Comprobar el tag, las notas y los adjuntos antes de hacer pública la GitHub Release. Registrar después los resultados del cierre en la sección 7.
 
@@ -80,9 +80,9 @@ Registro requerido en el documento versionado: GitHub Release, notas públicas, 
 - [ ] El scope del release está cerrado contra milestone, roadmap y issues relevantes.
 - [ ] `package.json` refleja la versión que se pretende publicar.
 - [ ] `package-lock.json` está alineado con `package.json` cuando el release cambia versión o dependencias.
+- [ ] Se han revisado los gates previos al packaging de seguridad y legalidad y resuelto sus hallazgos bloqueantes; los riesgos residuales admisibles tienen decisión explícita y seguimiento cuando corresponde.
 - [ ] El delta y los inventarios de seguridad y legalidad revisables antes del packaging están documentados para el candidato identificado por commit o estado exacto del código.
 - [ ] Si el build depende de material controlado o archivos no versionados, ese hecho queda inventariado en los baselines legal y de seguridad del release.
-- [ ] Se han revisado los gates previos al packaging de seguridad y legalidad y resuelto sus hallazgos bloqueantes; los riesgos residuales admisibles tienen decisión explícita y seguimiento cuando corresponde.
 - [ ] `CHANGELOG.md` y `docs/changelog_detailed.md` describen el delta real del release, incluidos los cambios derivados de las revisiones.
 - [ ] La documentación user-facing e interna tocada por el release está actualizada, incluyendo cualquier cambio relevante en `README.md`, `PRIVACY.md`, `public/info/**`, `website/public/**` o `docs/tree_folders_files.md`.
 - [ ] Los gates previos al packaging de ambos baselines están cerrados para el candidato definitivo, incluida su documentación actualizada.
