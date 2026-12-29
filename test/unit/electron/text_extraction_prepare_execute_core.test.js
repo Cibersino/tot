@@ -452,6 +452,31 @@ test('resolvePreparePayload trims supported fields and drops invalid values', ()
   );
 });
 
+test('resolvePreparePayload omits out-of-catalog OCR hints and requests a deduplicated warning without the value', (t) => {
+  const warn = t.mock.fn();
+  const warnOnce = t.mock.fn();
+  const { core, restore } = loadCoreWithMocks({ mockLog: { warn, warnOnce } });
+  t.after(restore);
+
+  for (const tag of ['es-CL', 'arn', 'zh-Hans']) {
+    assert.equal(core.resolvePreparePayload({ ocrLanguage: ` ${tag} ` }).ocrLanguage, tag);
+  }
+  for (const hint of [undefined, '  ', { language: 'es' }]) {
+    assert.equal(core.resolvePreparePayload({ ocrLanguage: hint }).ocrLanguage, '');
+  }
+  assert.equal(warnOnce.mock.callCount(), 0);
+
+  for (const hint of ['en-US', 'unsupported hint']) {
+    assert.equal(core.resolvePreparePayload({ ocrLanguage: hint }).ocrLanguage, '');
+  }
+  const expectedWarning = [
+    'prepare.ocrLanguageOutsideCatalog',
+    'Omitted an OCR language hint outside the application catalog.',
+  ];
+  assert.deepEqual(warnOnce.mock.calls.map(({ arguments: args }) => args), [expectedWarning, expectedWarning]);
+  assert.equal(warn.mock.callCount(), 0);
+});
+
 test('resolveExecutePayload trims ids and only accepts native or ocr route preferences', () => {
   assert.deepEqual(
     resolveExecutePayload({

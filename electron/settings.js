@@ -841,15 +841,13 @@ function registerIpc(ipcMain, menuDependencies = {}) {
   // set-mode-conteo: updates modeConteo and broadcasts
   ipcMain.handle('set-mode-conteo', async (_event, mode) => {
     try {
-      const settings = getSettings();
       if (mode !== 'simple' && mode !== 'preciso') {
-        log.warn(
-          'set-mode-conteo called with invalid value; defaulting to "preciso":',
-          { value: mode }
-        );
+        log.warn('set-mode-conteo rejected an invalid counting mode.');
+        return { ok: false, code: 'INVALID_COUNTING_MODE' };
       }
+      const settings = getSettings();
       const nextSettings = cloneSettingsForMutation(settings);
-      nextSettings.modeConteo = mode === 'simple' ? 'simple' : 'preciso';
+      nextSettings.modeConteo = mode;
       const savedSettings = saveAndPublishSettingsStrict(nextSettings);
 
       return { ok: true, mode: savedSettings.modeConteo };

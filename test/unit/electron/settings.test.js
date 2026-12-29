@@ -1013,6 +1013,47 @@ test('set-preview-spoiler-enabled strictly saves the main-window preference with
   assert.equal(harness.getStoredValue().previewSpoilerEnabled, false);
 });
 
+test('set-mode-conteo rejects invalid updates without saving or publishing', async () => {
+  const settings = loadFreshSettingsModule();
+  const harness = createSettingsHarness({ modeConteo: 'simple' });
+  const ipcMain = createIpcMainDouble();
+  const sent = [];
+
+  initializeSettings(settings, harness);
+  settings.configurePublication({
+    getWindows: () => ({
+      mainWin: {
+        isDestroyed: () => false,
+        webContents: { send: (channel, payload) => sent.push({ channel, payload }) },
+      },
+    }),
+    decorateSettings: (nextSettings) => nextSettings,
+  });
+  registerSettingsIpc(settings, ipcMain);
+  const writesBeforeUpdates = harness.getWrites().length;
+
+  for (const invalidMode of [undefined, { mode: 'preciso' }, 'unknown']) {
+    assert.deepEqual(await ipcMain.invoke('set-mode-conteo', invalidMode), {
+      ok: false,
+      code: 'INVALID_COUNTING_MODE',
+    });
+  }
+  assert.equal(settings.getSettings().modeConteo, 'simple');
+  assert.equal(harness.getStoredValue().modeConteo, 'simple');
+  assert.equal(harness.getWrites().length, writesBeforeUpdates);
+  assert.deepEqual(sent, []);
+
+  for (const mode of ['preciso', 'simple']) {
+    assert.deepEqual(await ipcMain.invoke('set-mode-conteo', mode), { ok: true, mode });
+    assert.equal(settings.getSettings().modeConteo, mode);
+    assert.equal(harness.getStoredValue().modeConteo, mode);
+  }
+  assert.deepEqual(sent.map(({ channel, payload }) => [channel, payload.modeConteo]), [
+    ['settings-updated', 'preciso'],
+    ['settings-updated', 'simple'],
+  ]);
+});
+
 test('registerIpc does not publish settings-updated or mutate persisted settings when strict save fails', async () => {
   const settings = loadFreshSettingsModule();
   const initialStoredValue = {

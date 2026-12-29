@@ -20,6 +20,7 @@ const fs = require('fs');
 const path = require('path');
 const { BrowserWindow } = require('electron');
 
+const languageResources = require('../language_resources');
 const Log = require('../log');
 const { PROVIDER_API_DISABLED_CODE } = require('./ocr_google_drive_provider_failure');
 const { validateGoogleDriveOcrSetup } = require('./ocr_google_drive_setup_validation');
@@ -53,11 +54,21 @@ const log = Log.get('text-extraction-prepare-execute-core');
 
 function resolvePreparePayload(payload) {
   const raw = payload && typeof payload === 'object' ? payload : {};
+  const ocrLanguage = typeof raw.ocrLanguage === 'string' ? raw.ocrLanguage.trim() : '';
+  const hasCatalogOcrLanguage = ocrLanguage !== '' && languageResources.getGraph().languages.some(
+    ({ ocrLocaleTag }) => ocrLocaleTag === ocrLanguage
+  );
+  if (ocrLanguage !== '' && !hasCatalogOcrLanguage) {
+    log.warnOnce(
+      'prepare.ocrLanguageOutsideCatalog',
+      'Omitted an OCR language hint outside the application catalog.'
+    );
+  }
   const planningMode = typeof raw.planningMode === 'string'
     ? raw.planningMode.trim().toLowerCase()
     : '';
   return {
-    ocrLanguage: typeof raw.ocrLanguage === 'string' ? raw.ocrLanguage.trim() : '',
+    ocrLanguage: hasCatalogOcrLanguage ? ocrLanguage : '',
     planningMode: planningMode === 'batch' ? 'batch' : 'single',
     forceHeavySplitFullSource: raw.forceHeavySplitFullSource === true,
     pdfPageSelection: raw.pdfPageSelection && typeof raw.pdfPageSelection === 'object' && !Array.isArray(raw.pdfPageSelection)
